@@ -1940,18 +1940,163 @@
       100% { transform: scale(1); opacity: 1; }
     }
 
-    /* Countdown Overlay */
+    /* Arcade READY -> GO!! Intro Overlay */
     .countdown-overlay {
       position: absolute;
       inset: 0;
       z-index: 30;
-      background: rgba(9, 14, 26, 0.72);
+      pointer-events: none;
       display: grid;
       place-items: center;
-      font-size: clamp(56px, 11vw, 108px);
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 52%, rgba(15, 23, 42, 0.42), rgba(9, 14, 26, 0.72) 80%);
+    }
+
+    .countdown-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .countdown-ribbon {
+      position: absolute;
+      left: -8%;
+      right: -8%;
+      height: clamp(84px, 16vw, 132px);
+      transform: skewY(-2.5deg);
+      animation: ribbonSlice 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .countdown-stage.phase-ready .countdown-ribbon {
+      background: linear-gradient(90deg, transparent 0%, rgba(14, 165, 233, 0.28) 18%, rgba(15, 23, 42, 0.86) 50%, rgba(250, 204, 21, 0.28) 82%, transparent 100%);
+      border-top: 2.5px solid rgba(56, 189, 248, 0.9);
+      border-bottom: 2.5px solid rgba(250, 204, 21, 0.9);
+      box-shadow: 0 0 32px rgba(56, 189, 248, 0.45);
+    }
+
+    .countdown-stage.phase-go .countdown-ribbon {
+      background: linear-gradient(90deg, transparent 0%, rgba(249, 115, 22, 0.45) 15%, rgba(234, 179, 8, 0.42) 50%, rgba(239, 68, 68, 0.45) 85%, transparent 100%);
+      border-top: 3px solid #fef08a;
+      border-bottom: 3px solid #f97316;
+      box-shadow: 0 0 46px rgba(249, 115, 22, 0.68);
+      animation: ribbonSlice 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards, goFadeOut 0.68s ease-out forwards;
+    }
+
+    .countdown-ring {
+      position: absolute;
+      width: clamp(110px, 18vw, 170px);
+      height: clamp(110px, 18vw, 170px);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .countdown-stage.phase-ready .countdown-ring {
+      border: 4px solid rgba(56, 189, 248, 0.88);
+      box-shadow: 0 0 26px rgba(56, 189, 248, 0.72), inset 0 0 20px rgba(250, 204, 21, 0.45);
+      animation: ringExpand 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .countdown-stage.phase-go .countdown-ring {
+      border: 6px solid #fef08a;
+      box-shadow: 0 0 42px rgba(250, 204, 21, 0.95), 0 0 70px rgba(249, 115, 22, 0.75);
+      animation: ringExpand 0.65s cubic-bezier(0.12, 1, 0.25, 1) forwards;
+    }
+
+    .countdown-word {
+      position: relative;
+      z-index: 2;
       font-weight: 900;
-      color: var(--gold-bright);
-      text-shadow: 0 6px 24px rgba(245, 158, 11, 0.75);
+      font-style: italic;
+      line-height: 1;
+      letter-spacing: 0.08em;
+      user-select: none;
+    }
+
+    .countdown-stage.phase-ready .countdown-word {
+      font-size: clamp(54px, 11vw, 108px);
+      background: linear-gradient(180deg, #ffffff 0%, #bae6fd 45%, #38bdf8 82%, #facc15 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-stroke: 2.5px #0f172a;
+      filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.95)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.72));
+      animation: readySlam 0.88s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .countdown-stage.phase-go .countdown-word {
+      font-size: clamp(68px, 14vw, 136px);
+      background: linear-gradient(180deg, #ffffff 0%, #fef08a 38%, #f59e0b 75%, #ef4444 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-stroke: 3px #111827;
+      filter: drop-shadow(0 0 26px rgba(250, 204, 21, 0.98)) drop-shadow(0 0 54px rgba(249, 115, 22, 0.85));
+      animation: goBurst 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .countdown-sub {
+      position: relative;
+      z-index: 2;
+      margin-top: 2px;
+      padding: 3px 14px;
+      border-radius: 999px;
+      font-size: clamp(12px, 1.9vw, 16px);
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: #f8fafc;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1.5px solid rgba(255, 255, 255, 0.32);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+      animation: subSlideIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .countdown-stage.phase-go .countdown-sub {
+      color: #fef08a;
+      border-color: rgba(250, 204, 21, 0.85);
+      box-shadow: 0 0 18px rgba(249, 115, 22, 0.6);
+      animation: subSlideIn 0.24s ease-out forwards, goFadeOut 0.68s ease-out forwards;
+    }
+
+    @keyframes ribbonSlice {
+      0% { transform: skewY(-2.5deg) scaleX(0.08) scaleY(0.2); opacity: 0; }
+      60% { transform: skewY(-2.5deg) scaleX(1.04) scaleY(1.08); opacity: 1; }
+      100% { transform: skewY(-2.5deg) scaleX(1) scaleY(1); opacity: 1; }
+    }
+
+    @keyframes ringExpand {
+      0% { transform: scale(0.3); opacity: 0.95; }
+      100% { transform: scale(2.8); opacity: 0; }
+    }
+
+    @keyframes readySlam {
+      0% { transform: scale(2.5) skewX(-14deg); opacity: 0; letter-spacing: 0.38em; }
+      38% { transform: scale(0.94) skewX(-8deg); opacity: 1; letter-spacing: 0.06em; }
+      55% { transform: scale(1.04) skewX(-8deg); opacity: 1; letter-spacing: 0.09em; }
+      82% { transform: scale(1.0) skewX(-8deg); opacity: 1; }
+      100% { transform: scale(0.92) skewX(-8deg); opacity: 0.88; }
+    }
+
+    @keyframes goBurst {
+      0% { transform: scale(0.28) rotate(-6deg); opacity: 0; }
+      28% { transform: scale(1.24) rotate(2deg); opacity: 1; }
+      46% { transform: scale(1.0) rotate(0deg); opacity: 1; }
+      72% { transform: scale(1.06) rotate(0deg); opacity: 1; }
+      100% { transform: scale(1.52) rotate(0deg); opacity: 0; }
+    }
+
+    @keyframes goFadeOut {
+      0%, 66% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    @keyframes subSlideIn {
+      0% { transform: translateY(14px) scale(0.85); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
     }
 
     /* Bottom Dual Answer Zone (Blackboard Lower Half) */
@@ -3150,8 +3295,8 @@
         <div class="ko-banner-quote" id="ko-banner-quote"></div>
       </div>
 
-      <!-- Countdown -->
-      <div class="countdown-overlay hidden" id="countdown-overlay">3</div>
+      <!-- READY -> GO!! Arcade Intro Overlay -->
+      <div class="countdown-overlay hidden" id="countdown-overlay" aria-live="polite"></div>
     </div>
 
     <!-- Bottom Dual Quiz Deck -->
@@ -5039,6 +5184,25 @@
           });
           playTone(261.63, 0.45, 'sawtooth', 0.14, 0.12, 523.25);
         },
+        ready() {
+          if (!state.policy.soundOn) return;
+          // 開戰「READY」蓄力升頻號角＋破風氣流音效
+          playNoise(0.24, 900, 'bandpass', 0.14, 0, 2200);
+          [392.0, 523.25, 659.25].forEach((f, i) => {
+            playTone(f, 0.22, 'triangle', 0.17, i * 0.065);
+          });
+          playTone(196.0, 0.34, 'sawtooth', 0.12, 0.04, 261.63);
+        },
+        go() {
+          if (!state.policy.soundOn) return;
+          // 開戰「GO!!」格鬥擂台開鑼爆發和弦＋重低音衝擊！
+          playTone(130.81, 0.42, 'sawtooth', 0.24, 0, 52);
+          playNoise(0.28, 1600, 'lowpass', 0.22, 0, 240);
+          [523.25, 783.99, 1046.5, 1567.98].forEach((f, i) => {
+            playTone(f, 0.38, 'triangle', 0.19, i * 0.025);
+          });
+          playTone(1046.5, 0.22, 'square', 0.11, 0.03, 1318.5);
+        },
         beep(high) {
           if (!state.policy.soundOn) return;
           playTone(high ? 880 : 480, high ? 0.28 : 0.12, 'triangle', 0.18);
@@ -5270,6 +5434,8 @@
         if (name !== 'battle') {
           BGM.stop();
           clearTimeout(resultTimer);
+          clearCountdownTimers();
+          $('countdown-overlay').classList.add('hidden');
           $('modal-result').classList.add('hidden');
         }
         if (name === 'setup') renderSetupView();
@@ -6078,35 +6244,128 @@
         };
       }
 
+      let countdownTimers = [];
+      function clearCountdownTimers() {
+        countdownTimers.forEach(t => clearTimeout(t));
+        countdownTimers = [];
+      }
+
       function runCountdown() {
+        clearCountdownTimers();
         const ov = $('countdown-overlay');
         ov.classList.remove('hidden');
-        const steps = ['3', '2', '1', '開戰！'];
-        let i = 0;
-        function step() {
-          if (!battle || battle.ended) return;
-          ov.textContent = steps[i];
-          SFX.beep(i === steps.length - 1);
-          i++;
-          if (i < steps.length) {
-            setTimeout(step, 620);
+
+        const spawnCenterVfx = (isGo) => {
+          const canvas = $('vfx-canvas');
+          if (!canvas || !canvas.width) return;
+          const cx = canvas.width * 0.5;
+          const cy = canvas.height * 0.52;
+          if (!isGo) {
+            vfxEffects.push({
+              type: 'shockring',
+              x: cx, y: cy,
+              maxR: 130, lineW: 6,
+              color: '#38bdf8',
+              life: 1.0, decay: 0.045
+            });
           } else {
-            setTimeout(() => {
-              if (!battle || battle.ended) return;
-              ov.classList.add('hidden');
-              battle.active = true;
-              const now = performance.now();
-              battle.lastTick = now;
-              battle.players[1].qStartTime = now;
-              battle.players[2].qStartTime = now;
-              if (state.policy.bgmOn) BGM.start();
-              if (state.policy.qType === 'listen') speakWord(battle.players[1].currentQ.word.en);
-              battleTick();
-              scheduleAiMove();
-            }, 460);
+            vfxEffects.push({
+              type: 'screenFlash',
+              x: cx, y: cy,
+              color: '#facc15', maxAlpha: 0.36,
+              life: 1.0, decay: 0.09
+            });
+            vfxEffects.push({
+              type: 'speedLines',
+              color: '#fde047',
+              life: 0.95, decay: 0.036
+            });
+            vfxEffects.push({
+              type: 'starburst',
+              x: cx, y: cy,
+              maxR: 128, spikes: 14,
+              color: '#ffffff', edge: '#f97316',
+              rot: Math.random() * Math.PI,
+              life: 1.0, decay: 0.055
+            });
+            for (let r = 0; r < 2; r++) {
+              vfxEffects.push({
+                type: 'shockring',
+                x: cx, y: cy,
+                maxR: 145 + r * 75, lineW: 9 - r * 3,
+                color: r === 0 ? '#ffffff' : '#facc15',
+                delay: r * 0.06,
+                life: 1.0, decay: 0.045
+              });
+            }
+            for (let i = 0; i < 36; i++) {
+              const ang = Math.random() * Math.PI * 2;
+              const spd = 4.2 + Math.random() * 7.2;
+              vfxParticles.push({
+                x: cx + (Math.random() - 0.5) * 32,
+                y: cy + (Math.random() - 0.5) * 24,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd - 1.2,
+                r: 4.2 + Math.random() * 4.5,
+                color: i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? '#facc15' : '#f97316'),
+                shape: i % 2 === 0 ? 'star5' : 'streak',
+                gravity: 0.08,
+                life: 1.15
+              });
+            }
           }
-        }
-        step();
+        };
+
+        // 階段 1：READY!（蓄力登場）
+        ov.innerHTML = `
+          <div class="countdown-stage phase-ready">
+            <div class="countdown-ribbon"></div>
+            <div class="countdown-ring"></div>
+            <div class="countdown-word" data-text="READY">READY</div>
+            <div class="countdown-sub">⚔️ 準備決鬥 · 鎖定言靈 ⚔️</div>
+          </div>
+        `;
+        SFX.ready();
+        spawnCenterVfx(false);
+
+        // 階段 2：GO!!（熱血爆發開戰！）
+        countdownTimers.push(setTimeout(() => {
+          if (!battle || battle.ended) return;
+          ov.innerHTML = `
+            <div class="countdown-stage phase-go">
+              <div class="countdown-ribbon"></div>
+              <div class="countdown-ring"></div>
+              <div class="countdown-word" data-text="GO!!">GO!!</div>
+              <div class="countdown-sub">🔥 全力出招 · FIGHT！ 🔥</div>
+            </div>
+          `;
+          SFX.go();
+          spawnCenterVfx(true);
+          const stage = $('arena-stage');
+          stage.classList.remove('shake', 'shake-heavy', 'shake-1', 'shake-2', 'shake-3', 'shake-4', 'shake-5', 'shake-6');
+          void stage.offsetWidth;
+          stage.classList.add('shake-3');
+        }, 920));
+
+        // 階段 3：GO!! 炸開瞬間立刻解鎖作答，搶答零延遲！
+        countdownTimers.push(setTimeout(() => {
+          if (!battle || battle.ended) return;
+          battle.active = true;
+          const now = performance.now();
+          battle.lastTick = now;
+          battle.players[1].qStartTime = now;
+          battle.players[2].qStartTime = now;
+          if (state.policy.bgmOn) BGM.start();
+          if (state.policy.qType === 'listen') speakWord(battle.players[1].currentQ.word.en);
+          battleTick();
+          scheduleAiMove();
+        }, 1060));
+
+        // 階段 4：GO!! 爆散淡出後收起覆蓋層
+        countdownTimers.push(setTimeout(() => {
+          ov.classList.add('hidden');
+          ov.innerHTML = '';
+        }, 1680));
       }
 
       function refillWordBag(pl, wb) {
