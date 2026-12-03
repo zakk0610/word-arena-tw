@@ -567,7 +567,7 @@ export function renderHeroStatsCard(side) {
   container.innerHTML = `
     ${zakkBannerHtml}
     <div class="hero-stats-head">
-      <span>${displayHero.name}${isZakk ? ' <span class="badge" style="margin-left:4px;">🤖 隱藏機神</span>' : ''} · <span style="color:${displayHero.color};">${isZakk ? '隱藏神機' : st.role}</span></span>
+      <span>${displayHero.name} · <span style="color:${displayHero.color};">${isZakk ? '終極戰神機甲' : st.role}</span></span>
       <span class="badge">${displayHero.superName}</span>
     </div>
     <div class="hero-stats-body">
