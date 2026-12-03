@@ -1137,9 +1137,682 @@ export const HERO_WIN_QUOTES_CYBER = {
   ]
 };
 
-export function getHero(id) {
-  if (id === 'zakk_mecha') return ZAKK_MECHA_HERO;
-  return HEROES.find(h => h.id === id) || HEROES[0];
+export const CYBER_HERO_META = {
+  blaze: {
+    name: '霓拳・熾刃',
+    short: '霓拳熾刃',
+    en: 'KAI-01',
+    color: '#ff5a1f',
+    accent: '#00f0ff',
+    superName: '街頭爆炎超載',
+    superEn: 'NEON OVERDRIVE',
+    superSub: '液壓爆炎拳套全開 · 貫穿防禦！'
+  },
+  frost: {
+    name: '零度・蒼刃',
+    short: '零度蒼刃',
+    en: 'ZERO-02',
+    color: '#00f0ff',
+    accent: '#ffffff',
+    superName: '極寒軌道穿刺',
+    superEn: 'ZERO RAILGUN',
+    superSub: '零度軌道冰槍齊射 · 凍結整條街區！'
+  },
+  volt: {
+    name: '電弧・夜行',
+    short: '電弧夜行',
+    en: 'ARC-03',
+    color: '#facc15',
+    accent: '#00f0ff',
+    superName: '高壓雷弧閃斬',
+    superEn: 'VOLT PHANTOM',
+    superSub: '暗巷電弧雙刀瞬斬 · 連環雷擊！'
+  },
+  sylvia: {
+    name: '霓弓・霓影',
+    short: '霓弓霓影',
+    en: 'LYNX-04',
+    color: '#00f5a0',
+    accent: '#00f0ff',
+    superName: '全息星矢齊射',
+    superEn: 'HOLO BARRAGE',
+    superSub: '瞄準鏡鎖定座標 · 光能箭雨傾瀉！'
+  },
+  titan: {
+    name: '重裝・破陣',
+    short: '重裝破陣',
+    en: 'RIOT-05',
+    color: '#ff5a1f',
+    accent: '#f8fafc',
+    superName: '路障震爆重錘',
+    superEn: 'RIOT BREAKER',
+    superSub: '防暴路障甲＋液壓重錘 · 震碎街頭！'
+  },
+  nova: {
+    name: '駭法・星碼',
+    short: '駭法星碼',
+    en: 'CODE-06',
+    color: '#ff2a85',
+    accent: '#00f0ff',
+    superName: '星隕代碼轟炸',
+    superEn: 'CYBER METEOR',
+    superSub: '全息駭客星環啟動 · 數據流星天降！'
+  },
+  zakk_mecha: {
+    name: '機神',
+    short: '機神',
+    en: 'MECHA-02',
+    color: '#00f0ff',
+    accent: '#ff2a85',
+    superName: '終極軌道殲滅砲',
+    superEn: 'OMEGA RAIL-CANNON',
+    superSub: '黑白墨線三砲全開 · 街區 1000% 制霸！'
+  }
+};
+
+function cyberInkAura(u, mainCol, subCol) {
+  return `
+    <!-- 黑白漫畫潑墨爆氣與霓虹閃電 (.ki-aura) -->
+    <g class="ki-aura">
+      <path d="M18 168 L10 116 L28 122 L16 64 L44 76 L62 12 L84 36 L108 8 L122 48 L152 32 L144 88 L170 94 L154 168 Z" fill="url(#cb_aura_${u})" stroke="${mainCol}" stroke-width="2.4" stroke-linejoin="round"/>
+      <g fill="#05070c">
+        <circle cx="22" cy="54" r="4.2"/><circle cx="30" cy="44" r="2.2"/><circle cx="152" cy="52" r="4.4"/>
+        <circle cx="162" cy="66" r="2.4"/><circle cx="18" cy="140" r="3.6"/><circle cx="158" cy="144" r="3.8"/>
+      </g>
+      <g fill="${subCol}" opacity="0.9">
+        <circle cx="28" cy="128" r="3"/><circle cx="146" cy="40" r="3.2"/><circle cx="156" cy="126" r="2.6"/>
+      </g>
+      <polyline points="14,96 34,82 26,104 42,92" fill="none" stroke="${mainCol}" stroke-width="2.4" stroke-linecap="round"/>
+      <polyline points="164,84 146,72 154,94 138,84" fill="none" stroke="${subCol}" stroke-width="2.4" stroke-linecap="round"/>
+    </g>`;
+}
+
+function cyberMangaFace(eyeCol, isF, opts = {}) {
+  const { mask = false, visor = false, monocle = false } = opts;
+  return `
+    <!-- 漫畫冷白高對比臉部 -->
+    <path d="M62 46 L106 46 L106 62 C106 73, 95 80, 85 80 C74 80, 62 73, 62 61 Z" fill="#f8fafc" stroke="#05070c" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M63 49 L70 49 L70 74 C65 70, 63 63, 63 56 Z" fill="#cbd5e1" opacity="0.72"/>
+    <path d="M62 55 C57 55, 57 65, 63 65 Z" fill="#e2e8f0" stroke="#05070c" stroke-width="2.2"/>
+    ${!isF ? `<circle cx="59.5" cy="64.5" r="1.7" fill="#05070c"/>` : `<circle cx="59.5" cy="64.5" r="2.1" fill="${eyeCol}" stroke="#05070c" stroke-width="1"/>`}
+
+    <g class="face-normal">
+      <path d="M67 55 L81 59 L81 64 L69 63 Z" fill="#ffffff" stroke="#05070c" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M90 59 L104 55 L102 63 L90 64 Z" fill="#ffffff" stroke="#05070c" stroke-width="2.2" stroke-linejoin="round"/>
+      <circle cx="76.5" cy="60.5" r="${isF ? 2.6 : 2.2}" fill="${eyeCol}"/>
+      <circle cx="95.5" cy="60.5" r="${isF ? 2.6 : 2.2}" fill="${eyeCol}"/>
+      <circle cx="77.4" cy="59.5" r="0.95" fill="#ffffff"/>
+      <circle cx="96.4" cy="59.5" r="0.95" fill="#ffffff"/>
+      ${isF ? `<path d="M64 54 L71 57 M106 54 L99 57" stroke="#05070c" stroke-width="2.8" stroke-linecap="round"/>` : ''}
+      <path d="M65 52 L82 58 M106 52 L89 58" stroke="#05070c" stroke-width="${isF ? 2.5 : 3.2}" stroke-linecap="round"/>
+      <path d="M85 64 L87 67 L84 68" fill="none" stroke="#05070c" stroke-width="1.8" stroke-linecap="round"/>
+      ${mask ? '' : `<path d="M77 72 Q86 76 97 70" fill="none" stroke="#05070c" stroke-width="2.4" stroke-linecap="round"/>`}
+    </g>
+
+    <g class="face-hurt">
+      <path d="M69 55 L80 60 L69 64 M103 55 L92 60 L103 64" fill="none" stroke="#05070c" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M77 70 L97 70 L95 76 L79 76 Z" fill="#ffffff" stroke="#05070c" stroke-width="2.2"/>
+      <line x1="84" y1="70" x2="84" y2="76" stroke="#05070c" stroke-width="1.5"/>
+      <line x1="90" y1="70" x2="90" y2="76" stroke="#05070c" stroke-width="1.5"/>
+      <path d="M110 49 C113 49, 114 55, 110 57 C107 55, 108 49, 110 49 Z" fill="#00f0ff" stroke="#05070c" stroke-width="1.5"/>
+    </g>
+
+    <g class="face-cast">
+      <path d="M66 54 L82 59 L81 64 L68 63 Z" fill="${eyeCol}" stroke="#05070c" stroke-width="2.2"/>
+      <path d="M90 59 L105 54 L103 63 L90 64 Z" fill="${eyeCol}" stroke="#05070c" stroke-width="2.2"/>
+      <line x1="63" y1="59" x2="108" y2="59" stroke="#ffffff" stroke-width="1.8" opacity="0.88"/>
+      <path d="M64 51 L83 58 M107 51 L89 58" stroke="#05070c" stroke-width="3.5" stroke-linecap="round"/>
+      ${mask ? '' : `<path d="M77 68 Q87 65 98 68 L95 77 Q87 79 79 77 Z" fill="#05070c" stroke="#05070c" stroke-width="2"/>
+        <path d="M79 69 L96 69 L95 72 L80 72 Z" fill="#ffffff"/>`}
+    </g>
+
+    ${visor ? `<!-- 電光青半透明賽博護目鏡 -->
+      <path d="M61 52 L107 52 L104 65 L86 63 L64 65 Z" fill="#00f0ff" fill-opacity="0.34" stroke="#00f0ff" stroke-width="2.2" stroke-linejoin="round"/>
+      <line x1="66" y1="56" x2="82" y2="56" stroke="#ffffff" stroke-width="2" opacity="0.85"/>` : ''}
+    ${monocle ? `<!-- 全息瞄準單眼雷達鏡 -->
+      <rect x="87" y="52" width="21" height="14" rx="2.5" fill="#00f5a0" fill-opacity="0.32" stroke="#00f5a0" stroke-width="2"/>
+      <circle cx="97.5" cy="59" r="3.2" fill="none" stroke="#ffffff" stroke-width="1.4"/>
+      <line x1="87" y1="59" x2="108" y2="59" stroke="#00f5a0" stroke-width="1.2"/>` : ''}
+    ${mask ? `<!-- 發光賽博機能防塵半面罩 -->
+      <path d="M63 64 L85 68 L106 64 L103 77 L85 82 L66 77 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M71 71 L85 74 L99 71" fill="none" stroke="${eyeCol}" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M75 76 L85 78 L95 76" fill="none" stroke="#00f0ff" stroke-width="1.8" stroke-linecap="round"/>` : ''}
+  `;
+}
+
+export function renderCyberHeroSvg(heroId, gender = 'm') {
+  const u = ++_heroSvgUid;
+  const isF = gender === 'f';
+
+  // 1) BLAZE → 【霓拳・熾刃】直接致敬參考圖主角：黑潮高領青邊夾克＋街頭橘背帶＋青橘挑染黑髮＋爆炎液壓拳套！
+  if (heroId === 'blaze') {
+    return `
+    <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg cyber-hero-svg" aria-label="霓拳熾刃">
+      <defs>
+        <radialGradient id="cb_aura_${u}" cx="50%" cy="58%" r="55%">
+          <stop offset="0%" stop-color="#00f0ff" stop-opacity="0.72"/>
+          <stop offset="52%" stop-color="#ff5a1f" stop-opacity="0.48"/>
+          <stop offset="100%" stop-color="#05070c" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="cb_fist_${u}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fef08a"/>
+          <stop offset="48%" stop-color="#ff5a1f"/>
+          <stop offset="100%" stop-color="#ff2a85"/>
+        </linearGradient>
+      </defs>
+      ${cyberInkAura(u, '#00f0ff', '#ff5a1f')}
+
+      ${isF ? `<!-- 女版：青橘挑染黑墨高馬尾 -->
+        <path d="M62 36 C32 24, 14 48, 12 88 C26 76, 36 86, 30 106 C48 92, 58 68, 66 48 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M56 42 C36 42, 24 60, 20 82" fill="none" stroke="#00f0ff" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M54 50 C40 54, 30 70, 28 88" fill="none" stroke="#ff5a1f" stroke-width="2.8" stroke-linecap="round"/>` : ''}
+
+      <!-- 左臂黑潮夾克＋青邊露指戰術手套 -->
+      <g>
+        <path d="M56 84 L32 98 L42 114 L64 102 Z" fill="#111622" stroke="#05070c" stroke-width="2.8" stroke-linejoin="round"/>
+        <line x1="36" y1="100" x2="54" y2="89" stroke="#00f0ff" stroke-width="2.2"/>
+        <path d="M22 96 C16 106, 22 120, 34 120 C46 120, 50 106, 44 96 Z" fill="url(#cb_fist_${u})" stroke="#05070c" stroke-width="2.8"/>
+        <rect x="34" y="96" width="12" height="6" rx="1.5" fill="#05070c" stroke="#00f0ff" stroke-width="1.5"/>
+      </g>
+
+      <!-- 下半身：暗黑工裝戰褲＋橘色垂墜機能綁帶＋潮流厚底靴 -->
+      <g>
+        <path d="M62 122 L48 152 L68 156 L80 128 Z" fill="${isF ? '#f8fafc' : '#0b0f18'}" stroke="#05070c" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M90 122 L106 154 L126 150 L108 120 Z" fill="${isF ? '#f8fafc' : '#0b0f18'}" stroke="#05070c" stroke-width="2.8" stroke-linejoin="round"/>
+        <!-- 街頭橘垂帶 -->
+        <path d="M56 122 L48 144 M102 122 L112 142" stroke="#ff5a1f" stroke-width="4" stroke-linecap="round"/>
+        <path d="M42 148 L72 152 L74 166 L36 166 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.8" stroke-linejoin="round"/>
+        <line x1="42" y1="160" x2="70" y2="160" stroke="#00f0ff" stroke-width="3"/>
+        <path d="M104 148 L134 146 L140 166 L102 166 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.8" stroke-linejoin="round"/>
+        <line x1="106" y1="160" x2="136" y2="160" stroke="#ff2a85" stroke-width="3"/>
+      </g>
+
+      <!-- 上身：參考圖同款高領青邊黑潮賽博夾克＋內搭連帽T＋街頭橘扣環背帶 -->
+      <g>
+        <path d="M52 72 L116 72 L114 124 L54 124 Z" fill="#0f1522" stroke="#05070c" stroke-width="3.2" stroke-linejoin="round"/>
+        <!-- 高聳發光青邊立領 -->
+        <path d="M52 74 L46 54 L66 64 L84 74 L104 64 L122 54 L116 74 Z" fill="#111827" stroke="#05070c" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M50 58 L64 66 L84 76 L104 66 L118 58" fill="none" stroke="#00f0ff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- 內搭連帽衫拉鍊與暗黑胸線 -->
+        <path d="M74 78 L94 78 L92 122 L76 122 Z" fill="#05070c"/>
+        <line x1="84" y1="78" x2="84" y2="122" stroke="#475569" stroke-width="1.8"/>
+        <!-- 雙側街頭橘機能扣環背帶（參考圖靈魂元素！） -->
+        <path d="M62 74 L68 122 M106 74 L100 122" stroke="#ff5a1f" stroke-width="5.5" stroke-linecap="round"/>
+        <rect x="61" y="94" width="9" height="7" rx="1.5" fill="#f8fafc" stroke="#05070c" stroke-width="1.6"/>
+        <rect x="98" y="94" width="9" height="7" rx="1.5" fill="#f8fafc" stroke="#05070c" stroke-width="1.6"/>
+        <!-- 潮流條碼臂章與霓虹潑漆 -->
+        <rect x="54" y="84" width="10" height="8" fill="#f8fafc" stroke="#05070c" stroke-width="1.5"/>
+        <circle cx="96" cy="112" r="2.8" fill="#ff2a85"/>
+        ${isF ? `<path d="M54 116 L114 116 L124 138 L44 138 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M46 132 L122 132" stroke="#00f0ff" stroke-width="3"/>` : ''}
+      </g>
+
+      <!-- 頭部：冷白漫畫臉＋青橘雙色挑染黑墨刺蝟頭 -->
+      <g>
+        <path d="M54 54 L28 42 L46 34 L26 18 L56 24 L56 6 L78 20 L92 4 L100 22 L126 12 L112 34 L132 38 L110 54 Z" fill="#0b0f18" stroke="#05070c" stroke-width="3" stroke-linejoin="round"/>
+        <!-- 參考圖同款：黑髮中挑染電光青與街頭橘！ -->
+        <path d="M62 24 L74 42 L68 44 L56 26 Z" fill="#ff5a1f"/>
+        <path d="M90 16 L84 40 L92 40 L99 20 Z" fill="#00f0ff"/>
+        <path d="M104 28 L120 20 L108 38 Z" fill="#ff2a85"/>
+        ${cyberMangaFace('#ff5a1f', isF)}
+        <path d="M62 42 L74 34 L77 50 L86 38 L94 52 L106 40 L108 48 L60 48 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M74 38 L78 49" stroke="#ff5a1f" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M92 40 L95 50" stroke="#00f0ff" stroke-width="2.5" stroke-linecap="round"/>
+      </g>
+
+      <!-- 右臂：超大賽博液壓爆炎拳套 -->
+      <g>
+        <path d="M104 86 L124 92 L120 108 L100 102 Z" fill="#111622" stroke="#05070c" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M108 88 L122 93" stroke="#00f0ff" stroke-width="2.4"/>
+        <path d="M124 84 C132 64, 152 66, 150 78 C164 74, 174 90, 162 104 C170 114, 154 128, 136 120 Z" fill="#00f0ff" opacity="0.45"/>
+        <path d="M118 86 L150 82 L162 96 L154 116 L126 118 L116 104 Z" fill="url(#cb_fist_${u})" stroke="#05070c" stroke-width="3.2" stroke-linejoin="round"/>
+        <rect x="116" y="90" width="11" height="22" rx="2" fill="#0b0f18" stroke="#00f0ff" stroke-width="2"/>
+        <path d="M134 88 L148 90 M136 98 L153 99 M135 108 L148 108" stroke="#05070c" stroke-width="2.8" stroke-linecap="round"/>
+      </g>
+    </svg>`;
+  }
+
+  // 2) FROST → 【零度・蒼刃】黑白長版賽博風衣＋發光青色半罩目鏡＋電漿軌道冰槍
+  if (heroId === 'frost') {
+    return `
+    <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg cyber-hero-svg" aria-label="零度蒼刃">
+      <defs>
+        <radialGradient id="cb_aura_${u}" cx="50%" cy="58%" r="55%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/>
+          <stop offset="50%" stop-color="#00f0ff" stop-opacity="0.5"/>
+          <stop offset="100%" stop-color="#05070c" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      ${cyberInkAura(u, '#00f0ff', '#ff2a85')}
+
+      <!-- 飄逸黑白機能風衣後擺 -->
+      <path d="M58 76 L24 106 L12 152 L48 140 L72 126 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.8" stroke-linejoin="round"/>
+      <path d="M22 146 L46 138" stroke="#00f0ff" stroke-width="3"/>
+
+      <!-- 雙腿與黑白戰術長靴 -->
+      <g>
+        <path d="M64 122 L52 152 L70 156 L82 126 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.8"/>
+        <path d="M90 122 L104 152 L122 148 L106 120 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.8"/>
+        <path d="M46 146 L72 150 L74 165 L38 165 Z" fill="#f8fafc" stroke="#05070c" stroke-width="2.8"/>
+        <path d="M102 146 L128 144 L134 165 L98 165 Z" fill="#f8fafc" stroke="#05070c" stroke-width="2.8"/>
+        <line x1="46" y1="158" x2="70" y2="158" stroke="#00f0ff" stroke-width="3"/>
+        <line x1="104" y1="158" x2="130" y2="158" stroke="#00f0ff" stroke-width="3"/>
+      </g>
+
+      <!-- 純白機能戰術大衣＋黑墨束帶＋青光 LED 領口 -->
+      <g>
+        <path d="M56 74 L112 74 L110 124 L58 124 Z" fill="#f8fafc" stroke="#05070c" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M68 74 L84 96 L100 74 L106 124 L62 124 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.4"/>
+        <path d="M54 74 L68 58 L84 74 L100 58 L114 74" fill="none" stroke="#00f0ff" stroke-width="3.5" stroke-linejoin="round"/>
+        <rect x="58" y="114" width="52" height="9" rx="2" fill="#05070c"/>
+        <rect x="76" y="114" width="16" height="9" rx="2" fill="#00f0ff" stroke="#05070c" stroke-width="1.8"/>
+        ${isF ? `<path d="M54 118 L114 118 L124 140 L44 140 Z" fill="#f8fafc" stroke="#05070c" stroke-width="2.6"/><path d="M46 134 L122 134" stroke="#00f0ff" stroke-width="3"/>` : ''}
+      </g>
+
+      <!-- 頭部：純白與黑墨挑染冷峻髮型＋電光青賽博護目鏡 -->
+      <g>
+        ${isF
+          ? `<path d="M52 58 C48 24, 70 16, 94 18 C116 22, 120 44, 114 68 L104 94 L94 74 L64 74 L52 94 Z" fill="#e2e8f0" stroke="#05070c" stroke-width="2.8" stroke-linejoin="round"/>
+             <path d="M58 26 L68 52 M102 28 L108 58" stroke="#00f0ff" stroke-width="3" stroke-linecap="round"/>`
+          : `<path d="M56 54 L36 42 L52 34 L42 18 L66 24 L80 8 L94 24 L118 16 L108 36 L126 42 L106 54 Z" fill="#e2e8f0" stroke="#05070c" stroke-width="2.8" stroke-linejoin="round"/>
+             <path d="M68 22 L76 42 M96 20 L92 40" stroke="#0b0f18" stroke-width="4" stroke-linecap="round"/>
+             <path d="M80 14 L84 36" stroke="#00f0ff" stroke-width="3" stroke-linecap="round"/>`}
+        ${cyberMangaFace('#00f0ff', isF, { visor: true })}
+        <path d="M60 44 L76 34 L80 49 L90 36 L98 50 L108 40 L106 34 L62 34 Z" fill="#0b0f18" stroke="#05070c" stroke-width="1.8" stroke-linejoin="round"/>
+      </g>
+
+      <!-- 右手：高能電漿軌道寒冰長槍 (ZERO RAIL-LANCE) -->
+      <g>
+        <line x1="92" y1="158" x2="152" y2="34" stroke="#05070c" stroke-width="9" stroke-linecap="round"/>
+        <line x1="92" y1="158" x2="152" y2="34" stroke="#e2e8f0" stroke-width="3.6" stroke-linecap="round"/>
+        <polygon points="134,58 172,12 162,74 140,76" fill="#00f0ff" stroke="#05070c" stroke-width="2.8" stroke-linejoin="round"/>
+        <polygon points="144,54 166,22 156,64" fill="#ffffff" opacity="0.9"/>
+        <rect x="118" y="88" width="16" height="10" rx="2" fill="#0b0f18" stroke="#00f0ff" stroke-width="2" transform="rotate(-64 126 93)"/>
+      </g>
+    </svg>`;
+  }
+
+  // 3) VOLT → 【電弧・夜行】暗黑機能連帽衫＋發光賽博面罩＋雙持電弧武士刀
+  if (heroId === 'volt') {
+    return `
+    <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg cyber-hero-svg" aria-label="電弧夜行">
+      <defs>
+        <radialGradient id="cb_aura_${u}" cx="50%" cy="58%" r="55%">
+          <stop offset="0%" stop-color="#facc15" stop-opacity="0.72"/>
+          <stop offset="52%" stop-color="#00f0ff" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#05070c" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      ${cyberInkAura(u, '#facc15', '#00f0ff')}
+
+      <!-- 背後左持霓虹電弧武士刀 -->
+      <g>
+        <path d="M54 96 L8 28 L24 22 L66 88 Z" fill="#00f0ff" stroke="#05070c" stroke-width="2.6" stroke-linejoin="round"/>
+        <line x1="16" y1="28" x2="58" y2="90" stroke="#ffffff" stroke-width="2.6"/>
+        <rect x="52" y="84" width="14" height="10" rx="2" fill="#05070c" stroke="#facc15" stroke-width="1.8" transform="rotate(-34 59 89)"/>
+      </g>
+
+      <!-- 暗黑忍者機能褲＋疾速光條戰靴 -->
+      <g>
+        <path d="M62 120 L48 152 L66 156 L78 124 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.8"/>
+        <path d="M92 120 L106 152 L124 148 L108 118 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.8"/>
+        <path d="M44 148 L70 152 L72 165 L38 165 Z" fill="#1e293b" stroke="#05070c" stroke-width="2.8"/>
+        <path d="M104 148 L130 146 L136 165 L102 165 Z" fill="#1e293b" stroke="#05070c" stroke-width="2.8"/>
+        <line x1="46" y1="158" x2="68" y2="158" stroke="#facc15" stroke-width="3"/>
+        <line x1="106" y1="158" x2="132" y2="158" stroke="#facc15" stroke-width="3"/>
+      </g>
+
+      <!-- 機能連帽衫上身＋X型發光背帶 -->
+      <g>
+        <path d="M56 76 L112 76 L108 122 L60 122 Z" fill="#0b0f18" stroke="#05070c" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M58 76 L108 120 M110 76 L60 120" stroke="#facc15" stroke-width="4.5" stroke-linecap="round"/>
+        <polygon points="84,88 92,98 84,108 76,98" fill="#00f0ff" stroke="#05070c" stroke-width="2"/>
+        <!-- 圍脖式高領防風罩 -->
+        <path d="M56 72 Q84 86 112 72 L116 86 Q84 100 52 86 Z" fill="#1e293b" stroke="#05070c" stroke-width="2.6"/>
+        ${isF ? `<path d="M58 116 L110 116 L120 136 L48 136 Z" fill="#111827" stroke="#05070c" stroke-width="2.5"/><path d="M50 131 L118 131" stroke="#facc15" stroke-width="2.8"/>` : ''}
+      </g>
+
+      <!-- 頭部：電光黃＆青挑染黑刺髮＋發光賽博防塵面罩 -->
+      <g>
+        ${isF ? `<path d="M54 38 L20 26 L36 52 L16 68 L52 64 Z M112 38 L146 26 L130 52 L150 68 L114 64 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M46 42 L26 36 M120 42 L140 36" stroke="#facc15" stroke-width="2.8" stroke-linecap="round"/>` : ''}
+        <path d="M54 52 L32 38 L50 30 L38 14 L66 22 L84 6 L98 22 L124 14 L112 34 L132 42 L108 54 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M68 20 L78 40 M96 18 L92 38" stroke="#facc15" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M108 26 L118 22 L108 38" fill="none" stroke="#00f0ff" stroke-width="2.8"/>
+        ${cyberMangaFace('#facc15', isF, { mask: true })}
+      </g>
+
+      <!-- 右手前持：超導霓虹黃雷刃武士刀 -->
+      <g>
+        <path d="M114 114 L168 38 L174 52 L126 122 Z" fill="#facc15" stroke="#05070c" stroke-width="2.8" stroke-linejoin="round"/>
+        <line x1="122" y1="112" x2="168" y2="48" stroke="#ffffff" stroke-width="2.8"/>
+        <polyline points="134,76 150,72 142,88 160,82" fill="none" stroke="#00f0ff" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="118" cy="116" r="7.5" fill="#0b0f18" stroke="#facc15" stroke-width="2.4"/>
+      </g>
+    </svg>`;
+  }
+
+  // 4) SYLVIA → 【霓弓・霓影】黑白機能派克衣＋薄荷青霓虹滾邊＋瞄準單眼雷達鏡＋全息光能複合弓
+  if (heroId === 'sylvia') {
+    return `
+    <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg cyber-hero-svg" aria-label="霓弓霓影">
+      <defs>
+        <radialGradient id="cb_aura_${u}" cx="50%" cy="58%" r="55%">
+          <stop offset="0%" stop-color="#00f5a0" stop-opacity="0.7"/>
+          <stop offset="52%" stop-color="#00f0ff" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#05070c" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      ${cyberInkAura(u, '#00f5a0', '#00f0ff')}
+
+      ${isF ? `<path d="M60 40 C30 34, 16 62, 18 106 C32 94, 42 104, 38 122 C54 106, 62 78, 66 52 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M54 48 C36 52, 26 76, 26 100" fill="none" stroke="#00f5a0" stroke-width="3.2" stroke-linecap="round"/>` : ''}
+
+      <!-- 下半身戰術短褲／機能長褲與輕裝靴 -->
+      <g>
+        <path d="M64 122 L52 152 L70 156 L80 126 Z" fill="${isF ? '#f8fafc' : '#111827'}" stroke="#05070c" stroke-width="2.8"/>
+        <path d="M90 122 L102 152 L120 148 L106 120 Z" fill="${isF ? '#f8fafc' : '#111827'}" stroke="#05070c" stroke-width="2.8"/>
+        <path d="M46 146 L72 150 L74 165 L40 165 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.8"/>
+        <path d="M100 146 L126 144 L132 165 L98 165 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.8"/>
+        <line x1="46" y1="158" x2="70" y2="158" stroke="#00f5a0" stroke-width="3"/>
+        <line x1="102" y1="158" x2="128" y2="158" stroke="#00f5a0" stroke-width="3"/>
+      </g>
+
+      <!-- 黑白機能戰術派克短夾克＋薄荷青霓虹光帶 -->
+      <g>
+        <path d="M56 76 L112 76 L108 122 L60 122 Z" fill="#f8fafc" stroke="#05070c" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M56 76 L72 76 L72 122 L58 122 Z M96 76 L112 76 L110 122 L96 122 Z" fill="#0b0f18"/>
+        <path d="M72 78 L72 120 M96 78 L96 120" stroke="#00f5a0" stroke-width="2.8"/>
+        <rect x="60" y="112" width="48" height="9" rx="2" fill="#0b0f18" stroke="#00f0ff" stroke-width="1.8"/>
+        ${isF ? `<path d="M56 116 L112 116 L122 136 L46 136 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.5"/><path d="M48 131 L120 131" stroke="#00f5a0" stroke-width="2.8"/>` : ''}
+      </g>
+
+      <!-- 頭部：黑墨薄荷挑染髮＋狙擊耳麥＋全息瞄準單眼雷達鏡 -->
+      <g>
+        <path d="M54 54 C52 22, 72 14, 96 18 C116 22, 120 42, 112 58 L104 46 L62 46 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M68 20 L74 44 M94 20 L98 44" stroke="#00f5a0" stroke-width="3" stroke-linecap="round"/>
+        <!-- 戰術通訊耳麥 -->
+        <rect x="52" y="48" width="9" height="18" rx="3" fill="#0b0f18" stroke="#00f5a0" stroke-width="2.2"/>
+        <rect x="107" y="48" width="9" height="18" rx="3" fill="#0b0f18" stroke="#00f5a0" stroke-width="2.2"/>
+        <path d="M56 48 C58 22, 110 22, 112 48" fill="none" stroke="#e2e8f0" stroke-width="3.2"/>
+        ${cyberMangaFace('#00f5a0', isF, { monocle: true })}
+      </g>
+
+      <!-- 右手：全息光能複合狙擊弓 -->
+      <g>
+        <path d="M126 32 C164 60, 164 128, 126 154" fill="none" stroke="#05070c" stroke-width="9" stroke-linecap="round"/>
+        <path d="M126 32 C164 60, 164 128, 126 154" fill="none" stroke="#00f5a0" stroke-width="4" stroke-linecap="round"/>
+        <line x1="126" y1="32" x2="112" y2="93" stroke="#00f0ff" stroke-width="2.2"/>
+        <line x1="126" y1="154" x2="112" y2="93" stroke="#00f0ff" stroke-width="2.2"/>
+        <line x1="112" y1="93" x2="174" y2="93" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round"/>
+        <polygon points="178,93 162,85 166,93 162,101" fill="#00f5a0" stroke="#05070c" stroke-width="2"/>
+      </g>
+    </svg>`;
+  }
+
+  // 5) TITAN → 【重裝・破陣】黑白斜紋防暴路障盾＋重裝外骨骼夾克＋液壓橘能重錘
+  if (heroId === 'titan') {
+    return `
+    <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg cyber-hero-svg" aria-label="重裝破陣">
+      <defs>
+        <radialGradient id="cb_aura_${u}" cx="50%" cy="58%" r="55%">
+          <stop offset="0%" stop-color="#ff5a1f" stop-opacity="0.7"/>
+          <stop offset="52%" stop-color="#f8fafc" stop-opacity="0.4"/>
+          <stop offset="100%" stop-color="#05070c" stop-opacity="0"/>
+        </radialGradient>
+        <pattern id="cb_thaz_${u}" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
+          <rect width="7" height="14" fill="#05070c"/>
+          <rect x="7" width="7" height="14" fill="#f8fafc"/>
+        </pattern>
+      </defs>
+      ${cyberInkAura(u, '#ff5a1f', '#00f0ff')}
+
+      <!-- 左手：參考圖同款黑白斜紋防暴路障巨盾！ -->
+      <g>
+        <path d="M16 70 L54 66 L56 128 L34 142 L14 124 Z" fill="url(#cb_thaz_${u})" stroke="#05070c" stroke-width="3.2" stroke-linejoin="round"/>
+        <rect x="24" y="88" width="22" height="24" rx="2" fill="#0b0f18" stroke="#ff5a1f" stroke-width="2.4"/>
+        <polygon points="35,92 42,100 35,108 28,100" fill="#ff5a1f"/>
+      </g>
+
+      <!-- 重裝外骨骼雙腿 -->
+      <g>
+        <rect x="52" y="122" width="24" height="34" rx="4" fill="#0b0f18" stroke="#05070c" stroke-width="3"/>
+        <rect x="92" y="122" width="24" height="34" rx="4" fill="#0b0f18" stroke="#05070c" stroke-width="3"/>
+        <rect x="54" y="130" width="20" height="8" fill="#ff5a1f" stroke="#05070c" stroke-width="2"/>
+        <rect x="94" y="130" width="20" height="8" fill="#ff5a1f" stroke="#05070c" stroke-width="2"/>
+        <path d="M42 150 L80 150 L82 165 L38 165 Z" fill="#f8fafc" stroke="#05070c" stroke-width="3"/>
+        <path d="M90 150 L128 150 L132 165 L88 165 Z" fill="#f8fafc" stroke="#05070c" stroke-width="3"/>
+      </g>
+
+      <!-- 防暴裝甲重裝胸甲＋街頭橘胸掛 -->
+      <g>
+        <path d="${isF ? 'M54 74 L114 74 L108 118 L60 118 Z' : 'M46 72 L122 72 L116 126 L52 126 Z'}" fill="#1e293b" stroke="#05070c" stroke-width="3.2" stroke-linejoin="round"/>
+        <path d="M36 66 L64 64 L62 90 L34 86 Z M104 64 L132 66 L134 86 L106 90 Z" fill="#f8fafc" stroke="#05070c" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="64" y="82" width="40" height="26" rx="3" fill="#05070c" stroke="#ff5a1f" stroke-width="2.6"/>
+        <rect x="72" y="89" width="24" height="12" rx="2" fill="#00f0ff"/>
+        <line x1="58" y1="74" x2="64" y2="120" stroke="#ff5a1f" stroke-width="4.5"/>
+        <line x1="110" y1="74" x2="104" y2="120" stroke="#ff5a1f" stroke-width="4.5"/>
+      </g>
+
+      <!-- 頭部（男：防暴賽博戰盔＋發光青橘護目條 / 女：賽博女武神通訊頭盔＋青墨高馬尾） -->
+      <g>
+        ${isF ? `<path d="M60 36 C32 26, 16 52, 16 90 C32 80, 44 84, 58 58 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.6"/>
+          <path d="M52 44 C34 48, 24 66, 22 82" fill="none" stroke="#00f0ff" stroke-width="3"/>` : ''}
+        <path d="M56 30 C64 16, 104 16, 112 30 L114 68 L54 68 Z" fill="${isF ? '#0b0f18' : '#f8fafc'}" stroke="#05070c" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="76" y="20" width="16" height="10" rx="2" fill="#ff5a1f" stroke="#05070c" stroke-width="2"/>
+        ${isF
+          ? cyberMangaFace('#00f0ff', true, { visor: true })
+          : `<rect x="60" y="42" width="48" height="28" rx="4" fill="#0b0f18" stroke="#05070c" stroke-width="2.6"/>
+             <g class="face-normal">
+               <rect x="64" y="49" width="40" height="8" rx="2" fill="#00f0ff"/>
+               <line x1="68" y1="53" x2="100" y2="53" stroke="#ffffff" stroke-width="2"/>
+             </g>
+             <g class="face-hurt">
+               <path d="M68 48 L79 56 M79 48 L68 56 M89 48 L100 56 M100 48 L89 56" stroke="#ff2a55" stroke-width="3" stroke-linecap="round"/>
+             </g>
+             <g class="face-cast">
+               <rect x="63" y="48" width="42" height="10" rx="2" fill="#ff5a1f"/>
+               <line x1="62" y1="53" x2="106" y2="53" stroke="#ffffff" stroke-width="2.6"/>
+             </g>`}
+      </g>
+
+      <!-- 右手：液壓橘能防暴爆擊重錘 -->
+      <g>
+        <line x1="112" y1="118" x2="146" y2="56" stroke="#05070c" stroke-width="11" stroke-linecap="round"/>
+        <line x1="112" y1="118" x2="146" y2="56" stroke="#f8fafc" stroke-width="5" stroke-linecap="round"/>
+        <g transform="rotate(28 146 56)">
+          <rect x="118" y="32" width="52" height="34" rx="4" fill="#0b0f18" stroke="#05070c" stroke-width="3.2"/>
+          <rect x="122" y="36" width="14" height="26" fill="#ff5a1f" stroke="#05070c" stroke-width="2"/>
+          <rect x="152" y="36" width="14" height="26" fill="#ff5a1f" stroke="#05070c" stroke-width="2"/>
+          <rect x="138" y="42" width="12" height="14" fill="#00f0ff"/>
+        </g>
+      </g>
+    </svg>`;
+  }
+
+  // 6) NOVA → 【駭法・星碼】桃紅＆電青數位潮帽斗篷＋懸浮全息故障光環（告別中世紀巫師帽！）＋全息數據法杖
+  if (heroId === 'nova') {
+    return `
+    <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg cyber-hero-svg" aria-label="駭法星碼">
+      <defs>
+        <radialGradient id="cb_aura_${u}" cx="50%" cy="58%" r="55%">
+          <stop offset="0%" stop-color="#ff2a85" stop-opacity="0.72"/>
+          <stop offset="52%" stop-color="#00f0ff" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#05070c" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      ${cyberInkAura(u, '#ff2a85', '#00f0ff')}
+
+      <!-- 數位全息星碼光環背景 -->
+      <ellipse cx="86" cy="96" rx="68" ry="18" fill="none" stroke="#ff2a85" stroke-width="2.4" stroke-dasharray="10 5" transform="rotate(-16 86 96)"/>
+
+      <!-- 街頭暗黑機能寬版潮斗篷＋桃青電路滾邊 -->
+      <g>
+        <path d="M58 80 L32 146 L52 142 L68 122 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.8"/>
+        ${isF
+          ? `<path d="M56 78 L110 78 L122 154 L44 154 Z" fill="#0f1522" stroke="#05070c" stroke-width="3" stroke-linejoin="round"/>
+             <path d="M46 144 L120 144 L122 154 L44 154 Z" fill="#ff2a85" stroke="#05070c" stroke-width="2.2"/>
+             <path d="M74 80 L92 80 L96 152 L70 152 Z" fill="#f8fafc" stroke="#05070c" stroke-width="2"/>`
+          : `<path d="M62 122 L52 154 L70 158 L78 126 Z M88 122 L98 154 L116 150 L104 122 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.8"/>
+             <path d="M54 78 L112 78 L118 138 L94 130 L83 116 L72 130 L48 138 Z" fill="#0f1522" stroke="#05070c" stroke-width="3" stroke-linejoin="round"/>
+             <path d="M72 80 L94 80 L90 120 L76 120 Z" fill="#f8fafc" stroke="#05070c" stroke-width="2"/>`}
+        <path d="M50 78 L66 64 L84 78 L102 64 L118 78" fill="none" stroke="#ff2a85" stroke-width="3.2"/>
+        <polygon points="83,92 87,101 97,101 89,107 92,116 83,110 74,116 77,107 69,101 79,101" fill="#00f0ff" stroke="#05070c" stroke-width="2"/>
+      </g>
+
+      <!-- 頭部：黑髮挑染桃紅＆電青＋懸浮全息故障光環（未來駭客感！） -->
+      <g>
+        <!-- 懸浮全息數位雙環 -->
+        <ellipse cx="84" cy="22" rx="34" ry="8" fill="none" stroke="#00f0ff" stroke-width="3" stroke-dasharray="14 5"/>
+        <ellipse cx="84" cy="22" rx="22" ry="5" fill="none" stroke="#ff2a85" stroke-width="2.4"/>
+        ${isF
+          ? `<path d="M56 54 L40 96 L64 82 Z M106 54 L122 96 L98 82 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.6" stroke-linejoin="round"/>
+             <path d="M54 60 L46 88 M108 60 L116 88" stroke="#ff2a85" stroke-width="3" stroke-linecap="round"/>`
+          : `<path d="M54 52 L44 68 L62 64 Z M108 52 L118 68 L100 64 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.4"/>`}
+        <path d="M56 52 C54 24, 72 18, 94 20 C114 22, 116 40, 110 54 L60 54 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.8"/>
+        <path d="M68 24 L74 44 M94 24 L100 44" stroke="#ff2a85" stroke-width="3" stroke-linecap="round"/>
+        <path d="M82 22 L84 42" stroke="#00f0ff" stroke-width="2.8" stroke-linecap="round"/>
+        ${cyberMangaFace('#ff2a85', isF)}
+      </g>
+
+      <!-- 右手：全息星碼數位法杖 -->
+      <g>
+        <line x1="118" y1="158" x2="144" y2="54" stroke="#05070c" stroke-width="9" stroke-linecap="round"/>
+        <line x1="118" y1="158" x2="144" y2="54" stroke="#f8fafc" stroke-width="3.6" stroke-linecap="round"/>
+        <circle cx="146" cy="44" r="22" fill="none" stroke="#00f0ff" stroke-width="3.4" stroke-dasharray="10 4"/>
+        <polygon points="146,24 151,38 166,38 154,47 159,61 146,52 133,61 138,47 126,38 141,38" fill="#ff2a85" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="146" cy="44" r="4.5" fill="#ffffff"/>
+      </g>
+    </svg>`;
+  }
+
+  // 7) ZAKK_MECHA → 【機神（賽博墨線版）】黑白漫畫重裝機神＋黑白斜紋警示肩甲＋青桃橘反應爐＋三門黑白電漿巨砲！
+  return `
+  <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg cyber-hero-svg" aria-label="機神 賽博版">
+    <defs>
+      <radialGradient id="cb_aura_${u}" cx="50%" cy="56%" r="56%">
+        <stop offset="0%" stop-color="#00f0ff" stop-opacity="0.78"/>
+        <stop offset="50%" stop-color="#ff2a85" stop-opacity="0.48"/>
+        <stop offset="100%" stop-color="#05070c" stop-opacity="0"/>
+      </radialGradient>
+      <pattern id="cb_mhaz_${u}" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
+        <rect width="6" height="12" fill="#05070c"/>
+        <rect x="6" width="6" height="12" fill="#ff5a1f"/>
+      </pattern>
+    </defs>
+    ${cyberInkAura(u, '#00f0ff', '#ff2a85')}
+
+    <!-- 背後黑白墨線＋霓虹青桃光翼 -->
+    <g>
+      <path d="M62 78 L8 28 L24 62 L6 70 L50 96 Z" fill="#00f0ff" stroke="#05070c" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M64 82 L14 38 L28 60 L54 88 Z" fill="#0b0f18" stroke="#ffffff" stroke-width="2"/>
+      <path d="M106 78 L162 24 L144 58 L164 68 L116 96 Z" fill="#ff2a85" stroke="#05070c" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M104 82 L156 34 L140 58 L112 88 Z" fill="#0b0f18" stroke="#ffffff" stroke-width="2"/>
+    </g>
+
+    <!-- 雙肩重裝「黑白超電磁軌道雙巨砲」 -->
+    <g class="mecha-shoulder-cannons">
+      <path d="M36 62 L46 38 L94 42 L92 58 L46 58 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.6"/>
+      <path d="M44 40 L90 43 L88 51 L44 49 Z" fill="#f8fafc" stroke="#05070c" stroke-width="2"/>
+      <rect x="52" y="45" width="18" height="4.5" rx="1.5" fill="#00f0ff"/>
+      <polygon points="88,40 100,42 98,59 86,58" fill="#ff5a1f" stroke="#05070c" stroke-width="2.2"/>
+      <ellipse cx="99" cy="50.5" rx="3" ry="7" fill="#05070c" stroke="#00f0ff" stroke-width="1.8"/>
+
+      <path d="M104 68 L110 38 L168 44 L165 66 L112 66 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.8"/>
+      <path d="M112 40 L162 45 L160 55 L112 52 Z" fill="#f8fafc" stroke="#05070c" stroke-width="2.2"/>
+      <path d="M114 55 L158 57 L156 64 L114 63 Z" fill="#ff2a85" stroke="#05070c" stroke-width="2"/>
+      <rect x="120" y="47" width="12" height="5" fill="#00f0ff"/>
+      <rect x="136" y="48.5" width="12" height="5" fill="#00f0ff"/>
+      <polygon points="158,42 172,44 169,68 155,66" fill="#ff5a1f" stroke="#05070c" stroke-width="2.4"/>
+      <ellipse cx="170.5" cy="56" rx="4.2" ry="10.2" fill="#05070c" stroke="#00f0ff" stroke-width="2"/>
+      <circle cx="170.5" cy="56" r="2.6" fill="#ffffff"/>
+    </g>
+
+    <!-- 反重力霓虹推進焰 -->
+    <path d="M50 166 L58 178 L66 166 Z" fill="#00f0ff"/>
+    <path d="M102 166 L110 178 L118 166 Z" fill="#ff2a85"/>
+
+    <!-- 黑白墨線重裝雙腿 -->
+    <g>
+      <path d="M64 118 L50 144 L44 166 L74 166 L78 142 L80 120 Z" fill="#f8fafc" stroke="#05070c" stroke-width="2.8"/>
+      <polygon points="56,134 74,130 72,148 52,148" fill="#0b0f18" stroke="#00f0ff" stroke-width="2"/>
+      <path d="M42 158 L74 156 L76 168 L40 168 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.6"/>
+      <rect x="48" y="160" width="18" height="4" fill="#ff5a1f"/>
+      <path d="M90 120 L92 142 L96 166 L126 166 L118 144 L106 118 Z" fill="#f8fafc" stroke="#05070c" stroke-width="2.8"/>
+      <polygon points="96,130 114,134 118,148 98,148" fill="#0b0f18" stroke="#ff2a85" stroke-width="2"/>
+      <path d="M94 156 L126 158 L128 168 L92 168 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.6"/>
+      <rect x="102" y="160" width="18" height="4" fill="#00f0ff"/>
+    </g>
+
+    <!-- 軀幹與霓虹 Z-CORE 反應爐 -->
+    <g>
+      <path d="M52 74 L116 74 L108 115 L60 115 Z" fill="#f8fafc" stroke="#05070c" stroke-width="3"/>
+      <path d="M56 77 L84 89 L112 77 L106 108 L84 114 L62 108 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.4"/>
+      <polygon points="84,82 95,89 95,102 84,109 73,102 73,89" fill="#00f0ff" stroke="#ffffff" stroke-width="2.4"/>
+      <path d="M78 90 L90 90 L79 101 L90 101" fill="none" stroke="#05070c" stroke-width="2.8" stroke-linecap="round"/>
+      <!-- 警示斜紋雙肩甲 -->
+      <path d="M28 62 L60 58 L58 90 L26 86 Z" fill="url(#cb_mhaz_${u})" stroke="#05070c" stroke-width="2.8"/>
+      <path d="M108 58 L142 62 L144 86 L110 90 Z" fill="url(#cb_mhaz_${u})" stroke="#05070c" stroke-width="2.8"/>
+    </g>
+
+    <!-- 左手黑墨護盾拳 -->
+    <path d="M40 86 L24 106 L34 128 L52 122 L54 96 Z" fill="#0b0f18" stroke="#05070c" stroke-width="2.8"/>
+    <circle cx="34" cy="114" r="5" fill="#00f0ff"/>
+
+    <!-- 頭部：純白墨線機甲頭＋霓虹青/桃雙角冠 -->
+    <g>
+      <path d="M62 40 L72 28 L96 28 L106 40 L104 64 L84 73 L64 64 Z" fill="#f8fafc" stroke="#05070c" stroke-width="2.8"/>
+      <path d="M64 44 L104 44 L102 58 L84 62 L66 58 Z" fill="#05070c"/>
+      <g class="face-normal">
+        <polygon points="67,47 81,51 80,56 68,55" fill="#00f0ff"/>
+        <polygon points="101,47 87,51 88,56 100,55" fill="#ff2a85"/>
+      </g>
+      <g class="face-hurt">
+        <path d="M67 47 L81 55 M81 47 L67 55 M87 47 L101 55 M101 47 L87 55" stroke="#ff2a55" stroke-width="3.2" stroke-linecap="round"/>
+      </g>
+      <g class="face-cast">
+        <polygon points="65,46 82,50 81,57 67,56" fill="#00f0ff"/>
+        <polygon points="103,46 86,50 87,57 101,56" fill="#00f0ff"/>
+        <line x1="60" y1="52" x2="108" y2="52" stroke="#ffffff" stroke-width="2.6"/>
+      </g>
+      <path d="M84 40 L44 16 L54 34 L84 46 L114 34 L124 16 Z" fill="#0b0f18" stroke="#00f0ff" stroke-width="2.4" stroke-linejoin="round"/>
+      <polygon points="84,31 90,39 84,47 78,39" fill="#ff2a85" stroke="#ffffff" stroke-width="1.6"/>
+    </g>
+
+    <!-- 右臂一體化：黑白墨線終極聚能加農主砲 -->
+    <g>
+      <path d="M104 86 L154 88 L162 96 L162 118 L154 126 L104 124 Z" fill="#0b0f18" stroke="#05070c" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M108 88 L154 90 L158 100 L108 99 Z" fill="#f8fafc" stroke="#05070c" stroke-width="2.2"/>
+      <path d="M110 115 L154 116 L158 126 L114 128 Z" fill="#ff5a1f" stroke="#05070c" stroke-width="2.2"/>
+      <rect x="114" y="102" width="10" height="10" rx="2" fill="#00f0ff"/>
+      <rect x="128" y="102" width="10" height="10" rx="2" fill="#ff2a85"/>
+      <rect x="142" y="102" width="10" height="10" rx="2" fill="#00f0ff"/>
+      <polygon points="154,84 170,86 173,107 170,128 154,130" fill="#f8fafc" stroke="#05070c" stroke-width="2.6"/>
+      <ellipse cx="171" cy="107" rx="5.5" ry="18.5" fill="#05070c" stroke="#00f0ff" stroke-width="2.4"/>
+      <ellipse cx="171" cy="107" rx="3.5" ry="12" fill="#ff2a85"/>
+      <ellipse cx="171.5" cy="107" rx="2" ry="7" fill="#ffffff"/>
+    </g>
+  </svg>`;
+}
+
+export function getHero(id, artStyle = 'style1') {
+  const base = id === 'zakk_mecha'
+    ? ZAKK_MECHA_HERO
+    : (HEROES.find(h => h.id === id) || HEROES[0]);
+  if (artStyle === 'style2') {
+    const meta = CYBER_HERO_META[base.id] || {};
+    return {
+      ...base,
+      ...meta,
+      isCyber: true,
+      svg: (gender = base.defaultGender || 'm') => renderCyberHeroSvg(base.id, gender)
+    };
+  }
+  return base;
+}
+
+export function getHeroes(artStyle = 'style1') {
+  return HEROES.map(h => getHero(h.id, artStyle));
 }
 
 export function buildHeroDamageLayers(hero, gender) {

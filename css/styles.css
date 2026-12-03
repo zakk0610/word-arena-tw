@@ -3973,11 +3973,11 @@ body.style-cyber .player-card.p2 {
   box-shadow: 5px 5px 0 #00f0ff;
 }
 
-/* Ink-Manga Hero Contrast & Neon Street Rim Highlights */
+/* Ink-Manga Hero Crisp Comic Outline Drop-Shadow */
 body.style-cyber .fighter-svg-box .hero-manga-svg,
 body.style-cyber .hero-live-art .hero-manga-svg,
 body.style-cyber .hero-opt-art .hero-manga-svg {
-  filter: contrast(1.22) saturate(1.18) drop-shadow(2px 2px 0 #05070c) drop-shadow(-1.5px 0 4px rgba(0, 240, 255, 0.55));
+  filter: drop-shadow(2px 2px 0 #05070c);
 }
 
 body.style-cyber .hero-live-stage {

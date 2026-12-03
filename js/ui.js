@@ -1,5 +1,5 @@
 /* ================= UI & DOM RENDERING MODULE ================= */
-import { HEROES, ZAKK_MECHA_HERO, getHero, renderHeroPortraitSvg } from './heroes.js';
+import { HEROES, ZAKK_MECHA_HERO, getHero, getHeroes, renderHeroPortraitSvg } from './heroes.js';
 import { gradeLabel, parseWordLines } from './wordbanks.js';
 import { STAGE_THEMES, STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
 import {
@@ -601,10 +601,11 @@ export function renderHeroGrid(elId, side) {
   const el = $(elId);
   if (!el) return;
   el.innerHTML = '';
+  const artStyle = state.policy.artStyle === 'style2' ? 'style2' : 'style1';
   const selectedId = side === 1 ? state.p1Hero : state.p2Hero;
   const gender = side === 1 ? (state.p1Gender || 'm') : (state.p2Gender || 'f');
   const pickTag = side === 1 ? '1P' : (state.policy.playMode === 'ai' ? 'AI' : '2P');
-  HEROES.forEach(h => {
+  getHeroes(artStyle).forEach(h => {
     const st = getHeroStats(h.id);
     const btn = document.createElement('button');
     const isSel = h.id === selectedId;
@@ -636,7 +637,8 @@ export function renderHeroStatsCard(side) {
   const { state } = ctx;
   const container = $('hero-stats-p' + side);
   if (!container) return;
-  const hero = getHero(side === 1 ? state.p1Hero : state.p2Hero);
+  const artStyle = state.policy.artStyle === 'style2' ? 'style2' : 'style1';
+  const hero = getHero(side === 1 ? state.p1Hero : state.p2Hero, artStyle);
   const gender = side === 1 ? (state.p1Gender || 'm') : (state.p2Gender || 'f');
   const playerName = side === 1 ? state.p1Name : (state.policy.playMode === 'ai' ? '' : state.p2Name);
   const st = getHeroStats(hero.id, playerName);
@@ -652,7 +654,7 @@ export function renderHeroStatsCard(side) {
     { label: '⚡ 必殺', val: `${st.ult} 傷`, pct: Math.min(100, (st.ult / 460) * 100), color: isZakk ? '#facc15' : '#eab308' }
   ];
 
-  const displayHero = isZakk ? ZAKK_MECHA_HERO : hero;
+  const displayHero = isZakk ? getHero('zakk_mecha', artStyle) : hero;
   const animKey = displayHero.id;
   const zakkBannerHtml = isZakk ? `
     <div class="zakk-banner">
@@ -726,8 +728,9 @@ export function renderHeroBalanceTab() {
   const { state } = ctx;
   const grid = $('hero-edit-grid');
   if (!grid) return;
+  const artStyle = state.policy.artStyle === 'style2' ? 'style2' : 'style1';
   grid.innerHTML = '';
-  HEROES.forEach(h => {
+  getHeroes(artStyle).forEach(h => {
     const st = getHeroStats(h.id);
     const card = document.createElement('div');
     card.className = 'hero-edit-card';

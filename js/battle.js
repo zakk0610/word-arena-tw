@@ -285,21 +285,22 @@ export function startBattle(overrideAi = false) {
     saveState();
   }
   const p = state.policy;
-  const baseH1 = getHero(state.p1Hero);
-  const baseH2 = getHero(state.p2Hero);
+  const artStyle = p.artStyle === 'style2' ? 'style2' : 'style1';
+  const baseH1 = getHero(state.p1Hero, artStyle);
+  const baseH2 = getHero(state.p2Hero, artStyle);
   const g1 = state.p1Gender || baseH1.defaultGender || 'm';
   const g2 = state.p2Gender || baseH2.defaultGender || 'f';
   const hpScale = (p.maxHp || 2000) / 2000;
   const aiTier = AI_TIERS[p.aiLevel] || AI_TIERS.normal;
   const stageTheme = p.playMode === 'ai' ? `ai-${p.aiLevel || 'normal'}` : 'pvp';
-  const artStyle = p.artStyle === 'style2' ? 'style2' : 'style1';
   const themeCfg = getStageTheme(stageTheme, artStyle);
   const rawName1 = (state.p1Name || '').trim();
   const rawName2 = (state.p2Name || '').trim();
   const s1 = getHeroStats(baseH1.id, rawName1);
   const s2 = getHeroStats(baseH2.id, p.playMode === 'ai' ? '' : rawName2);
-  const h1 = s1.zakkBuff ? ZAKK_MECHA_HERO : baseH1;
-  const h2 = (p.playMode !== 'ai' && s2.zakkBuff) ? ZAKK_MECHA_HERO : baseH2;
+  const mechaHero = getHero('zakk_mecha', artStyle);
+  const h1 = s1.zakkBuff ? mechaHero : baseH1;
+  const h2 = (p.playMode !== 'ai' && s2.zakkBuff) ? mechaHero : baseH2;
   const name1 = rawName1 || h1.short;
   const name2 = p.playMode === 'ai' ? `${aiTier.label}級 AI` : (rawName2 || h2.short);
 

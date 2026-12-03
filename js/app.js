@@ -189,6 +189,9 @@ function wireEvents() {
     if (!$('view-setup')?.classList.contains('hidden')) {
       renderSetupView();
     }
+    if (!$('view-teacher')?.classList.contains('hidden')) {
+      renderTeacherView();
+    }
     SFX.uiPop();
     showToast(next === 'style2'
       ? '⚡ 已切換至【風格 2・霓虹賽博漫畫】！'
