@@ -539,7 +539,7 @@ export function renderHeroStatsCard(side) {
   const zakkBannerHtml = isZakk ? `
     <div class="zakk-banner">
       <div class="zakk-banner-copy">
-        <div>👑 <strong>隱藏彩蛋解鎖：機神 ZAKK-Ω 降臨！</strong></div>
+        <div>👑 <strong>隱藏彩蛋解鎖：機神降臨！</strong></div>
         <div>血量 / 攻擊 / 防禦 / 補血 / 必殺 全能力各 <strong>+500</strong>！</div>
       </div>
     </div>

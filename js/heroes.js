@@ -833,9 +833,9 @@ export const HEROES = [
 /* ================= 隱藏彩蛋專屬神機：機神・ZAKK-Ω（不列於一般 6 英雄清單） ================= */
 export const ZAKK_MECHA_HERO = {
   id: 'zakk_mecha',
-  name: '機神・ZAKK-Ω',
-  short: '機神ZAKK',
-  en: 'ZAKK-Ω',
+  name: '機神',
+  short: '機神',
+  en: 'MECHA',
   color: '#facc15',
   accent: '#fef08a',
   vfx: 'zakk',
@@ -846,7 +846,7 @@ export const ZAKK_MECHA_HERO = {
   svg: () => {
     const u = ++_heroSvgUid;
     return `
-    <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg" aria-label="機神 ZAKK-Ω">
+    <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg" aria-label="機神">
       <defs>
         <radialGradient id="zk_aura_${u}" cx="50%" cy="56%" r="56%">
           <stop offset="0%" stop-color="#fef08a" stop-opacity="0.96"/>
