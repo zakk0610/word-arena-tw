@@ -123,18 +123,124 @@ export function syncPillGroup(groupId, activeVal, onChange) {
   });
 }
 
-/* ================= HOME SHOWCASE ================= */
+/* ================= HOME SHOWCASE (ANIME ARENA EMBLEM + INTERACTIVE WORD ORBS) ================= */
 export function renderHomeShowcase() {
   const { state } = ctx;
-  const h1 = getHero(state.p1Hero || 'blaze');
-  const h2 = getHero(state.p2Hero || 'frost');
   const el = $('home-showcase');
   if (!el) return;
+  const totalWords = (state.wordbanks || []).reduce((sum, wb) => sum + (wb.words ? wb.words.length : 0), 0);
+  const floatWords = [
+    { en: 'BRAVE', zh: '勇敢', icon: '🔥', pos: 'pos-tl', tone: 'fire' },
+    { en: 'SPARK', zh: '火花', icon: '⚡', pos: 'pos-tr', tone: 'cyan' },
+    { en: 'MAGIC', zh: '魔法', icon: '✨', pos: 'pos-bl', tone: 'purple' },
+    { en: 'VICTORY', zh: '勝利', icon: '🏆', pos: 'pos-br', tone: 'gold' }
+  ];
+
   el.innerHTML = `
-    <div style="width:140px; height:140px;">${h1.svg(state.p1Gender || 'm')}</div>
-    <div class="home-vs">VS</div>
-    <div style="width:140px; height:140px; transform:scaleX(-1);">${h2.svg(state.p2Gender || 'f')}</div>
+    <div class="home-emblem-stage">
+      <svg viewBox="0 0 320 250" width="100%" height="100%" class="home-emblem-svg" aria-label="言靈決鬥場徽章">
+        <defs>
+          <radialGradient id="he_glow" cx="50%" cy="50%" r="54%">
+            <stop offset="0%" stop-color="#fef08a" stop-opacity="0.52"/>
+            <stop offset="45%" stop-color="#f97316" stop-opacity="0.24"/>
+            <stop offset="78%" stop-color="#38bdf8" stop-opacity="0.16"/>
+            <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="he_fire" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fef08a"/>
+            <stop offset="48%" stop-color="#f97316"/>
+            <stop offset="100%" stop-color="#dc2626"/>
+          </linearGradient>
+          <linearGradient id="he_cyan" x1="1" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="46%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#0284c7"/>
+          </linearGradient>
+          <linearGradient id="he_gold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fef9c3"/>
+            <stop offset="50%" stop-color="#facc15"/>
+            <stop offset="100%" stop-color="#b45309"/>
+          </linearGradient>
+          <linearGradient id="he_shield" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1e293b"/>
+            <stop offset="55%" stop-color="#0f172a"/>
+            <stop offset="100%" stop-color="#020617"/>
+          </linearGradient>
+        </defs>
+
+        <!-- 核心能量光暈與斜向動漫速度線 -->
+        <circle cx="160" cy="122" r="112" fill="url(#he_glow)"/>
+        <g opacity="0.28" stroke-linecap="round">
+          <line x1="22" y1="54" x2="96" y2="30" stroke="#f97316" stroke-width="2.2"/>
+          <line x1="298" y1="52" x2="224" y2="28" stroke="#38bdf8" stroke-width="2.2"/>
+          <line x1="18" y1="192" x2="88" y2="214" stroke="#facc15" stroke-width="2"/>
+          <line x1="302" y1="194" x2="232" y2="216" stroke="#38bdf8" stroke-width="2"/>
+        </g>
+
+        <!-- 雙層反向旋轉魔導能量光環 -->
+        <g class="home-ring-outer">
+          <circle cx="160" cy="122" r="90" fill="none" stroke="url(#he_fire)" stroke-width="2.4" stroke-dasharray="18 10 6 10" opacity="0.88"/>
+          <circle cx="160" cy="32" r="4.5" fill="#fef08a"/>
+          <circle cx="160" cy="212" r="4.5" fill="#38bdf8"/>
+          <circle cx="70" cy="122" r="4" fill="#f97316"/>
+          <circle cx="250" cy="122" r="4" fill="#38bdf8"/>
+        </g>
+        <g class="home-ring-inner">
+          <circle cx="160" cy="122" r="70" fill="none" stroke="url(#he_cyan)" stroke-width="2.2" stroke-dasharray="12 8" opacity="0.85"/>
+          <polygon points="160,46 164,54 156,54" fill="#fef08a"/>
+          <polygon points="160,198 164,190 156,190" fill="#38bdf8"/>
+        </g>
+
+        <!-- 背後交叉雙神刃（左：烈焰光刃 / 右：極電寒刃） -->
+        <g class="home-crest-float">
+          <!-- 烈焰巨刃（左上→右下） -->
+          <path d="M56 32 L86 42 L238 194 L224 208 L72 56 Z" fill="url(#he_fire)" stroke="#0f172a" stroke-width="2.6" stroke-linejoin="round"/>
+          <line x1="72" y1="46" x2="226" y2="198" stroke="#fef9c3" stroke-width="2.4" opacity="0.9"/>
+          <rect x="218" y="182" width="24" height="8" rx="3" fill="url(#he_gold)" stroke="#0f172a" stroke-width="2" transform="rotate(-45 230 186)"/>
+
+          <!-- 疾雷寒刃（右上→左下） -->
+          <path d="M264 32 L234 42 L82 194 L96 208 L248 56 Z" fill="url(#he_cyan)" stroke="#0f172a" stroke-width="2.6" stroke-linejoin="round"/>
+          <line x1="248" y1="46" x2="94" y2="198" stroke="#ffffff" stroke-width="2.4" opacity="0.9"/>
+          <rect x="78" y="182" width="24" height="8" rx="3" fill="url(#he_gold)" stroke="#0f172a" stroke-width="2" transform="rotate(45 90 186)"/>
+
+          <!-- 中央六角黃金決鬥紋章盾 -->
+          <polygon points="160,64 212,92 204,152 160,182 116,152 108,92" fill="url(#he_gold)" stroke="#0f172a" stroke-width="3.2" stroke-linejoin="round"/>
+          <polygon points="160,72 204,96 197,147 160,173 123,147 116,96" fill="url(#he_shield)" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"/>
+
+          <!-- 紋章中央能量閃電與「言靈」標誌 -->
+          <polygon points="166,80 144,121 159,121 152,162 178,117 162,117" fill="url(#he_gold)" opacity="0.28"/>
+          <text x="160" y="124" text-anchor="middle" fill="#fef08a" font-size="34" font-weight="900" font-family="system-ui, -apple-system, sans-serif" letter-spacing="2">言靈</text>
+          <text x="160" y="144" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="900" font-family="system-ui, sans-serif" letter-spacing="2.4">WORD ARENA</text>
+
+          <!-- 頂部王冠星芒 -->
+          <polygon points="160,46 164,57 175,60 164,63 160,74 156,63 145,60 156,57" fill="#fef08a" stroke="#0f172a" stroke-width="1.6"/>
+        </g>
+      </svg>
+
+      ${floatWords.map(w => `
+        <button type="button" class="home-word-chip ${w.pos} tone-${w.tone}" data-word="${w.en}" title="點擊聽發音：${w.en}">
+          <span class="hwc-en">${w.icon} ${w.en}</span>
+          <span class="hwc-zh">${w.zh}</span>
+        </button>
+      `).join('')}
+
+      <div class="home-emblem-caption">
+        <span>📘 內建 <strong>${totalWords.toLocaleString()}</strong> 字</span>
+        <span>·</span>
+        <span>🔊 點漂浮單字可試聽</span>
+      </div>
+    </div>
   `;
+
+  el.querySelectorAll('.home-word-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      SFX.uiPop();
+      speakWord(btn.dataset.word);
+      btn.classList.remove('pop');
+      void btn.offsetWidth;
+      btn.classList.add('pop');
+    });
+  });
 }
 
 /* ================= SETUP VIEW ================= */
@@ -374,7 +480,7 @@ export function renderHeroStatsCard(side) {
       <div class="zakk-banner-art">${ZAKK_MECHA_HERO.svg()}</div>
       <div class="zakk-banner-copy">
         <div>👑 <strong>隱藏彩蛋解鎖：機神 ZAKK-Ω 降臨！</strong></div>
-        <div>專屬巨大機器人 CG（<strong>體型 1.5 倍</strong>）· 血量 / 攻擊 / 防禦 / 法術 / 必殺 全能力各 <strong>+500</strong>！</div>
+        <div>血量 / 攻擊 / 防禦 / 法術 / 必殺 全能力各 <strong>+500</strong>！</div>
       </div>
     </div>
   ` : '';
@@ -396,7 +502,7 @@ export function renderHeroStatsCard(side) {
   container.innerHTML = `
     ${zakkBannerHtml}
     <div class="hero-stats-head">
-      <span>${displayHero.name} <span class="badge" style="margin-left:4px;">${isZakk ? '🤖 1.5× 機神' : (gender === 'f' ? '♀ 女' : '♂ 男')}</span> · <span style="color:${displayHero.color};">${isZakk ? '隱藏神機' : st.role}</span></span>
+      <span>${displayHero.name} <span class="badge" style="margin-left:4px;">${isZakk ? '🤖 隱藏機神' : (gender === 'f' ? '♀ 女' : '♂ 男')}</span> · <span style="color:${displayHero.color};">${isZakk ? '隱藏神機' : st.role}</span></span>
       <span class="badge">${displayHero.superName}</span>
     </div>
     <div class="stat-bars">

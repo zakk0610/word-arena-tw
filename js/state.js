@@ -135,6 +135,9 @@ export function loadState() {
           nextRoster = [...DEFAULT_ROSTER];
         }
       }
+      const cleanedP1Name = isZakkName(parsed.p1Name) ? '' : (parsed.p1Name || '');
+      const cleanedP2Name = isZakkName(parsed.p2Name) ? '' : (parsed.p2Name || '');
+      const strippedZakkName = cleanedP1Name !== (parsed.p1Name || '') || cleanedP2Name !== (parsed.p2Name || '');
       const nextState = {
         wordbanks: mergedWbs,
         selectedWbIds: selIds,
@@ -148,10 +151,10 @@ export function loadState() {
         p2Hero: parsed.p2Hero || 'frost',
         p1Gender: parsed.p1Gender === 'f' ? 'f' : 'm',
         p2Gender: parsed.p2Gender === 'm' ? 'm' : 'f',
-        p1Name: parsed.p1Name || '',
-        p2Name: parsed.p2Name || ''
+        p1Name: cleanedP1Name,
+        p2Name: cleanedP2Name
       };
-      if (needsRosterUpgrade && hasStorage) {
+      if ((needsRosterUpgrade || strippedZakkName) && hasStorage) {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState)); } catch (e) {}
       }
       return nextState;
@@ -209,7 +212,13 @@ export function setBattle(next) { ctx.battle = next; }
 export function saveState() {
   try {
     if (typeof localStorage !== 'undefined' && localStorage !== null) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(ctx.state));
+      // 不把彩蛋名字寫入預設名稱，確保重新整理後依然保持隱藏
+      const toPersist = {
+        ...ctx.state,
+        p1Name: isZakkName(ctx.state.p1Name) ? '' : (ctx.state.p1Name || ''),
+        p2Name: isZakkName(ctx.state.p2Name) ? '' : (ctx.state.p2Name || '')
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(toPersist));
     }
   } catch (e) {}
 }
