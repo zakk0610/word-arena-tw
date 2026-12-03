@@ -914,7 +914,9 @@
 
     .cutin-banner.p1 { background: linear-gradient(90deg, rgba(185, 28, 28, 0.95), rgba(249, 115, 22, 0.95), rgba(245, 158, 11, 0.92)); }
     .cutin-banner.p2 { background: linear-gradient(90deg, rgba(29, 78, 216, 0.95), rgba(14, 165, 233, 0.95), rgba(34, 211, 238, 0.92)); }
+    .cutin-banner.heal { background: linear-gradient(90deg, rgba(21, 128, 61, 0.95), rgba(16, 185, 129, 0.95), rgba(52, 211, 153, 0.92)); }
     .cutin-banner.show { transform: translateX(0); }
+    .fighter-wrap.healing { filter: brightness(1.38) drop-shadow(0 0 18px #4ade80); }
     .cutin-title { font-size: clamp(24px, 4vw, 38px); font-style: italic; }
     .cutin-sub { font-size: 14px; opacity: 0.95; display: block; font-style: normal; }
 
@@ -1150,31 +1152,45 @@
 
     body.daylight .opt-btn.wrong { color: #7f1d1d; }
 
-    /* Super Move Floating Trigger Button */
-    .super-trigger {
+    /* Super Move Dual-Choice Floating Dock (Attack vs Heal) */
+    .super-dock {
       position: absolute;
-      top: -46px;
+      top: -48px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 22;
-      padding: 10px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      max-width: 98%;
+    }
+
+    .super-trigger {
+      padding: 9px 14px;
       border-radius: 999px;
-      font-size: 16px;
+      font-size: clamp(12.5px, 1.5vw, 15px);
       font-weight: 900;
       color: #fff;
-      letter-spacing: 0.05em;
-      box-shadow: 0 0 24px rgba(245, 158, 11, 0.85);
-      animation: superPulse 0.85s ease-in-out infinite;
+      letter-spacing: 0.03em;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.75);
+      animation: superPulse 0.9s ease-in-out infinite;
       white-space: nowrap;
       touch-action: none;
     }
 
     .super-trigger.p1 { background: linear-gradient(135deg, #f59e0b, #dc2626); border: 2px solid #fef08a; }
     .super-trigger.p2 { background: linear-gradient(135deg, #06b6d4, #2563eb); border: 2px solid #bae6fd; }
+    .super-trigger.heal {
+      background: linear-gradient(135deg, #10b981, #15803d);
+      border: 2px solid #bbf7d0;
+      box-shadow: 0 0 20px rgba(34, 197, 94, 0.78);
+      animation-delay: -0.45s;
+    }
 
     @keyframes superPulse {
-      0%, 100% { transform: translateX(-50%) scale(1); }
-      50% { transform: translateX(-50%) scale(1.09); }
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
     }
 
     .battle-footer-hint {
@@ -1948,7 +1964,10 @@
     <!-- Bottom Dual Quiz Deck -->
     <div class="quiz-deck">
       <div class="quiz-side p1" id="quiz-side-p1">
-        <button class="super-trigger p1 hidden" id="btn-super-p1">⚡ 施放大招！（鍵盤 Q）</button>
+        <div class="super-dock hidden" id="super-dock-p1">
+          <button class="super-trigger p1" id="btn-super-atk-p1">⚡ 攻擊 -300 (Q)</button>
+          <button class="super-trigger heal" id="btn-super-heal-p1">💚 補血 +350 (E)</button>
+        </div>
         <div class="quiz-side-head">
           <div style="display:flex; align-items:center; gap:6px;">
             <span class="side-tag p1">P1</span>
@@ -1966,7 +1985,10 @@
       </div>
 
       <div class="quiz-side p2" id="quiz-side-p2">
-        <button class="super-trigger p2 hidden" id="btn-super-p2">⚡ 施放大招！（鍵盤 P）</button>
+        <div class="super-dock hidden" id="super-dock-p2">
+          <button class="super-trigger p2" id="btn-super-atk-p2">⚡ 攻擊 -300 (P)</button>
+          <button class="super-trigger heal" id="btn-super-heal-p2">💚 補血 +350 ([)</button>
+        </div>
         <div class="quiz-side-head">
           <div style="display:flex; align-items:center; gap:6px;">
             <span class="side-tag p2">P2</span>
@@ -2738,6 +2760,12 @@
           playTone(440, 0.35, 'square', 0.15, 0.18, 120);
           playTone(140, 0.42, 'sawtooth', 0.22, 0.24, 48);
         },
+        healSuper() {
+          if (!state.policy.soundOn) return;
+          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+            playTone(f, 0.24, 'sine', 0.17, i * 0.065);
+          });
+        },
         beep(high) {
           if (!state.policy.soundOn) return;
           playTone(high ? 880 : 480, high ? 0.28 : 0.12, 'triangle', 0.18);
@@ -3420,10 +3448,10 @@
         $('hud-mode-badge').textContent = `VS · ${qLabels[p.qType]}`;
         $('battle-footer-hint').textContent =
           p.playMode === 'turn'
-            ? '單點觸控輪流模式：目前亮起的一側作答，答完自動換邊！'
+            ? '單點觸控輪流模式：目前亮起的一側作答，集滿能量可二選一「⚡攻擊 -300」或「💚補血 +350」！'
             : (p.playMode === 'ai'
-                ? '單人挑戰 AI 模式：用觸控或鍵盤 A / S / D / F 作答，集滿能量按 Q 或點大招按鈕！'
-                : '雙人同屏多點觸控：左右可同時作答 ｜ P1 鍵盤 A/S/D/F + Q大招 ｜ P2 鍵盤 J/K/L/; + P大招');
+                ? '單人挑戰 AI 模式：A/S/D/F 或 1/2/3/4 作答 ｜ 集滿能量可二選一：Q/Space 攻擊(-300) 或 E 補血(+350)！'
+                : '雙人同屏多點觸控 ｜ P1：A/S/D/F + Q攻擊 / E補血 ｜ P2：J/K/L/; + P攻擊 / [補血');
 
         updateAllHud();
         nextQuestion(1);
@@ -3661,18 +3689,42 @@
         }
       }
 
-      function triggerSuperMove(side) {
+      function triggerSuperMove(side, mode = 'attack') {
         if (!battle || !battle.active || battle.paused || battle.ended) return;
         const pl = battle.players[side];
         const opp = battle.players[side === 1 ? 2 : 1];
         if (pl.energy < state.policy.superReq) return;
 
         pl.energy = 0;
+        const banner = $('cutin-banner');
+
+        if (mode === 'heal') {
+          const healAmt = 350;
+          const before = pl.hp;
+          pl.hp = Math.min(pl.maxHp, pl.hp + healAmt);
+          const actualHeal = pl.hp - before;
+
+          SFX.healSuper();
+          banner.className = 'cutin-banner heal';
+          $('cutin-title').textContent = '💚 聖光回春！';
+          $('cutin-sub').textContent = `${pl.name} 施放治癒絕招 · 回復 +${actualHeal > 0 ? actualHeal : healAmt} HP`;
+          requestAnimationFrame(() => banner.classList.add('show'));
+          setTimeout(() => banner.classList.remove('show'), 1100);
+
+          const fEl = $('fighter-p' + side);
+          fEl.classList.add('healing');
+          setTimeout(() => fEl.classList.remove('healing'), 750);
+
+          spawnHealVfx(side);
+          spawnFloatText(side, actualHeal > 0 ? `💚 +${actualHeal} HP!` : '💚 滿血聖光!', '#4ade80');
+          updateAllHud();
+          return;
+        }
+
         const dmg = Math.round(300 * pl.dmgMult);
         SFX.superCast();
 
-        // Cut-in Banner
-        const banner = $('cutin-banner');
+        // Attack Super Cut-in Banner
         banner.className = `cutin-banner p${side}`;
         $('cutin-title').textContent = `⚡ ${pl.hero.superName}！`;
         $('cutin-sub').textContent = `${pl.name} 發動必殺技 · ${pl.hero.superSub}`;
@@ -3756,7 +3808,7 @@
           }
 
           const ready = pl.energy >= state.policy.superReq && !(state.policy.playMode === 'ai' && side === 2);
-          $('btn-super-p' + side).classList.toggle('hidden', !ready);
+          $('super-dock-p' + side).classList.toggle('hidden', !ready);
         });
       }
 
@@ -3821,7 +3873,8 @@
           if (!battle.active || battle.paused) { scheduleAiMove(); return; }
           const ai = battle.players[2];
           if (ai.energy >= state.policy.superReq) {
-            triggerSuperMove(2);
+            const wantHeal = (ai.hp / ai.maxHp) <= 0.45 && ai.hp < ai.maxHp;
+            triggerSuperMove(2, wantHeal ? 'heal' : 'attack');
           } else {
             const q = ai.currentQ;
             let pick = q.correctIdx;
@@ -3849,9 +3902,9 @@
         $('fighter-p' + loserSide).classList.add('ko');
         $('fighter-p' + winnerSide).classList.add('winner-dance');
 
-        // Hide floating super buttons on K.O.
-        $('btn-super-p1').classList.add('hidden');
-        $('btn-super-p2').classList.add('hidden');
+        // Hide floating super docks on K.O.
+        $('super-dock-p1').classList.add('hidden');
+        $('super-dock-p2').classList.add('hidden');
 
         // Show dramatic K.O. banner on stage and victory sparks
         $('ko-banner-sub').textContent = `🏆 ${winP.name}（${winP.hero.short}）擊倒 ${loseP.name}！`;
@@ -3961,6 +4014,22 @@
             r: (isSuper ? 6 : 3.5) + Math.random() * 4,
             color: i % 2 === 0 ? color : accent,
             life: 1.0
+          });
+        }
+      }
+
+      function spawnHealVfx(side) {
+        const pt = getFighterAnchor(side);
+        const colors = ['#4ade80', '#bbf7d0', '#34d399', '#fde047'];
+        for (let i = 0; i < 36; i++) {
+          vfxParticles.push({
+            x: pt.x + (Math.random() - 0.5) * 86,
+            y: pt.y + 24 + (Math.random() - 0.5) * 32,
+            vx: (Math.random() - 0.5) * 1.4,
+            vy: -(2.4 + Math.random() * 4.2),
+            r: 4 + Math.random() * 4.5,
+            color: colors[i % colors.length],
+            life: 1.2
           });
         }
       }
@@ -4113,15 +4182,19 @@
         if (code in p1Codes) {
           e.preventDefault(); handleAnswer(1, p1Codes[code]);
         } else if (code === 'KeyQ' || k === 'q' || k === 'ㄆ') {
-          e.preventDefault(); triggerSuperMove(1);
+          e.preventDefault(); triggerSuperMove(1, 'attack');
+        } else if (code === 'KeyE' || k === 'e' || k === 'ㄍ') {
+          e.preventDefault(); triggerSuperMove(1, 'heal');
         } else if (state.policy.playMode === 'ai' && code in numCodes) {
           e.preventDefault(); handleAnswer(1, numCodes[code]);
         } else if (state.policy.playMode === 'ai' && code === 'Space') {
-          e.preventDefault(); triggerSuperMove(1);
+          e.preventDefault(); triggerSuperMove(1, 'attack');
         } else if (state.policy.playMode !== 'ai' && code in p2Codes) {
           e.preventDefault(); handleAnswer(2, p2Codes[code]);
         } else if (state.policy.playMode !== 'ai' && (code === 'KeyP' || k === 'p' || k === 'ㄣ')) {
-          e.preventDefault(); triggerSuperMove(2);
+          e.preventDefault(); triggerSuperMove(2, 'attack');
+        } else if (state.policy.playMode !== 'ai' && (code === 'BracketLeft' || k === '[' || k === '「')) {
+          e.preventDefault(); triggerSuperMove(2, 'heal');
         } else if (k in p1Keys) {
           e.preventDefault(); handleAnswer(1, p1Keys[k]);
         } else if (state.policy.playMode !== 'ai' && k in p2Keys) {
@@ -4215,8 +4288,10 @@
         unlockAudio();
         if (battle) speakWord(battle.players[2].currentQ.word.en);
       });
-      $('btn-super-p1').addEventListener('pointerdown', (e) => { e.preventDefault(); unlockAudio(); triggerSuperMove(1); });
-      $('btn-super-p2').addEventListener('pointerdown', (e) => { e.preventDefault(); unlockAudio(); triggerSuperMove(2); });
+      $('btn-super-atk-p1').addEventListener('pointerdown', (e) => { e.preventDefault(); unlockAudio(); triggerSuperMove(1, 'attack'); });
+      $('btn-super-heal-p1').addEventListener('pointerdown', (e) => { e.preventDefault(); unlockAudio(); triggerSuperMove(1, 'heal'); });
+      $('btn-super-atk-p2').addEventListener('pointerdown', (e) => { e.preventDefault(); unlockAudio(); triggerSuperMove(2, 'attack'); });
+      $('btn-super-heal-p2').addEventListener('pointerdown', (e) => { e.preventDefault(); unlockAudio(); triggerSuperMove(2, 'heal'); });
 
       $('btn-battle-pause').onclick = () => {
         if (!battle || battle.ended) return;
