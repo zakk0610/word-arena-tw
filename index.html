@@ -1338,6 +1338,7 @@
       animation: superChargeShake 0.1s linear infinite;
     }
     .fighter-wrap.super-attacking .hero-manga-svg .face-normal,
+    .fighter-wrap.super-attacking .hero-manga-svg .face-low,
     .fighter-wrap.super-attacking .hero-manga-svg .face-hurt {
       display: none;
     }
@@ -1347,6 +1348,49 @@
     .fighter-wrap.super-attacking .hero-manga-svg .ki-aura {
       opacity: 1;
       animation: kiSuperBlaze 0.14s ease-in-out infinite alternate;
+    }
+
+    /* ===== 3 階段血量戰損圖案系統（完好 >60% / 輕傷 31~60% / 重傷瀕死 <=30%） ===== */
+    .hero-manga-svg .dmg-mid,
+    .hero-manga-svg .dmg-low,
+    .hero-manga-svg .face-low {
+      display: none;
+    }
+    .fighter-wrap.hp-mid .hero-manga-svg .dmg-mid {
+      display: inline;
+    }
+    .fighter-wrap.hp-mid:not(.hurt):not(.attacking):not(.super-attacking):not(.healing):not(.ko) .fighter-svg-box {
+      animation: midBreath 1.45s ease-in-out infinite;
+    }
+    .fighter-wrap.hp-low .hero-manga-svg .dmg-mid,
+    .fighter-wrap.hp-low .hero-manga-svg .dmg-low {
+      display: inline;
+    }
+    .fighter-wrap.hp-low:not(.hurt):not(.super-attacking):not(.healing) .hero-manga-svg .face-normal {
+      display: none;
+    }
+    .fighter-wrap.hp-low:not(.hurt):not(.super-attacking):not(.healing) .hero-manga-svg .face-low {
+      display: inline;
+    }
+    .fighter-wrap.hp-low .hero-manga-svg .dmg-steam {
+      animation: steamRise 1.15s ease-in-out infinite alternate;
+      transform-origin: center;
+    }
+    .fighter-wrap.hp-low:not(.hurt):not(.attacking):not(.super-attacking):not(.healing):not(.ko) .fighter-svg-box {
+      animation: lowPant 0.72s ease-in-out infinite;
+    }
+
+    @keyframes midBreath {
+      0%, 100% { transform: translateY(1px) rotate(-1.2deg); }
+      50% { transform: translateY(-4px) rotate(0.6deg); }
+    }
+    @keyframes lowPant {
+      0%, 100% { transform: translateY(4px) scaleX(1.03) scaleY(0.96) rotate(-2.4deg); }
+      50% { transform: translateY(-2px) scaleX(0.98) scaleY(1.02) rotate(-0.8deg); }
+    }
+    @keyframes steamRise {
+      0% { transform: translateY(2px) scale(0.92); opacity: 0.55; }
+      100% { transform: translateY(-8px) scale(1.08); opacity: 0.95; }
     }
 
     @keyframes superChargeShake {
@@ -1364,6 +1408,7 @@
 
     /* ===== 受擊受傷演出（緊閉眼表情 + Hit-Stop 擠壓擊退 + 漫畫衝擊集中線） ===== */
     .fighter-wrap.hurt .hero-manga-svg .face-normal,
+    .fighter-wrap.hurt .hero-manga-svg .face-low,
     .fighter-wrap.hurt .hero-manga-svg .face-cast {
       display: none;
     }
@@ -1424,6 +1469,7 @@
       z-index: 15;
     }
     .fighter-wrap.healing .hero-manga-svg .face-normal,
+    .fighter-wrap.healing .hero-manga-svg .face-low,
     .fighter-wrap.healing .hero-manga-svg .face-hurt {
       display: none;
     }
@@ -5660,11 +5706,11 @@
         stageEl.className = `arena-stage ${themeCfg.stageClass}`;
         $('arena-scene').innerHTML = getStageSceneSvg(stageTheme);
 
-        // Render gendered fighters & dynamic super move labels with each hero's exact ULT & MAG values
-        $('fighter-svg-p1').innerHTML = h1.svg(g1);
-        $('fighter-svg-p2').innerHTML = h2.svg(g2);
-        $('fighter-p1').className = 'fighter-wrap p1' + (s1.zakkBuff ? ' zakk-aura' : '');
-        $('fighter-p2').className = 'fighter-wrap p2' + (stageTheme === 'ai-hard' ? ' boss-aura' : '') + (s2.zakkBuff ? ' zakk-aura' : '');
+        // Render gendered fighters WITH 3-stage battle-damage artwork layers (full / mid / low)
+        $('fighter-svg-p1').innerHTML = renderBattleHeroSvg(h1, g1);
+        $('fighter-svg-p2').innerHTML = renderBattleHeroSvg(h2, g2);
+        $('fighter-p1').className = 'fighter-wrap p1 hp-full' + (s1.zakkBuff ? ' zakk-aura' : '');
+        $('fighter-p2').className = 'fighter-wrap p2 hp-full' + (stageTheme === 'ai-hard' ? ' boss-aura' : '') + (s2.zakkBuff ? ' zakk-aura' : '');
         $('hud-p1-name').textContent = rawName1
           ? `${s1.zakkBuff ? '👑 ' : ''}${rawName1} · ${h1.short}`
           : h1.short;
@@ -5707,6 +5753,96 @@
         runCountdown();
       }
 
+      function buildHeroDamageLayers(hero, gender) {
+        const isMech = hero.id === 'titan' && gender !== 'f';
+        const yOff = hero.id === 'nova' ? 4 : (hero.id === 'titan' ? -3 : 0);
+        const coreColor = hero.color || '#f97316';
+
+        // 階段 2（31%～60% HP）：激戰輕傷（OK繃/裝甲裂痕/擦傷斜線/冷汗珠）
+        const midLayer = `
+          <g class="dmg-mid">
+            ${isMech
+              ? `<!-- 機甲面罩裂紋與金屬刮痕 -->
+                 <path d="M68 ${42 + yOff} L74 ${48 + yOff} L70 ${55 + yOff}" fill="none" stroke="#fef08a" stroke-width="2" stroke-linecap="round"/>
+                 <path d="M98 ${34 + yOff} L106 ${40 + yOff} L101 ${46 + yOff}" fill="none" stroke="#111827" stroke-width="2.2" stroke-linecap="round"/>
+                 <path d="M114 ${46 + yOff} L123 ${41 + yOff} M116 ${52 + yOff} L125 ${51 + yOff}" stroke="#facc15" stroke-width="2.2" stroke-linecap="round"/>`
+              : `<!-- 臉頰 OK 繃 + 擦傷斜線 + 冷汗珠 -->
+                 <g transform="rotate(-16 99 ${67 + yOff})">
+                   <rect x="92" y="${64 + yOff}" width="14" height="5.5" rx="2" fill="#fff7ed" stroke="#111827" stroke-width="1.5"/>
+                   <rect x="96.5" y="${64.5 + yOff}" width="5" height="4.5" fill="#fed7aa"/>
+                 </g>
+                 <path d="M66 ${64 + yOff} L71 ${68 + yOff} M69 ${63 + yOff} L74 ${67 + yOff} M65 ${67 + yOff} L69 ${70 + yOff}" stroke="#7f1d1d" stroke-width="1.5" stroke-linecap="round"/>
+                 <path d="M110 ${47 + yOff} C113.5 ${47 + yOff}, 114.5 ${53 + yOff}, 110 ${56 + yOff} C106.5 ${53 + yOff}, 107.5 ${47 + yOff}, 110 ${47 + yOff} Z" fill="#38bdf8" stroke="#111827" stroke-width="1.5"/>
+                 <circle cx="109.2" cy="${50.5 + yOff}" r="1" fill="#ffffff"/>`}
+            <!-- 胸甲與肩部激戰裂痕刮傷 -->
+            <path d="M66 86 L74 94 L70 101 L79 108" fill="none" stroke="#111827" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M67 87 L74 94 L71 101" fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.65"/>
+            <path d="M96 84 L103 91 M99 82 L106 89" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M64 114 L70 119 M67 112 L73 117" stroke="#111827" stroke-width="1.7" stroke-linecap="round" opacity="0.8"/>
+          </g>
+        `;
+
+        // 階段 3（1%～30% HP）：重傷瀕死・背水覺醒（發光爆甲裂縫 + 額頭戰損繃帶 + 喘氣白蒸氣 + 咬牙燃魂表情）
+        const lowLayer = `
+          <g class="dmg-low">
+            <!-- 胸甲重創爆裂：透出英雄專屬發光能源核心裂縫 -->
+            <path d="M64 82 L82 95 L74 109 L96 102 L106 86" fill="none" stroke="${coreColor}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+            <path d="M64 82 L82 95 L74 109 L96 102 L106 86" fill="none" stroke="#fef08a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M64 82 L82 95 L74 109 L96 102 L106 86" fill="none" stroke="#111827" stroke-width="1.1" stroke-dasharray="6 4"/>
+            <!-- 全身漫畫重傷陰影擦線與戰損火花 -->
+            <path d="M56 128 L66 135 M58 133 L68 140 M96 126 L108 133 M98 132 L109 138" stroke="#111827" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+            <polyline points="36,92 48,86 44,98 54,94" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <polyline points="122,74 134,68 128,80 140,76" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+            ${isMech
+              ? `<!-- 重裝機甲超載破角＋面罩電流噴發 -->
+                 <path d="M56 ${30 + yOff} L44 ${22 + yOff} L54 ${42 + yOff}" fill="#ef4444" opacity="0.65"/>
+                 <polyline points="56,${44 + yOff} 68,${52 + yOff} 62,${58 + yOff} 76,${62 + yOff}" fill="none" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+                 <polyline points="108,${42 + yOff} 96,${50 + yOff} 102,${56 + yOff}" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>`
+              : `<!-- 熱血戰損額頭白色繃帶＋飄帶尾端 -->
+                 <path d="M60 ${44 + yOff} Q85 ${39 + yOff} 108 ${45 + yOff} L107 ${51 + yOff} Q85 ${46 + yOff} 61 ${50 + yOff} Z" fill="#f8fafc" stroke="#111827" stroke-width="2.1" stroke-linejoin="round"/>
+                 <path d="M61 ${46 + yOff} L43 ${55 + yOff} L48 ${60 + yOff} L62 ${50 + yOff} Z" fill="#e2e8f0" stroke="#111827" stroke-width="1.8" stroke-linejoin="round"/>
+                 <circle cx="96" cy="${47 + yOff}" r="2.2" fill="#ef4444" opacity="0.85"/>`}
+
+            <!-- 雙側動態白色喘氣蒸氣 (💨) -->
+            <g class="dmg-steam">
+              <path d="M36 52 C30 52, 28 44, 34 42 C34 36, 44 35, 47 41 C52 42, 51 50, 45 52 Z" fill="#ffffff" fill-opacity="0.88" stroke="#94a3b8" stroke-width="1.5"/>
+              <path d="M126 56 C121 56, 120 50, 125 48 C126 43, 134 43, 136 48 C141 49, 140 55, 135 56 Z" fill="#ffffff" fill-opacity="0.85" stroke="#94a3b8" stroke-width="1.5"/>
+            </g>
+          </g>
+
+          <!-- 階段 3 專屬「背水一戰・咬牙燃魂表情」(.face-low，受擊與必殺時自動讓位) -->
+          <g class="face-low">
+            ${isMech
+              ? `<polygon points="65,${48 + yOff} 82,${53 + yOff} 80,${58 + yOff} 66,${57 + yOff}" fill="#ef4444"/>
+                 <polygon points="103,${48 + yOff} 86,${53 + yOff} 88,${58 + yOff} 102,${57 + yOff}" fill="#ef4444"/>
+                 <circle cx="74" cy="${54 + yOff}" r="2.2" fill="#fef08a"/>
+                 <circle cx="94" cy="${54 + yOff}" r="2.2" fill="#fef08a"/>
+                 <path d="M74 ${64 + yOff} L94 ${64 + yOff} L92 ${71 + yOff} L76 ${71 + yOff} Z" fill="#ffffff" stroke="#111827" stroke-width="2.1"/>
+                 <line x1="81" y1="${64 + yOff}" x2="81" y2="${71 + yOff}" stroke="#111827" stroke-width="1.5"/>
+                 <line x1="87" y1="${64 + yOff}" x2="87" y2="${71 + yOff}" stroke="#111827" stroke-width="1.5"/>`
+              : `<path d="M67 ${54 + yOff} L82 ${59 + yOff} L81 ${64 + yOff} L69 ${63 + yOff} Z" fill="#fef08a" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+                 <path d="M90 ${59 + yOff} L105 ${54 + yOff} L103 ${63 + yOff} L90 ${64 + yOff} Z" fill="#fef08a" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+                 <circle cx="76" cy="${60.5 + yOff}" r="2.4" fill="#dc2626"/>
+                 <circle cx="96" cy="${60.5 + yOff}" r="2.4" fill="#dc2626"/>
+                 <circle cx="77" cy="${59.5 + yOff}" r="0.9" fill="#ffffff"/>
+                 <circle cx="97" cy="${59.5 + yOff}" r="0.9" fill="#ffffff"/>
+                 <path d="M65 ${51 + yOff} L83 ${58 + yOff} M107 ${51 + yOff} L89 ${58 + yOff}" stroke="#111827" stroke-width="3.3" stroke-linecap="round"/>
+                 <path d="M76 ${68 + yOff} L96 ${68 + yOff} L94 ${75 + yOff} L78 ${75 + yOff} Z" fill="#ffffff" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+                 <line x1="82" y1="${68 + yOff}" x2="82" y2="${75 + yOff}" stroke="#111827" stroke-width="1.5"/>
+                 <line x1="88" y1="${68 + yOff}" x2="88" y2="${75 + yOff}" stroke="#111827" stroke-width="1.5"/>`}
+          </g>
+        `;
+
+        return midLayer + lowLayer;
+      }
+
+      function renderBattleHeroSvg(hero, gender) {
+        const raw = hero.svg(gender);
+        const layers = buildHeroDamageLayers(hero, gender);
+        return raw.replace('</svg>', layers + '</svg>');
+      }
+
       function createPlayerState(side, name, hero, stats, maxHp, timeLimit, dmgMult) {
         return {
           side,
@@ -5715,6 +5851,7 @@
           stats,
           hp: maxHp,
           maxHp,
+          hpStage: 1,
           shield: state.policy.shieldEnabled,
           energy: 0,
           combo: 0,
@@ -6308,11 +6445,35 @@
             pl.hadLowHp = true;
           }
 
+          // 3 階段血量戰損圖案切換：1=完好(>60%) / 2=輕傷(31%~60%) / 3=重傷瀕死(<=30%)
+          const nextStage = pct <= 30 ? 3 : (pct <= 60 ? 2 : 1);
+          const prevStage = pl.hpStage || 1;
+          if (pl.hp > 0 && nextStage === 2 && prevStage === 1) {
+            spawnFloatText(side, '🩹 裝備受損！', '#fbbf24', -34);
+            const pt = getFighterAnchor(side);
+            for (let k = 0; k < 10; k++) {
+              const a = Math.random() * Math.PI * 2;
+              vfxParticles.push({
+                x: pt.x + (Math.random() - 0.5) * 32,
+                y: pt.y - 8 + (Math.random() - 0.5) * 24,
+                vx: Math.cos(a) * (2.2 + Math.random() * 2.8),
+                vy: Math.sin(a) * (2.2 + Math.random() * 2.8) - 1.5,
+                r: 3 + Math.random() * 2.5,
+                color: k % 2 === 0 ? '#fde047' : '#cbd5e1',
+                shape: 'diamond',
+                gravity: 0.16,
+                life: 0.75
+              });
+            }
+          }
+          pl.hpStage = nextStage;
+
           const fillEl = $('hp-fill-p' + side);
           fillEl.style.width = pct + '%';
           fillEl.classList.toggle('awakened', pl.awakened && !battle.ended);
           $('hp-trail-p' + side).style.width = pct + '%';
-          $('hp-text-p' + side).textContent = `${pl.hp} / ${pl.maxHp}${pl.awakened ? ' 🔥覺醒' : ''}`;
+          const stageTag = pl.hp <= 0 ? '' : (nextStage === 3 ? ' 🔥重傷覺醒' : (nextStage === 2 ? ' 🩹輕傷' : ''));
+          $('hp-text-p' + side).textContent = `${pl.hp} / ${pl.maxHp}${stageTag}`;
           const comboEl = $('hud-p' + side + '-combo');
           if (pl.combo >= 1) {
             const meta = getComboMeta(pl.combo);
@@ -6342,6 +6503,9 @@
           const fighterEl = $('fighter-p' + side);
           fighterEl.classList.toggle('super-ready', hasFullEnergy && !battle.ended);
           fighterEl.classList.toggle('awakened', pl.awakened && !battle.ended);
+          fighterEl.classList.toggle('hp-full', nextStage === 1);
+          fighterEl.classList.toggle('hp-mid', nextStage === 2);
+          fighterEl.classList.toggle('hp-low', nextStage === 3);
         });
       }
 
@@ -7603,6 +7767,28 @@
                 shape: 'diamond',
                 gravity: 0.005,
                 life: 1.5
+              });
+            }
+
+            // Stage 3 重傷瀕死（HP <= 30%）角色持續冒出白色喘氣蒸氣與燃魂火花
+            if (!battle.ended && frameCount % 8 === 0 && vfxParticles.length < 185) {
+              [1, 2].forEach(side => {
+                const pl = battle.players[side];
+                if (pl && pl.hp > 0 && pl.hpStage === 3) {
+                  const pt = getFighterAnchor(side);
+                  const isSteam = Math.random() < 0.55;
+                  vfxParticles.push({
+                    x: pt.x + (Math.random() - 0.5) * 62,
+                    y: pt.y - 16 + (Math.random() - 0.5) * 30,
+                    vx: (Math.random() - 0.5) * 0.9,
+                    vy: -(1.4 + Math.random() * 1.8),
+                    r: isSteam ? (4.5 + Math.random() * 3.5) : (2.4 + Math.random() * 2.2),
+                    color: isSteam ? 'rgba(241, 245, 249, 0.72)' : (Math.random() < 0.5 ? '#fb923c' : '#fde047'),
+                    shape: isSteam ? 'circle' : 'streak',
+                    gravity: -0.02,
+                    life: isSteam ? 0.75 : 0.85
+                  });
+                }
               });
             }
           }
