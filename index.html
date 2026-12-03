@@ -1670,6 +1670,15 @@
           <button class="pill" data-val="turn">輪流作答（相容單點觸控黑板）</button>
         </div>
 
+        <div id="setup-ai-level-wrap" class="hidden">
+          <span class="field-label">🤖 電腦 AI 強度（依所選英雄調整反應速度與技能偏好）</span>
+          <div class="pill-group" id="setup-ai-level">
+            <button class="pill" data-val="easy">🟢 新手（慢反應・隨機選招）</button>
+            <button class="pill" data-val="normal">🟡 標準（依英雄流派作戰）</button>
+            <button class="pill" data-val="hard">🔴 魔王（極速反應・斬殺算血）</button>
+          </div>
+        </div>
+
         <span class="field-label">題型方向</span>
         <div class="pill-group" id="setup-qtype">
           <button class="pill" data-val="en2zh">看英文選中文</button>
@@ -2692,12 +2701,18 @@
       };
 
       const DEFAULT_HERO_STATS = {
-        blaze:  { role: '爆裂猛攻型', hp: 1950, atk: 120, def: 5,  mag: 280, ult: 350 },
-        frost:  { role: '全能騎士型', hp: 2050, atk: 105, def: 12, mag: 340, ult: 320 },
-        volt:   { role: '刺客必殺型', hp: 1800, atk: 115, def: 0,  mag: 260, ult: 420 },
-        sylvia: { role: '聖光治癒型', hp: 2000, atk: 95,  def: 8,  mag: 480, ult: 290 },
-        titan:  { role: '重裝坦克型', hp: 2450, atk: 90,  def: 22, mag: 360, ult: 280 },
-        nova:   { role: '星辰法爆型', hp: 1850, atk: 95,  def: 4,  mag: 440, ult: 390 }
+        blaze:  { role: '爆裂猛攻型', hp: 1950, atk: 120, def: 5,  mag: 280, ult: 350, aiSpeed: 0.92, aiHealHp: 0.32, aiStyle: '偏快強攻 · 偏好必殺壓制（<32%才補血）' },
+        frost:  { role: '全能騎士型', hp: 2050, atk: 105, def: 12, mag: 340, ult: 320, aiSpeed: 1.00, aiHealHp: 0.50, aiStyle: '冷靜均衡 · 半血穩健補血、殘血必殺收頭' },
+        volt:   { role: '刺客必殺型', hp: 1800, atk: 115, def: 0,  mag: 260, ult: 420, aiSpeed: 0.85, aiHealHp: 0.25, aiStyle: '極速反應 · 極度偏好高傷必殺斬殺（<25%才補）' },
+        sylvia: { role: '聖光治癒型', hp: 2000, atk: 95,  def: 8,  mag: 480, ult: 290, aiSpeed: 1.02, aiHealHp: 0.72, aiStyle: '聖光續航 · 血低於72%即優先補血消耗戰' },
+        titan:  { role: '重裝坦克型', hp: 2450, atk: 90,  def: 22, mag: 360, ult: 280, aiSpeed: 1.12, aiHealHp: 0.62, aiStyle: '沉穩重坦 · 反應略慢但高防高血且愛補血' },
+        nova:   { role: '星辰法爆型', hp: 1850, atk: 95,  def: 4,  mag: 440, ult: 390, aiSpeed: 0.96, aiHealHp: 0.55, aiStyle: '法術雙修 · 殘血大口補血、安全時炸星隕炮' }
+      };
+
+      const AI_TIERS = {
+        easy:   { label: '新手', min: 2600, max: 4300, acc: 0.66, superHesitate: 0.35, randomSkill: 0.45, checkLethal: false },
+        normal: { label: '標準', min: 1650, max: 2950, acc: 0.82, superHesitate: 0.12, randomSkill: 0.15, checkLethal: false },
+        hard:   { label: '魔王', min: 900,  max: 1750, acc: 0.92, superHesitate: 0.00, randomSkill: 0.00, checkLethal: true }
       };
 
       const DEFAULT_ROSTER = ['01 王小明', '02 陳小華', '03 林怡君', '04 張宇軒', '05 李佳穎', '06 黃柏翰'];
@@ -2730,6 +2745,9 @@
         const custom = (state && state.heroStats && state.heroStats[heroId]) || {};
         return {
           role: base.role,
+          aiSpeed: base.aiSpeed,
+          aiHealHp: base.aiHealHp,
+          aiStyle: base.aiStyle,
           hp:  Math.max(500, Math.min(5000, Number(custom.hp  ?? base.hp))),
           atk: Math.max(50,  Math.min(200,  Number(custom.atk ?? base.atk))),
           def: Math.max(0,   Math.min(50,   Number(custom.def ?? base.def))),
@@ -3233,6 +3251,12 @@
           saveState();
           renderSetupView();
         });
+        $('setup-ai-level-wrap').classList.toggle('hidden', state.policy.playMode !== 'ai');
+        syncPillGroup('setup-ai-level', state.policy.aiLevel || 'normal', (val) => {
+          state.policy.aiLevel = val;
+          saveState();
+          renderSetupView();
+        });
         syncPillGroup('setup-qtype', state.policy.qType, (val) => {
           state.policy.qType = val;
           saveState();
@@ -3248,15 +3272,16 @@
           renderHeroStatsCard(2);
         });
 
-        const modeNames = { dual: '雙人多點同屏', ai: '單人挑戰 AI', turn: '單點輪流相容' };
+        const aiTier = AI_TIERS[state.policy.aiLevel] || AI_TIERS.normal;
+        const modeNames = { dual: '雙人多點同屏', ai: `單人挑戰 ${aiTier.label} AI`, turn: '單點輪流相容' };
         $('policy-summary-badge').textContent = modeNames[state.policy.playMode] + (state.policy.wrongReview ? ' · 錯詞回爐' : '');
 
         // Player names & roster quick chips
         $('input-p1-name').value = state.p1Name;
-        $('input-p2-name').value = state.policy.playMode === 'ai' ? '電腦魔王 AI' : state.p2Name;
+        $('input-p2-name').value = state.policy.playMode === 'ai' ? `電腦 AI（${aiTier.label}）` : state.p2Name;
         $('input-p2-name').disabled = state.policy.playMode === 'ai';
         $('p2-card-label').textContent = state.policy.playMode === 'ai'
-          ? '🤖 電腦 AI 對手（自動出招）'
+          ? `🤖 電腦 AI 對手（${aiTier.label}等級 · 可幫電腦選英雄）`
           : '❄️ 玩家二（右側 · 鍵盤 J K L ;）';
 
         renderRosterQuick('roster-quick-p1', 1);
@@ -3326,6 +3351,20 @@
           { label: '⚡ 必殺', val: `-${st.ult}`, pct: Math.min(100, (st.ult / 460) * 100), color: '#eab308' }
         ];
 
+        let aiNoteHtml = '';
+        if (side === 2 && state.policy.playMode === 'ai') {
+          const tier = AI_TIERS[state.policy.aiLevel] || AI_TIERS.normal;
+          const minSec = ((tier.min * st.aiSpeed) / 1000).toFixed(1);
+          const maxSec = ((tier.max * st.aiSpeed) / 1000).toFixed(1);
+          const extra = tier.checkLethal ? ' · 具殘血斬殺算血' : (tier.randomSkill >= 0.4 ? ' · 偶爾隨機亂放招' : '');
+          aiNoteHtml = `
+            <div style="margin-top:9px; padding:7px 10px; border-radius:8px; background:rgba(14,165,233,0.14); border:1px solid rgba(14,165,233,0.35); font-size:12px; line-height:1.45; color:var(--text-sub);">
+              <strong style="color:var(--p2);">🤖 ${tier.label} AI 戰術特性</strong>：反應約 <strong>${minSec}～${maxSec} 秒</strong>（命中 ${Math.round(tier.acc * 100)}%）<br />
+              技能偏好：${st.aiStyle}${extra}
+            </div>
+          `;
+        }
+
         container.innerHTML = `
           <div class="hero-stats-head">
             <span>${hero.name} · <span style="color:${hero.color};">${st.role}</span></span>
@@ -3340,6 +3379,7 @@
               </div>
             `).join('')}
           </div>
+          ${aiNoteHtml}
         `;
       }
 
@@ -3637,8 +3677,9 @@
         const s1 = getHeroStats(h1.id);
         const s2 = getHeroStats(h2.id);
         const hpScale = (p.maxHp || 2000) / 2000;
+        const aiTier = AI_TIERS[p.aiLevel] || AI_TIERS.normal;
         const name1 = (state.p1Name || '').trim() || 'P1';
-        const name2 = p.playMode === 'ai' ? '電腦魔王 AI' : ((state.p2Name || '').trim() || 'P2');
+        const name2 = p.playMode === 'ai' ? `電腦 AI（${aiTier.label}）` : ((state.p2Name || '').trim() || 'P2');
 
         battle = {
           wb,
@@ -4103,27 +4144,56 @@
         battle.rafId = requestAnimationFrame(battleTick);
       }
 
+      function chooseAiSuperMode(ai, p1, tier) {
+        const ultDmg = Math.round(ai.stats.ult * ai.dmgMult);
+        // Hard AI calculates lethal finish: if P1 can be K.O.'d right now, fire Attack Super!
+        if (tier.checkLethal && p1.hp <= ultDmg) {
+          return 'attack';
+        }
+        const hpRatio = ai.hp / ai.maxHp;
+        const missingHp = ai.maxHp - ai.hp;
+        const canBenefitHeal = missingHp >= Math.min(120, ai.stats.mag * 0.35);
+
+        let preferred = (canBenefitHeal && hpRatio <= ai.stats.aiHealHp) ? 'heal' : 'attack';
+
+        // Easy / Normal AI may occasionally deviate from optimal hero preference
+        if (tier.randomSkill > 0 && Math.random() < tier.randomSkill) {
+          if (preferred === 'heal') {
+            preferred = 'attack';
+          } else if (hpRatio < 0.88) {
+            preferred = 'heal';
+          }
+        }
+        return preferred;
+      }
+
       function scheduleAiMove() {
         if (!battle || battle.ended || state.policy.playMode !== 'ai') return;
         clearTimeout(battle.aiTimer);
-        const cfg = {
-          easy:   { min: 2600, max: 4200, acc: 0.68 },
-          normal: { min: 1700, max: 3000, acc: 0.80 },
-          hard:   { min: 1000, max: 1900, acc: 0.90 }
-        }[state.policy.aiLevel] || { min: 1700, max: 3000, acc: 0.80 };
+        const ai = battle.players[2];
+        const tier = AI_TIERS[state.policy.aiLevel] || AI_TIERS.normal;
+        const speedMult = (ai && ai.stats && ai.stats.aiSpeed) ? ai.stats.aiSpeed : 1.0;
 
-        const delay = cfg.min + Math.random() * (cfg.max - cfg.min);
+        const minMs = tier.min * speedMult;
+        const maxMs = tier.max * speedMult;
+        const delay = minMs + Math.random() * (maxMs - minMs);
+
         battle.aiTimer = setTimeout(() => {
           if (!battle || battle.ended) return;
           if (!battle.active || battle.paused) { scheduleAiMove(); return; }
-          const ai = battle.players[2];
-          if (ai.energy >= state.policy.superReq) {
-            const wantHeal = (ai.hp / ai.maxHp) <= 0.45 && ai.hp < ai.maxHp;
-            triggerSuperMove(2, wantHeal ? 'heal' : 'attack');
+          const curAi = battle.players[2];
+          const p1 = battle.players[1];
+
+          const readySuper = curAi.energy >= state.policy.superReq;
+          const willFireSuper = readySuper && (tier.superHesitate <= 0 || Math.random() >= tier.superHesitate);
+
+          if (willFireSuper) {
+            const mode = chooseAiSuperMode(curAi, p1, tier);
+            triggerSuperMove(2, mode);
           } else {
-            const q = ai.currentQ;
+            const q = curAi.currentQ;
             let pick = q.correctIdx;
-            if (Math.random() > cfg.acc) {
+            if (Math.random() > tier.acc) {
               const wrongs = [0, 1, 2, 3].filter(i => i !== q.correctIdx);
               pick = wrongs[Math.floor(Math.random() * wrongs.length)];
             }
