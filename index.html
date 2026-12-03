@@ -691,10 +691,266 @@
       inset: 0;
       pointer-events: none;
       opacity: 0.35;
+      z-index: 2;
       background:
         radial-gradient(circle at 12% 35%, rgba(249, 115, 22, 0.45), transparent 24%),
         radial-gradient(circle at 88% 35%, rgba(14, 165, 233, 0.45), transparent 24%),
         radial-gradient(circle at 50% 15%, rgba(252, 211, 77, 0.22), transparent 36%);
+    }
+
+    /* ===== AI 難度專屬競技場背景與魔王鬥氣主題 ===== */
+    .arena-scene {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .arena-scene svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .arena-floor { z-index: 3; }
+    .fighters-layer { position: relative; z-index: 10; }
+
+    /* 🟢 史萊姆級：翠綠草原修煉場 */
+    .arena-stage.stage-ai-easy {
+      border-bottom-color: rgba(52, 211, 153, 0.72);
+    }
+    .arena-stage.stage-ai-easy .arena-floor {
+      background: linear-gradient(180deg, rgba(22, 163, 74, 0.45) 0%, #166534 45%, #052e16 100%) !important;
+      border-top-color: rgba(167, 243, 208, 0.45);
+    }
+    .arena-stage.stage-ai-easy .arena-pillars {
+      opacity: 0.28;
+      background:
+        radial-gradient(circle at 18% 45%, rgba(167, 243, 208, 0.45), transparent 30%),
+        radial-gradient(circle at 82% 45%, rgba(56, 189, 248, 0.4), transparent 30%);
+    }
+
+    /* 🟡 騎士級：聖殿廣場決鬥場 */
+    .arena-stage.stage-ai-normal {
+      border-bottom-color: rgba(251, 191, 36, 0.78);
+    }
+    .arena-stage.stage-ai-normal .arena-floor {
+      background: linear-gradient(180deg, rgba(120, 53, 15, 0.35) 0%, #334155 48%, #0f172a 100%) !important;
+      border-top-color: rgba(253, 224, 71, 0.5);
+    }
+    .arena-stage.stage-ai-normal .arena-pillars {
+      opacity: 0.32;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(253, 224, 71, 0.45), transparent 44%),
+        radial-gradient(circle at 85% 40%, rgba(245, 158, 11, 0.35), transparent 28%);
+    }
+
+    /* 🔴 魔王級：紅月煉獄王座 */
+    .arena-stage.stage-ai-hard {
+      border-bottom: 3px solid rgba(239, 68, 68, 0.9);
+      box-shadow: inset 0 0 60px rgba(153, 27, 27, 0.55);
+    }
+    .arena-stage.stage-ai-hard .arena-floor {
+      background: linear-gradient(180deg, rgba(127, 29, 29, 0.55) 0%, #2a0612 45%, #09020a 100%) !important;
+      border-top: 2px solid rgba(248, 113, 113, 0.65);
+      box-shadow: 0 -10px 30px rgba(220, 38, 38, 0.35);
+    }
+    .arena-stage.stage-ai-hard .arena-pillars {
+      opacity: 0.55;
+      background:
+        radial-gradient(circle at 82% 58%, rgba(220, 38, 38, 0.58), transparent 36%),
+        radial-gradient(circle at 80% 42%, rgba(168, 85, 247, 0.38), transparent 32%),
+        radial-gradient(circle at 50% 10%, rgba(239, 68, 68, 0.32), transparent 42%);
+      animation: bossStagePulse 2.4s ease-in-out infinite alternate;
+    }
+    .arena-stage.stage-ai-hard .hud-side.p2 .hp-fill {
+      background: linear-gradient(270deg, #581c87, #dc2626, #f97316);
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.75);
+    }
+    .arena-stage.stage-ai-hard .vs-pill {
+      background: linear-gradient(135deg, #991b1b, #dc2626, #7e22ce);
+      color: #fef08a;
+      border-color: rgba(254, 240, 138, 0.7);
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.65);
+    }
+    .arena-stage.stage-ai-hard #hud-p2-name {
+      color: #fca5a5;
+      text-shadow: 0 0 10px rgba(239, 68, 68, 0.9), 0 1px 3px #000;
+    }
+
+    /* 確保白晝模式下有景深背景時 HUD 文字依然清晰 */
+    body.daylight .arena-stage[class*="stage-ai-"] .hud-top-row,
+    body.daylight .arena-stage[class*="stage-ai-"] .hud-status-row {
+      color: #f8fafc;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    .boss-sky-lightning {
+      animation: bossSkyFlash 3.6s steps(2) infinite;
+    }
+
+    @keyframes bossStagePulse {
+      0% { opacity: 0.42; }
+      100% { opacity: 0.68; }
+    }
+
+    @keyframes bossSkyFlash {
+      0%, 74%, 82%, 90%, 100% { opacity: 0.14; }
+      76%, 80% { opacity: 1; filter: drop-shadow(0 0 12px #f43f5e); }
+      86% { opacity: 0.85; filter: drop-shadow(0 0 10px #c084fc); }
+    }
+
+    /* ===== 👹 魔王級專屬常駐霸氣鬥氣 (Demon King Fighting Spirit) ===== */
+    .boss-badge {
+      display: none;
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      color: #fef08a;
+      background: linear-gradient(90deg, rgba(127, 29, 29, 0.94), rgba(147, 51, 234, 0.94));
+      border: 1.5px solid rgba(254, 240, 138, 0.75);
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.85);
+      animation: bossBadgeFloat 1.5s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    .fighter-wrap.boss-aura .boss-badge { display: inline-block; }
+
+    .fighter-wrap.boss-aura .hero-manga-svg .ki-aura {
+      opacity: 0.96;
+      filter: hue-rotate(-36deg) saturate(1.9) contrast(1.18) drop-shadow(0 0 10px rgba(239, 68, 68, 0.95));
+      animation: bossKiRoar 0.24s ease-in-out infinite alternate;
+    }
+
+    .fighter-wrap.boss-aura .fighter-svg-box {
+      filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.9)) drop-shadow(0 0 24px rgba(168, 85, 247, 0.65));
+    }
+
+    .fighter-wrap.boss-aura .fighter-aura {
+      width: 116%;
+      height: 30px;
+      border: 3px solid #f87171;
+      background: radial-gradient(circle, rgba(239, 68, 68, 0.88) 0%, rgba(168, 85, 247, 0.52) 52%, transparent 78%);
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.95), 0 0 42px rgba(168, 85, 247, 0.72), inset 0 0 14px rgba(254, 240, 138, 0.65);
+      filter: none;
+      animation: bossRingPulse 0.65s ease-in-out infinite alternate;
+    }
+
+    .fighter-wrap.boss-aura:not(.healing)::before {
+      content: '';
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      width: 122%;
+      height: 128%;
+      transform: translateX(-50%);
+      z-index: 1;
+      pointer-events: none;
+      border-radius: 50% 50% 30% 30%;
+      background:
+        radial-gradient(ellipse at 50% 78%, rgba(254, 240, 138, 0.32) 0%, rgba(239, 68, 68, 0.56) 36%, rgba(147, 51, 234, 0.44) 64%, transparent 82%);
+      filter: blur(6px);
+      animation: bossAuraFlame 0.34s ease-in-out infinite alternate;
+    }
+
+    /* 擊倒魔王時熄滅鬥氣，強化破關成就感 */
+    .fighter-wrap.boss-aura.ko .boss-badge { display: none; }
+    .fighter-wrap.boss-aura.ko::before { display: none; }
+    .fighter-wrap.boss-aura.ko .fighter-svg-box { filter: none; }
+    .fighter-wrap.boss-aura.ko .fighter-aura { animation: none; box-shadow: none; opacity: 0.25; }
+
+    @keyframes bossBadgeFloat {
+      0% { transform: translateX(-50%) translateY(0) scale(1); }
+      100% { transform: translateX(-50%) translateY(-4px) scale(1.06); }
+    }
+
+    @keyframes bossKiRoar {
+      0% { transform: scale(1.02, 1.02) translateY(1px); opacity: 0.88; }
+      50% { transform: scale(1.11, 1.16) translateY(-6px); opacity: 1; }
+      100% { transform: scale(1.06, 1.1) translateY(-3px); opacity: 0.94; }
+    }
+
+    @keyframes bossRingPulse {
+      0% { transform: scale(1.06); opacity: 0.84; }
+      100% { transform: scale(1.24); opacity: 1; }
+    }
+
+    @keyframes bossAuraFlame {
+      0% { transform: translateX(-50%) scale(0.94, 0.96); opacity: 0.74; }
+      100% { transform: translateX(-50%) scale(1.1, 1.14); opacity: 1; }
+    }
+
+    /* ===== 備戰頁 AI 難度背景預覽條與魔王卡鬥氣 ===== */
+    .ai-stage-preview {
+      position: relative;
+      height: 70px;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 10px;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .ai-stage-preview-bg {
+      position: absolute;
+      inset: 0;
+    }
+
+    .ai-stage-preview-bg svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .ai-stage-preview-info {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      background: linear-gradient(90deg, rgba(2, 6, 23, 0.72) 0%, rgba(2, 6, 23, 0.34) 68%, rgba(2, 6, 23, 0.1) 100%);
+      color: #f8fafc;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    }
+
+    .ai-stage-preview-info strong { font-size: 13px; letter-spacing: 0.03em; }
+    .ai-stage-preview-info span { font-size: 11px; opacity: 0.92; }
+
+    .player-card.p2.ai-tier-easy {
+      border-color: rgba(52, 211, 153, 0.55);
+    }
+    .player-card.p2.ai-tier-normal {
+      border-color: rgba(251, 191, 36, 0.55);
+    }
+    .player-card.p2.ai-tier-hard {
+      border-color: rgba(239, 68, 68, 0.85);
+      box-shadow: 0 0 26px rgba(220, 38, 38, 0.32), inset 0 0 32px rgba(127, 29, 29, 0.24);
+    }
+    .player-card.p2.ai-tier-hard #p2-card-label {
+      color: #f87171 !important;
+      text-shadow: 0 0 10px rgba(239, 68, 68, 0.65);
+    }
+    .player-card.p2.ai-tier-hard .hero-option.selected-p2 {
+      border-color: #ef4444;
+      background: radial-gradient(circle at 50% 60%, rgba(239, 68, 68, 0.35), rgba(88, 28, 135, 0.25));
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.7);
+    }
+    .player-card.p2.ai-tier-hard .hero-option.selected-p2 .hero-manga-svg .ki-aura {
+      opacity: 0.95;
+      filter: hue-rotate(-36deg) saturate(1.9);
+      animation: bossKiRoar 0.28s ease-in-out infinite alternate;
     }
 
     #vfx-canvas {
@@ -1964,11 +2220,12 @@
         <div class="hero-stats-card" id="hero-stats-p1"></div>
       </div>
 
-      <div class="player-card p2">
+      <div class="player-card p2" id="p2-player-card">
         <div class="panel-title">
           <span style="color:var(--p2);" id="p2-card-label">❄️ 決鬥者 2P（右側 · 鍵盤 J K L ;）</span>
           <button class="icon-btn" id="btn-rand-p2">🎲 隨機召喚</button>
         </div>
+        <div class="ai-stage-preview hidden" id="ai-stage-preview"></div>
         <input class="text-input" id="input-p2-name" placeholder="輸入稱號或留空顯示 P2（亦可點下方名牌快選）" />
         <div class="roster-quick hidden" id="roster-quick-p2"></div>
         <div class="hero-grid" id="hero-grid-p2"></div>
@@ -2249,7 +2506,8 @@
 
   <!-- BATTLE VIEW -->
   <section id="view-battle" class="hidden">
-    <div class="arena-stage" id="arena-stage">
+    <div class="arena-stage stage-pvp" id="arena-stage">
+      <div class="arena-scene" id="arena-scene"></div>
       <div class="arena-pillars"></div>
       <div class="arena-floor"></div>
       <canvas id="vfx-canvas"></canvas>
@@ -2306,6 +2564,7 @@
           <div class="fighter-svg-box" id="fighter-svg-p1"></div>
         </div>
         <div class="fighter-wrap p2" id="fighter-p2">
+          <div class="boss-badge" id="boss-badge-p2">👹 魔王鬥氣</div>
           <div class="fighter-aura"></div>
           <div class="fighter-svg-box" id="fighter-svg-p2"></div>
         </div>
@@ -4090,8 +4349,32 @@
         $('input-p2-name').value = state.policy.playMode === 'ai' ? `${aiTier.label}級 AI` : state.p2Name;
         $('input-p2-name').disabled = state.policy.playMode === 'ai';
         $('p2-card-label').textContent = state.policy.playMode === 'ai'
-          ? `🤖 AI 對手（${aiTier.label}級 · 可指定出戰英雄）`
+          ? (state.policy.aiLevel === 'hard'
+              ? '👹 AI 魔王降臨（魔王級 · 全程解放黑紅鬥氣）'
+              : `🤖 AI 對手（${aiTier.label}級 · 可指定出戰英雄）`)
           : '❄️ 決鬥者 2P（右側 · 鍵盤 J K L ;）';
+
+        // Update P2 Setup card theme & mini stage backdrop preview
+        const p2Card = $('p2-player-card');
+        const previewEl = $('ai-stage-preview');
+        p2Card.classList.remove('ai-tier-easy', 'ai-tier-normal', 'ai-tier-hard');
+        if (state.policy.playMode === 'ai') {
+          const lvl = state.policy.aiLevel || 'normal';
+          const themeKey = `ai-${lvl}`;
+          const cfg = STAGE_THEMES[themeKey] || STAGE_THEMES['ai-normal'];
+          p2Card.classList.add(`ai-tier-${lvl}`);
+          previewEl.classList.remove('hidden');
+          previewEl.innerHTML = `
+            <div class="ai-stage-preview-bg">${getStageSceneSvg(themeKey)}</div>
+            <div class="ai-stage-preview-info">
+              <strong>${cfg.title}</strong>
+              <span>${cfg.desc}</span>
+            </div>
+          `;
+        } else {
+          previewEl.classList.add('hidden');
+          previewEl.innerHTML = '';
+        }
 
         renderRosterQuick('roster-quick-p1', 1);
         renderRosterQuick('roster-quick-p2', 2);
@@ -4487,11 +4770,14 @@
         const s2 = getHeroStats(h2.id);
         const hpScale = (p.maxHp || 2000) / 2000;
         const aiTier = AI_TIERS[p.aiLevel] || AI_TIERS.normal;
+        const stageTheme = p.playMode === 'ai' ? `ai-${p.aiLevel || 'normal'}` : 'pvp';
+        const themeCfg = STAGE_THEMES[stageTheme] || STAGE_THEMES.pvp;
         const name1 = (state.p1Name || '').trim() || 'P1';
         const name2 = p.playMode === 'ai' ? `${aiTier.label}級 AI` : ((state.p2Name || '').trim() || 'P2');
 
         battle = {
           wb,
+          stageTheme,
           active: false,
           paused: false,
           ended: false,
@@ -4514,16 +4800,23 @@
         $('modal-result').classList.add('hidden');
         $('ko-banner').classList.add('hidden');
 
+        // Apply stage background theme & panoramic vector scene
+        const stageEl = $('arena-stage');
+        stageEl.className = `arena-stage ${themeCfg.stageClass}`;
+        $('arena-scene').innerHTML = getStageSceneSvg(stageTheme);
+
         // Render fighters & dynamic super move labels with each hero's exact ULT & MAG values
         $('fighter-svg-p1').innerHTML = h1.svg();
         $('fighter-svg-p2').innerHTML = h2.svg();
         $('fighter-p1').className = 'fighter-wrap p1';
-        $('fighter-p2').className = 'fighter-wrap p2';
+        $('fighter-p2').className = 'fighter-wrap p2' + (stageTheme === 'ai-hard' ? ' boss-aura' : '');
         $('hud-p1-name').textContent = `${name1} · ${h1.short}`;
-        $('hud-p2-name').textContent = `${name2} · ${h2.short}`;
+        $('hud-p2-name').textContent = stageTheme === 'ai-hard'
+          ? `👹 魔王 AI · ${h2.short}`
+          : `${name2} · ${h2.short}`;
         $('qlabel-p1').textContent = `${h1.short} (攻${s1.atk}% 防${s1.def}%)`;
         $('qlabel-p2').textContent = p.playMode === 'ai'
-          ? `${h2.short} AI (攻${s2.atk}% 防${s2.def}%)`
+          ? `${stageTheme === 'ai-hard' ? '👹 魔王 ' : ''}${h2.short} AI (攻${s2.atk}% 防${s2.def}%)`
           : `${h2.short} (攻${s2.atk}% 防${s2.def}%)`;
 
         const ult1 = Math.round(s1.ult * p.p1DmgMult);
@@ -4534,7 +4827,7 @@
         $('btn-super-heal-p2').textContent = `💚 法術補血 +${s2.mag} ([)`;
 
         const qLabels = { en2zh: '英→中', zh2en: '中→英', listen: '聽音→中', mix: '混合' };
-        $('hud-mode-badge').textContent = `VS · ${qLabels[p.qType]}`;
+        $('hud-mode-badge').textContent = `${themeCfg.badge} · ${qLabels[p.qType]}`;
         $('battle-footer-hint').textContent =
           p.playMode === 'turn'
             ? '回合輪流戰：輪到亮起的一方出招！滿氣可二選一發動「⚡必殺奧義」或「💚聖光回春」！'
@@ -4550,7 +4843,6 @@
         vfxBeams.length = 0;
         vfxParticles.length = 0;
         vfxFloats.length = 0;
-        $('arena-stage').classList.remove('super-active', 'shake', 'shake-heavy');
         resizeVfxCanvas();
         startVfxLoop();
         runCountdown();
@@ -5512,14 +5804,317 @@
         ctx.fill();
       }
 
+      /* ================= AI STAGE THEMES & SCENERY BACKDROPS ================= */
+      let _stageSvgUid = 0;
+
+      const STAGE_THEMES = {
+        pvp: {
+          stageClass: 'stage-pvp',
+          badge: 'VS',
+          title: '🌌 星穹言靈競技場',
+          desc: '星光石柱與金輝擂台'
+        },
+        'ai-easy': {
+          stageClass: 'stage-ai-easy',
+          badge: '🟢 史萊姆草原',
+          title: '🌿 翠綠草原・史萊姆修煉場',
+          desc: '晴空微風與青草丘陵，適合暖身試招'
+        },
+        'ai-normal': {
+          stageClass: 'stage-ai-normal',
+          badge: '🟡 騎士聖殿',
+          title: '🏰 聖殿廣場・王國騎士決鬥場',
+          desc: '暮光彩繪玫瑰窗與黃金圓柱，騎士列陣對決'
+        },
+        'ai-hard': {
+          stageClass: 'stage-ai-hard',
+          badge: '👹 魔王煉獄',
+          title: '🌋 紅月煉獄・魔王冥界王座',
+          desc: '血月雷暴與岩漿裂隙，魔王全程解放黑紅鬥氣！'
+        }
+      };
+
+      function getStageSceneSvg(themeKey) {
+        const u = ++_stageSvgUid;
+        if (themeKey === 'ai-easy') {
+          return `
+            <svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" aria-hidden="true">
+              <defs>
+                <linearGradient id="se_sky_${u}" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0369a1"/>
+                  <stop offset="52%" stop-color="#0ea5e9"/>
+                  <stop offset="100%" stop-color="#34d399"/>
+                </linearGradient>
+                <radialGradient id="se_sun_${u}" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.95"/>
+                  <stop offset="45%" stop-color="#fde047" stop-opacity="0.45"/>
+                  <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+                </radialGradient>
+                <linearGradient id="se_hill1_${u}" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#22c55e"/>
+                  <stop offset="100%" stop-color="#15803d"/>
+                </linearGradient>
+                <linearGradient id="se_hill2_${u}" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#16a34a"/>
+                  <stop offset="100%" stop-color="#065f46"/>
+                </linearGradient>
+              </defs>
+              <rect width="1200" height="420" fill="url(#se_sky_${u})"/>
+              <!-- Sunburst -->
+              <circle cx="600" cy="118" r="145" fill="url(#se_sun_${u})"/>
+              <circle cx="600" cy="118" r="46" fill="#fef9c3" opacity="0.88"/>
+              <!-- Soft Manga Clouds -->
+              <g fill="#ffffff" opacity="0.28">
+                <path d="M90 125 C90 100, 128 92, 148 106 C168 82, 224 88, 232 114 C256 112, 272 132, 254 146 L102 146 C84 146, 80 132, 90 125 Z"/>
+                <path d="M890 104 C890 82, 926 76, 944 88 C966 66, 1022 72, 1030 96 C1054 96, 1068 114, 1052 126 L902 126 C884 126, 880 112, 890 104 Z"/>
+                <path d="M410 74 C410 58, 438 54, 452 64 C468 48, 504 54, 510 72 C526 72, 534 86, 520 94 L418 94 Z"/>
+              </g>
+              <!-- Distant Training Fortress Silhouette -->
+              <g fill="#0f766e" opacity="0.45">
+                <path d="M535 245 L535 162 L552 140 L569 162 L569 245 Z"/>
+                <path d="M582 245 L582 144 L600 116 L618 144 L618 245 Z"/>
+                <path d="M631 245 L631 162 L648 140 L665 162 L665 245 Z"/>
+                <rect x="550" y="182" width="100" height="63"/>
+              </g>
+              <!-- Rolling Meadow Hills -->
+              <path d="M-20 315 Q200 190 480 265 T1020 240 T1220 275 L1220 420 L-20 420 Z" fill="url(#se_hill1_${u})" opacity="0.88"/>
+              <path d="M-20 345 Q280 245 610 295 T1220 285 L1220 420 L-20 420 Z" fill="url(#se_hill2_${u})"/>
+              <!-- Cute Background Slime Silhouettes & Meadow Banners -->
+              <g opacity="0.72">
+                <path d="M168 292 C168 272, 186 258, 200 258 C214 258, 232 272, 232 292 C232 302, 168 302, 168 292 Z" fill="#6ee7b7" stroke="#065f46" stroke-width="3"/>
+                <circle cx="192" cy="282" r="3.5" fill="#064e3b"/><circle cx="208" cy="282" r="3.5" fill="#064e3b"/>
+                <path d="M956 286 C956 268, 972 256, 984 256 C996 256, 1012 268, 1012 286 C1012 295, 956 295, 956 286 Z" fill="#a7f3d0" stroke="#065f46" stroke-width="3"/>
+                <circle cx="977" cy="276" r="3" fill="#064e3b"/><circle cx="991" cy="276" r="3" fill="#064e3b"/>
+              </g>
+              <!-- Training Pennant Flags -->
+              <g opacity="0.65">
+                <line x1="320" y1="212" x2="320" y2="296" stroke="#fde68a" stroke-width="4"/>
+                <polygon points="322,216 368,228 322,244" fill="#34d399" stroke="#064e3b" stroke-width="2"/>
+                <line x1="880" y1="212" x2="880" y2="296" stroke="#fde68a" stroke-width="4"/>
+                <polygon points="878,216 832,228 878,244" fill="#38bdf8" stroke="#0c4a6e" stroke-width="2"/>
+              </g>
+            </svg>`;
+        }
+
+        if (themeKey === 'ai-normal') {
+          return `
+            <svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" aria-hidden="true">
+              <defs>
+                <linearGradient id="sn_sky_${u}" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#1e1b4b"/>
+                  <stop offset="48%" stop-color="#7c2d12"/>
+                  <stop offset="100%" stop-color="#d97706"/>
+                </linearGradient>
+                <radialGradient id="sn_rose_${u}" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95"/>
+                  <stop offset="48%" stop-color="#f59e0b" stop-opacity="0.62"/>
+                  <stop offset="100%" stop-color="#b45309" stop-opacity="0"/>
+                </radialGradient>
+                <linearGradient id="sn_ray_${u}" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#fef08a" stop-opacity="0.28"/>
+                  <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <rect width="1200" height="420" fill="url(#sn_sky_${u})"/>
+              <!-- Golden Sun Rays -->
+              <polygon points="510,0 690,0 820,420 380,420" fill="url(#sn_ray_${u})"/>
+              <polygon points="220,0 320,0 440,420 140,420" fill="url(#sn_ray_${u})" opacity="0.65"/>
+              <polygon points="880,0 980,0 1060,420 760,420" fill="url(#sn_ray_${u})" opacity="0.65"/>
+              <!-- Grand Sanctuary Stained-Glass Rose Window -->
+              <circle cx="600" cy="148" r="132" fill="url(#sn_rose_${u})"/>
+              <g stroke="#fde68a" fill="none" opacity="0.62">
+                <circle cx="600" cy="148" r="76" stroke-width="5"/>
+                <circle cx="600" cy="148" r="52" stroke-width="2.5" stroke-dasharray="10 6"/>
+                <circle cx="600" cy="148" r="22" stroke-width="3"/>
+                <line x1="600" y1="72" x2="600" y2="224" stroke-width="2.5"/>
+                <line x1="524" y1="148" x2="676" y2="148" stroke-width="2.5"/>
+                <line x1="546" y1="94" x2="654" y2="202" stroke-width="2"/>
+                <line x1="654" y1="94" x2="546" y2="202" stroke-width="2"/>
+              </g>
+              <!-- Gothic Colosseum Arches & Pillars -->
+              <g fill="#1e293b" opacity="0.84">
+                <path d="M0 420 L0 110 L90 110 L90 420 Z"/>
+                <path d="M1110 420 L1110 110 L1200 110 L1200 420 Z"/>
+                <path d="M180 420 L180 155 Q235 88 290 155 L290 420 L254 420 L254 175 Q235 142 216 175 L216 420 Z"/>
+                <path d="M910 420 L910 155 Q965 88 1020 155 L1020 420 L984 420 L984 175 Q965 142 946 175 L946 420 Z"/>
+                <rect x="330" y="130" width="38" height="290"/>
+                <rect x="832" y="130" width="38" height="290"/>
+                <rect x="0" y="292" width="1200" height="128" opacity="0.45"/>
+              </g>
+              <!-- Royal Knight Pennant Banners -->
+              <g opacity="0.88">
+                <polygon points="334,142 364,142 364,244 349,264 334,244" fill="#b91c1c" stroke="#fde047" stroke-width="2"/>
+                <polygon points="349,168 355,184 349,200 343,184" fill="#fef08a"/>
+                <polygon points="836,142 866,142 866,244 851,264 836,244" fill="#1d4ed8" stroke="#fde047" stroke-width="2"/>
+                <polygon points="851,168 857,184 851,200 845,184" fill="#fef08a"/>
+              </g>
+            </svg>`;
+        }
+
+        if (themeKey === 'ai-hard') {
+          return `
+            <svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" aria-hidden="true">
+              <defs>
+                <linearGradient id="sh_sky_${u}" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#09020f"/>
+                  <stop offset="46%" stop-color="#3b0718"/>
+                  <stop offset="100%" stop-color="#7f1d1d"/>
+                </linearGradient>
+                <radialGradient id="sh_moon_${u}" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#fecaca" stop-opacity="0.95"/>
+                  <stop offset="35%" stop-color="#ef4444" stop-opacity="0.85"/>
+                  <stop offset="72%" stop-color="#991b1b" stop-opacity="0.38"/>
+                  <stop offset="100%" stop-color="#450a0a" stop-opacity="0"/>
+                </radialGradient>
+                <radialGradient id="sh_lava_${u}" cx="50%" cy="100%" r="65%">
+                  <stop offset="0%" stop-color="#f97316" stop-opacity="0.58"/>
+                  <stop offset="55%" stop-color="#dc2626" stop-opacity="0.25"/>
+                  <stop offset="100%" stop-color="#09020f" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <rect width="1200" height="420" fill="url(#sh_sky_${u})"/>
+              <!-- Apocalyptic Blood Moon -->
+              <circle cx="620" cy="138" r="175" fill="url(#sh_moon_${u})"/>
+              <circle cx="620" cy="138" r="76" fill="#dc2626" opacity="0.9"/>
+              <circle cx="620" cy="138" r="66" fill="#991b1b" opacity="0.45"/>
+              <path d="M560 112 Q620 96 680 124" stroke="#fecaca" stroke-width="2" fill="none" opacity="0.45"/>
+              <!-- Crackling Demon Storm Lightning in Sky -->
+              <g class="boss-sky-lightning" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="230,0 205,72 242,88 192,188 220,198 176,276" stroke="#c084fc" stroke-width="5" opacity="0.72"/>
+                <polyline points="230,0 205,72 242,88 192,188 220,198 176,276" stroke="#fef08a" stroke-width="2"/>
+                <polyline points="985,0 1018,64 976,84 1030,174 994,192 1044,274" stroke="#f43f5e" stroke-width="5.5" opacity="0.82"/>
+                <polyline points="985,0 1018,64 976,84 1030,174 994,192 1044,274" stroke="#ffffff" stroke-width="2.2"/>
+              </g>
+              <!-- Jagged Obsidian Spires & Demon King Citadel -->
+              <path d="M0 420 L0 210 L82 146 L148 242 L222 118 L298 258 L392 178 L462 272 L536 226 L568 150 L592 194 L620 112 L648 194 L672 150 L704 226 L778 264 L858 144 L938 244 L1022 106 L1106 228 L1200 162 L1200 420 Z" fill="#0d0312" opacity="0.92"/>
+              <!-- Glowing Citadel Windows & Magma Fissures -->
+              <g opacity="0.85">
+                <polygon points="620,152 628,176 620,198 612,176" fill="#f97316"/>
+                <rect x="574" y="198" width="10" height="22" rx="3" fill="#ef4444"/>
+                <rect x="656" y="198" width="10" height="22" rx="3" fill="#ef4444"/>
+              </g>
+              <!-- Volcanic Lava Horizon Glow -->
+              <rect width="1200" height="420" fill="url(#sh_lava_${u})"/>
+              <path d="M120 330 L215 304 L310 342 L430 318 M780 326 L892 298 L985 334 L1095 310" stroke="#fb923c" stroke-width="3" fill="none" opacity="0.7"/>
+            </svg>`;
+        }
+
+        // Default PvP Cosmic Arena
+        return `
+          <svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" aria-hidden="true">
+            <defs>
+              <radialGradient id="sp_glow_${u}" cx="50%" cy="32%" r="55%">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22"/>
+                <stop offset="60%" stop-color="#6366f1" stop-opacity="0.1"/>
+                <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect width="1200" height="420" fill="url(#sp_glow_${u})"/>
+            <g stroke="#fde68a" fill="none" opacity="0.18">
+              <circle cx="600" cy="185" r="150" stroke-width="2" stroke-dasharray="14 10"/>
+              <circle cx="600" cy="185" r="106" stroke-width="1.5"/>
+            </g>
+            <g fill="#f8fafc" opacity="0.45">
+              <circle cx="140" cy="68" r="2.2"/><circle cx="290" cy="46" r="1.8"/><circle cx="440" cy="82" r="2"/>
+              <circle cx="770" cy="54" r="2.4"/><circle cx="940" cy="76" r="1.8"/><circle cx="1075" cy="48" r="2.2"/>
+            </g>
+          </svg>`;
+      }
+
       function startVfxLoop() {
         cancelAnimationFrame(vfxRaf);
         const canvas = $('vfx-canvas');
         const ctx = canvas.getContext('2d');
+        let frameCount = 0;
 
         function draw() {
           if ($('view-battle').classList.contains('hidden')) return;
           ctx.clearRect(0, 0, canvas.width, canvas.height);
+          frameCount++;
+
+          // 0. Ambient Stage Particles & Demon King Fighting Spirit (魔王鬥氣)
+          if (battle && !battle.paused) {
+            const theme = battle.stageTheme || 'pvp';
+            if (theme === 'ai-hard' && !battle.ended) {
+              const p2Pt = getFighterAnchor(2);
+              // Continuous rising crimson-violet-gold fighting spirit flames around the Demon King
+              if (frameCount % 2 === 0 && vfxParticles.length < 180) {
+                const auraColors = ['#ef4444', '#dc2626', '#a855f7', '#f97316', '#fef08a'];
+                for (let k = 0; k < 2; k++) {
+                  const spread = (Math.random() - 0.5) * 98;
+                  vfxParticles.push({
+                    x: p2Pt.x + spread,
+                    y: p2Pt.y + 34 + (Math.random() - 0.5) * 18,
+                    vx: -spread * 0.012 + (Math.random() - 0.5) * 0.7,
+                    vy: -(2.8 + Math.random() * 3.8),
+                    r: 4.5 + Math.random() * 4.5,
+                    color: auraColors[Math.floor(Math.random() * auraColors.length)],
+                    shape: Math.random() < 0.65 ? 'streak' : 'circle',
+                    gravity: -0.05,
+                    life: 0.95
+                  });
+                }
+              }
+              // Sporadic crackling crimson-purple Demon King Ki Lightning arcs around P2
+              if (frameCount % 22 === 0) {
+                const a1 = Math.random() * Math.PI * 2;
+                const a2 = a1 + (Math.random() * 1.4 + 0.6) * (Math.random() < 0.5 ? 1 : -1);
+                const rad1 = 36 + Math.random() * 32;
+                const rad2 = 42 + Math.random() * 36;
+                vfxEffects.push({
+                  type: 'lightningBolt',
+                  x1: p2Pt.x + Math.cos(a1) * rad1,
+                  y1: p2Pt.y - 12 + Math.sin(a1) * rad1 * 1.15,
+                  x2: p2Pt.x + Math.cos(a2) * rad2,
+                  y2: p2Pt.y - 12 + Math.sin(a2) * rad2 * 1.15,
+                  color: Math.random() < 0.5 ? '#fef08a' : '#f0abfc',
+                  glow: Math.random() < 0.5 ? '#dc2626' : '#9333ea',
+                  life: 0.72,
+                  decay: 0.11
+                });
+              }
+              // Rising volcanic embers across the Demon Citadel stage
+              if (frameCount % 7 === 0 && vfxParticles.length < 180) {
+                vfxParticles.push({
+                  x: Math.random() * canvas.width,
+                  y: canvas.height + 6,
+                  vx: (Math.random() - 0.5) * 1.1,
+                  vy: -(1.2 + Math.random() * 2.0),
+                  r: 2.2 + Math.random() * 2.6,
+                  color: Math.random() < 0.5 ? '#fb923c' : '#fde047',
+                  shape: 'circle',
+                  gravity: -0.01,
+                  life: 1.35
+                });
+              }
+            } else if (theme === 'ai-normal' && frameCount % 10 === 0 && vfxParticles.length < 140) {
+              // Warm golden sunset light motes
+              vfxParticles.push({
+                x: Math.random() * canvas.width,
+                y: canvas.height * (0.35 + Math.random() * 0.65),
+                vx: 0.35 + Math.random() * 0.45,
+                vy: -(0.45 + Math.random() * 0.8),
+                r: 2.2 + Math.random() * 2.2,
+                color: Math.random() < 0.5 ? '#fde68a' : '#fbbf24',
+                shape: 'cross',
+                gravity: 0,
+                life: 1.3
+              });
+            } else if (theme === 'ai-easy' && frameCount % 12 === 0 && vfxParticles.length < 140) {
+              // Breezy emerald meadow sparkles
+              vfxParticles.push({
+                x: -8,
+                y: Math.random() * canvas.height * 0.85,
+                vx: 1.2 + Math.random() * 1.4,
+                vy: (Math.random() - 0.5) * 0.6,
+                r: 2.8 + Math.random() * 2.4,
+                color: Math.random() < 0.5 ? '#a7f3d0' : '#fef9c3',
+                shape: 'diamond',
+                gravity: 0.005,
+                life: 1.5
+              });
+            }
+          }
 
           // 1. Complex Shonen Manga VFX Effects
           for (let i = vfxEffects.length - 1; i >= 0; i--) {
