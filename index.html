@@ -1,0 +1,3656 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>字彙決鬥場 WORD ARENA · 繁體英文單字 PK 互動原型</title>
+  <meta name="description" content="專為教室觸控黑板與大螢幕設計的繁體中文雙人英文單字 PK 對戰遊戲原型，內建教師 Config Policy、自訂詞庫與輕量班級紀錄。" />
+  <style>
+    :root {
+      --bg-deep: #0b1120;
+      --bg-panel: #131c31;
+      --bg-panel-2: #1a2642;
+      --bg-elevated: #223154;
+      --border: rgba(255, 255, 255, 0.12);
+      --border-strong: rgba(255, 255, 255, 0.24);
+      --text-main: #f8fafc;
+      --text-sub: #cbd5e1;
+      --text-muted: #94a3b8;
+      --p1: #f97316;
+      --p1-deep: #dc2626;
+      --p1-soft: rgba(249, 115, 22, 0.18);
+      --p2: #0ea5e9;
+      --p2-deep: #2563eb;
+      --p2-soft: rgba(14, 165, 233, 0.18);
+      --gold: #f59e0b;
+      --gold-bright: #fcd34d;
+      --ok: #22c55e;
+      --err: #ef4444;
+      --stage-sky-1: #0c1428;
+      --stage-sky-2: #1c2948;
+      --stage-floor: #1e293b;
+      --btn-bg: #18233c;
+      --btn-hover: #243459;
+      --btn-text: #f8fafc;
+      --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.38);
+      --radius: 14px;
+    }
+
+    body.daylight {
+      --bg-deep: #e8eef6;
+      --bg-panel: #ffffff;
+      --bg-panel-2: #f1f5f9;
+      --bg-elevated: #e2e8f0;
+      --border: rgba(15, 23, 42, 0.14);
+      --border-strong: rgba(15, 23, 42, 0.28);
+      --text-main: #0f172a;
+      --text-sub: #334155;
+      --text-muted: #475569;
+      --p1-soft: rgba(249, 115, 22, 0.12);
+      --p2-soft: rgba(14, 165, 233, 0.12);
+      --stage-sky-1: #dbeafe;
+      --stage-sky-2: #bfdbfe;
+      --stage-floor: #cbd5e1;
+      --btn-bg: #ffffff;
+      --btn-hover: #f1f5f9;
+      --btn-text: #0f172a;
+      --shadow-card: 0 10px 26px rgba(15, 23, 42, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    input, textarea, select {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body.battle-lock {
+      touch-action: none;
+      overflow: hidden;
+      height: 100dvh;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+      touch-action: manipulation;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Top utility bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    body.battle-lock .topbar { display: none; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--p1), var(--gold));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      font-weight: 900;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.35);
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover { background: var(--bg-elevated); }
+    .icon-btn:active { transform: scale(0.96); }
+
+    /* Views */
+    .view {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 16px 36px;
+    }
+
+    /* Home Screen */
+    .hero-banner {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      background: linear-gradient(145deg, var(--stage-sky-1) 0%, var(--stage-sky-2) 55%, var(--bg-panel) 100%);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-card);
+      padding: 28px 24px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    @media (max-width: 820px) {
+      .hero-banner { grid-template-columns: 1fr; padding: 20px 16px; }
+    }
+
+    .hero-title {
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 900;
+      line-height: 1.15;
+      margin: 0 0 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .hero-desc {
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--text-sub);
+      margin: 0 0 20px;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .btn-primary {
+      padding: 14px 26px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--p1), var(--p1-deep));
+      color: #fff;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      box-shadow: 0 8px 20px rgba(239, 68, 68, 0.35);
+      transition: transform 0.14s ease, filter 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-primary:active { transform: scale(0.97); }
+
+    .btn-secondary {
+      padding: 14px 20px;
+      border-radius: 14px;
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.14s ease, background 0.15s ease;
+    }
+
+    .btn-secondary:hover { background: var(--bg-elevated); }
+    .btn-secondary:active { transform: scale(0.97); }
+
+    .btn-accent {
+      padding: 12px 18px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--p2), var(--p2-deep));
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .meta-chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
+
+    .home-showcase {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 16px 8px;
+      border-radius: 16px;
+      background: radial-gradient(circle at 50% 60%, rgba(245, 158, 11, 0.18), transparent 70%);
+      position: relative;
+    }
+
+    .home-vs {
+      font-size: 28px;
+      font-weight: 900;
+      font-style: italic;
+      color: var(--gold-bright);
+      text-shadow: 0 3px 12px rgba(245, 158, 11, 0.55);
+      padding: 6px 10px;
+    }
+
+    .quick-grid {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 760px) {
+      .quick-grid { grid-template-columns: 1fr; }
+    }
+
+    .info-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .info-card h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .info-card p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--text-sub);
+    }
+
+    /* Setup & Hero Select */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .setup-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 860px) {
+      .setup-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin: 0 0 12px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .wordbank-list {
+      display: grid;
+      gap: 8px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .wb-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--bg-panel-2);
+      border: 2px solid transparent;
+      text-align: left;
+      width: 100%;
+      transition: border-color 0.14s, background 0.14s;
+    }
+
+    .wb-item:hover { background: var(--bg-elevated); }
+    .wb-item.selected {
+      border-color: var(--gold);
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    .wb-name { font-weight: 800; font-size: 15px; display: block; }
+    .wb-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; display: block; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--bg-elevated);
+      color: var(--text-sub);
+      white-space: nowrap;
+    }
+
+    .badge.gold { background: rgba(245, 158, 11, 0.22); color: var(--gold-bright); }
+    body.daylight .badge.gold { color: #b45309; }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .pill {
+      padding: 8px 13px;
+      border-radius: 10px;
+      background: var(--bg-panel-2);
+      border: 1.5px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .pill.active {
+      background: var(--p2);
+      border-color: var(--p2);
+      color: #fff;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .fighter-select-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .fighter-select-grid { grid-template-columns: 1fr; }
+    }
+
+    .player-card {
+      background: var(--bg-panel);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .player-card.p1 { border-color: rgba(249, 115, 22, 0.55); }
+    .player-card.p2 { border-color: rgba(14, 165, 233, 0.55); }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .hero-option {
+      padding: 8px 6px;
+      border-radius: 12px;
+      background: var(--bg-panel-2);
+      border: 2px solid transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .hero-option.selected-p1 {
+      border-color: var(--p1);
+      background: var(--p1-soft);
+    }
+
+    .hero-option.selected-p2 {
+      border-color: var(--p2);
+      background: var(--p2-soft);
+    }
+
+    .text-input, .select-input, .textarea-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-panel-2);
+      color: var(--text-main);
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .textarea-input {
+      min-height: 150px;
+      resize: vertical;
+      line-height: 1.5;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .roster-quick {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      max-height: 86px;
+      overflow-y: auto;
+    }
+
+    .roster-chip {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .roster-chip.active {
+      background: var(--gold);
+      color: #111827;
+      border-color: var(--gold);
+    }
+
+    /* ================= BATTLE ARENA ================= */
+    #view-battle {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-deep);
+      z-index: 50;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .arena-stage {
+      position: relative;
+      flex: 0 0 42%;
+      min-height: 215px;
+      background: radial-gradient(ellipse at 50% 25%, var(--stage-sky-2) 0%, var(--stage-sky-1) 68%);
+      border-bottom: 3px solid rgba(245, 158, 11, 0.45);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .arena-floor {
+      position: absolute;
+      left: -6%;
+      right: -6%;
+      bottom: -24px;
+      height: 46%;
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.25) 0%, var(--stage-floor) 45%, #090e1a 100%);
+      border-top: 2px solid rgba(255, 255, 255, 0.14);
+      transform: perspective(500px) rotateX(22deg);
+      pointer-events: none;
+    }
+
+    body.daylight .arena-floor {
+      background: linear-gradient(180deg, rgba(148, 163, 184, 0.3) 0%, #94a3b8 55%, #64748b 100%);
+    }
+
+    .arena-pillars {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.35;
+      background:
+        radial-gradient(circle at 12% 35%, rgba(249, 115, 22, 0.45), transparent 24%),
+        radial-gradient(circle at 88% 35%, rgba(14, 165, 233, 0.45), transparent 24%),
+        radial-gradient(circle at 50% 15%, rgba(252, 211, 77, 0.22), transparent 36%);
+    }
+
+    #vfx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    /* HUD */
+    .battle-hud {
+      position: relative;
+      z-index: 12;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: start;
+      gap: 12px;
+      padding: 10px 14px 4px;
+    }
+
+    .hud-side {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .hud-side.p2 { align-items: flex-end; }
+
+    .hud-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .hud-side.p2 .hud-top-row { flex-direction: row-reverse; }
+
+    .hp-shell {
+      width: 100%;
+      height: 22px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hp-trail {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(255, 255, 255, 0.75);
+      transition: width 0.55s ease;
+    }
+
+    .hp-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      transition: width 0.22s ease;
+    }
+
+    .hud-side.p1 .hp-trail, .hud-side.p1 .hp-fill { left: 0; }
+    .hud-side.p2 .hp-trail, .hud-side.p2 .hp-fill { right: 0; }
+    .hud-side.p1 .hp-fill { background: linear-gradient(90deg, #dc2626, #f97316, #fbbf24); }
+    .hud-side.p2 .hp-fill { background: linear-gradient(270deg, #1d4ed8, #0ea5e9, #38bdf8); }
+
+    .hp-text {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-status-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      flex-wrap: wrap;
+    }
+
+    .hud-side.p2 .hud-status-row { flex-direction: row-reverse; }
+
+    .energy-dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .energy-gem {
+      width: 14px;
+      height: 14px;
+      transform: rotate(45deg);
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 2px;
+      transition: background 0.18s, transform 0.18s, box-shadow 0.18s;
+    }
+
+    .energy-gem.filled-p1 {
+      background: #fbbf24;
+      border-color: #fef08a;
+      box-shadow: 0 0 10px #f59e0b;
+      transform: rotate(45deg) scale(1.12);
+    }
+
+    .energy-gem.filled-p2 {
+      background: #38bdf8;
+      border-color: #bae6fd;
+      box-shadow: 0 0 10px #0ea5e9;
+      transform: rotate(45deg) scale(1.12);
+    }
+
+    .shield-tag {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(250, 204, 21, 0.22);
+      border: 1px solid rgba(250, 204, 21, 0.65);
+      color: #fde047;
+    }
+
+    body.daylight .shield-tag {
+      background: rgba(245, 158, 11, 0.2);
+      color: #92400e;
+    }
+
+    .shield-tag.broken {
+      opacity: 0.35;
+      text-decoration: line-through;
+    }
+
+    .combo-badge {
+      color: #fde047;
+      font-style: italic;
+      font-size: 14px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+    }
+
+    body.daylight .combo-badge { color: #c2410c; text-shadow: none; }
+
+    .hud-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .vs-pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fde047;
+      font-weight: 900;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+    }
+
+    .hud-ctrl-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mini-ctrl {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+    }
+
+    /* Fighters on Stage */
+    .fighters-layer {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 0 10% 10px;
+      pointer-events: none;
+    }
+
+    .fighter-wrap {
+      position: relative;
+      width: clamp(108px, 16vw, 170px);
+      height: clamp(108px, 16vw, 170px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .fighter-aura {
+      position: absolute;
+      bottom: 4px;
+      width: 84%;
+      height: 22px;
+      border-radius: 50%;
+      filter: blur(2px);
+    }
+
+    .fighter-wrap.p1 .fighter-aura {
+      background: radial-gradient(circle, rgba(249, 115, 22, 0.65), transparent 72%);
+      border: 2px solid rgba(251, 146, 60, 0.7);
+    }
+
+    .fighter-wrap.p2 .fighter-aura {
+      background: radial-gradient(circle, rgba(14, 165, 233, 0.65), transparent 72%);
+      border: 2px solid rgba(56, 189, 248, 0.7);
+    }
+
+    .fighter-svg-box {
+      width: 100%;
+      height: 100%;
+      animation: fighterIdle 2.1s ease-in-out infinite;
+      transform-origin: bottom center;
+    }
+
+    .fighter-wrap.p2 .fighter-svg-box {
+      animation-delay: -0.9s;
+    }
+
+    .fighter-wrap.p2 svg { transform: scaleX(-1); }
+
+    @keyframes fighterIdle {
+      0%, 100% { transform: translateY(0) scaleY(1); }
+      50% { transform: translateY(-5px) scaleY(1.02); }
+    }
+
+    .fighter-wrap.p1.attacking { transform: translateX(38%) scale(1.08); }
+    .fighter-wrap.p2.attacking { transform: translateX(-38%) scale(1.08); }
+
+    .fighter-wrap.p1.super-attacking { transform: translateX(52%) scale(1.18); }
+    .fighter-wrap.p2.super-attacking { transform: translateX(-52%) scale(1.18); }
+
+    .fighter-wrap.hurt { animation: hurtShake 0.36s ease; filter: brightness(1.6) saturate(1.4); }
+    .fighter-wrap.ko { transform: rotate(-78deg) translateY(20px); opacity: 0.55; filter: grayscale(0.8); transition: all 0.55s ease; }
+    .fighter-wrap.p2.ko { transform: rotate(78deg) translateY(20px); }
+
+    @keyframes hurtShake {
+      0% { transform: translateX(0); }
+      20% { transform: translateX(-14px); }
+      45% { transform: translateX(12px); }
+      70% { transform: translateX(-8px); }
+      100% { transform: translateX(0); }
+    }
+
+    .arena-stage.shake {
+      animation: stageShake 0.28s ease;
+    }
+
+    @keyframes stageShake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-7px, 4px); }
+      50% { transform: translate(7px, -4px); }
+      75% { transform: translate(-4px, -2px); }
+    }
+
+    /* Super Move Cut-In Banner */
+    .cutin-banner {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 34%;
+      z-index: 25;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      color: #fff;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.75);
+      transform: translateX(-110%);
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+
+    .cutin-banner.p1 { background: linear-gradient(90deg, rgba(185, 28, 28, 0.95), rgba(249, 115, 22, 0.95), rgba(245, 158, 11, 0.92)); }
+    .cutin-banner.p2 { background: linear-gradient(90deg, rgba(29, 78, 216, 0.95), rgba(14, 165, 233, 0.95), rgba(34, 211, 238, 0.92)); }
+    .cutin-banner.show { transform: translateX(0); }
+    .cutin-title { font-size: clamp(24px, 4vw, 38px); font-style: italic; }
+    .cutin-sub { font-size: 14px; opacity: 0.95; display: block; font-style: normal; }
+
+    /* Countdown Overlay */
+    .countdown-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: rgba(9, 14, 26, 0.72);
+      display: grid;
+      place-items: center;
+      font-size: clamp(56px, 11vw, 108px);
+      font-weight: 900;
+      color: var(--gold-bright);
+      text-shadow: 0 6px 24px rgba(245, 158, 11, 0.75);
+    }
+
+    /* Bottom Dual Answer Zone (Blackboard Lower Half) */
+    .quiz-deck {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      padding: 12px 14px 14px;
+      min-height: 0;
+      background: var(--bg-deep);
+    }
+
+    @media (max-width: 640px) {
+      .quiz-deck { gap: 8px; padding: 8px; }
+    }
+
+    .quiz-side {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+      border-radius: 16px;
+      border: 2px solid var(--border);
+      padding: 10px 12px 12px;
+      min-height: 0;
+      box-shadow: var(--shadow-card);
+      transition: opacity 0.2s, border-color 0.2s;
+    }
+
+    .quiz-side.p1 { border-top: 4px solid var(--p1); }
+    .quiz-side.p2 { border-top: 4px solid var(--p2); }
+    .quiz-side.turn-wait { opacity: 0.42; pointer-events: none; }
+
+    .quiz-side-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .side-tag {
+      padding: 3px 9px;
+      border-radius: 7px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .side-tag.p1 { background: var(--p1); }
+    .side-tag.p2 { background: var(--p2); }
+
+    .review-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.22);
+      border: 1px solid var(--gold);
+      color: var(--gold-bright);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    body.daylight .review-pill { color: #b45309; }
+
+    .timer-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .timer-bar {
+      height: 100%;
+      width: 100%;
+      background: var(--ok);
+      transition: width 0.1s linear;
+    }
+
+    .timer-bar.warn { background: var(--gold); }
+    .timer-bar.danger { background: var(--err); }
+
+    .prompt-box {
+      flex: 0 0 auto;
+      min-height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-align: center;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      border-radius: 12px;
+      background: var(--bg-panel-2);
+    }
+
+    .prompt-word {
+      font-size: clamp(24px, 3.6vw, 42px);
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      line-height: 1.15;
+      word-break: break-word;
+    }
+
+    .speak-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      font-size: 20px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .options-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .opt-btn {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 62px;
+      border-radius: 14px;
+      background: var(--btn-bg);
+      border: 2px solid var(--border-strong);
+      color: var(--btn-text);
+      font-size: clamp(18px, 2.4vw, 28px);
+      font-weight: 800;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.2;
+      transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+      touch-action: none;
+    }
+
+    .quiz-side.p1 .opt-btn { border-left: 5px solid var(--p1); }
+    .quiz-side.p2 .opt-btn { border-left: 5px solid var(--p2); }
+    .opt-btn:hover { background: var(--btn-hover); }
+    .opt-btn:active { transform: scale(0.96); }
+
+    .opt-key {
+      position: absolute;
+      top: 6px;
+      left: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-muted);
+      opacity: 0.8;
+    }
+
+    .opt-btn.correct {
+      background: rgba(34, 197, 94, 0.28) !important;
+      border-color: var(--ok) !important;
+      color: #fff;
+    }
+
+    body.daylight .opt-btn.correct { color: #14532d; }
+
+    .opt-btn.wrong {
+      background: rgba(239, 68, 68, 0.28) !important;
+      border-color: var(--err) !important;
+      color: #fff;
+    }
+
+    body.daylight .opt-btn.wrong { color: #7f1d1d; }
+
+    /* Super Move Floating Trigger Button */
+    .super-trigger {
+      position: absolute;
+      top: -46px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 900;
+      color: #fff;
+      letter-spacing: 0.05em;
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.85);
+      animation: superPulse 0.85s ease-in-out infinite;
+      white-space: nowrap;
+      touch-action: none;
+    }
+
+    .super-trigger.p1 { background: linear-gradient(135deg, #f59e0b, #dc2626); border: 2px solid #fef08a; }
+    .super-trigger.p2 { background: linear-gradient(135deg, #06b6d4, #2563eb); border: 2px solid #bae6fd; }
+
+    @keyframes superPulse {
+      0%, 100% { transform: translateX(-50%) scale(1); }
+      50% { transform: translateX(-50%) scale(1.09); }
+    }
+
+    .battle-footer-hint {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 0 12px 6px;
+      background: var(--bg-deep);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(2, 6, 23, 0.78);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 680px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 24px;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    /* Result Screen */
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    @media (max-width: 600px) {
+      .result-grid { grid-template-columns: 1fr; }
+    }
+
+    .result-box {
+      background: var(--bg-panel-2);
+      border-radius: 14px;
+      padding: 14px;
+      border: 1.5px solid var(--border);
+    }
+
+    .result-box.winner { border-color: var(--gold); background: rgba(245, 158, 11, 0.12); }
+
+    .stat-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      margin: 6px 0;
+      color: var(--text-sub);
+    }
+
+    .wrong-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .wrong-chip {
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    /* Teacher Config Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      padding: 9px 16px;
+      border-radius: 10px;
+      background: var(--bg-panel-2);
+      color: var(--text-sub);
+      font-size: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      background: var(--p1);
+      color: #fff;
+    }
+
+    .policy-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 760px) {
+      .policy-grid { grid-template-columns: 1fr; }
+    }
+
+    .policy-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    .policy-row:last-child { border-bottom: none; }
+    .policy-hint { font-size: 12px; color: var(--text-muted); display: block; margin-top: 2px; }
+
+    .switch {
+      position: relative;
+      width: 48px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+      transition: background 0.18s;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.18s;
+    }
+
+    .switch.on { background: var(--ok); border-color: var(--ok); }
+    .switch.on::after { transform: translateX(22px); }
+
+    .preview-list {
+      max-height: 220px;
+      overflow-y: auto;
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .preview-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: var(--bg-panel-2);
+      font-size: 13.5px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th { color: var(--text-muted); font-weight: 800; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+  </style>
+</head>
+<body>
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand" id="btn-go-home" style="cursor:pointer;">
+      <div class="brand-badge">戰</div>
+      <div>
+        字彙決鬥場 WORD ARENA TW
+        <span class="brand-sub">繁體英文單字雙人 PK · 教室觸控黑板原型</span>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button class="icon-btn" id="btn-sound-toggle" title="切換音效">🔊 音效開</button>
+      <button class="icon-btn" id="btn-theme-toggle" title="切換暗色/教室高亮投影模式">☀️ 教室高亮</button>
+      <button class="icon-btn" id="btn-fullscreen" title="全螢幕顯示">⛶ 全螢幕</button>
+      <button class="icon-btn" id="btn-open-teacher">⚙️ 教師設定中心</button>
+    </div>
+  </header>
+
+  <!-- HOME VIEW -->
+  <main id="view-home" class="view">
+    <section class="hero-banner">
+      <div>
+        <h1 class="hero-title">教室黑板雙人<br />英文單字 PK 擂台</h1>
+        <p class="hero-desc">
+          兩位同學站在觸控黑板前左右同時作答，答對立刻出招攻擊對手、連擊集滿能量施放全螢幕必殺技！支援單檔離線執行、教師自訂考詞與出題策略（Config Policy），也內建電腦 AI 對手讓老師隨時單人試玩。
+        </p>
+        <div class="cta-row">
+          <button class="btn-primary" id="btn-start-setup">⚔️ 開始對戰設定</button>
+          <button class="btn-secondary" id="btn-quick-ai">🤖 一鍵跟 AI 試打一局</button>
+          <button class="btn-secondary" id="btn-home-teacher">📚 詞庫與教師策略</button>
+        </div>
+        <div class="meta-strip">
+          <span class="meta-chip">🖐️ 真多點觸控 Pointer Events</span>
+          <span class="meta-chip">🔒 防手勢滑頁＆連拍保護</span>
+          <span class="meta-chip">⌨️ 鍵盤 P1(ASDF) / P2(JKL;)</span>
+          <span class="meta-chip">📋 Excel 兩欄貼上匯入詞庫</span>
+        </div>
+      </div>
+      <div class="home-showcase" id="home-showcase"></div>
+    </section>
+
+    <section class="quick-grid">
+      <article class="info-card">
+        <h3>⚡ 格鬥 PK 戰鬥感</h3>
+        <p>答對連擊傷害遞增（100 → 150 → 220），答錯幫對手回血並自動觸發「錯詞回爐」；連對 3 題集滿能量即可點按大招，播放動漫式 Cut-in 與技能特效！</p>
+      </article>
+      <article class="info-card">
+        <h3>⚙️ 教師 Config Policy</h3>
+        <p>老師可設定必考重點詞加權、左右程度讓分（不同秒數／傷害倍率）、聽音選字、單點黑板輪流模式與 4 位數教師 PIN 密碼鎖，防止學生亂改題庫。</p>
+      </article>
+      <article class="info-card">
+        <h3>🏅 零負擔班級紀錄（選配）</h3>
+        <p>平常免登入 1 秒開打；開啟「點名快選」後，上台只要點自己的名字就能累積勝場、連擊與全班高頻錯詞榜，課後一鍵匯出 Excel 可開的 CSV 報表。</p>
+      </article>
+    </section>
+  </main>
+
+  <!-- SETUP VIEW -->
+  <section id="view-setup" class="view hidden">
+    <div class="section-head">
+      <h2>⚔️ 開局備戰設定</h2>
+      <div class="toolbar">
+        <button class="icon-btn" id="btn-setup-back">← 返回首頁</button>
+        <button class="btn-primary" id="btn-launch-battle">🔥 進入決鬥場！</button>
+      </div>
+    </div>
+
+    <div class="setup-grid">
+      <div class="panel">
+        <div class="panel-title">
+          <span>1. 選擇本局考詞庫</span>
+          <button class="icon-btn" id="btn-setup-manage-wb">＋ 管理 / 匯入詞庫</button>
+        </div>
+        <div class="wordbank-list" id="setup-wb-list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span>2. 本局快速規則（依教師 Policy）</span>
+          <span class="badge gold" id="policy-summary-badge">多點同屏</span>
+        </div>
+
+        <span class="field-label">對戰模式</span>
+        <div class="pill-group" id="setup-playmode">
+          <button class="pill" data-val="dual">雙人同屏（多點觸控 / 雙鍵盤）</button>
+          <button class="pill" data-val="ai">單人 vs 電腦 AI（試玩練習）</button>
+          <button class="pill" data-val="turn">輪流作答（相容單點觸控黑板）</button>
+        </div>
+
+        <span class="field-label">題型方向</span>
+        <div class="pill-group" id="setup-qtype">
+          <button class="pill" data-val="en2zh">看英文選中文</button>
+          <button class="pill" data-val="zh2en">看中文選英文</button>
+          <button class="pill" data-val="listen">聽發音選中文</button>
+          <button class="pill" data-val="mix">混合出題</button>
+        </div>
+
+        <span class="field-label">每題限時</span>
+        <div class="pill-group" id="setup-time">
+          <button class="pill" data-val="5">5 秒</button>
+          <button class="pill" data-val="8">8 秒</button>
+          <button class="pill" data-val="10">10 秒</button>
+          <button class="pill" data-val="15">15 秒</button>
+          <button class="pill" data-val="0">不限時</button>
+        </div>
+
+        <span class="field-label">血量長度</span>
+        <div class="pill-group" id="setup-hp">
+          <button class="pill" data-val="1000">短局 (1000 HP)</button>
+          <button class="pill" data-val="2000">標準 (2000 HP)</button>
+          <button class="pill" data-val="3000">長局 (3000 HP)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fighter & Optional Student Name Selection -->
+    <div class="fighter-select-grid">
+      <div class="player-card p1">
+        <div class="panel-title">
+          <span style="color:var(--p1);">🔥 玩家一（左側 · 鍵盤 A S D F）</span>
+          <button class="icon-btn" id="btn-rand-p1">🎲 隨機英雄</button>
+        </div>
+        <input class="text-input" id="input-p1-name" placeholder="輸入名字或留空顯示 P1（亦可點下方名單快選）" />
+        <div class="roster-quick hidden" id="roster-quick-p1"></div>
+        <div class="hero-grid" id="hero-grid-p1"></div>
+      </div>
+
+      <div class="player-card p2">
+        <div class="panel-title">
+          <span style="color:var(--p2);" id="p2-card-label">❄️ 玩家二（右側 · 鍵盤 J K L ;）</span>
+          <button class="icon-btn" id="btn-rand-p2">🎲 隨機英雄</button>
+        </div>
+        <input class="text-input" id="input-p2-name" placeholder="輸入名字或留空顯示 P2（亦可點下方名單快選）" />
+        <div class="roster-quick hidden" id="roster-quick-p2"></div>
+        <div class="hero-grid" id="hero-grid-p2"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEACHER CONFIG POLICY VIEW -->
+  <section id="view-teacher" class="view hidden">
+    <div class="section-head">
+      <h2>⚙️ 教師設定中心（Config Policy）</h2>
+      <div class="toolbar">
+        <button class="icon-btn" id="btn-export-bundle">📦 匯出完整設定包 (JSON)</button>
+        <button class="icon-btn" id="btn-import-bundle">📂 匯入設定包</button>
+        <input type="file" id="file-import-bundle" accept=".json" class="hidden" />
+        <button class="btn-primary" id="btn-teacher-done">✓ 完成並返回</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="words">📚 詞庫管理與必考詞</button>
+      <button class="tab-btn" data-tab="policy">🎛️ 出題與對戰 Policy</button>
+      <button class="tab-btn" data-tab="roster">🏅 班級名單與錯詞報表（選配）</button>
+    </div>
+
+    <!-- Tab 1: Word Banks -->
+    <div id="tab-words">
+      <div class="setup-grid">
+        <div class="panel">
+          <div class="panel-title">
+            <span>所有詞庫</span>
+            <button class="btn-accent" id="btn-new-wb">＋ 新增自訂詞庫</button>
+          </div>
+          <div class="wordbank-list" id="teacher-wb-list" style="max-height:420px;"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span id="editor-heading">編輯詞庫</span>
+            <div class="toolbar">
+              <button class="icon-btn" id="btn-dup-wb">複製一份來改</button>
+              <button class="icon-btn" id="btn-del-wb" style="color:var(--err);">刪除</button>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 120px; gap:10px; margin-bottom:10px;">
+            <div>
+              <label class="field-label">詞庫名稱</label>
+              <input class="text-input" id="ed-wb-name" placeholder="例如：五上 Unit 3 食物單字" />
+            </div>
+            <div>
+              <label class="field-label">年段標籤</label>
+              <select class="select-input" id="ed-wb-grade">
+                <option value="國小">國小</option>
+                <option value="國中">國中</option>
+                <option value="高中">高中</option>
+                <option value="自訂">自訂</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="field-label">單字列表（支援直接從 Excel 複製兩欄貼上；行尾加 * 設為「⭐ 必考重點詞」）</label>
+          <textarea class="textarea-input" id="ed-wb-raw" placeholder="apple	蘋果 *&#10;banana	香蕉&#10;strawberry,草莓&#10;pineapple 鳳梨"></textarea>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-top:10px; gap:8px; flex-wrap:wrap;">
+            <span id="ed-parse-count" style="font-size:13px; font-weight:700; color:var(--text-sub);">已辨識 0 個單字</span>
+            <button class="btn-primary" id="btn-save-wb" style="padding:10px 18px; font-size:14px;">💾 儲存此詞庫</button>
+          </div>
+
+          <div class="preview-list" id="ed-preview-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Config Policy -->
+    <div id="tab-policy" class="hidden">
+      <div class="policy-grid">
+        <div class="panel">
+          <div class="panel-title">🎯 出題與教學策略</div>
+
+          <div class="policy-row">
+            <div>
+              <strong>錯詞回爐機制</strong>
+              <span class="policy-hint">答錯或超時的單字會標記徽章並自動重出</span>
+            </div>
+            <button class="switch" id="pol-review"></button>
+          </div>
+
+          <div class="policy-row">
+            <div>
+              <strong>⭐ 必考重點詞加權倍率</strong>
+              <span class="policy-hint">標記星號的單字出現機率倍數</span>
+            </div>
+            <select class="select-input" id="pol-star-weight" style="width:110px;">
+              <option value="1">1x 一般</option>
+              <option value="2">2x 加重</option>
+              <option value="3">3x 必考</option>
+            </select>
+          </div>
+
+          <div class="policy-row">
+            <div>
+              <strong>答錯懲罰規則</strong>
+              <span class="policy-hint">決定答錯時對戰局血量的影響</span>
+            </div>
+            <select class="select-input" id="pol-wrong-rule" style="width:155px;">
+              <option value="heal_opp">對手回血 +100</option>
+              <option value="hurt_self">自己扣血 -80</option>
+              <option value="streak_only">只斷連擊（溫和）</option>
+            </select>
+          </div>
+
+          <div class="policy-row">
+            <div>
+              <strong>自動英語發音（TTS）</strong>
+              <span class="policy-hint">答對或出題時自動朗讀英文單字</span>
+            </div>
+            <button class="switch" id="pol-tts"></button>
+          </div>
+
+          <div class="policy-row">
+            <div>
+              <strong>電腦 AI 反應速度（單人試玩用）</strong>
+              <span class="policy-hint">調整電腦對手的答題速度與正確率</span>
+            </div>
+            <select class="select-input" id="pol-ai-level" style="width:130px;">
+              <option value="easy">輕鬆（新手）</option>
+              <option value="normal">標準（適中）</option>
+              <option value="hard">魔王（挑戰）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">⚖️ 戰鬥平衡、黑板觸控與教師鎖</div>
+
+          <div class="policy-row">
+            <div>
+              <strong>護盾鎖血機制（1 次）</strong>
+              <span class="policy-hint">首次遭普攻擊倒時自動擋下並保留 1 HP</span>
+            </div>
+            <button class="switch" id="pol-shield"></button>
+          </div>
+
+          <div class="policy-row">
+            <div>
+              <strong>集滿大招所需連對題數</strong>
+              <span class="policy-hint">集滿後點擊大招造成 300 傷害並破盾</span>
+            </div>
+            <select class="select-input" id="pol-super-req" style="width:110px;">
+              <option value="3">3 題</option>
+              <option value="4">4 題</option>
+              <option value="5">5 題</option>
+            </select>
+          </div>
+
+          <div class="policy-row">
+            <div>
+              <strong>程度讓分平衡（P1 額外秒數 / 傷害倍率）</strong>
+              <span class="policy-hint">讓程度不同的兩位學生同台 PK 更公平</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <select class="select-input" id="pol-p1-bonus-time" style="width:86px;">
+                <option value="0">+0秒</option>
+                <option value="3">+3秒</option>
+                <option value="5">+5秒</option>
+              </select>
+              <select class="select-input" id="pol-p1-dmg-mult" style="width:86px;">
+                <option value="0.8">0.8x</option>
+                <option value="1">1.0x</option>
+                <option value="1.25">1.25x</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="policy-row">
+            <div>
+              <strong>程度讓分平衡（P2 額外秒數 / 傷害倍率）</strong>
+              <span class="policy-hint">右側學生個別平衡設定</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <select class="select-input" id="pol-p2-bonus-time" style="width:86px;">
+                <option value="0">+0秒</option>
+                <option value="3">+3秒</option>
+                <option value="5">+5秒</option>
+              </select>
+              <select class="select-input" id="pol-p2-dmg-mult" style="width:86px;">
+                <option value="0.8">0.8x</option>
+                <option value="1">1.0x</option>
+                <option value="1.25">1.25x</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="policy-row">
+            <div>
+              <strong>🔒 教師密碼鎖（防學生誤改設定）</strong>
+              <span class="policy-hint">開啟後進入設定中心需輸入 4 位 PIN 碼</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <input class="text-input" id="pol-pin-code" maxlength="4" style="width:76px; text-align:center;" placeholder="1234" />
+              <button class="switch" id="pol-pin-enabled"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Optional Class Roster & Analytics -->
+    <div id="tab-roster" class="hidden">
+      <div class="setup-grid">
+        <div class="panel">
+          <div class="panel-title">
+            <span>輕量班級名單（1 秒點名，免帳號密碼）</span>
+            <button class="switch" id="pol-roster-enabled"></button>
+          </div>
+          <p style="font-size:13px; color:var(--text-sub); margin-top:0;">
+            關閉時即為「免登入遊客模式（P1 vs P2）」；開啟後選角畫面會顯示下方名單讓同學點一下自己的名字，系統自動累積勝場與錯字統計。
+          </p>
+          <label class="field-label">班級名單（每行一位同學姓名或座號）</label>
+          <textarea class="textarea-input" id="ed-roster-raw" style="min-height:130px;" placeholder="01 王小明&#10;02 陳小華&#10;03 林怡君"></textarea>
+          <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+            <button class="btn-accent" id="btn-save-roster">💾 更新名單</button>
+            <button class="icon-btn" id="btn-export-csv">📊 匯出成績＆錯詞 CSV</button>
+            <button class="icon-btn" id="btn-clear-stats" style="color:var(--err);">🗑️ 清空累積戰績</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">🔥 全班高頻錯詞排行榜（教學補強參考）</div>
+          <div id="class-weak-words" class="wrong-chip-list"></div>
+
+          <div class="panel-title" style="margin-top:18px;">🏆 學生累積戰績</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>姓名</th>
+                  <th>場次</th>
+                  <th>勝場</th>
+                  <th>正確率</th>
+                  <th>最高連擊</th>
+                </tr>
+              </thead>
+              <tbody id="roster-stats-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BATTLE VIEW -->
+  <section id="view-battle" class="hidden">
+    <div class="arena-stage" id="arena-stage">
+      <div class="arena-pillars"></div>
+      <div class="arena-floor"></div>
+      <canvas id="vfx-canvas"></canvas>
+
+      <!-- HUD -->
+      <div class="battle-hud">
+        <div class="hud-side p1">
+          <div class="hud-top-row">
+            <span id="hud-p1-name">P1 · 焰拳赤陽</span>
+            <span class="combo-badge" id="hud-p1-combo"></span>
+          </div>
+          <div class="hp-shell">
+            <div class="hp-trail" id="hp-trail-p1" style="width:100%;"></div>
+            <div class="hp-fill" id="hp-fill-p1" style="width:100%;"></div>
+            <div class="hp-text" id="hp-text-p1">2000 / 2000</div>
+          </div>
+          <div class="hud-status-row">
+            <span class="shield-tag" id="shield-p1">🛡️ 護盾</span>
+            <span>能量 <span class="energy-dots" id="energy-p1"></span></span>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="vs-pill" id="hud-mode-badge">VS · 英→中</div>
+          <div class="hud-ctrl-row">
+            <button class="mini-ctrl" id="btn-battle-sound" title="音效">🔊</button>
+            <button class="mini-ctrl" id="btn-battle-theme" title="亮暗切換">☀️</button>
+            <button class="mini-ctrl" id="btn-battle-pause" title="暫停">Ⅱ</button>
+          </div>
+        </div>
+
+        <div class="hud-side p2">
+          <div class="hud-top-row">
+            <span id="hud-p2-name">P2 · 冰槍蒼雪</span>
+            <span class="combo-badge" id="hud-p2-combo"></span>
+          </div>
+          <div class="hp-shell">
+            <div class="hp-trail" id="hp-trail-p2" style="width:100%;"></div>
+            <div class="hp-fill" id="hp-fill-p2" style="width:100%;"></div>
+            <div class="hp-text" id="hp-text-p2">2000 / 2000</div>
+          </div>
+          <div class="hud-status-row">
+            <span class="shield-tag" id="shield-p2">🛡️ 護盾</span>
+            <span><span class="energy-dots" id="energy-p2"></span> 能量</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fighters -->
+      <div class="fighters-layer">
+        <div class="fighter-wrap p1" id="fighter-p1">
+          <div class="fighter-aura"></div>
+          <div class="fighter-svg-box" id="fighter-svg-p1"></div>
+        </div>
+        <div class="fighter-wrap p2" id="fighter-p2">
+          <div class="fighter-aura"></div>
+          <div class="fighter-svg-box" id="fighter-svg-p2"></div>
+        </div>
+      </div>
+
+      <!-- Cut-in Banner -->
+      <div class="cutin-banner p1" id="cutin-banner">
+        <div>
+          <span class="cutin-title" id="cutin-title">⚡ 爆炎連擊拳！</span>
+          <span class="cutin-sub" id="cutin-sub">烈焰直擊 · 破盾 300 傷害</span>
+        </div>
+      </div>
+
+      <!-- Countdown -->
+      <div class="countdown-overlay hidden" id="countdown-overlay">3</div>
+    </div>
+
+    <!-- Bottom Dual Quiz Deck -->
+    <div class="quiz-deck">
+      <div class="quiz-side p1" id="quiz-side-p1">
+        <button class="super-trigger p1 hidden" id="btn-super-p1">⚡ 施放大招！（鍵盤 Q）</button>
+        <div class="quiz-side-head">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span class="side-tag p1">P1</span>
+            <span id="qlabel-p1">焰拳赤陽</span>
+            <span class="review-pill hidden" id="review-p1">🔥 錯詞回爐</span>
+          </div>
+          <span id="timer-text-p1" style="font-variant-numeric:tabular-nums;">10.0s</span>
+        </div>
+        <div class="timer-track"><div class="timer-bar" id="timer-bar-p1"></div></div>
+        <div class="prompt-box">
+          <span class="prompt-word" id="prompt-p1">apple</span>
+          <button class="speak-btn" id="speak-p1" title="朗讀單字">🔊</button>
+        </div>
+        <div class="options-grid" id="options-p1"></div>
+      </div>
+
+      <div class="quiz-side p2" id="quiz-side-p2">
+        <button class="super-trigger p2 hidden" id="btn-super-p2">⚡ 施放大招！（鍵盤 P）</button>
+        <div class="quiz-side-head">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span class="side-tag p2">P2</span>
+            <span id="qlabel-p2">冰槍蒼雪</span>
+            <span class="review-pill hidden" id="review-p2">🔥 錯詞回爐</span>
+          </div>
+          <span id="timer-text-p2" style="font-variant-numeric:tabular-nums;">10.0s</span>
+        </div>
+        <div class="timer-track"><div class="timer-bar" id="timer-bar-p2"></div></div>
+        <div class="prompt-box">
+          <span class="prompt-word" id="prompt-p2">banana</span>
+          <button class="speak-btn" id="speak-p2" title="朗讀單字">🔊</button>
+        </div>
+        <div class="options-grid" id="options-p2"></div>
+      </div>
+    </div>
+
+    <div class="battle-footer-hint" id="battle-footer-hint">
+      連對傷害 100 → 150 → 220 ｜ 集滿能量點擊「施放大招」造成 300 破盾傷害 ｜ P1 鍵盤 A/S/D/F + Q大招 ｜ P2 鍵盤 J/K/L/; + P大招
+    </div>
+  </section>
+
+  <!-- PAUSE MODAL -->
+  <div class="modal-backdrop hidden" id="modal-pause">
+    <div class="modal-card" style="max-width:400px; text-align:center;">
+      <h3 class="modal-title">⏸️ 對戰暫停</h3>
+      <p style="color:var(--text-sub); margin-bottom:20px;">計時已暫停，可隨時繼續或重新開始。</p>
+      <div style="display:grid; gap:10px;">
+        <button class="btn-primary" id="btn-resume" style="justify-content:center;">▶ 繼續對戰</button>
+        <button class="btn-secondary" id="btn-restart" style="justify-content:center;">🔄 重新開始本局</button>
+        <button class="btn-secondary" id="btn-quit-battle" style="justify-content:center;">🏠 返回設定頁</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULT MODAL -->
+  <div class="modal-backdrop hidden" id="modal-result">
+    <div class="modal-card">
+      <h3 class="modal-title" id="res-headline">🏆 玩家一 獲勝！</h3>
+      <p style="text-align:center; color:var(--text-sub); margin-top:0;" id="res-sub">精彩對決！以下整理本場錯詞，方便老師立刻帶全班複習。</p>
+      <div class="result-grid" id="res-grid"></div>
+      <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:16px;">
+        <button class="btn-primary" id="btn-rematch">⚔️ 再戰一局</button>
+        <button class="btn-secondary" id="btn-res-setup">🔄 更換選手 / 詞庫</button>
+        <button class="btn-secondary" id="btn-res-home">🏠 回首頁</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIN MODAL -->
+  <div class="modal-backdrop hidden" id="modal-pin">
+    <div class="modal-card" style="max-width:360px; text-align:center;">
+      <h3 class="modal-title">🔒 教師密碼驗證</h3>
+      <p style="color:var(--text-sub); font-size:13.5px;">請輸入 4 位數教師 PIN 碼以進入設定中心。</p>
+      <input class="text-input" id="pin-verify-input" type="password" maxlength="4" style="text-align:center; font-size:24px; letter-spacing:0.4em; margin:12px 0;" placeholder="••••" />
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <button class="btn-secondary" id="btn-pin-cancel">取消</button>
+        <button class="btn-primary" id="btn-pin-ok">解鎖進入</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ================= ORIGINAL HEROES (INLINE VECTOR ART) ================= */
+      const HEROES = [
+        {
+          id: 'blaze',
+          name: '焰拳・赤陽',
+          short: '焰拳赤陽',
+          en: 'BLAZE',
+          color: '#f97316',
+          accent: '#fef08a',
+          vfx: 'fire',
+          superName: '爆炎連擊拳',
+          superSub: '烈焰直擊 · 破盾 300 傷害',
+          svg: () => `
+            <svg viewBox="0 0 160 160" width="100%" height="100%" aria-label="焰拳赤陽">
+              <defs>
+                <linearGradient id="gBlaze" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#fb923c"/><stop offset="100%" stop-color="#dc2626"/>
+                </linearGradient>
+              </defs>
+              <!-- Flame Hair -->
+              <path d="M52 44 C32 24, 58 8, 78 20 C92 6, 114 22, 102 44 Z" fill="url(#gBlaze)"/>
+              <path d="M40 52 C26 44, 34 28, 52 34 Z" fill="#facc15"/>
+              <!-- Head -->
+              <circle cx="80" cy="52" r="21" fill="#fde68a"/>
+              <path d="M62 46 Q80 34 99 46" fill="none" stroke="#b91c1c" stroke-width="5" stroke-linecap="round"/>
+              <!-- Eyes -->
+              <circle cx="86" cy="52" r="3.2" fill="#1e293b"/>
+              <circle cx="72" cy="52" r="2.8" fill="#1e293b"/>
+              <path d="M74 62 Q82 67 90 61" fill="none" stroke="#9a3412" stroke-width="2.5" stroke-linecap="round"/>
+              <!-- Torso Jacket -->
+              <path d="M56 74 L104 74 L110 118 L50 118 Z" rx="10" fill="url(#gBlaze)"/>
+              <rect x="74" y="75" width="12" height="43" fill="#fff7ed"/>
+              <!-- Legs -->
+              <rect x="56" y="116" width="16" height="32" rx="7" fill="#1e293b"/>
+              <rect x="86" y="116" width="16" height="32" rx="7" fill="#1e293b"/>
+              <rect x="54" y="138" width="22" height="12" rx="5" fill="#dc2626"/>
+              <rect x="86" y="138" width="22" height="12" rx="5" fill="#dc2626"/>
+              <!-- Flaming Gauntlets -->
+              <circle cx="122" cy="92" r="16" fill="#dc2626" stroke="#fde047" stroke-width="3.5"/>
+              <path d="M120 72 C132 62, 144 74, 136 88" fill="#facc15" opacity="0.9"/>
+              <circle cx="44" cy="98" r="13" fill="#ea580c" stroke="#fde047" stroke-width="3"/>
+            </svg>`
+        },
+        {
+          id: 'frost',
+          name: '冰槍・蒼雪',
+          short: '冰槍蒼雪',
+          en: 'FROST',
+          color: '#0ea5e9',
+          accent: '#bae6fd',
+          vfx: 'ice',
+          superName: '極冰千槍陣',
+          superSub: '寒霜貫穿 · 破盾 300 傷害',
+          svg: () => `
+            <svg viewBox="0 0 160 160" width="100%" height="100%" aria-label="冰槍蒼雪">
+              <defs>
+                <linearGradient id="gFrost" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1d4ed8"/>
+                </linearGradient>
+              </defs>
+              <!-- Cape -->
+              <path d="M58 76 L26 126 L62 122 Z" fill="#0284c7" opacity="0.85"/>
+              <!-- Silver Spiky Hair -->
+              <path d="M56 46 L52 24 L70 30 L84 14 L96 30 L110 24 L102 48 Z" fill="#e0f2fe"/>
+              <!-- Head -->
+              <circle cx="80" cy="52" r="20" fill="#fef3c7"/>
+              <circle cx="86" cy="52" r="3" fill="#0369a1"/>
+              <circle cx="72" cy="52" r="2.6" fill="#0369a1"/>
+              <path d="M76 62 L86 62" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/>
+              <!-- Armor -->
+              <path d="M58 74 L102 74 L106 118 L54 118 Z" fill="url(#gFrost)"/>
+              <polygon points="80,80 90,94 80,108 70,94" fill="#e0f2fe"/>
+              <!-- Legs -->
+              <rect x="58" y="118" width="15" height="30" rx="6" fill="#0f172a"/>
+              <rect x="86" y="118" width="15" height="30" rx="6" fill="#0f172a"/>
+              <rect x="56" y="138" width="20" height="11" rx="5" fill="#0ea5e9"/>
+              <rect x="86" y="138" width="20" height="11" rx="5" fill="#0ea5e9"/>
+              <!-- Crystal Lance -->
+              <line x1="42" y1="114" x2="136" y2="54" stroke="#7dd3fc" stroke-width="6" stroke-linecap="round"/>
+              <polygon points="150,45 128,48 136,64" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2"/>
+            </svg>`
+        },
+        {
+          id: 'volt',
+          name: '雷刃・迅影',
+          short: '雷刃迅影',
+          en: 'VOLT',
+          color: '#eab308',
+          accent: '#fef08a',
+          vfx: 'lightning',
+          superName: '疾雷瞬斬',
+          superSub: '閃電連斬 · 破盾 300 傷害',
+          svg: () => `
+            <svg viewBox="0 0 160 160" width="100%" height="100%" aria-label="雷刃迅影">
+              <!-- Scarf -->
+              <path d="M62 72 L24 84 L38 98 L68 84 Z" fill="#facc15"/>
+              <!-- Hood / Hair -->
+              <circle cx="80" cy="50" r="23" fill="#1e293b"/>
+              <path d="M62 46 L98 46 L96 58 L64 58 Z" fill="#fde68a"/>
+              <circle cx="86" cy="52" r="3" fill="#ca8a04"/>
+              <circle cx="72" cy="52" r="2.8" fill="#ca8a04"/>
+              <polygon points="80,22 72,38 82,38 76,48 92,32 82,32" fill="#fde047"/>
+              <!-- Body -->
+              <path d="M58 74 L102 74 L98 118 L62 118 Z" fill="#0f172a" stroke="#facc15" stroke-width="2.5"/>
+              <!-- Legs -->
+              <rect x="60" y="118" width="14" height="30" rx="6" fill="#1e293b"/>
+              <rect x="86" y="118" width="14" height="30" rx="6" fill="#1e293b"/>
+              <!-- Lightning Twin Blades -->
+              <polygon points="104,92 146,66 138,88 150,86 112,106" fill="#fef08a" stroke="#eab308" stroke-width="2"/>
+              <polygon points="56,96 30,118 46,114 40,126 62,106" fill="#fde047"/>
+            </svg>`
+        },
+        {
+          id: 'sylvia',
+          name: '森弓・翡翠',
+          short: '森弓翡翠',
+          en: 'SYLVIA',
+          color: '#22c55e',
+          accent: '#bbf7d0',
+          vfx: 'leaf',
+          superName: '星辰萬箭雨',
+          superSub: '翡翠箭雨 · 破盾 300 傷害',
+          svg: () => `
+            <svg viewBox="0 0 160 160" width="100%" height="100%" aria-label="森弓翡翠">
+              <!-- Hair -->
+              <path d="M54 48 C50 20, 108 20, 106 54 L112 88 L48 88 Z" fill="#15803d"/>
+              <!-- Head -->
+              <circle cx="80" cy="52" r="19" fill="#fef3c7"/>
+              <circle cx="86" cy="52" r="3" fill="#166534"/>
+              <circle cx="72" cy="52" r="2.7" fill="#166534"/>
+              <path d="M74 61 Q80 66 86 61" fill="none" stroke="#15803d" stroke-width="2.2" stroke-linecap="round"/>
+              <!-- Cloak -->
+              <path d="M56 74 L104 74 L112 122 L48 122 Z" fill="#16a34a"/>
+              <path d="M68 74 L92 74 L86 122 L74 122 Z" fill="#ecfdf5"/>
+              <!-- Legs -->
+              <rect x="60" y="120" width="13" height="28" rx="6" fill="#3f6212"/>
+              <rect x="86" y="120" width="13" height="28" rx="6" fill="#3f6212"/>
+              <!-- Energy Bow -->
+              <path d="M112 52 Q144 90 112 128" fill="none" stroke="#4ade80" stroke-width="6" stroke-linecap="round"/>
+              <line x1="112" y1="54" x2="112" y2="126" stroke="#dcfce7" stroke-width="2"/>
+              <line x1="94" y1="90" x2="146" y2="90" stroke="#fef08a" stroke-width="4" stroke-linecap="round"/>
+              <polygon points="152,90 140,83 140,97" fill="#fde047"/>
+            </svg>`
+        },
+        {
+          id: 'titan',
+          name: '鋼盾・鐵壁',
+          short: '鋼盾鐵壁',
+          en: 'TITAN',
+          color: '#64748b',
+          accent: '#e2e8f0',
+          vfx: 'steel',
+          superName: '裂地重擊波',
+          superSub: '震盪重錘 · 破盾 300 傷害',
+          svg: () => `
+            <svg viewBox="0 0 160 160" width="100%" height="100%" aria-label="鋼盾鐵壁">
+              <!-- Helmet -->
+              <rect x="56" y="28" width="48" height="42" rx="14" fill="#64748b" stroke="#cbd5e1" stroke-width="3"/>
+              <rect x="64" y="46" width="34" height="10" rx="5" fill="#38bdf8"/>
+              <!-- Heavy Armor -->
+              <rect x="46" y="72" width="68" height="48" rx="12" fill="#475569" stroke="#94a3b8" stroke-width="3"/>
+              <circle cx="80" cy="96" r="10" fill="#f59e0b"/>
+              <!-- Legs -->
+              <rect x="52" y="120" width="20" height="28" rx="6" fill="#334155"/>
+              <rect x="88" y="120" width="20" height="28" rx="6" fill="#334155"/>
+              <!-- Power Hammer -->
+              <line x1="106" y1="108" x2="132" y2="62" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <rect x="116" y="42" width="32" height="22" rx="6" fill="#f59e0b" stroke="#fef08a" stroke-width="2.5"/>
+            </svg>`
+        },
+        {
+          id: 'nova',
+          name: '星法・黎明',
+          short: '星法黎明',
+          en: 'NOVA',
+          color: '#ec4899',
+          accent: '#fbcfe8',
+          vfx: 'star',
+          superName: '曙光星隕炮',
+          superSub: '星輝衝擊 · 破盾 300 傷害',
+          svg: () => `
+            <svg viewBox="0 0 160 160" width="100%" height="100%" aria-label="星法黎明">
+              <!-- Wizard Hat -->
+              <polygon points="80,10 44,44 116,44" fill="#db2777"/>
+              <ellipse cx="80" cy="44" rx="34" ry="7" fill="#f472b6"/>
+              <!-- Head -->
+              <circle cx="80" cy="56" r="18" fill="#fef3c7"/>
+              <circle cx="86" cy="56" r="3" fill="#9d174d"/>
+              <circle cx="72" cy="56" r="2.7" fill="#9d174d"/>
+              <!-- Robe -->
+              <path d="M56 76 L104 76 L116 146 L44 146 Z" fill="#be185d"/>
+              <polygon points="80,86 85,98 98,98 88,106 92,118 80,110 68,118 72,106 62,98 75,98" fill="#fde047"/>
+              <!-- Star Staff -->
+              <line x1="118" y1="142" x2="134" y2="52" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+              <polygon points="136,34 140,46 152,46 142,54 146,66 136,58 126,66 130,54 120,46 132,46" fill="#fef08a" stroke="#f59e0b" stroke-width="2"/>
+            </svg>`
+        }
+      ];
+
+      /* ================= BUILT-IN TRADITIONAL CHINESE WORD BANKS ================= */
+      const DEFAULT_WORDBANKS = [
+        {
+          id: 'wb-elem-animals',
+          name: '國小基礎：動物與自然',
+          grade: '國小',
+          builtin: true,
+          words: [
+            { en: 'rabbit', zh: '兔子', star: false },
+            { en: 'turtle', zh: '烏龜', star: true },
+            { en: 'elephant', zh: '大象', star: true },
+            { en: 'giraffe', zh: '長頸鹿', star: true },
+            { en: 'monkey', zh: '猴子', star: false },
+            { en: 'dolphin', zh: '海豚', star: false },
+            { en: 'penguin', zh: '企鵝', star: false },
+            { en: 'butterfly', zh: '蝴蝶', star: true },
+            { en: 'kangaroo', zh: '袋鼠', star: false },
+            { en: 'whale', zh: '鯨魚', star: false },
+            { en: 'squirrel', zh: '松鼠', star: false },
+            { en: 'rainbow', zh: '彩虹', star: false },
+            { en: 'mountain', zh: '高山', star: false },
+            { en: 'forest', zh: '森林', star: false },
+            { en: 'ocean', zh: '海洋', star: false },
+            { en: 'island', zh: '島嶼', star: false }
+          ]
+        },
+        {
+          id: 'wb-elem-food',
+          name: '國小生活：水果與美食',
+          grade: '國小',
+          builtin: true,
+          words: [
+            { en: 'pineapple', zh: '鳳梨', star: true },
+            { en: 'strawberry', zh: '草莓', star: true },
+            { en: 'watermelon', zh: '西瓜', star: false },
+            { en: 'mango', zh: '芒果', star: false },
+            { en: 'grape', zh: '葡萄', star: false },
+            { en: 'peach', zh: '水蜜桃', star: false },
+            { en: 'potato', zh: '馬鈴薯', star: true },
+            { en: 'tomato', zh: '番茄', star: false },
+            { en: 'sandwich', zh: '三明治', star: false },
+            { en: 'noodles', zh: '麵條', star: false },
+            { en: 'dumpling', zh: '水餃', star: false },
+            { en: 'breakfast', zh: '早餐', star: true },
+            { en: 'chocolate', zh: '巧克力', star: false },
+            { en: 'cheese', zh: '起司', star: false },
+            { en: 'cookie', zh: '餅乾', star: false },
+            { en: 'soup', zh: '湯', star: false }
+          ]
+        },
+        {
+          id: 'wb-elem-school',
+          name: '國小校園：教室與文具',
+          grade: '國小',
+          builtin: true,
+          words: [
+            { en: 'eraser', zh: '橡皮擦', star: true },
+            { en: 'notebook', zh: '筆記本', star: false },
+            { en: 'backpack', zh: '書包', star: false },
+            { en: 'ruler', zh: '尺', star: false },
+            { en: 'scissors', zh: '剪刀', star: true },
+            { en: 'marker', zh: '彩色筆；白板筆', star: false },
+            { en: 'library', zh: '圖書館', star: true },
+            { en: 'playground', zh: '操場', star: false },
+            { en: 'classroom', zh: '教室', star: false },
+            { en: 'homework', zh: '家庭作業', star: true },
+            { en: 'dictionary', zh: '字典', star: false },
+            { en: 'computer', zh: '電腦', star: false },
+            { en: 'blackboard', zh: '黑板', star: false },
+            { en: 'science', zh: '自然科學', star: false },
+            { en: 'math', zh: '數學', star: false },
+            { en: 'music', zh: '音樂', star: false }
+          ]
+        },
+        {
+          id: 'wb-jh-verbs',
+          name: '國中會考：高頻動詞與日常',
+          grade: '國中',
+          builtin: true,
+          words: [
+            { en: 'remember', zh: '記得', star: true },
+            { en: 'believe', zh: '相信', star: false },
+            { en: 'decide', zh: '決定', star: true },
+            { en: 'prepare', zh: '準備', star: true },
+            { en: 'practice', zh: '練習', star: false },
+            { en: 'borrow', zh: '借入', star: true },
+            { en: 'explain', zh: '解釋', star: false },
+            { en: 'improve', zh: '改善；進步', star: true },
+            { en: 'collect', zh: '收集', star: false },
+            { en: 'protect', zh: '保護', star: false },
+            { en: 'discover', zh: '發現', star: false },
+            { en: 'invite', zh: '邀請', star: false },
+            { en: 'celebrate', zh: '慶祝', star: false },
+            { en: 'arrive', zh: '到達', star: false },
+            { en: 'choose', zh: '選擇', star: false },
+            { en: 'promise', zh: '承諾；答應', star: false }
+          ]
+        },
+        {
+          id: 'wb-jh-adj',
+          name: '國中會考：常用形容詞',
+          grade: '國中',
+          builtin: true,
+          words: [
+            { en: 'convenient', zh: '方便的', star: true },
+            { en: 'comfortable', zh: '舒適的', star: true },
+            { en: 'dangerous', zh: '危險的', star: false },
+            { en: 'delicious', zh: '美味的', star: false },
+            { en: 'important', zh: '重要的', star: false },
+            { en: 'nervous', zh: '緊張的', star: true },
+            { en: 'polite', zh: '有禮貌的', star: false },
+            { en: 'popular', zh: '受歡迎的', star: false },
+            { en: 'proud', zh: '驕傲的；自豪的', star: true },
+            { en: 'serious', zh: '嚴肅的；認真的', star: false },
+            { en: 'successful', zh: '成功的', star: false },
+            { en: 'traditional', zh: '傳統的', star: false },
+            { en: 'useful', zh: '有用的', star: false },
+            { en: 'friendly', zh: '友善的', star: false },
+            { en: 'honest', zh: '誠實的', star: false },
+            { en: 'patient', zh: '有耐心的', star: true }
+          ]
+        }
+      ];
+
+      const DEFAULT_POLICY = {
+        playMode: 'dual',      // dual | ai | turn
+        qType: 'en2zh',        // en2zh | zh2en | listen | mix
+        timeLimit: 10,         // seconds, 0 = unlimited
+        maxHp: 2000,
+        wrongReview: true,
+        starWeight: 2,
+        wrongRule: 'heal_opp', // heal_opp | hurt_self | streak_only
+        autoTts: true,
+        aiLevel: 'normal',     // easy | normal | hard
+        shieldEnabled: true,
+        superReq: 3,
+        p1BonusTime: 0,
+        p1DmgMult: 1,
+        p2BonusTime: 0,
+        p2DmgMult: 1,
+        pinEnabled: false,
+        pinCode: '1234',
+        rosterEnabled: true,
+        soundOn: true,
+        daylight: false
+      };
+
+      const DEFAULT_ROSTER = ['01 王小明', '02 陳小華', '03 林怡君', '04 張宇軒', '05 李佳穎', '06 黃柏翰'];
+
+      const STORAGE_KEY = 'word_arena_tw_state_v1';
+
+      /* ================= APP STATE ================= */
+      let state = loadState();
+      let editingWbId = state.wordbanks[0].id;
+      let battle = null;
+      let vfxParticles = [];
+      let vfxBeams = [];
+      let vfxFloats = [];
+      let vfxRaf = null;
+      let audioCtx = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              wordbanks: Array.isArray(parsed.wordbanks) && parsed.wordbanks.length ? parsed.wordbanks : structuredClone(DEFAULT_WORDBANKS),
+              selectedWbId: parsed.selectedWbId || DEFAULT_WORDBANKS[0].id,
+              policy: Object.assign({}, DEFAULT_POLICY, parsed.policy || {}),
+              roster: Array.isArray(parsed.roster) ? parsed.roster : [...DEFAULT_ROSTER],
+              studentStats: parsed.studentStats || {},
+              weakWords: parsed.weakWords || {},
+              p1Hero: parsed.p1Hero || 'blaze',
+              p2Hero: parsed.p2Hero || 'frost',
+              p1Name: parsed.p1Name || '',
+              p2Name: parsed.p2Name || ''
+            };
+          }
+        } catch (e) { /* ignore storage errors */ }
+        return {
+          wordbanks: structuredClone(DEFAULT_WORDBANKS),
+          selectedWbId: DEFAULT_WORDBANKS[0].id,
+          policy: structuredClone(DEFAULT_POLICY),
+          roster: [...DEFAULT_ROSTER],
+          studentStats: {},
+          weakWords: {},
+          p1Hero: 'blaze',
+          p2Hero: 'frost',
+          p1Name: '',
+          p2Name: ''
+        };
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+
+      /* ================= AUDIO & TTS ================= */
+      function ensureAudio() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      }
+
+      function playTone(freq, dur, type = 'triangle', gainVal = 0.14, delay = 0, endFreq = null) {
+        if (!state.policy.soundOn) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+        g.gain.setValueAtTime(gainVal, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+
+      const SFX = {
+        correct(combo) {
+          const base = 460 + Math.min(combo, 6) * 55;
+          playTone(base, 0.11, 'triangle', 0.15, 0);
+          playTone(base * 1.26, 0.16, 'sine', 0.16, 0.06);
+        },
+        hit() {
+          playTone(170, 0.14, 'sawtooth', 0.16, 0, 55);
+        },
+        wrong() {
+          playTone(210, 0.16, 'sawtooth', 0.12, 0, 140);
+          playTone(150, 0.2, 'sawtooth', 0.12, 0.1, 110);
+        },
+        shield() {
+          playTone(880, 0.15, 'sine', 0.16, 0, 1320);
+          playTone(660, 0.22, 'triangle', 0.15, 0.08, 990);
+        },
+        superCast() {
+          playTone(220, 0.25, 'sawtooth', 0.16, 0, 880);
+          playTone(440, 0.35, 'square', 0.14, 0.18, 120);
+          playTone(140, 0.42, 'sawtooth', 0.2, 0.24, 48);
+        },
+        beep(high) {
+          playTone(high ? 880 : 480, high ? 0.28 : 0.12, 'triangle', 0.15);
+        },
+        win() {
+          [523, 659, 784, 1046].forEach((f, i) => playTone(f, 0.22, 'triangle', 0.16, i * 0.1));
+        }
+      };
+
+      function speakWord(text) {
+        if (!text || !('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'en-US';
+          u.rate = 0.92;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+
+      /* ================= HELPERS ================= */
+      const $ = (id) => document.getElementById(id);
+      let toastTimer = null;
+
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+      }
+
+      function getHero(id) {
+        return HEROES.find(h => h.id === id) || HEROES[0];
+      }
+
+      function getSelectedWb() {
+        return state.wordbanks.find(w => w.id === state.selectedWbId) || state.wordbanks[0];
+      }
+
+      function applyThemeAndSoundUI() {
+        document.body.classList.toggle('daylight', !!state.policy.daylight);
+        $('btn-theme-toggle').textContent = state.policy.daylight ? '🌙 暗色擂台' : '☀️ 教室高亮';
+        $('btn-battle-theme').textContent = state.policy.daylight ? '🌙' : '☀️';
+        $('btn-sound-toggle').textContent = state.policy.soundOn ? '🔊 音效開' : '🔇 靜音中';
+        $('btn-battle-sound').textContent = state.policy.soundOn ? '🔊' : '🔇';
+      }
+
+      function showView(name) {
+        ['home', 'setup', 'teacher', 'battle'].forEach(v => {
+          $('view-' + v).classList.toggle('hidden', v !== name);
+        });
+        document.body.classList.toggle('battle-lock', name === 'battle');
+        if (name === 'setup') renderSetupView();
+        if (name === 'teacher') renderTeacherView();
+      }
+
+      /* ================= HOME SHOWCASE ================= */
+      function renderHomeShowcase() {
+        const h1 = getHero('blaze');
+        const h2 = getHero('frost');
+        $('home-showcase').innerHTML = `
+          <div style="width:140px; height:140px;">${h1.svg()}</div>
+          <div class="home-vs">VS</div>
+          <div style="width:140px; height:140px; transform:scaleX(-1);">${h2.svg()}</div>
+        `;
+      }
+
+      /* ================= SETUP VIEW ================= */
+      function renderSetupView() {
+        // Word banks
+        const listEl = $('setup-wb-list');
+        listEl.innerHTML = '';
+        state.wordbanks.forEach(wb => {
+          const btn = document.createElement('button');
+          btn.className = 'wb-item' + (wb.id === state.selectedWbId ? ' selected' : '');
+          const starCount = wb.words.filter(w => w.star).length;
+          btn.innerHTML = `
+            <div>
+              <span class="wb-name">${escapeHtml(wb.name)}</span>
+              <span class="wb-meta">${wb.words.length} 個單字${starCount ? ` · ⭐ ${starCount} 個必考詞` : ''}${wb.builtin ? ' · 內建' : ' · 自訂'}</span>
+            </div>
+            <span class="badge">${escapeHtml(wb.grade)}</span>
+          `;
+          btn.addEventListener('click', () => {
+            state.selectedWbId = wb.id;
+            saveState();
+            renderSetupView();
+          });
+          listEl.appendChild(btn);
+        });
+
+        // Pills
+        syncPillGroup('setup-playmode', state.policy.playMode, (val) => {
+          state.policy.playMode = val;
+          saveState();
+          renderSetupView();
+        });
+        syncPillGroup('setup-qtype', state.policy.qType, (val) => {
+          state.policy.qType = val;
+          saveState();
+        });
+        syncPillGroup('setup-time', String(state.policy.timeLimit), (val) => {
+          state.policy.timeLimit = Number(val);
+          saveState();
+        });
+        syncPillGroup('setup-hp', String(state.policy.maxHp), (val) => {
+          state.policy.maxHp = Number(val);
+          saveState();
+        });
+
+        const modeNames = { dual: '雙人多點同屏', ai: '單人挑戰 AI', turn: '單點輪流相容' };
+        $('policy-summary-badge').textContent = modeNames[state.policy.playMode] + (state.policy.wrongReview ? ' · 錯詞回爐' : '');
+
+        // Player names & roster quick chips
+        $('input-p1-name').value = state.p1Name;
+        $('input-p2-name').value = state.policy.playMode === 'ai' ? '電腦魔王 AI' : state.p2Name;
+        $('input-p2-name').disabled = state.policy.playMode === 'ai';
+        $('p2-card-label').textContent = state.policy.playMode === 'ai'
+          ? '🤖 電腦 AI 對手（自動出招）'
+          : '❄️ 玩家二（右側 · 鍵盤 J K L ;）';
+
+        renderRosterQuick('roster-quick-p1', 1);
+        renderRosterQuick('roster-quick-p2', 2);
+        renderHeroGrid('hero-grid-p1', 1);
+        renderHeroGrid('hero-grid-p2', 2);
+      }
+
+      function renderRosterQuick(elId, side) {
+        const el = $(elId);
+        const show = state.policy.rosterEnabled && !(side === 2 && state.policy.playMode === 'ai');
+        el.classList.toggle('hidden', !show);
+        if (!show) return;
+        const current = side === 1 ? state.p1Name : state.p2Name;
+        el.innerHTML = '';
+        state.roster.forEach(name => {
+          const b = document.createElement('button');
+          b.className = 'roster-chip' + (current === name ? ' active' : '');
+          b.textContent = name;
+          b.addEventListener('click', () => {
+            if (side === 1) { state.p1Name = name; $('input-p1-name').value = name; }
+            else { state.p2Name = name; $('input-p2-name').value = name; }
+            saveState();
+            renderRosterQuick(elId, side);
+          });
+          el.appendChild(b);
+        });
+      }
+
+      function renderHeroGrid(elId, side) {
+        const el = $(elId);
+        el.innerHTML = '';
+        const selectedId = side === 1 ? state.p1Hero : state.p2Hero;
+        HEROES.forEach(h => {
+          const btn = document.createElement('button');
+          btn.className = 'hero-option' + (h.id === selectedId ? (side === 1 ? ' selected-p1' : ' selected-p2') : '');
+          btn.innerHTML = `
+            <div style="width:54px; height:54px;">${h.svg()}</div>
+            <span>${h.short}</span>
+            <span style="font-size:11px; color:var(--text-muted);">${h.superName}</span>
+          `;
+          btn.addEventListener('click', () => {
+            if (side === 1) state.p1Hero = h.id;
+            else state.p2Hero = h.id;
+            saveState();
+            renderHeroGrid(elId, side);
+          });
+          el.appendChild(btn);
+        });
+      }
+
+      function syncPillGroup(groupId, activeVal, onChange) {
+        const group = $(groupId);
+        group.querySelectorAll('.pill').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.val === activeVal);
+          btn.onclick = () => {
+            group.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            onChange(btn.dataset.val);
+          };
+        });
+      }
+
+      /* ================= TEACHER CONFIG POLICY VIEW ================= */
+      function openTeacherWithPinCheck() {
+        if (state.policy.pinEnabled && state.policy.pinCode) {
+          $('pin-verify-input').value = '';
+          $('modal-pin').classList.remove('hidden');
+          setTimeout(() => $('pin-verify-input').focus(), 60);
+        } else {
+          showView('teacher');
+        }
+      }
+
+      function renderTeacherView() {
+        renderTeacherWordbanks();
+        loadWordbankIntoEditor(editingWbId);
+        renderPolicyControls();
+        renderRosterTab();
+      }
+
+      function renderTeacherWordbanks() {
+        const el = $('teacher-wb-list');
+        el.innerHTML = '';
+        state.wordbanks.forEach(wb => {
+          const btn = document.createElement('button');
+          btn.className = 'wb-item' + (wb.id === editingWbId ? ' selected' : '');
+          btn.innerHTML = `
+            <div>
+              <span class="wb-name">${escapeHtml(wb.name)}</span>
+              <span class="wb-meta">${wb.words.length} 詞 · ${wb.builtin ? '內建範例（唯讀）' : '教師自訂'}</span>
+            </div>
+            <span class="badge">${escapeHtml(wb.grade)}</span>
+          `;
+          btn.addEventListener('click', () => {
+            editingWbId = wb.id;
+            renderTeacherWordbanks();
+            loadWordbankIntoEditor(wb.id);
+          });
+          el.appendChild(btn);
+        });
+      }
+
+      function loadWordbankIntoEditor(id) {
+        const wb = state.wordbanks.find(w => w.id === id) || state.wordbanks[0];
+        editingWbId = wb.id;
+        $('editor-heading').textContent = wb.builtin ? '檢視內建詞庫（可點右側複製來改）' : '編輯自訂詞庫';
+        $('ed-wb-name').value = wb.name;
+        $('ed-wb-grade').value = wb.grade;
+        $('ed-wb-raw').value = wb.words.map(w => `${w.en}\t${w.zh}${w.star ? ' *' : ''}`).join('\n');
+        $('ed-wb-name').disabled = !!wb.builtin;
+        $('ed-wb-grade').disabled = !!wb.builtin;
+        $('ed-wb-raw').disabled = !!wb.builtin;
+        $('btn-save-wb').classList.toggle('hidden', !!wb.builtin);
+        $('btn-del-wb').classList.toggle('hidden', !!wb.builtin);
+        renderEditorPreview();
+      }
+
+      function parseWordLines(raw) {
+        const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const out = [];
+        const seen = new Set();
+        for (let line of lines) {
+          let star = false;
+          if (/\*$|⭐$/.test(line)) {
+            star = true;
+            line = line.replace(/[\*⭐]+$/g, '').trim();
+          }
+          let parts = line.split(/\t+/);
+          if (parts.length < 2) parts = line.split(/[,，]+/);
+          if (parts.length < 2) {
+            const m = line.match(/^([A-Za-z][A-Za-z\s'\-]*?)\s+([^\x00-\x7F].*)$/);
+            if (m) parts = [m[1], m[2]];
+            else {
+              const idx = line.indexOf(' ');
+              if (idx > 0) parts = [line.slice(0, idx), line.slice(idx + 1)];
+            }
+          }
+          if (parts.length >= 2) {
+            const en = parts[0].trim();
+            const zh = parts.slice(1).join(' ').trim();
+            if (en && zh && !seen.has(en.toLowerCase())) {
+              seen.add(en.toLowerCase());
+              out.push({ en, zh, star });
+            }
+          }
+        }
+        return out;
+      }
+
+      function renderEditorPreview() {
+        const parsed = parseWordLines($('ed-wb-raw').value);
+        const starCount = parsed.filter(w => w.star).length;
+        $('ed-parse-count').textContent = `已辨識 ${parsed.length} 個單字（⭐ 必考 ${starCount} 個）${parsed.length < 4 ? ' — 至少需 4 個詞才可開戰' : ''}`;
+        const list = $('ed-preview-list');
+        list.innerHTML = '';
+        parsed.slice(0, 40).forEach(w => {
+          const row = document.createElement('div');
+          row.className = 'preview-item';
+          row.innerHTML = `
+            <span>${w.star ? '⭐ ' : ''}<strong>${escapeHtml(w.en)}</strong> · ${escapeHtml(w.zh)}</span>
+            <button class="icon-btn" style="padding:4px 8px; font-size:12px;">🔊 試聽</button>
+          `;
+          row.querySelector('button').addEventListener('click', () => speakWord(w.en));
+          list.appendChild(row);
+        });
+      }
+
+      function bindSwitch(id, val, onToggle) {
+        const el = $(id);
+        el.classList.toggle('on', !!val);
+        el.onclick = () => {
+          const next = !el.classList.contains('on');
+          el.classList.toggle('on', next);
+          onToggle(next);
+          saveState();
+        };
+      }
+
+      function renderPolicyControls() {
+        const p = state.policy;
+        bindSwitch('pol-review', p.wrongReview, v => p.wrongReview = v);
+        bindSwitch('pol-tts', p.autoTts, v => p.autoTts = v);
+        bindSwitch('pol-shield', p.shieldEnabled, v => p.shieldEnabled = v);
+        bindSwitch('pol-pin-enabled', p.pinEnabled, v => {
+          p.pinEnabled = v;
+          if (v) showToast(`已啟用教師密碼鎖（PIN：${p.pinCode || '1234'}）`);
+        });
+
+        $('pol-star-weight').value = String(p.starWeight);
+        $('pol-star-weight').onchange = (e) => { p.starWeight = Number(e.target.value); saveState(); };
+
+        $('pol-wrong-rule').value = p.wrongRule;
+        $('pol-wrong-rule').onchange = (e) => { p.wrongRule = e.target.value; saveState(); };
+
+        $('pol-ai-level').value = p.aiLevel;
+        $('pol-ai-level').onchange = (e) => { p.aiLevel = e.target.value; saveState(); };
+
+        $('pol-super-req').value = String(p.superReq);
+        $('pol-super-req').onchange = (e) => { p.superReq = Number(e.target.value); saveState(); };
+
+        $('pol-p1-bonus-time').value = String(p.p1BonusTime);
+        $('pol-p1-bonus-time').onchange = (e) => { p.p1BonusTime = Number(e.target.value); saveState(); };
+
+        $('pol-p1-dmg-mult').value = String(p.p1DmgMult);
+        $('pol-p1-dmg-mult').onchange = (e) => { p.p1DmgMult = Number(e.target.value); saveState(); };
+
+        $('pol-p2-bonus-time').value = String(p.p2BonusTime);
+        $('pol-p2-bonus-time').onchange = (e) => { p.p2BonusTime = Number(e.target.value); saveState(); };
+
+        $('pol-p2-dmg-mult').value = String(p.p2DmgMult);
+        $('pol-p2-dmg-mult').onchange = (e) => { p.p2DmgMult = Number(e.target.value); saveState(); };
+
+        $('pol-pin-code').value = p.pinCode || '1234';
+        $('pol-pin-code').oninput = (e) => {
+          p.pinCode = e.target.value.replace(/\D/g, '').slice(0, 4) || '1234';
+          saveState();
+        };
+      }
+
+      function renderRosterTab() {
+        bindSwitch('pol-roster-enabled', state.policy.rosterEnabled, v => {
+          state.policy.rosterEnabled = v;
+          showToast(v ? '已開啟班級點名快選與累積紀錄' : '已切換為免點名遊客模式');
+        });
+        $('ed-roster-raw').value = state.roster.join('\n');
+
+        // Weak words
+        const weakEl = $('class-weak-words');
+        const entries = Object.entries(state.weakWords).sort((a, b) => b[1].count - a[1].count).slice(0, 14);
+        if (!entries.length) {
+          weakEl.innerHTML = '<span style="color:var(--text-muted); font-size:13px;">尚無錯詞紀錄，完成對戰後會自動統計全班最常答錯的單字。</span>';
+        } else {
+          weakEl.innerHTML = entries.map(([en, info]) =>
+            `<span class="wrong-chip">${escapeHtml(en)} (${escapeHtml(info.zh)}) ×${info.count}</span>`
+          ).join('');
+        }
+
+        // Student stats table
+        const tbody = $('roster-stats-body');
+        const statsEntries = Object.entries(state.studentStats).sort((a, b) => b[1].wins - a[1].wins);
+        if (!statsEntries.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted); text-align:center;">尚無對戰紀錄</td></tr>';
+        } else {
+          tbody.innerHTML = statsEntries.map(([name, s]) => {
+            const total = s.correct + s.wrong;
+            const acc = total ? Math.round((s.correct / total) * 100) + '%' : '-';
+            return `<tr>
+              <td><strong>${escapeHtml(name)}</strong></td>
+              <td>${s.games}</td>
+              <td>${s.wins}</td>
+              <td>${acc}</td>
+              <td>${s.maxCombo}</td>
+            </tr>`;
+          }).join('');
+        }
+      }
+
+      /* ================= BATTLE ENGINE ================= */
+      function startBattle(overrideAi = false) {
+        ensureAudio();
+        const wb = getSelectedWb();
+        if (!wb || wb.words.length < 4) {
+          showToast('詞庫至少需要 4 個單字才能開戰！');
+          return;
+        }
+        if (overrideAi) {
+          state.policy.playMode = 'ai';
+          saveState();
+        }
+        const p = state.policy;
+        const h1 = getHero(state.p1Hero);
+        const h2 = getHero(state.p2Hero);
+        const name1 = (state.p1Name || '').trim() || 'P1';
+        const name2 = p.playMode === 'ai' ? '電腦魔王 AI' : ((state.p2Name || '').trim() || 'P2');
+
+        battle = {
+          wb,
+          active: false,
+          paused: false,
+          ended: false,
+          turnSide: 1, // used in single-touch 'turn' mode
+          lastTick: performance.now(),
+          rafId: null,
+          aiTimer: null,
+          players: {
+            1: createPlayerState(1, name1, h1, p.maxHp, p.timeLimit ? p.timeLimit + p.p1BonusTime : 0, p.p1DmgMult),
+            2: createPlayerState(2, name2, h2, p.maxHp, p.timeLimit ? p.timeLimit + p.p2BonusTime : 0, p.p2DmgMult)
+          }
+        };
+
+        showView('battle');
+        $('modal-pause').classList.add('hidden');
+        $('modal-result').classList.add('hidden');
+
+        // Render fighters
+        $('fighter-svg-p1').innerHTML = h1.svg();
+        $('fighter-svg-p2').innerHTML = h2.svg();
+        $('fighter-p1').className = 'fighter-wrap p1';
+        $('fighter-p2').className = 'fighter-wrap p2';
+        $('hud-p1-name').textContent = `${name1} · ${h1.short}`;
+        $('hud-p2-name').textContent = `${name2} · ${h2.short}`;
+        $('qlabel-p1').textContent = h1.short;
+        $('qlabel-p2').textContent = p.playMode === 'ai' ? `${h2.short} (AI)` : h2.short;
+
+        const qLabels = { en2zh: '英→中', zh2en: '中→英', listen: '聽音→中', mix: '混合' };
+        $('hud-mode-badge').textContent = `VS · ${qLabels[p.qType]}`;
+        $('battle-footer-hint').textContent =
+          p.playMode === 'turn'
+            ? '單點觸控輪流模式：目前亮起的一側作答，答完自動換邊！'
+            : (p.playMode === 'ai'
+                ? '單人挑戰 AI 模式：用觸控或鍵盤 A / S / D / F 作答，集滿能量按 Q 或點大招按鈕！'
+                : '雙人同屏多點觸控：左右可同時作答 ｜ P1 鍵盤 A/S/D/F + Q大招 ｜ P2 鍵盤 J/K/L/; + P大招');
+
+        updateAllHud();
+        nextQuestion(1);
+        nextQuestion(2);
+        updateTurnVisual();
+        resizeVfxCanvas();
+        startVfxLoop();
+        runCountdown();
+      }
+
+      function createPlayerState(side, name, hero, maxHp, timeLimit, dmgMult) {
+        return {
+          side,
+          name,
+          hero,
+          hp: maxHp,
+          maxHp,
+          shield: state.policy.shieldEnabled,
+          energy: 0,
+          combo: 0,
+          maxCombo: 0,
+          correct: 0,
+          wrong: 0,
+          wrongList: [],
+          reviewQueue: [],
+          currentQ: null,
+          timeLeft: timeLimit,
+          timeLimit,
+          dmgMult,
+          lockUntil: 0,
+          activePointerId: null
+        };
+      }
+
+      function runCountdown() {
+        const ov = $('countdown-overlay');
+        ov.classList.remove('hidden');
+        const steps = ['3', '2', '1', '開戰！'];
+        let i = 0;
+        function step() {
+          if (!battle || battle.ended) return;
+          ov.textContent = steps[i];
+          SFX.beep(i === steps.length - 1);
+          i++;
+          if (i < steps.length) {
+            setTimeout(step, 620);
+          } else {
+            setTimeout(() => {
+              if (!battle || battle.ended) return;
+              ov.classList.add('hidden');
+              battle.active = true;
+              battle.lastTick = performance.now();
+              if (state.policy.qType === 'listen') speakWord(battle.players[1].currentQ.word.en);
+              battleTick();
+              scheduleAiMove();
+            }, 460);
+          }
+        }
+        step();
+      }
+
+      function pickWeightedWord(wb, avoidEn) {
+        const pool = [];
+        const wStar = Math.max(1, Number(state.policy.starWeight) || 1);
+        wb.words.forEach(w => {
+          const weight = w.star ? wStar : 1;
+          for (let i = 0; i < weight; i++) pool.push(w);
+        });
+        let candidate = pool[Math.floor(Math.random() * pool.length)];
+        if (wb.words.length > 1 && candidate.en === avoidEn) {
+          candidate = pool[Math.floor(Math.random() * pool.length)];
+        }
+        return candidate;
+      }
+
+      function nextQuestion(side) {
+        if (!battle) return;
+        const pl = battle.players[side];
+        const wb = battle.wb;
+        let word = null;
+        let isReview = false;
+
+        if (state.policy.wrongReview && pl.reviewQueue.length && Math.random() < 0.55) {
+          word = pl.reviewQueue.shift();
+          isReview = true;
+        } else {
+          word = pickWeightedWord(wb, pl.currentQ ? pl.currentQ.word.en : '');
+        }
+
+        let dir = state.policy.qType;
+        if (dir === 'mix') {
+          const dirs = ['en2zh', 'zh2en', 'listen'];
+          dir = dirs[Math.floor(Math.random() * dirs.length)];
+        }
+
+        // Build 4 unique options
+        const distractors = wb.words.filter(w => w.en !== word.en);
+        shuffle(distractors);
+        const choices = [word, ...distractors.slice(0, 3)];
+        shuffle(choices);
+
+        pl.currentQ = {
+          word,
+          dir,
+          isReview,
+          choices,
+          correctIdx: choices.findIndex(c => c.en === word.en)
+        };
+        pl.timeLeft = pl.timeLimit;
+        renderQuestion(side);
+      }
+
+      function renderQuestion(side) {
+        const pl = battle.players[side];
+        const q = pl.currentQ;
+        const pEl = $('prompt-p' + side);
+        const spEl = $('speak-p' + side);
+        $('review-p' + side).classList.toggle('hidden', !q.isReview);
+
+        if (q.dir === 'en2zh') {
+          pEl.textContent = q.word.en;
+          spEl.classList.remove('hidden');
+        } else if (q.dir === 'zh2en') {
+          pEl.textContent = q.word.zh;
+          spEl.classList.add('hidden');
+        } else {
+          pEl.textContent = '🎧 聽音辨字';
+          spEl.classList.remove('hidden');
+          if (battle.active && (side === 1 || state.policy.playMode !== 'ai')) {
+            speakWord(q.word.en);
+          }
+        }
+
+        const keys = side === 1 ? ['A', 'S', 'D', 'F'] : ['J', 'K', 'L', ';'];
+        const grid = $('options-p' + side);
+        grid.innerHTML = '';
+
+        q.choices.forEach((choice, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'opt-btn';
+          btn.dataset.idx = String(idx);
+          const label = q.dir === 'zh2en' ? choice.en : choice.zh;
+          btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span>${escapeHtml(label)}</span>`;
+
+          // TRUE MULTI-TOUCH POINTERDOWN (zero 300ms delay, tracks independent fingers)
+          btn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            if (state.policy.playMode === 'ai' && side === 2) return;
+            handleAnswer(side, idx, btn);
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      function handleAnswer(side, choiceIdx, btnEl = null) {
+        if (!battle || !battle.active || battle.paused || battle.ended) return;
+        if (state.policy.playMode === 'turn' && battle.turnSide !== side) return;
+
+        const now = performance.now();
+        const pl = battle.players[side];
+        const opp = battle.players[side === 1 ? 2 : 1];
+        if (now < pl.lockUntil) return; // Anti-double-tap protection (300ms)
+        pl.lockUntil = now + 340;
+
+        const q = pl.currentQ;
+        const isCorrect = choiceIdx === q.correctIdx;
+
+        if (!btnEl) {
+          const btns = $('options-p' + side).querySelectorAll('.opt-btn');
+          btnEl = btns[choiceIdx];
+        }
+
+        if (isCorrect) {
+          if (btnEl) btnEl.classList.add('correct');
+          pl.correct++;
+          pl.combo++;
+          pl.maxCombo = Math.max(pl.maxCombo, pl.combo);
+          pl.energy = Math.min(state.policy.superReq, pl.energy + 1);
+
+          const baseDmg = pl.combo >= 3 ? 220 : (pl.combo === 2 ? 150 : 100);
+          const dmg = Math.round(baseDmg * pl.dmgMult);
+
+          SFX.correct(pl.combo);
+          if (state.policy.autoTts && q.dir !== 'listen' && (side === 1 || state.policy.playMode !== 'ai')) {
+            speakWord(q.word.en);
+          }
+
+          triggerAttackAnimation(side, dmg, false);
+          applyDamage(opp, dmg, false);
+        } else {
+          if (btnEl) btnEl.classList.add('wrong');
+          const correctBtn = $('options-p' + side).querySelectorAll('.opt-btn')[q.correctIdx];
+          if (correctBtn) correctBtn.classList.add('correct');
+
+          onWrongOrTimeout(pl, opp, q.word);
+        }
+
+        updateAllHud();
+
+        if (!battle.ended) {
+          if (state.policy.playMode === 'turn') {
+            battle.turnSide = side === 1 ? 2 : 1;
+            updateTurnVisual();
+          }
+          setTimeout(() => {
+            if (battle && !battle.ended) nextQuestion(side);
+          }, isCorrect ? 220 : 420);
+        }
+      }
+
+      function onWrongOrTimeout(pl, opp, word) {
+        pl.wrong++;
+        pl.combo = 0;
+        if (!pl.wrongList.some(w => w.en === word.en)) {
+          pl.wrongList.push(word);
+        }
+        if (state.policy.wrongReview && !pl.reviewQueue.some(w => w.en === word.en)) {
+          pl.reviewQueue.push(word);
+        }
+        // Track class weak words
+        if (!state.weakWords[word.en]) state.weakWords[word.en] = { zh: word.zh, count: 0 };
+        state.weakWords[word.en].count++;
+        saveState();
+
+        SFX.wrong();
+
+        if (state.policy.wrongRule === 'heal_opp') {
+          opp.hp = Math.min(opp.maxHp, opp.hp + 100);
+          spawnFloatText(opp.side, '+100 回血', '#4ade80');
+        } else if (state.policy.wrongRule === 'hurt_self') {
+          applyDamage(pl, 80, false);
+        } else {
+          spawnFloatText(pl.side, '連擊中斷', '#f87171');
+        }
+      }
+
+      function triggerSuperMove(side) {
+        if (!battle || !battle.active || battle.paused || battle.ended) return;
+        const pl = battle.players[side];
+        const opp = battle.players[side === 1 ? 2 : 1];
+        if (pl.energy < state.policy.superReq) return;
+
+        pl.energy = 0;
+        const dmg = Math.round(300 * pl.dmgMult);
+        SFX.superCast();
+
+        // Cut-in Banner
+        const banner = $('cutin-banner');
+        banner.className = `cutin-banner p${side}`;
+        $('cutin-title').textContent = `⚡ ${pl.hero.superName}！`;
+        $('cutin-sub').textContent = `${pl.name} 發動必殺技 · ${pl.hero.superSub}`;
+        requestAnimationFrame(() => banner.classList.add('show'));
+        setTimeout(() => banner.classList.remove('show'), 1150);
+
+        triggerAttackAnimation(side, dmg, true);
+        setTimeout(() => {
+          if (!battle || battle.ended) return;
+          applyDamage(opp, dmg, true);
+          updateAllHud();
+        }, 260);
+        updateAllHud();
+      }
+
+      function applyDamage(target, dmg, isSuper) {
+        if (!battle || battle.ended) return;
+        let actual = dmg;
+        if (target.hp - actual <= 0 && target.shield && !isSuper) {
+          target.shield = false;
+          target.hp = 1;
+          SFX.shield();
+          spawnFloatText(target.side, '🛡️ 護盾擋下！剩 1 HP', '#fde047');
+        } else {
+          if (isSuper && target.shield) {
+            target.shield = false;
+            spawnFloatText(target.side, '💥 破盾！', '#fb923c', -32);
+          }
+          target.hp = Math.max(0, target.hp - actual);
+          SFX.hit();
+          spawnFloatText(target.side, isSuper ? `CRIT -${actual}!` : `-${actual}`, isSuper ? '#fde047' : '#f87171');
+        }
+
+        // Recoil & Stage Shake
+        const fEl = $('fighter-p' + target.side);
+        fEl.classList.remove('hurt');
+        void fEl.offsetWidth;
+        fEl.classList.add('hurt');
+        setTimeout(() => fEl.classList.remove('hurt'), 360);
+
+        const stage = $('arena-stage');
+        stage.classList.remove('shake');
+        void stage.offsetWidth;
+        stage.classList.add('shake');
+
+        if (target.hp <= 0) {
+          finishBattle(target.side === 1 ? 2 : 1);
+        }
+      }
+
+      function triggerAttackAnimation(attackerSide, dmg, isSuper) {
+        const el = $('fighter-p' + attackerSide);
+        const cls = isSuper ? 'super-attacking' : 'attacking';
+        el.classList.add(cls);
+        setTimeout(() => el.classList.remove(cls), isSuper ? 420 : 210);
+
+        const hero = battle.players[attackerSide].hero;
+        spawnAttackVfx(attackerSide, hero.color, hero.accent, isSuper);
+      }
+
+      function updateAllHud() {
+        if (!battle) return;
+        [1, 2].forEach(side => {
+          const pl = battle.players[side];
+          const pct = Math.max(0, (pl.hp / pl.maxHp) * 100);
+          $('hp-fill-p' + side).style.width = pct + '%';
+          $('hp-trail-p' + side).style.width = pct + '%';
+          $('hp-text-p' + side).textContent = `${pl.hp} / ${pl.maxHp}`;
+          $('hud-p' + side + '-combo').textContent = pl.combo >= 2 ? `COMBO ×${pl.combo}` : '';
+
+          const sh = $('shield-p' + side);
+          sh.classList.toggle('hidden', !state.policy.shieldEnabled);
+          sh.classList.toggle('broken', !pl.shield);
+
+          const eEl = $('energy-p' + side);
+          eEl.innerHTML = '';
+          for (let i = 0; i < state.policy.superReq; i++) {
+            const gem = document.createElement('span');
+            gem.className = 'energy-gem' + (i < pl.energy ? ` filled-p${side}` : '');
+            eEl.appendChild(gem);
+          }
+
+          const ready = pl.energy >= state.policy.superReq && !(state.policy.playMode === 'ai' && side === 2);
+          $('btn-super-p' + side).classList.toggle('hidden', !ready);
+        });
+      }
+
+      function updateTurnVisual() {
+        if (!battle) return;
+        const isTurn = state.policy.playMode === 'turn';
+        $('quiz-side-p1').classList.toggle('turn-wait', isTurn && battle.turnSide !== 1);
+        $('quiz-side-p2').classList.toggle('turn-wait', isTurn && battle.turnSide !== 2);
+      }
+
+      function battleTick() {
+        if (!battle || battle.ended) return;
+        const now = performance.now();
+        const dt = (now - battle.lastTick) / 1000;
+        battle.lastTick = now;
+
+        if (battle.active && !battle.paused) {
+          [1, 2].forEach(side => {
+            if (state.policy.playMode === 'turn' && battle.turnSide !== side) return;
+            const pl = battle.players[side];
+            if (pl.timeLimit > 0) {
+              pl.timeLeft -= dt;
+              const ratio = Math.max(0, pl.timeLeft / pl.timeLimit);
+              const bar = $('timer-bar-p' + side);
+              bar.style.width = (ratio * 100) + '%';
+              bar.className = 'timer-bar' + (ratio < 0.28 ? ' danger' : (ratio < 0.55 ? ' warn' : ''));
+              $('timer-text-p' + side).textContent = Math.max(0, pl.timeLeft).toFixed(1) + 's';
+
+              if (pl.timeLeft <= 0) {
+                const opp = battle.players[side === 1 ? 2 : 1];
+                onWrongOrTimeout(pl, opp, pl.currentQ.word);
+                updateAllHud();
+                if (!battle.ended) {
+                  if (state.policy.playMode === 'turn') {
+                    battle.turnSide = side === 1 ? 2 : 1;
+                    updateTurnVisual();
+                  }
+                  nextQuestion(side);
+                }
+              }
+            } else {
+              $('timer-bar-p' + side).style.width = '100%';
+              $('timer-text-p' + side).textContent = '不限時';
+            }
+          });
+        }
+        battle.rafId = requestAnimationFrame(battleTick);
+      }
+
+      function scheduleAiMove() {
+        if (!battle || battle.ended || state.policy.playMode !== 'ai') return;
+        clearTimeout(battle.aiTimer);
+        const cfg = {
+          easy:   { min: 2600, max: 4200, acc: 0.68 },
+          normal: { min: 1700, max: 3000, acc: 0.80 },
+          hard:   { min: 1000, max: 1900, acc: 0.90 }
+        }[state.policy.aiLevel] || { min: 1700, max: 3000, acc: 0.80 };
+
+        const delay = cfg.min + Math.random() * (cfg.max - cfg.min);
+        battle.aiTimer = setTimeout(() => {
+          if (!battle || battle.ended) return;
+          if (!battle.active || battle.paused) { scheduleAiMove(); return; }
+          const ai = battle.players[2];
+          if (ai.energy >= state.policy.superReq) {
+            triggerSuperMove(2);
+          } else {
+            const q = ai.currentQ;
+            let pick = q.correctIdx;
+            if (Math.random() > cfg.acc) {
+              const wrongs = [0, 1, 2, 3].filter(i => i !== q.correctIdx);
+              pick = wrongs[Math.floor(Math.random() * wrongs.length)];
+            }
+            handleAnswer(2, pick);
+          }
+          scheduleAiMove();
+        }, delay);
+      }
+
+      function finishBattle(winnerSide) {
+        battle.ended = true;
+        battle.active = false;
+        clearTimeout(battle.aiTimer);
+        cancelAnimationFrame(battle.rafId);
+
+        const loserSide = winnerSide === 1 ? 2 : 1;
+        $('fighter-p' + loserSide).classList.add('ko');
+        SFX.win();
+
+        // Save optional student career stats if roster enabled & named
+        if (state.policy.rosterEnabled) {
+          [1, 2].forEach(side => {
+            if (state.policy.playMode === 'ai' && side === 2) return;
+            const pl = battle.players[side];
+            if (pl.name && pl.name !== 'P1' && pl.name !== 'P2') {
+              if (!state.studentStats[pl.name]) {
+                state.studentStats[pl.name] = { games: 0, wins: 0, correct: 0, wrong: 0, maxCombo: 0 };
+              }
+              const st = state.studentStats[pl.name];
+              st.games++;
+              if (side === winnerSide) st.wins++;
+              st.correct += pl.correct;
+              st.wrong += pl.wrong;
+              st.maxCombo = Math.max(st.maxCombo, pl.maxCombo);
+            }
+          });
+          saveState();
+        }
+
+        const winP = battle.players[winnerSide];
+        $('res-headline').textContent = `🏆 ${winP.name}（${winP.hero.short}）獲勝！`;
+
+        const grid = $('res-grid');
+        grid.innerHTML = [1, 2].map(side => {
+          const pl = battle.players[side];
+          const tot = pl.correct + pl.wrong;
+          const acc = tot ? Math.round((pl.correct / tot) * 100) + '%' : '0%';
+          const wrongHtml = pl.wrongList.length
+            ? pl.wrongList.map(w => `<span class="wrong-chip">${escapeHtml(w.en)} · ${escapeHtml(w.zh)}</span>`).join('')
+            : '<span style="color:var(--ok); font-size:13px; font-weight:700;">🌟 本局零失誤！太強了！</span>';
+          return `
+            <div class="result-box ${side === winnerSide ? 'winner' : ''}">
+              <div style="font-size:17px; font-weight:900; margin-bottom:8px;">
+                ${side === winnerSide ? '👑 ' : ''}${escapeHtml(pl.name)} · ${pl.hero.short}
+              </div>
+              <div class="stat-line"><span>剩餘血量</span><strong>${pl.hp} / ${pl.maxHp}</strong></div>
+              <div class="stat-line"><span>答對 / 答錯</span><strong>${pl.correct} 對 / ${pl.wrong} 錯（${acc}）</strong></div>
+              <div class="stat-line"><span>最高連擊</span><strong>COMBO ×${pl.maxCombo}</strong></div>
+              <div style="margin-top:10px; font-size:12.5px; font-weight:800; color:var(--text-muted);">待加強單字：</div>
+              <div class="wrong-chip-list">${wrongHtml}</div>
+            </div>
+          `;
+        }).join('');
+
+        setTimeout(() => $('modal-result').classList.remove('hidden'), 650);
+      }
+
+      /* ================= CANVAS VFX ENGINE ================= */
+      function resizeVfxCanvas() {
+        const canvas = $('vfx-canvas');
+        const rect = $('arena-stage').getBoundingClientRect();
+        canvas.width = Math.max(300, Math.floor(rect.width));
+        canvas.height = Math.max(180, Math.floor(rect.height));
+      }
+
+      function getFighterAnchor(side) {
+        const canvas = $('vfx-canvas');
+        const x = side === 1 ? canvas.width * 0.2 : canvas.width * 0.8;
+        const y = canvas.height * 0.64;
+        return { x, y };
+      }
+
+      function spawnAttackVfx(fromSide, color, accent, isSuper) {
+        const start = getFighterAnchor(fromSide);
+        const end = getFighterAnchor(fromSide === 1 ? 2 : 1);
+        vfxBeams.push({
+          x1: start.x, y1: start.y, x2: end.x, y2: end.y,
+          color, accent, isSuper, life: 1.0
+        });
+        const count = isSuper ? 44 : 18;
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = (isSuper ? 5.5 : 3.2) * (0.4 + Math.random());
+          vfxParticles.push({
+            x: end.x + (Math.random() - 0.5) * 24,
+            y: end.y + (Math.random() - 0.5) * 24,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 1.2,
+            r: (isSuper ? 6 : 3.5) + Math.random() * 4,
+            color: i % 2 === 0 ? color : accent,
+            life: 1.0
+          });
+        }
+      }
+
+      function spawnFloatText(side, text, color, offsetY = 0) {
+        const pt = getFighterAnchor(side);
+        vfxFloats.push({
+          x: pt.x + (Math.random() - 0.5) * 30,
+          y: pt.y - 45 + offsetY,
+          text,
+          color,
+          life: 1.0
+        });
+      }
+
+      function startVfxLoop() {
+        cancelAnimationFrame(vfxRaf);
+        const canvas = $('vfx-canvas');
+        const ctx = canvas.getContext('2d');
+        function draw() {
+          if ($('view-battle').classList.contains('hidden')) return;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          // Beams
+          for (let i = vfxBeams.length - 1; i >= 0; i--) {
+            const b = vfxBeams[i];
+            ctx.save();
+            ctx.globalAlpha = b.life;
+            ctx.strokeStyle = b.color;
+            ctx.lineWidth = (b.isSuper ? 28 : 10) * b.life;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(b.x1, b.y1);
+            ctx.lineTo(b.x2, b.y2);
+            ctx.stroke();
+
+            ctx.strokeStyle = b.accent;
+            ctx.lineWidth = (b.isSuper ? 12 : 4) * b.life;
+            ctx.stroke();
+            ctx.restore();
+            b.life -= b.isSuper ? 0.045 : 0.08;
+            if (b.life <= 0) vfxBeams.splice(i, 1);
+          }
+
+          // Particles
+          for (let i = vfxParticles.length - 1; i >= 0; i--) {
+            const p = vfxParticles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.14;
+            p.life -= 0.032;
+            if (p.life <= 0) { vfxParticles.splice(i, 1); continue; }
+            ctx.save();
+            ctx.globalAlpha = p.life;
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Floating damage texts
+          for (let i = vfxFloats.length - 1; i >= 0; i--) {
+            const f = vfxFloats[i];
+            f.y -= 1.25;
+            f.life -= 0.022;
+            if (f.life <= 0) { vfxFloats.splice(i, 1); continue; }
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, f.life * 1.4);
+            ctx.font = '900 26px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+            ctx.lineWidth = 5;
+            ctx.strokeText(f.text, f.x, f.y);
+            ctx.fillStyle = f.color;
+            ctx.fillText(f.text, f.x, f.y);
+            ctx.restore();
+          }
+
+          vfxRaf = requestAnimationFrame(draw);
+        }
+        vfxRaf = requestAnimationFrame(draw);
+      }
+
+      /* ================= EXPORT / IMPORT ================= */
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function exportCsvReport() {
+        const rows = [['學生姓名', '總場次', '勝場', '答對數', '答錯數', '正確率', '最高連擊']];
+        Object.entries(state.studentStats).forEach(([name, s]) => {
+          const tot = s.correct + s.wrong;
+          const acc = tot ? Math.round((s.correct / tot) * 100) + '%' : '0%';
+          rows.push([name, s.games, s.wins, s.correct, s.wrong, acc, s.maxCombo]);
+        });
+        rows.push([]);
+        rows.push(['全班高頻錯詞 (英文)', '中文釋義', '累計答錯次數']);
+        Object.entries(state.weakWords)
+          .sort((a, b) => b[1].count - a[1].count)
+          .forEach(([en, info]) => rows.push([en, info.zh, info.count]));
+
+        const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+        downloadFile('字彙決鬥場_成績與錯詞報表.csv', csv, 'text/csv;charset=utf-8;');
+        showToast('已匯出 CSV 報表（Excel 開啟不亂碼）');
+      }
+
+      function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      /* ================= EVENT WIRING ================= */
+      // Prevent classroom blackboard context menu / drag accidents during battle
+      window.addEventListener('contextmenu', (e) => {
+        if (!$('view-battle').classList.contains('hidden')) e.preventDefault();
+      });
+      window.addEventListener('dragstart', (e) => e.preventDefault());
+      window.addEventListener('resize', () => {
+        if (!$('view-battle').classList.contains('hidden')) resizeVfxCanvas();
+      });
+
+      // Keyboard controls for both players
+      window.addEventListener('keydown', (e) => {
+        if (!battle || !battle.active || battle.paused || battle.ended) return;
+        const k = e.key.toLowerCase();
+        const p1Map = { a: 0, s: 1, d: 2, f: 3 };
+        const p2Map = { j: 0, k: 1, l: 2, ';': 3 };
+        if (k in p1Map) { e.preventDefault(); handleAnswer(1, p1Map[k]); }
+        else if (k === 'q') { e.preventDefault(); triggerSuperMove(1); }
+        else if (state.policy.playMode !== 'ai') {
+          if (k in p2Map) { e.preventDefault(); handleAnswer(2, p2Map[k]); }
+          else if (k === 'p') { e.preventDefault(); triggerSuperMove(2); }
+        }
+      });
+
+      // Topbar & Home buttons
+      $('btn-go-home').onclick = () => showView('home');
+      $('btn-start-setup').onclick = () => showView('setup');
+      $('btn-setup-back').onclick = () => showView('home');
+      $('btn-quick-ai').onclick = () => startBattle(true);
+      $('btn-home-teacher').onclick = openTeacherWithPinCheck;
+      $('btn-open-teacher').onclick = openTeacherWithPinCheck;
+      $('btn-setup-manage-wb').onclick = openTeacherWithPinCheck;
+      $('btn-teacher-done').onclick = () => showView('setup');
+
+      $('btn-sound-toggle').onclick = $('btn-battle-sound').onclick = () => {
+        state.policy.soundOn = !state.policy.soundOn;
+        saveState();
+        applyThemeAndSoundUI();
+      };
+
+      $('btn-theme-toggle').onclick = $('btn-battle-theme').onclick = () => {
+        state.policy.daylight = !state.policy.daylight;
+        saveState();
+        applyThemeAndSoundUI();
+      };
+
+      $('btn-fullscreen').onclick = () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      };
+
+      // Setup inputs
+      $('input-p1-name').oninput = (e) => { state.p1Name = e.target.value; saveState(); };
+      $('input-p2-name').oninput = (e) => { state.p2Name = e.target.value; saveState(); };
+      $('btn-rand-p1').onclick = () => {
+        state.p1Hero = HEROES[Math.floor(Math.random() * HEROES.length)].id;
+        saveState();
+        renderHeroGrid('hero-grid-p1', 1);
+      };
+      $('btn-rand-p2').onclick = () => {
+        state.p2Hero = HEROES[Math.floor(Math.random() * HEROES.length)].id;
+        saveState();
+        renderHeroGrid('hero-grid-p2', 2);
+      };
+      $('btn-launch-battle').onclick = () => startBattle(false);
+
+      // Battle controls
+      $('speak-p1').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (battle) speakWord(battle.players[1].currentQ.word.en);
+      });
+      $('speak-p2').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (battle) speakWord(battle.players[2].currentQ.word.en);
+      });
+      $('btn-super-p1').addEventListener('pointerdown', (e) => { e.preventDefault(); triggerSuperMove(1); });
+      $('btn-super-p2').addEventListener('pointerdown', (e) => { e.preventDefault(); triggerSuperMove(2); });
+
+      $('btn-battle-pause').onclick = () => {
+        if (!battle || battle.ended) return;
+        battle.paused = true;
+        $('modal-pause').classList.remove('hidden');
+      };
+      $('btn-resume').onclick = () => {
+        $('modal-pause').classList.add('hidden');
+        if (battle) { battle.paused = false; battle.lastTick = performance.now(); }
+      };
+      $('btn-restart').onclick = () => startBattle(false);
+      $('btn-quit-battle').onclick = () => {
+        if (battle) { battle.ended = true; clearTimeout(battle.aiTimer); cancelAnimationFrame(battle.rafId); }
+        $('modal-pause').classList.add('hidden');
+        showView('setup');
+      };
+
+      // Result modal buttons
+      $('btn-rematch').onclick = () => startBattle(false);
+      $('btn-res-setup').onclick = () => { $('modal-result').classList.add('hidden'); showView('setup'); };
+      $('btn-res-home').onclick = () => { $('modal-result').classList.add('hidden'); showView('home'); };
+
+      // Teacher tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          ['words', 'policy', 'roster'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== btn.dataset.tab));
+        };
+      });
+
+      // Word bank editor actions
+      $('ed-wb-raw').addEventListener('input', renderEditorPreview);
+
+      $('btn-new-wb').onclick = () => {
+        const wb = {
+          id: 'wb-custom-' + Date.now(),
+          name: '自訂考詞庫 ' + (state.wordbanks.length + 1),
+          grade: '自訂',
+          builtin: false,
+          words: [
+            { en: 'adventure', zh: '冒險', star: true },
+            { en: 'courage', zh: '勇氣', star: false },
+            { en: 'champion', zh: '冠軍', star: false },
+            { en: 'victory', zh: '勝利', star: false }
+          ]
+        };
+        state.wordbanks.unshift(wb);
+        state.selectedWbId = wb.id;
+        editingWbId = wb.id;
+        saveState();
+        renderTeacherView();
+        showToast('已建立新詞庫，可直接貼上 Excel 兩欄文字！');
+      };
+
+      $('btn-dup-wb').onclick = () => {
+        const src = state.wordbanks.find(w => w.id === editingWbId);
+        if (!src) return;
+        const copy = {
+          id: 'wb-custom-' + Date.now(),
+          name: src.name + '（複製）',
+          grade: src.grade,
+          builtin: false,
+          words: structuredClone(src.words)
+        };
+        state.wordbanks.unshift(copy);
+        editingWbId = copy.id;
+        saveState();
+        renderTeacherView();
+        showToast('已複製為可編輯詞庫！');
+      };
+
+      $('btn-save-wb').onclick = () => {
+        const wb = state.wordbanks.find(w => w.id === editingWbId);
+        if (!wb || wb.builtin) return;
+        const parsed = parseWordLines($('ed-wb-raw').value);
+        if (parsed.length < 4) {
+          showToast('至少需要辨識出 4 個單字才能儲存！');
+          return;
+        }
+        wb.name = $('ed-wb-name').value.trim() || '未命名詞庫';
+        wb.grade = $('ed-wb-grade').value;
+        wb.words = parsed;
+        state.selectedWbId = wb.id;
+        saveState();
+        renderTeacherWordbanks();
+        showToast(`已儲存「${wb.name}」（共 ${parsed.length} 詞）`);
+      };
+
+      $('btn-del-wb').onclick = () => {
+        const idx = state.wordbanks.findIndex(w => w.id === editingWbId);
+        if (idx < 0 || state.wordbanks[idx].builtin) return;
+        state.wordbanks.splice(idx, 1);
+        editingWbId = state.wordbanks[0].id;
+        if (state.selectedWbId === editingWbId || !state.wordbanks.some(w => w.id === state.selectedWbId)) {
+          state.selectedWbId = state.wordbanks[0].id;
+        }
+        saveState();
+        renderTeacherView();
+        showToast('已刪除詞庫');
+      };
+
+      // Roster actions
+      $('btn-save-roster').onclick = () => {
+        const names = $('ed-roster-raw').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        state.roster = names;
+        saveState();
+        renderRosterTab();
+        showToast(`已更新班級名單（共 ${names.length} 人）`);
+      };
+
+      $('btn-export-csv').onclick = exportCsvReport;
+
+      $('btn-clear-stats').onclick = () => {
+        state.studentStats = {};
+        state.weakWords = {};
+        saveState();
+        renderRosterTab();
+        showToast('已清空所有累積戰績與錯詞統計');
+      };
+
+      // Bundle export / import
+      $('btn-export-bundle').onclick = () => {
+        const bundle = {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          wordbanks: state.wordbanks.filter(w => !w.builtin),
+          policy: state.policy,
+          roster: state.roster,
+          studentStats: state.studentStats,
+          weakWords: state.weakWords
+        };
+        downloadFile('字彙決鬥場_教師設定包.json', JSON.stringify(bundle, null, 2), 'application/json');
+        showToast('已匯出完整設定包（含自訂詞庫、Policy 與名單）');
+      };
+
+      $('btn-import-bundle').onclick = () => $('file-import-bundle').click();
+      $('file-import-bundle').onchange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(String(reader.result));
+            if (Array.isArray(data.wordbanks)) {
+              const builtins = state.wordbanks.filter(w => w.builtin);
+              state.wordbanks = [...data.wordbanks, ...builtins];
+            }
+            if (data.policy) state.policy = Object.assign({}, DEFAULT_POLICY, data.policy);
+            if (Array.isArray(data.roster)) state.roster = data.roster;
+            if (data.studentStats) state.studentStats = data.studentStats;
+            if (data.weakWords) state.weakWords = data.weakWords;
+            saveState();
+            applyThemeAndSoundUI();
+            renderTeacherView();
+            showToast('成功匯入教師設定包！');
+          } catch (err) {
+            showToast('匯入失敗：檔案格式不正確');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      };
+
+      // PIN verify modal
+      $('btn-pin-cancel').onclick = () => $('modal-pin').classList.add('hidden');
+      $('btn-pin-ok').onclick = () => {
+        if ($('pin-verify-input').value === (state.policy.pinCode || '1234')) {
+          $('modal-pin').classList.add('hidden');
+          showView('teacher');
+        } else {
+          showToast('密碼錯誤！');
+          $('pin-verify-input').value = '';
+        }
+      };
+      $('pin-verify-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') $('btn-pin-ok').click();
+      });
+
+      /* ================= INIT ================= */
+      applyThemeAndSoundUI();
+      renderHomeShowcase();
+      showView('home');
+    })();
+  </script>
+</body>
+</html>
