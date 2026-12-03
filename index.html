@@ -3398,6 +3398,10 @@
         };
 
         showView('battle');
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
+        window.focus?.();
         $('modal-pause').classList.add('hidden');
         $('modal-result').classList.add('hidden');
         $('ko-banner').classList.add('hidden');
@@ -4092,19 +4096,38 @@
         if (!$('view-battle').classList.contains('hidden')) resizeVfxCanvas();
       });
 
-      // Keyboard controls for both players
-      window.addEventListener('keydown', (e) => {
+      // Keyboard controls for both players (uses physical e.code so 注音/中文輸入法 works seamlessly!)
+      document.addEventListener('keydown', (e) => {
         if (!battle || !battle.active || battle.paused || battle.ended) return;
-        const k = e.key.toLowerCase();
-        const p1Map = { a: 0, s: 1, d: 2, f: 3 };
-        const p2Map = { j: 0, k: 1, l: 2, ';': 3 };
-        if (k in p1Map) { e.preventDefault(); handleAnswer(1, p1Map[k]); }
-        else if (k === 'q') { e.preventDefault(); triggerSuperMove(1); }
-        else if (state.policy.playMode !== 'ai') {
-          if (k in p2Map) { e.preventDefault(); handleAnswer(2, p2Map[k]); }
-          else if (k === 'p') { e.preventDefault(); triggerSuperMove(2); }
+        if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+
+        const code = e.code || '';
+        const k = (e.key || '').toLowerCase();
+
+        const p1Codes = { KeyA: 0, KeyS: 1, KeyD: 2, KeyF: 3 };
+        const p2Codes = { KeyJ: 0, KeyK: 1, KeyL: 2, Semicolon: 3 };
+        const p1Keys  = { a: 0, s: 1, d: 2, f: 3, 'ㄇ': 0, 'ㄋ': 1, 'ㄎ': 2, 'ㄑ': 3 };
+        const p2Keys  = { j: 0, k: 1, l: 2, ';': 3, 'ㄨ': 0, 'ㄜ': 1, 'ㄠ': 2, 'ㄤ': 3 };
+        const numCodes = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 };
+
+        if (code in p1Codes) {
+          e.preventDefault(); handleAnswer(1, p1Codes[code]);
+        } else if (code === 'KeyQ' || k === 'q' || k === 'ㄆ') {
+          e.preventDefault(); triggerSuperMove(1);
+        } else if (state.policy.playMode === 'ai' && code in numCodes) {
+          e.preventDefault(); handleAnswer(1, numCodes[code]);
+        } else if (state.policy.playMode === 'ai' && code === 'Space') {
+          e.preventDefault(); triggerSuperMove(1);
+        } else if (state.policy.playMode !== 'ai' && code in p2Codes) {
+          e.preventDefault(); handleAnswer(2, p2Codes[code]);
+        } else if (state.policy.playMode !== 'ai' && (code === 'KeyP' || k === 'p' || k === 'ㄣ')) {
+          e.preventDefault(); triggerSuperMove(2);
+        } else if (k in p1Keys) {
+          e.preventDefault(); handleAnswer(1, p1Keys[k]);
+        } else if (state.policy.playMode !== 'ai' && k in p2Keys) {
+          e.preventDefault(); handleAnswer(2, p2Keys[k]);
         }
-      });
+      }, true);
 
       // Topbar & Home buttons
       $('btn-go-home').onclick = () => showView('home');
