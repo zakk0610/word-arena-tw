@@ -1351,20 +1351,92 @@
       100% { transform: scale(1.3); opacity: 1; }
     }
 
-    /* ===== 普攻突進 ===== */
-    .fighter-wrap.p1.attacking { transform: translateX(40%) scale(1.09) skewX(-5deg); }
-    .fighter-wrap.p2.attacking { transform: translateX(-40%) scale(1.09) skewX(5deg); }
-    .fighter-wrap.attacking .hero-manga-svg .face-normal { display: none; }
-    .fighter-wrap.attacking .hero-manga-svg .face-cast { display: inline; }
+    /* ===== 方案 A：7 英雄職業分流飛衝／瞬步／跳砸／滑刺／騰空／懸浮動畫 ===== */
+    .fighter-wrap.attacking {
+      z-index: 14;
+    }
+    .fighter-wrap.attacking .hero-manga-svg .face-normal,
+    .fighter-wrap.attacking .hero-manga-svg .face-low {
+      display: none;
+    }
+    .fighter-wrap.attacking .hero-manga-svg .face-cast {
+      display: inline;
+    }
+
+    .fighter-wrap.anim-dash {
+      animation: dashStrike var(--dash-dur, 320ms) cubic-bezier(0.16, 0.9, 0.25, 1) forwards;
+    }
+    .fighter-wrap.anim-blink {
+      animation: blinkStrike var(--dash-dur, 320ms) linear forwards;
+    }
+    .fighter-wrap.anim-slam {
+      animation: leapSlam var(--dash-dur, 320ms) cubic-bezier(0.22, 0.88, 0.3, 1) forwards;
+    }
+    .fighter-wrap.anim-slide {
+      animation: slideThrust var(--dash-dur, 320ms) cubic-bezier(0.12, 0.92, 0.22, 1) forwards;
+    }
+    .fighter-wrap.anim-aerial {
+      animation: aerialCast var(--dash-dur, 320ms) cubic-bezier(0.2, 0.85, 0.32, 1) forwards;
+    }
+    .fighter-wrap.anim-hover {
+      animation: hoverCast var(--dash-dur, 320ms) ease-out forwards;
+    }
+
+    @keyframes dashStrike {
+      0%   { transform: translate(0, 0) scale(1); }
+      12%  { transform: translate(calc(var(--dash-dir, 1) * -14px), 3px) scale(1.06, 0.91); }
+      36%  { transform: translate(var(--dash-x, 80px), var(--dash-y, -6px)) scale(var(--dash-scale, 1.12)) skewX(calc(var(--dash-dir, 1) * -10deg)); }
+      58%  { transform: translate(var(--dash-x, 80px), var(--dash-y, -6px)) scale(calc(var(--dash-scale, 1.12) + 0.04)) skewX(calc(var(--dash-dir, 1) * -6deg)); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+
+    @keyframes blinkStrike {
+      0%   { transform: translate(0, 0) scale(1); opacity: 1; }
+      14%  { transform: translate(calc(var(--dash-dir, 1) * -12px), 0) scale(1.12, 0.88); opacity: 0.32; }
+      24%  { transform: translate(var(--dash-x, 120px), var(--dash-y, -8px)) scale(var(--dash-scale, 1.14)) skewX(calc(var(--dash-dir, 1) * -14deg)); opacity: 0.55; }
+      42%  { transform: translate(var(--dash-x, 120px), var(--dash-y, -8px)) scale(calc(var(--dash-scale, 1.14) + 0.05)) skewX(calc(var(--dash-dir, 1) * -8deg)); opacity: 1; }
+      66%  { transform: translate(var(--dash-x, 120px), var(--dash-y, -8px)) scale(var(--dash-scale, 1.14)); opacity: 0.92; }
+      82%  { transform: translate(calc(var(--dash-x, 120px) * 0.38), 0) scale(1.04); opacity: 0.45; }
+      100% { transform: translate(0, 0) scale(1); opacity: 1; }
+    }
+
+    @keyframes leapSlam {
+      0%   { transform: translate(0, 0) scale(1); }
+      12%  { transform: translate(calc(var(--dash-dir, 1) * -10px), 5px) scale(1.08, 0.88); }
+      32%  { transform: translate(calc(var(--dash-x, 100px) * 0.62), var(--dash-y, -44px)) scale(var(--dash-scale, 1.14)) rotate(calc(var(--dash-dir, 1) * -10deg)); }
+      48%  { transform: translate(var(--dash-x, 100px), 4px) scale(calc(var(--dash-scale, 1.14) + 0.05), 0.94) rotate(calc(var(--dash-dir, 1) * 8deg)); }
+      66%  { transform: translate(var(--dash-x, 100px), 0px) scale(var(--dash-scale, 1.14)); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+
+    @keyframes slideThrust {
+      0%   { transform: translate(0, 0) scale(1); }
+      12%  { transform: translate(calc(var(--dash-dir, 1) * -12px), 2px) scale(1.04, 0.94); }
+      36%  { transform: translate(var(--dash-x, 90px), var(--dash-y, -4px)) scale(var(--dash-scale, 1.12)) skewX(calc(var(--dash-dir, 1) * -13deg)); }
+      60%  { transform: translate(var(--dash-x, 90px), var(--dash-y, -4px)) scale(var(--dash-scale, 1.12)) skewX(calc(var(--dash-dir, 1) * -10deg)); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+
+    @keyframes aerialCast {
+      0%   { transform: translate(0, 0) scale(1); }
+      34%  { transform: translate(var(--dash-x, -18px), var(--dash-y, -26px)) scale(var(--dash-scale, 1.1)) rotate(calc(var(--dash-dir, 1) * -7deg)); }
+      64%  { transform: translate(calc(var(--dash-x, -18px) * 1.15), calc(var(--dash-y, -26px) * 0.9)) scale(var(--dash-scale, 1.1)) rotate(calc(var(--dash-dir, 1) * -4deg)); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+
+    @keyframes hoverCast {
+      0%   { transform: translate(0, 0) scale(1); }
+      35%  { transform: translate(var(--dash-x, 12px), var(--dash-y, -26px)) scale(var(--dash-scale, 1.1)); }
+      68%  { transform: translate(var(--dash-x, 12px), calc(var(--dash-y, -26px) - 5px)) scale(calc(var(--dash-scale, 1.1) + 0.03)); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
 
     /* ===== 絕招必殺技爆發（全力爆氣＋怒吼發光眼） ===== */
     .fighter-wrap.p1.super-attacking {
-      transform: translateX(52%) scale(1.22) skewX(-7deg);
       filter: brightness(1.16) contrast(1.08) drop-shadow(0 0 22px rgba(250, 204, 21, 0.95));
       z-index: 16;
     }
     .fighter-wrap.p2.super-attacking {
-      transform: translateX(-52%) scale(1.22) skewX(7deg);
       filter: brightness(1.16) contrast(1.08) drop-shadow(0 0 22px rgba(56, 189, 248, 0.95));
       z-index: 16;
     }
@@ -6068,6 +6140,7 @@
         $('arena-scene').innerHTML = getStageSceneSvg(stageTheme);
 
         // Render gendered fighters WITH 3-stage battle-damage artwork layers (full / mid / low)
+        resetAttackAnims();
         $('fighter-svg-p1').innerHTML = renderBattleHeroSvg(h1, g1);
         $('fighter-svg-p2').innerHTML = renderBattleHeroSvg(h2, g2);
         $('fighter-p1').className = 'fighter-wrap p1 hp-full' + (s1.zakkBuff ? ' zakk-giant zakk-aura' : '');
@@ -6655,15 +6728,25 @@
             speakWord(q.word.en);
           }
 
-          // #1 暴擊／黃金題 45ms 頓幀 Hit-Stop 與白閃
-          if (speedCrit || luckyCrit || q.isGolden) {
-            const oppPt = getFighterAnchor(opp.side);
-            triggerHitStop(q.isGolden ? '#fde047' : '#ffffff', oppPt.x, oppPt.y - 8);
-          }
-
+          const isCritHit = !!(speedCrit || luckyCrit || q.isGolden);
           showComboCallout(side, pl.combo);
-          triggerAttackAnimation(side, dmg, false, pl.combo);
-          applyDamage(opp, dmg, false, pl.combo, critTag);
+          const impactDelay = triggerAttackAnimation(side, dmg, false, pl.combo, isCritHit);
+          const curCombo = pl.combo;
+          const runImpact = () => {
+            if (!battle || battle.ended) return;
+            // #1 暴擊／黃金題 45ms 頓幀 Hit-Stop 與白閃（與飛衝命中點精準對拍）
+            if (isCritHit) {
+              const oppPt = getFighterAnchor(opp.side);
+              triggerHitStop(q.isGolden ? '#fde047' : '#ffffff', oppPt.x, oppPt.y - 8);
+            }
+            applyDamage(opp, dmg, false, curCombo, critTag);
+            updateAllHud();
+          };
+          if (impactDelay > 0) {
+            setTimeout(runImpact, impactDelay);
+          } else {
+            runImpact();
+          }
         } else {
           if (btnEl) btnEl.classList.add('wrong');
           const correctBtn = $('options-p' + side).querySelectorAll('.opt-btn')[q.correctIdx];
@@ -6928,23 +7011,171 @@
         }
       }
 
-      function triggerAttackAnimation(attackerSide, dmg, isSuper, combo = 1) {
+      const ATK_ANIM_CLASSES = ['attacking', 'super-attacking', 'anim-dash', 'anim-blink', 'anim-slam', 'anim-slide', 'anim-aerial', 'anim-hover'];
+      const atkAnimTimers = { 1: null, 2: null };
+      const atkActiveUntil = { 1: 0, 2: 0 };
+      const atkIsDashing = { 1: false, 2: false };
+
+      function resetAttackAnims() {
+        [1, 2].forEach(side => {
+          clearTimeout(atkAnimTimers[side]);
+          atkAnimTimers[side] = null;
+          atkActiveUntil[side] = 0;
+          atkIsDashing[side] = false;
+          const el = $('fighter-p' + side);
+          if (el) {
+            el.classList.remove(...ATK_ANIM_CLASSES);
+            el.style.setProperty('--dash-x', '0px');
+            el.style.setProperty('--dash-y', '0px');
+          }
+        });
+      }
+
+      function getAttackChoreography(heroId, maxDash, isSuper, isHeavy) {
+        if (heroId === 'blaze') {
+          if (isSuper) return { anim: 'anim-dash', dist: maxDash * 0.28, y: -4, scale: 1.22, dur: 580, dash: false, impactMs: 0 };
+          if (isHeavy) return { anim: 'anim-dash', dist: maxDash * 1.00, y: -10, scale: 1.14, dur: 320, dash: true, impactMs: 85 };
+          return { anim: 'anim-dash', dist: maxDash * 0.38, y: -4, scale: 1.09, dur: 280, dash: true, impactMs: 65 };
+        }
+        if (heroId === 'volt') {
+          if (isSuper) return { anim: 'anim-blink', dist: maxDash * 1.08, y: -8, scale: 1.16, dur: 580, dash: true, impactMs: 0 };
+          if (isHeavy) return { anim: 'anim-blink', dist: maxDash * 1.05, y: -8, scale: 1.14, dur: 320, dash: true, impactMs: 80 };
+          return { anim: 'anim-blink', dist: maxDash * 0.48, y: -4, scale: 1.10, dur: 280, dash: true, impactMs: 60 };
+        }
+        if (heroId === 'titan') {
+          if (isSuper) return { anim: 'anim-slam', dist: maxDash * 0.62, y: -52, scale: 1.18, dur: 600, dash: true, impactMs: 0 };
+          if (isHeavy) return { anim: 'anim-slam', dist: maxDash * 0.78, y: -44, scale: 1.14, dur: 320, dash: true, impactMs: 90 };
+          return { anim: 'anim-dash', dist: maxDash * 0.34, y: -6, scale: 1.09, dur: 280, dash: true, impactMs: 65 };
+        }
+        if (heroId === 'frost') {
+          if (isSuper) return { anim: 'anim-slide', dist: maxDash * 0.46, y: -6, scale: 1.16, dur: 580, dash: true, impactMs: 0 };
+          if (isHeavy) return { anim: 'anim-slide', dist: maxDash * 0.66, y: -4, scale: 1.12, dur: 320, dash: true, impactMs: 80 };
+          return { anim: 'anim-slide', dist: maxDash * 0.34, y: -2, scale: 1.08, dur: 280, dash: true, impactMs: 60 };
+        }
+        if (heroId === 'sylvia') {
+          if (isSuper) return { anim: 'anim-aerial', dist: -18, y: -32, scale: 1.14, dur: 600, dash: false, impactMs: 0 };
+          if (isHeavy) return { anim: 'anim-aerial', dist: -22, y: -26, scale: 1.10, dur: 320, dash: false, impactMs: 35 };
+          return { anim: 'anim-aerial', dist: -14, y: -12, scale: 1.06, dur: 280, dash: false, impactMs: 25 };
+        }
+        if (heroId === 'nova') {
+          if (isSuper) return { anim: 'anim-hover', dist: 12, y: -34, scale: 1.18, dur: 600, dash: false, impactMs: 0 };
+          if (isHeavy) return { anim: 'anim-hover', dist: 18, y: -26, scale: 1.10, dur: 320, dash: false, impactMs: 35 };
+          return { anim: 'anim-hover', dist: 0, y: -14, scale: 1.07, dur: 280, dash: false, impactMs: 25 };
+        }
+        if (heroId === 'zakk_mecha') {
+          if (isSuper) return { anim: 'anim-aerial', dist: -18, y: -20, scale: 1.12, dur: 600, dash: false, impactMs: 0 };
+          if (isHeavy) return { anim: 'anim-dash', dist: maxDash * 0.46, y: -16, scale: 1.09, dur: 320, dash: true, impactMs: 80 };
+          return { anim: 'anim-dash', dist: maxDash * 0.22, y: -8, scale: 1.05, dur: 280, dash: true, impactMs: 60 };
+        }
+        return { anim: 'anim-dash', dist: maxDash * 0.4, y: -4, scale: 1.09, dur: 280, dash: true, impactMs: 60 };
+      }
+
+      function triggerAttackAnimation(attackerSide, dmg, isSuper, combo = 1, isCrit = false) {
         const c = Math.max(1, combo || 1);
+        const oppSide = attackerSide === 1 ? 2 : 1;
+        const dir = attackerSide === 1 ? 1 : -1;
         const el = $('fighter-p' + attackerSide);
-        const cls = isSuper ? 'super-attacking' : 'attacking';
-        el.classList.remove('attacking', 'super-attacking');
+        const oppEl = $('fighter-p' + oppSide);
+        const stage = $('arena-stage');
+        const hero = battle.players[attackerSide].hero;
+
+        // 動態計算安全最大衝刺距離（煞在對手臉前 0.75 個身位，絕不遮住受擊表情）
+        const stageW = (stage && stage.clientWidth) ? stage.clientWidth : 900;
+        const selfW = (el && el.offsetWidth) ? el.offsetWidth : 150;
+        const oppW = (oppEl && oppEl.offsetWidth) ? oppEl.offsetWidth : 150;
+        const maxDash = Math.max(72, stageW * 0.62 - selfW * 0.65 - oppW * 0.55);
+
+        const isHeavy = c >= 3 || !!isCrit;
+        const spec = getAttackChoreography(hero.id, maxDash, isSuper, isHeavy);
+        let dist = spec.dist;
+
+        // 雙人同時飛衝防重疊：自動觸發「⚔️ 空中交鋒（Clash）」在正中央煞停炸火花！
+        const now = performance.now();
+        let isClash = false;
+        if (spec.dash && dist > stageW * 0.25 && atkIsDashing[oppSide] && now < atkActiveUntil[oppSide]) {
+          dist = Math.min(dist, stageW * 0.24);
+          isClash = true;
+        }
+
+        // 清除該側舊計時器與所有動作 class，徹底杜絕高速連打抽搐
+        clearTimeout(atkAnimTimers[attackerSide]);
+        el.classList.remove(...ATK_ANIM_CLASSES);
+        el.style.setProperty('--dash-x', `${Math.round(dist * dir)}px`);
+        el.style.setProperty('--dash-y', `${Math.round(spec.y)}px`);
+        el.style.setProperty('--dash-dir', String(dir));
+        el.style.setProperty('--dash-scale', String(spec.scale));
+        el.style.setProperty('--dash-dur', `${spec.dur}ms`);
         void el.offsetWidth;
-        el.classList.add(cls);
-        setTimeout(() => el.classList.remove(cls), isSuper ? 620 : 230);
+
+        const baseCls = isSuper ? 'super-attacking' : 'attacking';
+        el.classList.add(baseCls, spec.anim);
+
+        atkIsDashing[attackerSide] = spec.dash && dist > stageW * 0.18;
+        atkActiveUntil[attackerSide] = now + spec.dur;
+        atkAnimTimers[attackerSide] = setTimeout(() => {
+          el.classList.remove(...ATK_ANIM_CLASSES);
+          atkIsDashing[attackerSide] = false;
+          atkActiveUntil[attackerSide] = 0;
+        }, spec.dur + 20);
+
+        // 飛衝殘影 Canvas dashTrail（零 DOM 複製，60fps 流暢）
+        if (dist >= 36) {
+          const start = getFighterAnchor(attackerSide);
+          const canvas = $('vfx-canvas');
+          const ratio = canvas && stageW ? (canvas.width / stageW) : 1;
+          const trailDx = dist * ratio * dir;
+          vfxEffects.push({
+            type: 'dashTrail',
+            x1: start.x,
+            y1: start.y,
+            x2: start.x + trailDx * 0.92,
+            y2: start.y + spec.y * ratio * 0.45,
+            color: hero.color,
+            accent: hero.accent,
+            count: (isHeavy || isSuper) ? 4 : 3,
+            isMecha: hero.id === 'zakk_mecha',
+            life: 1.0,
+            decay: isSuper ? 0.055 : 0.085
+          });
+        }
+
+        // 空中交鋒中央炸裂特效！
+        if (isClash) {
+          const canvas = $('vfx-canvas');
+          if (canvas && canvas.width) {
+            const cx = canvas.width * 0.5;
+            const cy = canvas.height * 0.58;
+            vfxEffects.push({
+              type: 'starburst',
+              x: cx, y: cy,
+              maxR: 96, spikes: 12,
+              color: '#ffffff', edge: '#facc15',
+              rot: Math.random() * Math.PI,
+              life: 1.0, decay: 0.075
+            });
+            vfxEffects.push({
+              type: 'shockring',
+              x: cx, y: cy,
+              maxR: 112, lineW: 7,
+              color: '#fef08a',
+              life: 1.0, decay: 0.07
+            });
+            vfxFloats.push({
+              x: cx, y: cy - 36,
+              text: '⚔️ 空中交鋒！',
+              color: '#fef08a',
+              life: 1.05
+            });
+          }
+        }
 
         if (isSuper || c >= 6) {
-          const stage = $('arena-stage');
           stage.classList.add('super-active');
           setTimeout(() => stage.classList.remove('super-active'), isSuper ? 680 : (c >= 10 ? 520 : 340));
         }
 
-        const hero = battle.players[attackerSide].hero;
         spawnAttackVfx(attackerSide, hero.color, hero.accent, isSuper, hero.vfx, c);
+        return spec.impactMs || 0;
       }
 
       function updateAllHud() {
@@ -8454,6 +8685,50 @@
               ctx.lineWidth = 3;
               ctx.strokeStyle = e.edge;
               ctx.stroke();
+            } else if (e.type === 'dashTrail') {
+              // 方案 A：零 DOM 負擔動漫飛衝殘影氣團＋高速流線（Smear Lines）
+              const cnt = e.count || 3;
+              const dx = e.x2 - e.x1;
+              const dy = e.y2 - e.y1;
+              const dir = dx >= 0 ? 1 : -1;
+              ctx.save();
+              for (let k = 0; k < cnt; k++) {
+                const t = (k + 0.35) / (cnt + 0.35);
+                const px = e.x1 + dx * t;
+                const py = e.y1 + dy * t;
+                const fade = alpha * (0.24 + t * 0.42);
+                ctx.globalAlpha = fade;
+                ctx.fillStyle = k % 2 === 0 ? e.color : e.accent;
+                ctx.beginPath();
+                ctx.ellipse(px, py - 4, (e.isMecha ? 34 : 24) * (0.65 + t * 0.4), (e.isMecha ? 48 : 34) * (0.65 + t * 0.35), dir * 0.24, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              // 4 條平行高速衝刺殘影線
+              ctx.lineCap = 'round';
+              for (let s = 0; s < 4; s++) {
+                const oy = (s - 1.5) * (e.isMecha ? 18 : 13);
+                const startT = 0.06 + s * 0.05;
+                const sx = e.x1 + dx * startT;
+                const sy = e.y1 + dy * startT + oy;
+                const ex = e.x2 - dir * (6 + s * 4);
+                const ey = e.y2 + oy * 0.7;
+                ctx.globalAlpha = alpha * (0.78 - s * 0.12);
+                ctx.strokeStyle = (e.isMecha && s % 2 === 1) ? '#38bdf8' : e.color;
+                ctx.lineWidth = (e.isMecha ? 6.5 : 4.5) * alpha;
+                ctx.beginPath();
+                ctx.moveTo(sx, sy);
+                ctx.lineTo(ex, ey);
+                ctx.stroke();
+
+                ctx.globalAlpha = alpha * 0.85;
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = Math.max(1, 1.8 * alpha);
+                ctx.beginPath();
+                ctx.moveTo(sx + dx * 0.15, sy);
+                ctx.lineTo(ex, ey);
+                ctx.stroke();
+              }
+              ctx.restore();
             } else if (e.type === 'shockring') {
               const r = Math.max(2, e.maxR * (1.12 - alpha * 0.78));
               ctx.globalAlpha = alpha * 0.9;
