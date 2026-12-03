@@ -2372,33 +2372,111 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
   100% { transform: scale(1.02) rotate(-2.2deg); }
 }
 
-/* Super Move Cut-In Banner */
+/* Super Move Cut-In Banner (Anime Close-Up Showcase) */
 .cutin-banner {
   position: absolute;
   left: 0;
   right: 0;
-  top: 34%;
+  top: 26%;
   z-index: 25;
-  padding: 14px 20px;
+  padding: 10px 24px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 18px;
+  gap: 20px;
   color: #fff;
   font-weight: 900;
-  letter-spacing: 0.08em;
-  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.75);
+  letter-spacing: 0.06em;
+  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.8);
+  border-top: 3px solid rgba(254, 240, 138, 0.92);
+  border-bottom: 3px solid rgba(254, 240, 138, 0.92);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
   transform: translateX(-110%);
   transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: none;
 }
 
-.cutin-banner.p1 { background: linear-gradient(90deg, rgba(185, 28, 28, 0.95), rgba(249, 115, 22, 0.95), rgba(245, 158, 11, 0.92)); }
-.cutin-banner.p2 { background: linear-gradient(90deg, rgba(29, 78, 216, 0.95), rgba(14, 165, 233, 0.95), rgba(34, 211, 238, 0.92)); }
-.cutin-banner.heal { background: linear-gradient(90deg, rgba(21, 128, 61, 0.95), rgba(16, 185, 129, 0.95), rgba(52, 211, 153, 0.92)); }
+.cutin-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    -24deg,
+    rgba(255, 255, 255, 0.09) 0 16px,
+    transparent 16px 34px
+  );
+  pointer-events: none;
+}
+
+.cutin-banner.p1 {
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.95) 0%, rgba(185, 28, 28, 0.95) 32%, rgba(249, 115, 22, 0.94) 76%, rgba(245, 158, 11, 0.92) 100%);
+}
+.cutin-banner.p2 {
+  flex-direction: row-reverse;
+  transform: translateX(110%);
+  background: linear-gradient(270deg, rgba(15, 23, 42, 0.95) 0%, rgba(29, 78, 216, 0.95) 32%, rgba(14, 165, 233, 0.94) 76%, rgba(34, 211, 238, 0.92) 100%);
+}
+.cutin-banner.heal {
+  background: linear-gradient(90deg, rgba(6, 78, 59, 0.96) 0%, rgba(16, 185, 129, 0.95) 55%, rgba(52, 211, 153, 0.92) 100%);
+}
+.cutin-banner.heal.from-p2 {
+  flex-direction: row-reverse;
+  transform: translateX(110%);
+}
 .cutin-banner.show { transform: translateX(0); }
-.cutin-title { font-size: clamp(24px, 4vw, 38px); font-style: italic; }
-.cutin-sub { font-size: 14px; opacity: 0.95; display: block; font-style: normal; }
+
+.cutin-portrait {
+  position: relative;
+  z-index: 2;
+  width: clamp(78px, 11vw, 112px);
+  height: clamp(78px, 11vw, 112px);
+  flex-shrink: 0;
+  border-radius: 16px;
+  border: 3px solid #fef08a;
+  background: radial-gradient(circle at 50% 45%, rgba(254, 240, 138, 0.36), rgba(9, 14, 26, 0.88) 76%);
+  box-shadow: 0 0 24px rgba(250, 204, 21, 0.55), inset 0 0 18px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  transform: skewX(-8deg);
+}
+
+.cutin-portrait svg {
+  width: 112%;
+  height: 112%;
+  margin: -6%;
+  transform: skewX(8deg);
+}
+
+.cutin-banner.p2 .cutin-portrait svg,
+.cutin-banner.from-p2 .cutin-portrait svg {
+  transform: skewX(8deg) scaleX(-1);
+}
+
+.cutin-portrait .hero-manga-svg .face-normal { display: none; }
+.cutin-portrait .hero-manga-svg .face-cast { display: inline; }
+.cutin-portrait .hero-manga-svg .ki-aura { opacity: 0.95; }
+
+.cutin-copy {
+  position: relative;
+  z-index: 2;
+  text-align: left;
+}
+.cutin-banner.p2 .cutin-copy,
+.cutin-banner.from-p2 .cutin-copy {
+  text-align: right;
+}
+
+.cutin-en {
+  display: block;
+  font-size: clamp(10px, 1.3vw, 13px);
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  color: #fef08a;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.cutin-title { font-size: clamp(22px, 3.8vw, 38px); font-style: italic; display: block; line-height: 1.1; }
+.cutin-sub { font-size: clamp(12px, 1.6vw, 15px); opacity: 0.96; display: block; font-style: normal; margin-top: 3px; }
 
 /* Dramatic K.O. Banner on Stage */
 .ko-banner {
@@ -2651,6 +2729,7 @@ body.daylight .res-quote {
 
 /* Bottom Dual Answer Zone (Blackboard Lower Half) */
 .quiz-deck {
+  position: relative;
   flex: 1;
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2658,6 +2737,37 @@ body.daylight .res-quote {
   padding: 12px 14px 14px;
   min-height: 0;
   background: var(--bg-deep);
+}
+
+.quiz-deck.super-frozen .quiz-side {
+  opacity: 0.34;
+  filter: saturate(0.65);
+  pointer-events: none;
+  transition: opacity 0.18s ease, filter 0.18s ease;
+}
+
+.quiz-freeze-pill {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 2px solid #facc15;
+  color: #fef08a;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 18px rgba(250, 204, 21, 0.35);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+body.daylight .quiz-freeze-pill {
+  background: rgba(15, 23, 42, 0.9);
+  color: #fef08a;
 }
 
 @media (max-width: 640px) {
@@ -3191,6 +3301,23 @@ body.daylight .res-record-ribbon { background: rgba(220, 252, 231, 0.95); color:
   transform: translateY(-1px);
   background: rgba(239, 68, 68, 0.3);
   border-color: rgba(248, 113, 113, 0.85);
+}
+
+.wrong-chip.fixed {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.48);
+  color: #86efac;
+}
+
+.wrong-chip.fixed:hover {
+  background: rgba(34, 197, 94, 0.28);
+  border-color: rgba(34, 197, 94, 0.78);
+}
+
+body.daylight .wrong-chip.fixed {
+  background: #dcfce7;
+  border-color: #4ade80;
+  color: #166534;
 }
 
 .res-tip-bar {

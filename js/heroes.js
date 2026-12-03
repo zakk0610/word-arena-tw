@@ -13,7 +13,8 @@ export const HEROES = [
     vfx: 'fire',
     defaultGender: 'm',
     superName: '爆炎連擊拳',
-    superSub: '烈焰直擊 · 破盾 300 傷害',
+    superEn: 'INFERNO RUSH',
+    superSub: '烈焰直擊 · 一口氣貫穿防禦！',
     svg: (gender = 'm') => {
       const u = ++_heroSvgUid;
       const isF = gender === 'f';
@@ -156,7 +157,8 @@ export const HEROES = [
     vfx: 'ice',
     defaultGender: 'm',
     superName: '極冰千槍陣',
-    superSub: '寒霜貫穿 · 破盾 300 傷害',
+    superEn: 'GLACIER STORM',
+    superSub: '千槍落雪 · 冰封整個戰場！',
     svg: (gender = 'm') => {
       const u = ++_heroSvgUid;
       const isF = gender === 'f';
@@ -291,7 +293,8 @@ export const HEROES = [
     vfx: 'lightning',
     defaultGender: 'm',
     superName: '疾雷瞬斬',
-    superSub: '閃電連斬 · 破盾 300 傷害',
+    superEn: 'THUNDER BLITZ',
+    superSub: '神速雷閃 · 瞬息一刀兩斷！',
     svg: (gender = 'm') => {
       const u = ++_heroSvgUid;
       const isF = gender === 'f';
@@ -426,7 +429,8 @@ export const HEROES = [
     vfx: 'leaf',
     defaultGender: 'f',
     superName: '星辰萬箭雨',
-    superSub: '翡翠箭雨 · 破盾 300 傷害',
+    superEn: 'STARLIGHT BARRAGE',
+    superSub: '翡翠箭雨 · 疾風連射降臨！',
     svg: (gender = 'f') => {
       const u = ++_heroSvgUid;
       const isF = gender !== 'm';
@@ -561,7 +565,8 @@ export const HEROES = [
     vfx: 'steel',
     defaultGender: 'm',
     superName: '裂地重擊波',
-    superSub: '震盪重錘 · 破盾 300 傷害',
+    superEn: 'EARTHSHAKER',
+    superSub: '震盪重錘 · 撼動整個擂台！',
     svg: (gender = 'm') => {
       const u = ++_heroSvgUid;
       const isF = gender === 'f';
@@ -707,7 +712,8 @@ export const HEROES = [
     vfx: 'star',
     defaultGender: 'f',
     superName: '曙光星隕炮',
-    superSub: '星輝衝擊 · 破盾 300 傷害',
+    superEn: 'COSMIC METEOR',
+    superSub: '星海墜落 · 銀河光束貫穿！',
     svg: (gender = 'f') => {
       const u = ++_heroSvgUid;
       const isF = gender !== 'm';
@@ -835,7 +841,8 @@ export const ZAKK_MECHA_HERO = {
   vfx: 'zakk',
   defaultGender: 'm',
   superName: '終極機神殲滅砲',
-  superSub: '黃金電漿殲滅 · 穿防破盾',
+  superEn: 'OMEGA ANNIHILATION',
+  superSub: '機神出力 1000% · 全場制霸！',
   svg: () => {
     const u = ++_heroSvgUid;
     return `
@@ -1155,6 +1162,21 @@ export function buildHeroDamageLayers(hero, gender) {
   `;
 
   return midLayer + lowLayer;
+}
+
+export const HERO_PORTRAIT_VIEWBOX = {
+  blaze:      '43 13 87 87',
+  frost:      '43 12 87 87',
+  volt:       '44 12 87 87',
+  sylvia:     '42 13 87 87',
+  titan:      '40 10 88 88',
+  nova:       '38 8 94 94',
+  zakk_mecha: '40 8 92 92'
+};
+
+export function renderHeroPortraitSvg(hero, gender = 'm') {
+  const vb = HERO_PORTRAIT_VIEWBOX[hero.id] || '42 12 88 88';
+  return hero.svg(gender).replace('viewBox="0 0 180 180"', `viewBox="${vb}"`);
 }
 
 export function renderBattleHeroSvg(hero, gender) {

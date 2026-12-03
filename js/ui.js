@@ -1,5 +1,5 @@
 /* ================= UI & DOM RENDERING MODULE ================= */
-import { HEROES, ZAKK_MECHA_HERO, getHero } from './heroes.js';
+import { HEROES, ZAKK_MECHA_HERO, getHero, renderHeroPortraitSvg } from './heroes.js';
 import { gradeLabel, parseWordLines } from './wordbanks.js';
 import { STAGE_THEMES, getStageSceneSvg } from './stages.js';
 import {
@@ -420,20 +420,6 @@ export function renderRosterQuick(elId, side) {
   });
 }
 
-const HERO_PORTRAIT_VIEWBOX = {
-  blaze:  '43 13 87 87',
-  frost:  '43 12 87 87',
-  volt:   '44 12 87 87',
-  sylvia: '42 13 87 87',
-  titan:  '40 10 88 88',
-  nova:   '38 8 94 94'
-};
-
-function renderHeroPortraitSvg(hero, gender) {
-  const vb = HERO_PORTRAIT_VIEWBOX[hero.id] || '42 12 88 88';
-  return hero.svg(gender).replace('viewBox="0 0 180 180"', `viewBox="${vb}"`);
-}
-
 export function renderHeroGrid(elId, side) {
   const { state } = ctx;
   const el = $(elId);
@@ -503,13 +489,18 @@ export function renderHeroStatsCard(side) {
 
   let aiNoteHtml = '';
   if (side === 2 && state.policy.playMode === 'ai') {
-    const tier = AI_TIERS[state.policy.aiLevel] || AI_TIERS.normal;
-    const minSec = ((tier.min * st.aiSpeed) / 1000).toFixed(1);
-    const maxSec = ((tier.max * st.aiSpeed) / 1000).toFixed(1);
+    const lvl = state.policy.aiLevel || 'normal';
+    const tier = AI_TIERS[lvl] || AI_TIERS.normal;
+    const alpha = lvl === 'hard' ? 0.35 : 0.50;
+    const effSpeed = 1 + alpha * ((st.aiSpeed || 1) - 1);
+    const minSec = ((tier.min * effSpeed) / 1000).toFixed(1);
+    const maxSec = ((tier.max * effSpeed) / 1000).toFixed(1);
+    const rec = (state.aiRecord && state.aiRecord[lvl]) || { w: 0, l: 0 };
+    const recStr = (rec.w + rec.l) > 0 ? ` ｜ 🏆 戰績 <strong>${rec.w} 勝 ${rec.l} 負</strong>` : '';
     const extra = tier.checkLethal ? ' · 對手快沒血時會立刻放必殺分勝負' : (tier.randomSkill >= 0.4 ? ' · 偶爾會隨機出招' : '');
     aiNoteHtml = `
       <div style="margin-top:9px; padding:7px 10px; border-radius:8px; background:rgba(14,165,233,0.14); border:1px solid rgba(14,165,233,0.35); font-size:12px; line-height:1.45; color:var(--text-sub);">
-        <strong style="color:var(--p2);">🤖 ${tier.label}級 AI 戰術情報</strong>：反應約 <strong>${minSec}～${maxSec} 秒</strong>（命中 ${Math.round(tier.acc * 100)}%）<br />
+        <strong style="color:var(--p2);">🤖 ${tier.label}級 AI 戰術情報</strong>：反應約 <strong>${minSec}～${maxSec} 秒</strong>（命中 ${Math.round(tier.acc * 100)}%）${recStr}<br />
         技能偏好：${st.aiStyle}${extra}
       </div>
     `;

@@ -148,6 +148,18 @@ export function loadState() {
       const cleanedP1Name = isZakkName(parsed.p1Name) ? '' : (parsed.p1Name || '');
       const cleanedP2Name = isZakkName(parsed.p2Name) ? '' : (parsed.p2Name || '');
       const strippedZakkName = cleanedP1Name !== (parsed.p1Name || '') || cleanedP2Name !== (parsed.p2Name || '');
+      const sanitizeAiRecord = (rawRec) => {
+        const out = { easy: { w: 0, l: 0 }, normal: { w: 0, l: 0 }, hard: { w: 0, l: 0 } };
+        if (rawRec && typeof rawRec === 'object') {
+          ['easy', 'normal', 'hard'].forEach(k => {
+            if (rawRec[k] && typeof rawRec[k] === 'object') {
+              out[k].w = Math.max(0, Number(rawRec[k].w) || 0);
+              out[k].l = Math.max(0, Number(rawRec[k].l) || 0);
+            }
+          });
+        }
+        return out;
+      };
       const nextState = {
         wordbanks: mergedWbs,
         selectedWbIds: selIds,
@@ -158,6 +170,7 @@ export function loadState() {
         roster: nextRoster,
         studentStats: (parsed.studentStats && typeof parsed.studentStats === 'object') ? parsed.studentStats : {},
         weakWords: (parsed.weakWords && typeof parsed.weakWords === 'object') ? parsed.weakWords : {},
+        aiRecord: sanitizeAiRecord(parsed.aiRecord),
         p1Hero: parsed.p1Hero || 'blaze',
         p2Hero: parsed.p2Hero || 'frost',
         p1Gender: parsed.p1Gender === 'f' ? 'f' : 'm',
@@ -181,6 +194,7 @@ export function loadState() {
     roster: [...DEFAULT_ROSTER],
     studentStats: {},
     weakWords: {},
+    aiRecord: { easy: { w: 0, l: 0 }, normal: { w: 0, l: 0 }, hard: { w: 0, l: 0 } },
     p1Hero: 'blaze',
     p2Hero: 'frost',
     p1Gender: 'm',
