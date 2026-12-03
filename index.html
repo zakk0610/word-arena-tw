@@ -853,8 +853,24 @@
     .fighter-wrap.p2.super-attacking { transform: translateX(-52%) scale(1.18); }
 
     .fighter-wrap.hurt { animation: hurtShake 0.36s ease; filter: brightness(1.6) saturate(1.4); }
-    .fighter-wrap.ko { transform: rotate(-78deg) translateY(20px); opacity: 0.55; filter: grayscale(0.8); transition: all 0.55s ease; }
-    .fighter-wrap.p2.ko { transform: rotate(78deg) translateY(20px); }
+    .fighter-wrap.ko {
+      transform: translateX(-18px) rotate(-84deg) translateY(24px);
+      opacity: 0.62;
+      filter: grayscale(0.85) contrast(0.9);
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease, filter 0.65s ease;
+    }
+    .fighter-wrap.p2.ko {
+      transform: translateX(18px) rotate(84deg) translateY(24px);
+    }
+    .fighter-wrap.ko .fighter-svg-box { animation: none; }
+    .fighter-wrap.winner-dance .fighter-svg-box {
+      animation: winnerHop 0.62s ease-in-out infinite;
+    }
+
+    @keyframes winnerHop {
+      0%, 100% { transform: translateY(0) scale(1.04); }
+      45% { transform: translateY(-18px) scale(1.1); }
+    }
 
     @keyframes hurtShake {
       0% { transform: translateX(0); }
@@ -901,6 +917,45 @@
     .cutin-banner.show { transform: translateX(0); }
     .cutin-title { font-size: clamp(24px, 4vw, 38px); font-style: italic; }
     .cutin-sub { font-size: 14px; opacity: 0.95; display: block; font-style: normal; }
+
+    /* Dramatic K.O. Banner on Stage */
+    .ko-banner {
+      position: absolute;
+      inset: 0;
+      z-index: 26;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      animation: koPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .ko-banner-main {
+      font-size: clamp(54px, 9vw, 96px);
+      font-weight: 900;
+      font-style: italic;
+      color: #fde047;
+      letter-spacing: 0.08em;
+      text-shadow: 0 6px 0 #b91c1c, 0 12px 32px rgba(0, 0, 0, 0.85);
+      line-height: 1;
+    }
+
+    .ko-banner-sub {
+      margin-top: 6px;
+      padding: 4px 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1.5px solid rgba(253, 224, 71, 0.7);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    @keyframes koPop {
+      0% { transform: scale(2.2); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
 
     /* Countdown Overlay */
     .countdown-overlay {
@@ -1130,6 +1185,42 @@
       background: var(--bg-deep);
     }
 
+    /* Wordbank multi-select controls */
+    .wb-select-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    .wb-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      font-weight: 900;
+      flex-shrink: 0;
+      background: var(--bg-panel);
+      color: transparent;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .wb-item.selected .wb-check {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #111827;
+    }
+
     /* Modals */
     .modal-backdrop {
       position: fixed;
@@ -1139,6 +1230,35 @@
       display: grid;
       place-items: center;
       padding: 16px;
+    }
+
+    /* Bottom-docked Result Panel: leaves top 42% Arena Stage completely visible! */
+    .result-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: 42%;
+      bottom: 0;
+      z-index: 85;
+      background: var(--bg-deep);
+      border-top: 3px solid var(--gold);
+      box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 16px 16px;
+      overflow-y: auto;
+      animation: slideUpDock 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes slideUpDock {
+      0% { transform: translateY(100%); opacity: 0.4; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+
+    .result-dock-inner {
+      width: 100%;
+      max-width: 920px;
     }
 
     .modal-card {
@@ -1154,8 +1274,8 @@
     }
 
     .modal-title {
-      margin: 0 0 8px;
-      font-size: 24px;
+      margin: 0 0 6px;
+      font-size: 22px;
       font-weight: 900;
       text-align: center;
     }
@@ -1165,7 +1285,7 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px;
-      margin: 16px 0;
+      margin: 10px 0 12px;
     }
 
     @media (max-width: 600px) {
@@ -1173,9 +1293,9 @@
     }
 
     .result-box {
-      background: var(--bg-panel-2);
+      background: var(--bg-panel);
       border-radius: 14px;
-      padding: 14px;
+      padding: 12px 14px;
       border: 1.5px solid var(--border);
     }
 
@@ -1407,13 +1527,20 @@
           <span>1. 選擇本局考詞庫（國小三～六年級）</span>
           <button class="icon-btn" id="btn-setup-manage-wb">＋ 管理 / 匯入詞庫</button>
         </div>
-        <div class="pill-group" id="setup-grade-filter" style="margin-bottom:10px;">
+        <div class="pill-group" id="setup-grade-filter" style="margin-bottom:8px;">
           <button class="pill active" data-val="全部">全部</button>
           <button class="pill" data-val="小三">小三</button>
           <button class="pill" data-val="小四">小四</button>
           <button class="pill" data-val="小五">小五</button>
           <button class="pill" data-val="小六">小六</button>
           <button class="pill" data-val="自訂">自訂</button>
+        </div>
+        <div class="wb-select-bar">
+          <span id="setup-wb-summary" style="font-weight:800; color:var(--text-main);">已選 1 份 · 共 16 詞（可複選）</span>
+          <div style="display:flex; gap:6px;">
+            <button class="icon-btn" id="btn-wb-select-all" style="padding:4px 10px; font-size:12px;">☑️ 全選此分類</button>
+            <button class="icon-btn" id="btn-wb-clear" style="padding:4px 10px; font-size:12px;">清除</button>
+          </div>
         </div>
         <div class="wordbank-list" id="setup-wb-list"></div>
       </div>
@@ -1808,6 +1935,12 @@
         </div>
       </div>
 
+      <!-- K.O. Banner -->
+      <div class="ko-banner hidden" id="ko-banner">
+        <div class="ko-banner-main">K.O.!</div>
+        <div class="ko-banner-sub" id="ko-banner-sub">🏆 玩家一 獲勝！</div>
+      </div>
+
       <!-- Countdown -->
       <div class="countdown-overlay hidden" id="countdown-overlay">3</div>
     </div>
@@ -1869,17 +2002,19 @@
     </div>
   </div>
 
-  <!-- RESULT MODAL -->
-  <div class="modal-backdrop hidden" id="modal-result">
-    <div class="modal-card">
-      <h3 class="modal-title" id="res-headline">🏆 玩家一 獲勝！</h3>
-      <p style="text-align:center; color:var(--text-sub); margin-top:0;" id="res-sub">精彩對決！以下整理本場錯詞，方便老師立刻帶全班複習。</p>
-      <div class="result-grid" id="res-grid"></div>
-      <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:16px;">
-        <button class="btn-primary" id="btn-rematch">⚔️ 再戰一局</button>
-        <button class="btn-secondary" id="btn-res-setup">🔄 更換選手 / 詞庫</button>
-        <button class="btn-secondary" id="btn-res-home">🏠 回首頁</button>
+  <!-- BOTTOM-DOCKED RESULT PANEL (Keeps Top Arena Stage & K.O. Fighters Visible!) -->
+  <div class="result-dock hidden" id="modal-result">
+    <div class="result-dock-inner">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
+        <h3 class="modal-title" id="res-headline" style="text-align:left; margin:0;">🏆 玩家一 獲勝！</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-primary" id="btn-rematch" style="padding:10px 18px; font-size:14px;">⚔️ 再戰一局</button>
+          <button class="btn-secondary" id="btn-res-setup" style="padding:10px 14px; font-size:13.5px;">🔄 更換選手 / 詞庫</button>
+          <button class="btn-secondary" id="btn-res-home" style="padding:10px 14px; font-size:13.5px;">🏠 回首頁</button>
+        </div>
       </div>
+      <p style="color:var(--text-sub); font-size:13px; margin:0 0 8px;" id="res-sub">精彩對決！上方可持續觀看勝負角色畫面，下方整理本場錯詞方便全班複習。</p>
+      <div class="result-grid" id="res-grid"></div>
     </div>
   </div>
 
@@ -2444,6 +2579,8 @@
       let audioUnlocked = false;
       let duckTimer = null;
 
+      let resultTimer = null;
+
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
@@ -2454,12 +2591,16 @@
               ? parsed.wordbanks.filter(w => w && !w.builtin)
               : [];
             const mergedWbs = [...customWbs, ...structuredClone(DEFAULT_WORDBANKS)];
-            const validSel = mergedWbs.some(w => w.id === parsed.selectedWbId)
-              ? parsed.selectedWbId
-              : mergedWbs[0].id;
+            let selIds = [];
+            if (Array.isArray(parsed.selectedWbIds)) {
+              selIds = parsed.selectedWbIds.filter(id => mergedWbs.some(w => w.id === id));
+            } else if (parsed.selectedWbId && mergedWbs.some(w => w.id === parsed.selectedWbId)) {
+              selIds = [parsed.selectedWbId];
+            }
+            if (!selIds.length) selIds = [mergedWbs[0].id];
             return {
               wordbanks: mergedWbs,
-              selectedWbId: validSel,
+              selectedWbIds: selIds,
               policy: Object.assign({}, DEFAULT_POLICY, parsed.policy || {}),
               roster: Array.isArray(parsed.roster) ? parsed.roster : [...DEFAULT_ROSTER],
               studentStats: parsed.studentStats || {},
@@ -2473,7 +2614,7 @@
         } catch (e) { /* ignore storage errors */ }
         return {
           wordbanks: structuredClone(DEFAULT_WORDBANKS),
-          selectedWbId: DEFAULT_WORDBANKS[0].id,
+          selectedWbIds: [DEFAULT_WORDBANKS[0].id],
           policy: structuredClone(DEFAULT_POLICY),
           roster: [...DEFAULT_ROSTER],
           studentStats: {},
@@ -2790,7 +2931,23 @@
       }
 
       function getSelectedWb() {
-        return state.wordbanks.find(w => w.id === state.selectedWbId) || state.wordbanks[0];
+        const picked = state.wordbanks.filter(w => state.selectedWbIds.includes(w.id));
+        const wordMap = new Map();
+        picked.forEach(wb => {
+          wb.words.forEach(w => {
+            const key = w.en.toLowerCase();
+            if (!wordMap.has(key)) {
+              wordMap.set(key, { en: w.en, zh: w.zh, star: !!w.star });
+            } else if (w.star) {
+              wordMap.get(key).star = true;
+            }
+          });
+        });
+        return {
+          count: picked.length,
+          name: picked.length === 1 ? picked[0].name : `綜合考詞（${picked.length} 份詞庫）`,
+          words: Array.from(wordMap.values())
+        };
       }
 
       function applyThemeAndSoundUI() {
@@ -2808,7 +2965,11 @@
           $('view-' + v).classList.toggle('hidden', v !== name);
         });
         document.body.classList.toggle('battle-lock', name === 'battle');
-        if (name !== 'battle') BGM.stop();
+        if (name !== 'battle') {
+          BGM.stop();
+          clearTimeout(resultTimer);
+          $('modal-result').classList.add('hidden');
+        }
         if (name === 'setup') renderSetupView();
         if (name === 'teacher') renderTeacherView();
       }
@@ -2837,26 +2998,63 @@
           renderSetupView();
         });
 
-        // Word banks
+        const filtered = filterWordbanks(setupGradeFilter);
+        const merged = getSelectedWb();
+        $('setup-wb-summary').textContent = merged.count
+          ? `已選 ${merged.count} 份詞庫 · 共 ${merged.words.length} 個不重複單字`
+          : '⚠️ 尚未選取詞庫（請勾選至少 1 份）';
+
+        const allFilteredSelected = filtered.length > 0 && filtered.every(wb => state.selectedWbIds.includes(wb.id));
+        const selectAllBtn = $('btn-wb-select-all');
+        selectAllBtn.textContent = allFilteredSelected
+          ? (setupGradeFilter === '全部' ? '☐ 取消全選' : `☐ 取消「${setupGradeFilter}」全選`)
+          : (setupGradeFilter === '全部' ? '☑️ 全選全部' : `☑️ 全選「${setupGradeFilter}」`);
+
+        selectAllBtn.onclick = () => {
+          if (!filtered.length) return;
+          if (allFilteredSelected) {
+            const removeSet = new Set(filtered.map(w => w.id));
+            state.selectedWbIds = state.selectedWbIds.filter(id => !removeSet.has(id));
+          } else {
+            const set = new Set(state.selectedWbIds);
+            filtered.forEach(w => set.add(w.id));
+            state.selectedWbIds = Array.from(set);
+          }
+          saveState();
+          renderSetupView();
+        };
+
+        $('btn-wb-clear').onclick = () => {
+          state.selectedWbIds = [];
+          saveState();
+          renderSetupView();
+        };
+
+        // Word banks (Multi-select checkboxes)
         const listEl = $('setup-wb-list');
         listEl.innerHTML = '';
-        const filtered = filterWordbanks(setupGradeFilter);
         if (!filtered.length) {
           listEl.innerHTML = '<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:13.5px;">此分類尚無詞庫，可點右上角「＋ 管理 / 匯入詞庫」新增！</div>';
         } else {
           filtered.forEach(wb => {
+            const isSel = state.selectedWbIds.includes(wb.id);
             const btn = document.createElement('button');
-            btn.className = 'wb-item' + (wb.id === state.selectedWbId ? ' selected' : '');
+            btn.className = 'wb-item' + (isSel ? ' selected' : '');
             const starCount = wb.words.filter(w => w.star).length;
             btn.innerHTML = `
-              <div>
-                <span class="wb-name">${escapeHtml(wb.name)}</span>
-                <span class="wb-meta">${wb.words.length} 個單字${starCount ? ` · ⭐ ${starCount} 個必考詞` : ''}${wb.builtin ? ' · 內建' : ' · 自訂'}</span>
+              <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                <span class="wb-check">${isSel ? '✓' : ''}</span>
+                <div style="min-width:0;">
+                  <span class="wb-name">${escapeHtml(wb.name)}</span>
+                  <span class="wb-meta">${wb.words.length} 個單字${starCount ? ` · ⭐ ${starCount} 個必考詞` : ''}${wb.builtin ? ' · 內建' : ' · 自訂'}</span>
+                </div>
               </div>
               <span class="badge">${escapeHtml(wb.grade)}</span>
             `;
             btn.addEventListener('click', () => {
-              state.selectedWbId = wb.id;
+              const idx = state.selectedWbIds.indexOf(wb.id);
+              if (idx >= 0) state.selectedWbIds.splice(idx, 1);
+              else state.selectedWbIds.push(wb.id);
               saveState();
               renderSetupView();
             });
@@ -3163,9 +3361,15 @@
       function startBattle(overrideAi = false) {
         unlockAudio();
         BGM.stop();
+        clearTimeout(resultTimer);
         const wb = getSelectedWb();
-        if (!wb || wb.words.length < 4) {
-          showToast('詞庫至少需要 4 個單字才能開戰！');
+        if (!wb || wb.count === 0) {
+          showToast('請先勾選至少 1 份詞庫再開始對戰！');
+          showView('setup');
+          return;
+        }
+        if (wb.words.length < 4) {
+          showToast('已選詞庫合併後至少需要 4 個不同單字才能開戰！');
           return;
         }
         if (overrideAi) {
@@ -3196,6 +3400,7 @@
         showView('battle');
         $('modal-pause').classList.add('hidden');
         $('modal-result').classList.add('hidden');
+        $('ko-banner').classList.add('hidden');
 
         // Render fighters
         $('fighter-svg-p1').innerHTML = h1.svg();
@@ -3634,7 +3839,34 @@
         cancelAnimationFrame(battle.rafId);
 
         const loserSide = winnerSide === 1 ? 2 : 1;
+        const winP = battle.players[winnerSide];
+        const loseP = battle.players[loserSide];
+
         $('fighter-p' + loserSide).classList.add('ko');
+        $('fighter-p' + winnerSide).classList.add('winner-dance');
+
+        // Hide floating super buttons on K.O.
+        $('btn-super-p1').classList.add('hidden');
+        $('btn-super-p2').classList.add('hidden');
+
+        // Show dramatic K.O. banner on stage and victory sparks
+        $('ko-banner-sub').textContent = `🏆 ${winP.name}（${winP.hero.short}）擊倒 ${loseP.name}！`;
+        $('ko-banner').classList.remove('hidden');
+        const winAnchor = getFighterAnchor(winnerSide);
+        for (let i = 0; i < 36; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 2.5 + Math.random() * 4.5;
+          vfxParticles.push({
+            x: winAnchor.x + (Math.random() - 0.5) * 40,
+            y: winAnchor.y - 20 + (Math.random() - 0.5) * 30,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 2.2,
+            r: 4 + Math.random() * 4,
+            color: i % 2 === 0 ? '#fde047' : winP.hero.color,
+            life: 1.35
+          });
+        }
+
         SFX.win();
 
         // Save optional student career stats if roster enabled & named
@@ -3657,7 +3889,6 @@
           saveState();
         }
 
-        const winP = battle.players[winnerSide];
         $('res-headline').textContent = `🏆 ${winP.name}（${winP.hero.short}）獲勝！`;
 
         const grid = $('res-grid');
@@ -3670,19 +3901,26 @@
             : '<span style="color:var(--ok); font-size:13px; font-weight:700;">🌟 本局零失誤！太強了！</span>';
           return `
             <div class="result-box ${side === winnerSide ? 'winner' : ''}">
-              <div style="font-size:17px; font-weight:900; margin-bottom:8px;">
-                ${side === winnerSide ? '👑 ' : ''}${escapeHtml(pl.name)} · ${pl.hero.short}
+              <div style="font-size:16px; font-weight:900; margin-bottom:6px;">
+                ${side === winnerSide ? '👑 ' : '💫 '}${escapeHtml(pl.name)} · ${pl.hero.short}
               </div>
               <div class="stat-line"><span>剩餘血量</span><strong>${pl.hp} / ${pl.maxHp}</strong></div>
               <div class="stat-line"><span>答對 / 答錯</span><strong>${pl.correct} 對 / ${pl.wrong} 錯（${acc}）</strong></div>
               <div class="stat-line"><span>最高連擊</span><strong>COMBO ×${pl.maxCombo}</strong></div>
-              <div style="margin-top:10px; font-size:12.5px; font-weight:800; color:var(--text-muted);">待加強單字：</div>
+              <div style="margin-top:8px; font-size:12.5px; font-weight:800; color:var(--text-muted);">待加強單字：</div>
               <div class="wrong-chip-list">${wrongHtml}</div>
             </div>
           `;
         }).join('');
 
-        setTimeout(() => $('modal-result').classList.remove('hidden'), 650);
+        // Give everyone 1.75 seconds to enjoy the K.O. knockout & victory dance,
+        // then slide the result panel into the LOWER half while keeping the top stage visible!
+        clearTimeout(resultTimer);
+        resultTimer = setTimeout(() => {
+          if (battle && battle.ended) {
+            $('modal-result').classList.remove('hidden');
+          }
+        }, 1750);
       }
 
       /* ================= CANVAS VFX ENGINE ================= */
@@ -4011,7 +4249,7 @@
           ]
         };
         state.wordbanks.unshift(wb);
-        state.selectedWbId = wb.id;
+        if (!state.selectedWbIds.includes(wb.id)) state.selectedWbIds.push(wb.id);
         editingWbId = wb.id;
         saveState();
         renderTeacherView();
@@ -4046,7 +4284,7 @@
         wb.name = $('ed-wb-name').value.trim() || '未命名詞庫';
         wb.grade = $('ed-wb-grade').value;
         wb.words = parsed;
-        state.selectedWbId = wb.id;
+        if (!state.selectedWbIds.includes(wb.id)) state.selectedWbIds.push(wb.id);
         saveState();
         renderTeacherWordbanks();
         showToast(`已儲存「${wb.name}」（共 ${parsed.length} 詞）`);
@@ -4055,11 +4293,11 @@
       $('btn-del-wb').onclick = () => {
         const idx = state.wordbanks.findIndex(w => w.id === editingWbId);
         if (idx < 0 || state.wordbanks[idx].builtin) return;
+        const removedId = state.wordbanks[idx].id;
         state.wordbanks.splice(idx, 1);
         editingWbId = state.wordbanks[0].id;
-        if (state.selectedWbId === editingWbId || !state.wordbanks.some(w => w.id === state.selectedWbId)) {
-          state.selectedWbId = state.wordbanks[0].id;
-        }
+        state.selectedWbIds = state.selectedWbIds.filter(id => id !== removedId);
+        if (!state.selectedWbIds.length) state.selectedWbIds = [state.wordbanks[0].id];
         saveState();
         renderTeacherView();
         showToast('已刪除詞庫');
