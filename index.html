@@ -4844,6 +4844,15 @@
             playTone(f * 2, 0.18, 'triangle', 0.07, i * 0.055 + 0.02);
           });
         },
+        healCrit() {
+          if (!state.policy.soundOn) return;
+          // 10% 奇蹟回血暴擊（1.5x）雙八度聖光奇蹟和弦！
+          [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093.0].forEach((f, i) => {
+            playTone(f, 0.36, 'triangle', 0.17, i * 0.045);
+            playTone(f * 1.5, 0.24, 'sine', 0.10, i * 0.045 + 0.025);
+          });
+          playTone(261.63, 0.45, 'sine', 0.16, 0.06, 523.25);
+        },
         zakkBuff() {
           if (!state.policy.soundOn) return;
           // Zakk 隱藏彩蛋覺醒皇家金色號角音效！
@@ -6134,12 +6143,23 @@
           // #6 宿敵復仇雪恥成功：+2 能量 ＋ +80 回血 ＋ 討伐成功移出本局未破清單！
           if (q.isReview) {
             pl.revengeHits++;
+            const revHealCrit = Math.random() < 0.10;
+            const revHealAmt = revHealCrit ? 120 : 80;
             const beforeHp = pl.hp;
-            pl.hp = Math.min(pl.maxHp, pl.hp + 80);
+            pl.hp = Math.min(pl.maxHp, pl.hp + revHealAmt);
             const healed = pl.hp - beforeHp;
+            if (revHealCrit) pl.healCrits = (pl.healCrits || 0) + 1;
             pl.wrongList = pl.wrongList.filter(w => w.en !== q.word.en);
-            SFX.revenge();
-            spawnFloatText(side, healed > 0 ? `⚔️ 復仇雪恥！+2氣 +${healed}血` : '⚔️ 復仇雪恥！+2能量！', '#4ade80', -28);
+            if (revHealCrit) SFX.healCrit();
+            else SFX.revenge();
+            spawnFloatText(
+              side,
+              healed > 0
+                ? (revHealCrit ? `✨⚔️ 復仇暴擊回血！+2氣 +${healed}血!!` : `⚔️ 復仇雪恥！+2氣 +${healed}血`)
+                : '⚔️ 復仇雪恥！+2能量！',
+              revHealCrit ? '#fde047' : '#4ade80',
+              -28
+            );
           }
 
           if (q.isGolden) {
@@ -6267,17 +6287,28 @@
         const banner = $('cutin-banner');
 
         if (mode === 'heal') {
-          const healAmt = pl.stats.mag;
+          const isHealCrit = Math.random() < 0.10;
+          const healAmt = isHealCrit ? Math.round(pl.stats.mag * 1.5) : pl.stats.mag;
           const before = pl.hp;
           pl.hp = Math.min(pl.maxHp, pl.hp + healAmt);
           const actualHeal = pl.hp - before;
+          if (isHealCrit) pl.healCrits = (pl.healCrits || 0) + 1;
 
-          SFX.healSuper();
+          if (isHealCrit) {
+            SFX.healCrit();
+            const pt = getFighterAnchor(side);
+            triggerHitStop('#fde047', pt.x, pt.y - 8);
+          } else {
+            SFX.healSuper();
+          }
+
           banner.className = 'cutin-banner heal';
-          $('cutin-title').textContent = '💚 聖光回春！';
-          $('cutin-sub').textContent = `法術治癒 · 回復 +${actualHeal > 0 ? actualHeal : healAmt} HP`;
+          $('cutin-title').textContent = isHealCrit ? '✨💚 奇蹟聖光暴擊！！' : '💚 聖光回春！';
+          $('cutin-sub').textContent = isHealCrit
+            ? `回血暴擊 1.5 倍！狂補 +${actualHeal > 0 ? actualHeal : healAmt} HP！！`
+            : `法術治癒 · 回復 +${actualHeal > 0 ? actualHeal : healAmt} HP`;
           requestAnimationFrame(() => banner.classList.add('show'));
-          setTimeout(() => banner.classList.remove('show'), 1100);
+          setTimeout(() => banner.classList.remove('show'), isHealCrit ? 1280 : 1100);
 
           const fEl = $('fighter-p' + side);
           fEl.classList.remove('healing');
@@ -6285,8 +6316,14 @@
           fEl.classList.add('healing');
           setTimeout(() => fEl.classList.remove('healing'), 950);
 
-          spawnHealVfx(side);
-          spawnFloatText(side, actualHeal > 0 ? `💚 +${actualHeal} HP!` : '💚 滿血聖光!', '#4ade80');
+          spawnHealVfx(side, isHealCrit);
+          spawnFloatText(
+            side,
+            isHealCrit
+              ? (actualHeal > 0 ? `✨💚 暴擊回血 +${actualHeal} HP!!` : '✨💚 奇蹟滿血聖光!!')
+              : (actualHeal > 0 ? `💚 +${actualHeal} HP!` : '💚 滿血聖光!'),
+            isHealCrit ? '#fde047' : '#4ade80'
+          );
           updateAllHud();
           return;
         }
@@ -6768,6 +6805,7 @@
           if (pl.speedCrits > 0) subMedals.push(`⚡ 閃電暴擊 ×${pl.speedCrits}`);
           if (pl.goldenHits > 0) subMedals.push(`🌟 黃金賞金 ×${pl.goldenHits}`);
           if (pl.revengeHits > 0) subMedals.push(`⚔️ 復仇雪恥 ×${pl.revengeHits}`);
+          if (pl.healCrits > 0) subMedals.push(`✨ 暴擊回血 ×${pl.healCrits}`);
           if (pl.shieldClutched) subMedals.push('🛡️ 1HP爆盾奇蹟');
           return { mainMedal, subMedals: subMedals.slice(0, 3) };
         }
@@ -7380,45 +7418,59 @@
         }
       }
 
-      function spawnHealVfx(side) {
+      function spawnHealVfx(side, isCrit = false) {
         const pt = getFighterAnchor(side);
-        // 腳下旋轉聖光魔法陣
+        // 腳下旋轉聖光魔法陣（回血暴擊時擴大為金綠奇蹟大陣）
         vfxEffects.push({
           type: 'magicCircle',
           x: pt.x,
           y: pt.y + 34,
-          rx: 78,
-          ry: 22,
+          rx: isCrit ? 102 : 78,
+          ry: isCrit ? 28 : 22,
           rot: 0,
-          color: '#4ade80',
-          accent: '#fef08a',
+          color: isCrit ? '#facc15' : '#4ade80',
+          accent: isCrit ? '#ffffff' : '#fef08a',
           life: 1.0,
-          decay: 0.017
+          decay: isCrit ? 0.014 : 0.017
         });
         // 上升翡翠金色聖光光柱
         vfxEffects.push({
           type: 'healPillar',
           x: pt.x,
           y: pt.y + 34,
-          w: 108,
-          color: '#4ade80',
+          w: isCrit ? 148 : 108,
+          color: isCrit ? '#fde047' : '#4ade80',
           accent: '#fef08a',
           life: 1.0,
-          decay: 0.019
+          decay: isCrit ? 0.015 : 0.019
         });
+        if (isCrit) {
+          for (let r = 0; r < 2; r++) {
+            vfxEffects.push({
+              type: 'shockring',
+              x: pt.x, y: pt.y + 8,
+              maxR: 92 + r * 48, lineW: 9 - r * 2,
+              color: r === 0 ? '#fde047' : '#4ade80',
+              delay: r * 0.06, life: 1.0, decay: 0.036
+            });
+          }
+        }
         // 閃爍十字星芒上升粒子
-        const colors = ['#4ade80', '#bbf7d0', '#34d399', '#fef08a', '#ffffff'];
-        for (let i = 0; i < 42; i++) {
+        const colors = isCrit
+          ? ['#fde047', '#facc15', '#4ade80', '#ffffff', '#bbf7d0']
+          : ['#4ade80', '#bbf7d0', '#34d399', '#fef08a', '#ffffff'];
+        const count = isCrit ? 64 : 42;
+        for (let i = 0; i < count; i++) {
           vfxParticles.push({
-            x: pt.x + (Math.random() - 0.5) * 96,
+            x: pt.x + (Math.random() - 0.5) * (isCrit ? 126 : 96),
             y: pt.y + 30 + (Math.random() - 0.5) * 28,
-            vx: (Math.random() - 0.5) * 1.1,
-            vy: -(2.6 + Math.random() * 4.4),
-            r: 5 + Math.random() * 5.5,
+            vx: (Math.random() - 0.5) * (isCrit ? 2.2 : 1.1),
+            vy: -(2.8 + Math.random() * (isCrit ? 5.6 : 4.4)),
+            r: (isCrit ? 6 : 5) + Math.random() * 5.5,
             color: colors[i % colors.length],
-            shape: i % 3 === 0 ? 'cross' : 'circle',
+            shape: isCrit ? (i % 2 === 0 ? 'star5' : 'cross') : (i % 3 === 0 ? 'cross' : 'circle'),
             gravity: -0.02,
-            life: 1.25
+            life: isCrit ? 1.4 : 1.25
           });
         }
       }
