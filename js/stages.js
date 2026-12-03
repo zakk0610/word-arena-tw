@@ -25,7 +25,7 @@ export const STAGE_THEMES = {
     stageClass: 'stage-ai-hard',
     badge: '👹 魔王煉獄',
     title: '🌋 紅月煉獄・魔王冥界王座',
-    desc: '血月雷暴與岩漿裂隙，魔王全程解放黑紅鬥氣！'
+    desc: '紅月雷暴與熔岩裂谷，高難度決戰場地'
   }
 };
 

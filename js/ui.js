@@ -352,7 +352,7 @@ export function renderSetupView() {
   $('input-p2-name').disabled = state.policy.playMode === 'ai';
   $('p2-card-label').textContent = state.policy.playMode === 'ai'
     ? (state.policy.aiLevel === 'hard'
-        ? '👹 AI 魔王降臨（魔王級 · 全程解放黑紅鬥氣）'
+        ? '👹 AI 對手（魔王級 · 可指定出戰英雄）'
         : `🤖 AI 對手（${aiTier.label}級 · 可指定出戰英雄）`)
     : '❄️ 決鬥者 2P（右側 · 鍵盤 J K L ;）';
 
