@@ -683,15 +683,34 @@
     }
 
     .zakk-banner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
       margin-bottom: 9px;
       padding: 7px 11px;
       border-radius: 10px;
-      background: linear-gradient(90deg, rgba(234, 179, 8, 0.26), rgba(249, 115, 22, 0.22), rgba(234, 179, 8, 0.26));
-      border: 1.5px solid rgba(250, 204, 21, 0.85);
+      background: linear-gradient(90deg, rgba(234, 179, 8, 0.26), rgba(56, 189, 248, 0.20), rgba(234, 179, 8, 0.26));
+      border: 1.5px solid rgba(250, 204, 21, 0.88);
       color: #fef08a;
       font-size: 12.5px;
       line-height: 1.4;
-      box-shadow: 0 0 16px rgba(250, 204, 21, 0.28);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.32);
+    }
+
+    .zakk-banner-art {
+      flex: 0 0 60px;
+      width: 60px;
+      height: 60px;
+      border-radius: 10px;
+      background: radial-gradient(circle, rgba(250, 204, 21, 0.32), rgba(15, 23, 42, 0.72));
+      border: 1.5px solid rgba(250, 204, 21, 0.75);
+      padding: 2px;
+      filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.75));
+    }
+
+    .zakk-banner-copy {
+      flex: 1;
+      min-width: 0;
     }
 
     body.daylight .zakk-banner {
@@ -700,11 +719,26 @@
       border-color: #d97706;
     }
 
+    /* 隱藏彩蛋機神 ZAKK-Ω：擂台體型精準放大 1.5 倍（118*1.5=177, 17.5*1.5=26.25, 184*1.5=276） */
+    .fighter-wrap.zakk-giant {
+      width: clamp(177px, 26.25vw, 276px);
+      height: clamp(177px, 26.25vw, 276px);
+      margin-bottom: -6px;
+      z-index: 6;
+    }
+
+    .fighter-wrap.zakk-giant.zakk-aura .fighter-aura {
+      height: 30px;
+      background: radial-gradient(circle, rgba(250, 204, 21, 0.75), rgba(56, 189, 248, 0.35) 55%, transparent 76%);
+      border: 2.5px solid rgba(250, 204, 21, 0.92);
+      box-shadow: 0 0 22px rgba(250, 204, 21, 0.65), 0 0 38px rgba(56, 189, 248, 0.45);
+    }
+
     .fighter-wrap.zakk-aura .fighter-svg-box {
-      filter: drop-shadow(0 0 14px rgba(250, 204, 21, 0.92)) drop-shadow(0 0 28px rgba(249, 115, 22, 0.65));
+      filter: drop-shadow(0 0 14px rgba(250, 204, 21, 0.92)) drop-shadow(0 0 28px rgba(56, 189, 248, 0.62));
     }
     .fighter-wrap.zakk-aura .ki-aura {
-      opacity: 0.92 !important;
+      opacity: 0.94 !important;
       transform: scale(1.06);
     }
 
@@ -4045,6 +4079,202 @@
         }
       ];
 
+      /* ================= 隱藏彩蛋專屬神機：機神・ZAKK-Ω（不列於一般 6 英雄清單） ================= */
+      const ZAKK_MECHA_HERO = {
+        id: 'zakk_mecha',
+        name: '機神・ZAKK-Ω',
+        short: '機神ZAKK',
+        en: 'ZAKK-Ω',
+        color: '#facc15',
+        accent: '#fef08a',
+        vfx: 'zakk',
+        defaultGender: 'm',
+        superName: '終極機神殲滅砲',
+        superSub: '黃金電漿殲滅 · 穿防破盾',
+        svg: () => {
+          const u = ++_heroSvgUid;
+          return `
+          <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg" aria-label="機神 ZAKK-Ω">
+            <defs>
+              <radialGradient id="zk_aura_${u}" cx="50%" cy="56%" r="56%">
+                <stop offset="0%" stop-color="#fef08a" stop-opacity="0.96"/>
+                <stop offset="48%" stop-color="#facc15" stop-opacity="0.68"/>
+                <stop offset="80%" stop-color="#38bdf8" stop-opacity="0.34"/>
+                <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="zk_white_${u}" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="55%" stop-color="#e2e8f0"/>
+                <stop offset="100%" stop-color="#94a3b8"/>
+              </linearGradient>
+              <linearGradient id="zk_dark_${u}" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#475569"/>
+                <stop offset="52%" stop-color="#1e293b"/>
+                <stop offset="100%" stop-color="#090d16"/>
+              </linearGradient>
+              <linearGradient id="zk_gold_${u}" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fef9c3"/>
+                <stop offset="42%" stop-color="#facc15"/>
+                <stop offset="100%" stop-color="#b45309"/>
+              </linearGradient>
+              <linearGradient id="zk_plasma_${u}" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="45%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#0284c7"/>
+              </linearGradient>
+              <radialGradient id="zk_core_${u}" cx="45%" cy="40%" r="60%">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="45%" stop-color="#38bdf8"/>
+                <stop offset="85%" stop-color="#0369a1"/>
+                <stop offset="100%" stop-color="#0f172a"/>
+              </radialGradient>
+            </defs>
+
+            <!-- 黃金機神氣場與浮游星環 (.ki-aura) -->
+            <g class="ki-aura">
+              <path d="M12 168 L10 112 L26 116 L18 54 L46 66 L62 8 L86 28 L108 6 L124 46 L154 34 L148 90 L170 96 L156 168 Z" fill="url(#zk_aura_${u})" stroke="#fde047" stroke-width="2.2" stroke-linejoin="round"/>
+              <ellipse cx="86" cy="96" rx="74" ry="20" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="10 6" opacity="0.72" transform="rotate(-14 86 96)"/>
+              <polygon points="22,42 26,34 30,42 26,50" fill="#fef08a" stroke="#111827" stroke-width="1.6"/>
+              <polygon points="146,28 150,20 154,28 150,36" fill="#38bdf8" stroke="#111827" stroke-width="1.6"/>
+            </g>
+
+            <!-- 背後超巨大黃金電漿光翼（左右 4 翼） -->
+            <g>
+              <!-- 左側主副光翼 -->
+              <path d="M62 78 L8 28 L24 62 L6 70 L50 96 Z" fill="url(#zk_plasma_${u})" stroke="#111827" stroke-width="2.4" stroke-linejoin="round" opacity="0.92"/>
+              <path d="M64 82 L14 38 L28 60 L54 88 Z" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+              <path d="M58 98 L16 106 L32 120 L58 110 Z" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+              <!-- 右側主副光翼 -->
+              <path d="M106 78 L162 24 L144 58 L164 68 L116 96 Z" fill="url(#zk_plasma_${u})" stroke="#111827" stroke-width="2.4" stroke-linejoin="round" opacity="0.92"/>
+              <path d="M104 82 L156 34 L140 58 L112 88 Z" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+              <path d="M110 98 L152 104 L138 118 L110 110 Z" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+            </g>
+
+            <!-- 腳底反重力電漿推進焰 -->
+            <path d="M50 166 L58 178 L66 166 Z" fill="#38bdf8" opacity="0.88"/>
+            <path d="M102 166 L110 178 L118 166 Z" fill="#38bdf8" opacity="0.88"/>
+
+            <!-- 重裝機甲雙腿與噴射戰靴 -->
+            <g>
+              <!-- 左腿 -->
+              <path d="M64 118 L50 144 L44 166 L74 166 L78 142 L80 120 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+              <polygon points="56,134 74,130 72,148 52,148" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.2"/>
+              <path d="M42 158 L74 156 L76 168 L40 168 Z" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+              <rect x="48" y="160" width="18" height="4" rx="1.5" fill="#facc15"/>
+              <!-- 右腿 -->
+              <path d="M90 120 L92 142 L96 166 L126 166 L118 144 L106 118 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+              <polygon points="96,130 114,134 118,148 98,148" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.2"/>
+              <path d="M94 156 L126 158 L128 168 L92 168 Z" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+              <rect x="102" y="160" width="18" height="4" rx="1.5" fill="#facc15"/>
+            </g>
+
+            <!-- 腰部裙甲與核心扣 -->
+            <g>
+              <polygon points="62,114 106,114 114,130 96,126 84,134 72,126 54,130" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+              <polygon points="78,113 90,113 93,128 84,135 75,128" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+              <polygon points="84,117 88,123 84,129 80,123" fill="#ef4444" stroke="#111827" stroke-width="1.4"/>
+            </g>
+
+            <!-- 機神重裝軀幹與 Z-CORE 電漿核心 -->
+            <g>
+              <path d="M52 74 L116 74 L108 115 L60 115 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+              <!-- 胸前深藍鋼甲 V 型裝甲板 -->
+              <path d="M56 77 L84 89 L112 77 L106 108 L84 114 L62 108 Z" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
+              <!-- 左右金色散熱排氣口 -->
+              <polygon points="60,84 73,88 71,100 61,97" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2"/>
+              <polygon points="108,84 95,88 97,100 107,97" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2"/>
+              <!-- 中央六角 Z-CORE 電漿爐 -->
+              <polygon points="84,82 95,89 95,102 84,109 73,102 73,89" fill="url(#zk_core_${u})" stroke="#fde047" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M78 90 L90 90 L79 101 L90 101" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+
+            <!-- 左臂重裝護盾拳 -->
+            <g>
+              <path d="M40 86 L24 106 L34 128 L52 122 L54 96 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+              <path d="M22 104 L36 100 L44 126 L26 130 Z" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
+              <circle cx="34" cy="115" r="4.5" fill="#38bdf8" stroke="#111827" stroke-width="1.6"/>
+            </g>
+
+            <!-- 左右超霸氣帝王黃金肩甲 -->
+            <g>
+              <!-- 左肩甲 -->
+              <path d="M32 68 L62 64 L58 92 L26 88 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+              <path d="M26 62 L58 58 L60 72 L24 76 Z" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.5" stroke-linejoin="round"/>
+              <rect x="34" y="77" width="16" height="5" rx="2" fill="#38bdf8" stroke="#111827" stroke-width="1.4"/>
+              <!-- 右肩甲 -->
+              <path d="M106 64 L138 68 L144 88 L110 92 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+              <path d="M110 58 L144 62 L146 76 L108 72 Z" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.5" stroke-linejoin="round"/>
+              <rect x="118" y="77" width="16" height="5" rx="2" fill="#38bdf8" stroke="#111827" stroke-width="1.4"/>
+            </g>
+
+            <!-- 機神頭部裝甲 + 帝王黃金 V 字天線冠（對齊 3 階段戰損座標 yOff=-3） -->
+            <g>
+              <!-- 頭盔主體 -->
+              <path d="M62 40 L72 28 L96 28 L106 40 L104 64 L84 73 L64 64 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+              <!-- 頭頂感應器冠 -->
+              <path d="M77 22 L91 22 L94 34 L74 34 Z" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+              <rect x="80" y="25" width="8" height="5" rx="1" fill="#38bdf8"/>
+              <!-- 雙側耳部通訊天線 -->
+              <rect x="57" y="42" width="6" height="16" rx="2" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2"/>
+              <rect x="105" y="42" width="6" height="16" rx="2" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2"/>
+              <!-- 深邃機甲眼眶暗槽 -->
+              <path d="M64 44 L104 44 L102 58 L84 62 L66 58 Z" fill="#090d16" stroke="#111827" stroke-width="2"/>
+
+              <!-- 正常表情：雙銳利青光光學機甲眼 (.face-normal) -->
+              <g class="face-normal">
+                <polygon points="67,47 81,51 80,56 68,55" fill="#38bdf8"/>
+                <polygon points="101,47 87,51 88,56 100,55" fill="#38bdf8"/>
+                <polygon points="70,49 78,51 77,53 71,52" fill="#ffffff"/>
+                <polygon points="98,49 90,51 91,53 97,52" fill="#ffffff"/>
+              </g>
+
+              <!-- 受擊表情：紅白過載閃爍裂紋護目鏡 (.face-hurt) -->
+              <g class="face-hurt">
+                <path d="M67 47 L81 55 M81 47 L67 55" stroke="#ef4444" stroke-width="3.2" stroke-linecap="round"/>
+                <path d="M87 47 L101 55 M101 47 L87 55" stroke="#ef4444" stroke-width="3.2" stroke-linecap="round"/>
+                <path d="M74 63 L94 63" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/>
+              </g>
+
+              <!-- 攻擊／必殺表情：全功率黃金超頻雙眼＋能量橫貫光束 (.face-cast) -->
+              <g class="face-cast">
+                <polygon points="65,46 82,50 81,57 67,56" fill="#fef08a"/>
+                <polygon points="103,46 86,50 87,57 101,56" fill="#fef08a"/>
+                <line x1="60" y1="52" x2="108" y2="52" stroke="#ffffff" stroke-width="2.2" opacity="0.9"/>
+                <circle cx="75" cy="52" r="2.2" fill="#ffffff"/>
+                <circle cx="93" cy="52" r="2.2" fill="#ffffff"/>
+              </g>
+
+              <!-- 裝甲下巴與呼吸口散熱片 -->
+              <path d="M72 59 L96 59 L93 69 L84 73 L75 69 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+              <line x1="78" y1="63" x2="90" y2="63" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/>
+              <line x1="80" y1="67" x2="88" y2="67" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/>
+              <polygon points="81,69 87,69 84,74" fill="#ef4444" stroke="#111827" stroke-width="1.5"/>
+
+              <!-- 超帥帝王雙層黃金 V 字角冠 -->
+              <path d="M84 40 L44 16 L54 34 L84 46 L114 34 L124 16 Z" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M84 36 L60 12 L68 30 L84 40 L100 30 L108 12 Z" fill="#fef08a" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>
+              <polygon points="84,31 90,39 84,47 78,39" fill="#ef4444" stroke="#111827" stroke-width="2"/>
+              <circle cx="84" cy="38" r="2" fill="#ffffff"/>
+            </g>
+
+            <!-- 右手持握：終極黃金電漿超巨刃砲 (ZAKK HYPER CANNON BLADE) -->
+            <g>
+              <!-- 右手裝甲前臂 -->
+              <path d="M114 90 L132 104 L126 124 L108 114 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+              <circle cx="126" cy="112" r="7.5" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.4"/>
+              <!-- 砲身本體與金色砲口 -->
+              <path d="M116 126 L154 66 L168 74 L130 134 Z" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+              <path d="M126 116 L158 66 L166 71 L134 121 Z" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2"/>
+              <!-- 超長爆發電漿光束巨刃 -->
+              <path d="M150 68 L174 16 L176 58 L164 80 Z" fill="url(#zk_plasma_${u})" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M157 62 L173 24 L170 54 Z" fill="#ffffff" opacity="0.92"/>
+              <!-- 砲口電漿光星 -->
+              <path d="M164 46 L167 54 L175 56 L167 58 L164 66 L161 58 L153 56 L161 54 Z" fill="#fef08a"/>
+            </g>
+          </svg>`;
+        }
+      };
+
       /* ================= BUILT-IN TRADITIONAL CHINESE WORD BANKS (依臺北市雨農國小115學年度三～六年級版本：康軒WW3–8 / 翰林HWG9–10) ================= */
       const DEFAULT_WORDBANKS = [
         // ─── 小三（康軒 Wonder World 3、4）───
@@ -4469,8 +4699,7 @@
         '11 陳雞豪',
         '12 陳勝勳',
         '13 宋臣羊',
-        '14 李城千',
-        '99 Zakk'
+        '14 李城千'
       ];
 
       function isZakkName(name) {
@@ -4538,12 +4767,21 @@
               selIds = [parsed.selectedWbId];
             }
             if (!selIds.length) selIds = [mergedWbs[0].id];
-            // Migrate any pre-v2 saved state automatically to the 15-student class roster & enable quick chips
-            const ROSTER_VERSION = 2;
-            const needsRosterUpgrade = parsed.rosterVersion !== ROSTER_VERSION || !Array.isArray(parsed.roster) || parsed.roster.length === 0;
+            // Migrate saved rosters to v3 (14-student class roster; Zakk hidden as pure Easter egg)
+            const ROSTER_VERSION = 3;
+            const prevVer = Number(parsed.rosterVersion || 0);
+            const hasRoster = Array.isArray(parsed.roster) && parsed.roster.length > 0;
+            const needsRosterUpgrade = prevVer !== ROSTER_VERSION || !hasRoster;
             const mergedPolicy = Object.assign({}, DEFAULT_POLICY, parsed.policy || {});
+            let nextRoster = hasRoster ? parsed.roster : [...DEFAULT_ROSTER];
             if (needsRosterUpgrade) {
               mergedPolicy.rosterEnabled = true;
+              if (prevVer === 2 && hasRoster) {
+                nextRoster = parsed.roster.filter(n => !isZakkName(n));
+                if (!nextRoster.length) nextRoster = [...DEFAULT_ROSTER];
+              } else {
+                nextRoster = [...DEFAULT_ROSTER];
+              }
             }
             const nextState = {
               wordbanks: mergedWbs,
@@ -4551,7 +4789,7 @@
               policy: mergedPolicy,
               heroStats: parsed.heroStats || {},
               rosterVersion: ROSTER_VERSION,
-              roster: needsRosterUpgrade ? [...DEFAULT_ROSTER] : parsed.roster,
+              roster: nextRoster,
               studentStats: parsed.studentStats || {},
               weakWords: parsed.weakWords || {},
               p1Hero: parsed.p1Hero || 'blaze',
@@ -4572,7 +4810,7 @@
           selectedWbIds: [DEFAULT_WORDBANKS[0].id],
           policy: structuredClone(DEFAULT_POLICY),
           heroStats: {},
-          rosterVersion: 2,
+          rosterVersion: 3,
           roster: [...DEFAULT_ROSTER],
           studentStats: {},
           weakWords: {},
@@ -4825,6 +5063,16 @@
             playTone(130, 0.52, 'sine', 0.3, 0.20, 28);
             playTone(95, 0.48, 'sawtooth', 0.24, 0.22, 32);
             playNoise(0.5, 240, 'lowpass', 0.28, 0.20, 65);
+          } else if (heroId === 'zakk_mecha') {
+            // 【終極機神殲滅砲】機甲目標鎖定三連嗶 + 電漿渦輪蓄能升頻 + 軌道超巨砲轟爆！
+            [987.77, 1318.5, 1975.53].forEach((f, i) => {
+              playTone(f, 0.075, 'square', 0.14, 0.02 + i * 0.045);
+            });
+            playTone(220, 0.26, 'sawtooth', 0.2, 0.14, 1320);
+            playNoise(0.32, 800, 'bandpass', 0.22, 0.14, 3400);
+            playTone(135, 0.58, 'sawtooth', 0.28, 0.30, 32);
+            playTone(72, 0.55, 'sine', 0.3, 0.30, 26);
+            playNoise(0.52, 1200, 'lowpass', 0.28, 0.30, 120);
           } else {
             // 【曙光星隕炮】宇宙星海和弦 + 流星呼嘯墜落 + 超新星大爆炸
             [523.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
@@ -5050,6 +5298,7 @@
       }
 
       function getHero(id) {
+        if (id === 'zakk_mecha') return ZAKK_MECHA_HERO;
         return HEROES.find(h => h.id === id) || HEROES[0];
       }
 
@@ -5338,9 +5587,14 @@
           { label: '⚡ 必殺', val: `-${st.ult}`, pct: Math.min(100, (st.ult / 460) * 100), color: isZakk ? '#facc15' : '#eab308' }
         ];
 
+        const displayHero = isZakk ? ZAKK_MECHA_HERO : hero;
         const zakkBannerHtml = isZakk ? `
           <div class="zakk-banner">
-            👑 <strong>Zakk 傳說模式覺醒！</strong> 血量 / 攻擊 / 防禦 / 法術 / 必殺 全能力各 <strong>+500</strong>！
+            <div class="zakk-banner-art">${ZAKK_MECHA_HERO.svg()}</div>
+            <div class="zakk-banner-copy">
+              <div>👑 <strong>隱藏彩蛋解鎖：機神 ZAKK-Ω 降臨！</strong></div>
+              <div>專屬巨大機器人 CG（<strong>體型 1.5 倍</strong>）· 血量 / 攻擊 / 防禦 / 法術 / 必殺 全能力各 <strong>+500</strong>！</div>
+            </div>
           </div>
         ` : '';
 
@@ -5361,8 +5615,8 @@
         container.innerHTML = `
           ${zakkBannerHtml}
           <div class="hero-stats-head">
-            <span>${hero.name} <span class="badge" style="margin-left:4px;">${gender === 'f' ? '♀ 女' : '♂ 男'}</span> · <span style="color:${hero.color};">${st.role}</span></span>
-            <span class="badge">${hero.superName}</span>
+            <span>${displayHero.name} <span class="badge" style="margin-left:4px;">${isZakk ? '🤖 1.5× 機神' : (gender === 'f' ? '♀ 女' : '♂ 男')}</span> · <span style="color:${displayHero.color};">${isZakk ? '隱藏神機' : st.role}</span></span>
+            <span class="badge">${displayHero.superName}</span>
           </div>
           <div class="stat-bars">
             ${bars.map(b => `
@@ -5666,20 +5920,22 @@
           saveState();
         }
         const p = state.policy;
-        const h1 = getHero(state.p1Hero);
-        const h2 = getHero(state.p2Hero);
-        const g1 = state.p1Gender || h1.defaultGender || 'm';
-        const g2 = state.p2Gender || h2.defaultGender || 'f';
+        const baseH1 = getHero(state.p1Hero);
+        const baseH2 = getHero(state.p2Hero);
+        const g1 = state.p1Gender || baseH1.defaultGender || 'm';
+        const g2 = state.p2Gender || baseH2.defaultGender || 'f';
         const hpScale = (p.maxHp || 2000) / 2000;
         const aiTier = AI_TIERS[p.aiLevel] || AI_TIERS.normal;
         const stageTheme = p.playMode === 'ai' ? `ai-${p.aiLevel || 'normal'}` : 'pvp';
         const themeCfg = STAGE_THEMES[stageTheme] || STAGE_THEMES.pvp;
         const rawName1 = (state.p1Name || '').trim();
         const rawName2 = (state.p2Name || '').trim();
+        const s1 = getHeroStats(baseH1.id, rawName1);
+        const s2 = getHeroStats(baseH2.id, p.playMode === 'ai' ? '' : rawName2);
+        const h1 = s1.zakkBuff ? ZAKK_MECHA_HERO : baseH1;
+        const h2 = (p.playMode !== 'ai' && s2.zakkBuff) ? ZAKK_MECHA_HERO : baseH2;
         const name1 = rawName1 || h1.short;
         const name2 = p.playMode === 'ai' ? `${aiTier.label}級 AI` : (rawName2 || h2.short);
-        const s1 = getHeroStats(h1.id, rawName1);
-        const s2 = getHeroStats(h2.id, p.playMode === 'ai' ? '' : rawName2);
 
         battle = {
           wb,
@@ -5718,8 +5974,8 @@
         // Render gendered fighters WITH 3-stage battle-damage artwork layers (full / mid / low)
         $('fighter-svg-p1').innerHTML = renderBattleHeroSvg(h1, g1);
         $('fighter-svg-p2').innerHTML = renderBattleHeroSvg(h2, g2);
-        $('fighter-p1').className = 'fighter-wrap p1 hp-full' + (s1.zakkBuff ? ' zakk-aura' : '');
-        $('fighter-p2').className = 'fighter-wrap p2 hp-full' + (stageTheme === 'ai-hard' ? ' boss-aura' : '') + (s2.zakkBuff ? ' zakk-aura' : '');
+        $('fighter-p1').className = 'fighter-wrap p1 hp-full' + (s1.zakkBuff ? ' zakk-giant zakk-aura' : '');
+        $('fighter-p2').className = 'fighter-wrap p2 hp-full' + (stageTheme === 'ai-hard' ? ' boss-aura' : '') + (s2.zakkBuff ? ' zakk-giant zakk-aura' : '');
         $('hud-p1-name').textContent = rawName1
           ? `${s1.zakkBuff ? '👑 ' : ''}${rawName1} · ${h1.short}`
           : h1.short;
@@ -5763,8 +6019,8 @@
       }
 
       function buildHeroDamageLayers(hero, gender) {
-        const isMech = hero.id === 'titan' && gender !== 'f';
-        const yOff = hero.id === 'nova' ? 4 : (hero.id === 'titan' ? -3 : 0);
+        const isMech = hero.id === 'zakk_mecha' || (hero.id === 'titan' && gender !== 'f');
+        const yOff = hero.id === 'nova' ? 4 : ((hero.id === 'titan' || hero.id === 'zakk_mecha') ? -3 : 0);
         const coreColor = hero.color || '#f97316';
 
         // 階段 2（31%～60% HP）：激戰輕傷（OK繃/裝甲裂痕/擦傷斜線/冷汗珠）
@@ -6703,6 +6959,11 @@
           '「星辰早已預言了這場勝利！願黎明之光照耀你！」',
           '「言靈化作星海墜落——這就是星法師的全力！」',
           '「看清星軌的瞬間，奇蹟就會降臨！」'
+        ],
+        zakk_mecha: [
+          '「機神核心出力 1000%！言靈擂台的最高權限已完全制霸！」',
+          '「隱藏彩蛋解鎖完成——在終極機神殲滅砲面前，一切難題皆化為光！」',
+          '「系統全綠、同步率突破極限！下一位挑戰者，隨時放馬過來！」'
         ]
       };
 
@@ -7059,6 +7320,33 @@
               maxH: 66 * scale, maxW: 44 * scale,
               delay: 0.04, life: 1.0, decay: 0.055
             });
+          } else if (vfxType === 'zakk') {
+            // 【機神 ZAKK-Ω】黃金雙螺旋電漿束 + 王者光刃斬 + 浮游誘導光彈
+            vfxEffects.push({
+              type: 'helixBeam',
+              x1: start.x + dir * 32, y1: start.y - 12,
+              x2: end.x - dir * 6, y2: end.y - 10,
+              color: '#facc15', accent: '#38bdf8',
+              width: 17 * scale, life: 1.0, decay: 0.064
+            });
+            vfxEffects.push({
+              type: 'crescentSlash',
+              x1: start.x + dir * 24, y1: start.y - 10,
+              x2: end.x + dir * 10, y2: end.y - 10,
+              size: 48 * scale, color: '#facc15',
+              speed: 0.19, progress: 0, life: 1.0, decay: 0.062
+            });
+            const funnelCnt = c >= 4 ? 3 : 2;
+            for (let i = 0; i < funnelCnt; i++) {
+              vfxEffects.push({
+                type: 'cometShot',
+                x1: start.x + dir * 20, y1: start.y - 26,
+                x2: end.x, y2: end.y - 8,
+                arc: (i % 2 === 0 ? 1 : -0.75) * (68 + i * 22),
+                r: 10.5 * scale, color: i % 2 === 0 ? '#38bdf8' : '#fef08a',
+                speed: 0.16, delay: i * 0.025, progress: 0, life: 1.0, decay: 0.06
+              });
+            }
           } else {
             // 【星法黎明】雙螺旋星輝光束 + 雙軌弧線流星彗星彈
             vfxEffects.push({
@@ -7377,6 +7665,58 @@
               shape: 'rock',
               gravity: 0.3,
               life: 1.2
+            });
+          }
+        } else if (vfxType === 'zakk') {
+          // 【機神 ZAKK-Ω・終極機神殲滅砲】黃金電漿超巨砲 + 三連黃金光刃 + 軌道砲擊星隕 + 70 顆黃金星辰爆破！
+          vfxEffects.push({
+            type: 'megaBeam',
+            x1: start.x + dir * 38, y1: start.y - 14,
+            x2: end.x + dir * 16, y2: end.y - 10,
+            color: '#facc15', core: '#38bdf8',
+            life: 1.0, decay: 0.018
+          });
+          vfxEffects.push({
+            type: 'helixBeam',
+            x1: start.x + dir * 32, y1: start.y - 14,
+            x2: end.x, y2: end.y - 10,
+            color: '#38bdf8', accent: '#fef08a',
+            width: 34, life: 1.0, decay: 0.022
+          });
+          for (let k = 0; k < 3; k++) {
+            vfxEffects.push({
+              type: 'crescentSlash',
+              x1: start.x + dir * 28, y1: start.y - 24 + k * 18,
+              x2: end.x + dir * 18, y2: end.y - 14 + k * 12,
+              size: 84 + k * 12, color: k === 1 ? '#38bdf8' : '#facc15',
+              delay: k * 0.055, speed: 0.17, progress: 0, life: 1.0, decay: 0.036
+            });
+          }
+          for (let m = 0; m < 3; m++) {
+            vfxEffects.push({
+              type: 'starMeteor',
+              x1: end.x - dir * (120 + m * 50),
+              y1: -34 - m * 24,
+              x2: end.x + (m - 1) * 28,
+              y2: end.y - 6 + (m - 1) * 10,
+              color: m === 1 ? '#38bdf8' : '#facc15',
+              core: '#ffffff',
+              delay: 0.06 + m * 0.07, life: 1.0, decay: 0.024
+            });
+          }
+          for (let i = 0; i < 72; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 4.6 + Math.random() * 8.4;
+            vfxParticles.push({
+              x: end.x + (Math.random() - 0.5) * 56,
+              y: end.y - 12 + (Math.random() - 0.5) * 56,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 2.0,
+              r: 5.5 + Math.random() * 6.5,
+              color: i % 3 === 0 ? '#ffffff' : (i % 3 === 1 ? '#facc15' : '#38bdf8'),
+              shape: i % 2 === 0 ? 'star5' : 'streak',
+              gravity: 0.05,
+              life: 1.32
             });
           }
         } else {
