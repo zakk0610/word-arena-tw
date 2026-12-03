@@ -27,9 +27,9 @@ export const DEFAULT_POLICY = {
 };
 
 export const AI_TIERS = {
-  easy:   { label: '史萊姆', min: 2600, max: 4300, acc: 0.66, superHesitate: 0.35, randomSkill: 0.45, checkLethal: false },
-  normal: { label: '騎士', min: 1650, max: 2950, acc: 0.82, superHesitate: 0.12, randomSkill: 0.15, checkLethal: false },
-  hard:   { label: '魔王', min: 900,  max: 1750, acc: 0.92, superHesitate: 0.00, randomSkill: 0.00, checkLethal: true }
+  easy:   { label: '史萊姆', min: 3200, max: 4900, acc: 0.64, superHesitate: 0.35, randomSkill: 0.45, checkLethal: false },
+  normal: { label: '騎士', min: 2350, max: 3650, acc: 0.78, superHesitate: 0.12, randomSkill: 0.15, checkLethal: false },
+  hard:   { label: '魔王', min: 1220, max: 1880, acc: 0.92, superHesitate: 0.00, randomSkill: 0.00, checkLethal: true }
 };
 
 export const DEFAULT_ROSTER = [

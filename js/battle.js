@@ -821,8 +821,8 @@ export function handleAnswer(side, choiceIdx, btnEl = null) {
       pl.fastestMs = Math.min(pl.fastestMs, elapsedMs);
     }
 
-    // #1 閃電暴擊（1.8 秒內 1.4x）＋ 幸運暴擊（15% 機率 1.5x）＋ 黃金懸賞題（1.8x 傷＋+2 氣）
-    const speedCrit = !isAiSide && elapsedMs <= 1800;
+    // #1 閃電暴擊（雙邊同規則：1.8 秒內 1.25x）＋ 幸運暴擊（15% 機率 1.5x）＋ 黃金加倍題（1.8x 傷＋+2 能量）
+    const speedCrit = elapsedMs <= 1800;
     const luckyCrit = Math.random() < 0.15;
     let bonusMult = 1.0;
     let critTag = '';
@@ -834,7 +834,7 @@ export function handleAnswer(side, choiceIdx, btnEl = null) {
     }
     if (speedCrit) {
       pl.speedCrits++;
-      bonusMult *= 1.4;
+      bonusMult *= 1.25;
       critTag = q.isGolden ? '🌟⚡ 黃金閃電暴擊' : (luckyCrit ? '⚡💥 閃電神暴擊' : '⚡ 閃電暴擊');
     }
     if (luckyCrit) {
@@ -842,14 +842,19 @@ export function handleAnswer(side, choiceIdx, btnEl = null) {
       bonusMult *= 1.5;
       if (!critTag) critTag = '💥 幸運暴擊';
     }
-    // #2 殘血不屈覺醒：攻擊 +25%！
+    // #2 殘血覺醒：攻擊 +25%！
     if (pl.awakened) {
       bonusMult *= 1.25;
     }
+    // 總乘區上限封頂 2.5x，杜絕極端連乘單題秒殺（雙人與 AI 雙邊適用）
+    bonusMult = Math.min(2.5, bonusMult);
 
-    // #1 黃金題 / #6 復仇雪恥題 均直接給予 +2 能量！
+    // #1 黃金題 / #6 錯題復仇 均直接給予 +2 能量！
     const energyGain = (q.isGolden || q.isReview) ? 2 : 1;
     pl.energy = Math.min(getSuperReq(pl), pl.energy + energyGain);
+    if (isAiSide && pl.energy >= getSuperReq(pl)) {
+      maybeScheduleAiSuper(false);
+    }
 
     // #6 宿敵復仇雪恥成功：+2 能量 ＋ +80 回血（10% 暴擊 +120）＋ 討伐成功移出本局未破清單！
     if (q.isReview) {
@@ -999,6 +1004,11 @@ function beginSuperFreeze(battle, durationMs, labelText) {
     clearTimeout(battle.aiTimer);
     battle.aiTimer = null;
   }
+  if (battle.timers) {
+    for (const entry of [...battle.timers]) {
+      if (entry.key === 'ai-super') cancelTimerEntry(battle, entry);
+    }
+  }
   $('quiz-deck')?.classList.add('super-frozen');
   const pill = $('quiz-freeze-pill');
   if (pill) {
@@ -1034,6 +1044,10 @@ function endSuperFreeze() {
   }
   if (!battle.ended && !battle.paused && battle.active && ctx.state.policy.playMode === 'ai') {
     scheduleAiMove();
+    const ai = battle.players[2];
+    if (ai && ai.energy >= getSuperReq(ai)) {
+      maybeScheduleAiSuper(false);
+    }
   }
 }
 
@@ -1181,6 +1195,9 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '') {
     }
 
     spawnFloatText(target.side, '🛡️ 護盾保命 1 HP！滿能量反擊！', '#fde047', -16);
+    if (ctx.state.policy.playMode === 'ai' && target.side === 2) {
+      maybeScheduleAiSuper(true);
+    }
   } else {
     if (isSuper && target.shield) {
       target.shield = false;
@@ -1215,6 +1232,9 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '') {
         color: '#f97316', life: 1.0, decay: 0.045
       });
       spawnFloatText(target.side, '🔥 殘血覺醒！傷害+25%・2題滿能量！', '#fb923c', -36);
+      if (ctx.state.policy.playMode === 'ai' && target.side === 2 && target.energy >= getSuperReq(target)) {
+        maybeScheduleAiSuper(false);
+      }
     }
   }
 
@@ -1570,6 +1590,45 @@ function chooseAiSuperMode(ai, p1, tier) {
   return preferred;
 }
 
+function maybeScheduleAiSuper(isClutch = false) {
+  const battle = ctx.battle;
+  if (!battle || battle.ended || battle.paused || !battle.active || ctx.state.policy.playMode !== 'ai') return;
+  if (battle.superFreeze) return;
+  const ai = battle.players[2];
+  if (!ai || ai.energy < getSuperReq(ai)) return;
+
+  const lvl = ctx.state.policy.aiLevel || 'normal';
+  const tier = AI_TIERS[lvl] || AI_TIERS.normal;
+  if (!isClutch && tier.superHesitate > 0 && Math.random() < tier.superHesitate) return;
+
+  const delayMs = isClutch ? 220 : (lvl === 'hard' ? 280 : (lvl === 'normal' ? 400 : 620));
+  scheduleBattleTimer(() => {
+    const curBattle = ctx.battle;
+    if (!curBattle || curBattle.ended || curBattle.paused || !curBattle.active || curBattle.superFreeze) return;
+    const curAi = curBattle.players[2];
+    const curP1 = curBattle.players[1];
+    if (!curAi || curAi.energy < getSuperReq(curAi)) return;
+
+    const curLvl = ctx.state.policy.aiLevel || 'normal';
+    const curTier = AI_TIERS[curLvl] || AI_TIERS.normal;
+    let mode = chooseAiSuperMode(curAi, curP1, curTier);
+
+    // Hard AI respects P1's 1.2s shield invulnerability window instead of wasting Attack Super
+    const now = performance.now();
+    if (curTier.checkLethal && mode === 'attack' && curP1.invulnUntil && now < curP1.invulnUntil) {
+      const missingHp = curAi.maxHp - curAi.hp;
+      if (missingHp >= Math.min(120, curAi.stats.mag * 0.35)) {
+        mode = 'heal';
+      } else {
+        const waitMs = Math.max(80, (curP1.invulnUntil - now) + 60);
+        scheduleBattleTimer(() => maybeScheduleAiSuper(true), waitMs, { key: 'ai-super' });
+        return;
+      }
+    }
+    triggerSuperMove(2, mode);
+  }, delayMs, { key: 'ai-super' });
+}
+
 export function scheduleAiMove() {
   const battle = ctx.battle;
   if (!battle || battle.ended || battle.paused || battle.superFreeze || ctx.state.policy.playMode !== 'ai') return;
@@ -1583,9 +1642,12 @@ export function scheduleAiMove() {
   const p1 = battle.players[1];
   const lvl = ctx.state.policy.aiLevel || 'normal';
   const tier = AI_TIERS[lvl] || AI_TIERS.normal;
-  const speedMult = (ai && ai.stats && ai.stats.aiSpeed) ? ai.stats.aiSpeed : 1.0;
+  // Compress aiSpeed variance so all 6 heroes stay competitively consistent (Hard: alpha=0.35, Easy/Normal: 0.50)
+  const alpha = lvl === 'hard' ? 0.35 : 0.50;
+  const rawSpeed = (ai && ai.stats && ai.stats.aiSpeed) ? ai.stats.aiSpeed : 1.0;
+  const speedMult = 1 + alpha * (rawSpeed - 1);
 
-  // #6 隱形動態心流 AI：新手／標準 AI 在玩家大幅落後時微幅放慢節奏維持拉鋸（魔王級維持硬核不放水）
+  // #6 隱形動態心流 AI：簡單／標準 AI 在玩家大幅落後時微幅放慢節奏維持拉鋸（魔王級不放水）
   let flowDelayMult = 1.0;
   let flowAccDelta = 0;
   if (lvl !== 'hard' && p1 && ai && p1.maxHp > 0 && ai.maxHp > 0) {
@@ -1607,17 +1669,10 @@ export function scheduleAiMove() {
     if (!ctx.battle || ctx.battle.matchId !== matchId) return;
     const curBattle = ctx.battle;
     curBattle.aiTimer = null;
-    if (curBattle.ended || curBattle.paused || !curBattle.active) return;
+    if (curBattle.ended || curBattle.paused || curBattle.superFreeze || !curBattle.active) return;
     const curAi = curBattle.players[2];
-    const curP1 = curBattle.players[1];
 
-    const readySuper = curAi.energy >= getSuperReq(curAi);
-    const willFireSuper = readySuper && (tier.superHesitate <= 0 || Math.random() >= tier.superHesitate);
-
-    if (willFireSuper) {
-      const mode = chooseAiSuperMode(curAi, curP1, tier);
-      triggerSuperMove(2, mode);
-    } else if (curAi.currentQ) {
+    if (curAi && curAi.currentQ) {
       const q = curAi.currentQ;
       let pick = q.correctIdx;
       const effAcc = Math.max(0.42, tier.acc + flowAccDelta);
@@ -1627,7 +1682,7 @@ export function scheduleAiMove() {
       }
       handleAnswer(2, pick);
     }
-    if (!curBattle.ended && !curBattle.paused) {
+    if (!curBattle.ended && !curBattle.paused && !curBattle.superFreeze) {
       scheduleAiMove();
     }
   }, delay);
@@ -1762,7 +1817,7 @@ export function finishBattle(winnerSide) {
       else mainMedal = { icon: '💪', label: '熱血單字戰士', cls: 'cyan', tip: '勇敢完成整場英文單字對決，每次練習都在變強！' };
     }
     const subMedals = [];
-    if (pl.speedCrits > 0) subMedals.push({ text: `⚡ 閃電暴擊 ×${pl.speedCrits}`, tip: '1.8 秒內快速答對的次數，每次傷害提升 1.4 倍。' });
+    if (pl.speedCrits > 0) subMedals.push({ text: `⚡ 閃電暴擊 ×${pl.speedCrits}`, tip: '1.8 秒內快速答對的次數，每次傷害提升 1.25 倍。' });
     if (pl.goldenHits > 0) subMedals.push({ text: `🌟 黃金加倍題 ×${pl.goldenHits}`, tip: '答對黃金加倍題的次數，傷害 1.8 倍並直接 +2 能量。' });
     if (pl.revengeHits > 0) subMedals.push({ text: `⚔️ 錯題復仇 ×${pl.revengeHits}`, tip: '答錯單字稍後再考成功答對的次數，每次 +2 能量並補血 +80。' });
     if (pl.healCrits > 0) subMedals.push({ text: `✨ 暴擊回血 ×${pl.healCrits}`, tip: '補血時觸發 10% 奇蹟暴擊（補血量 1.5 倍）的次數。' });
