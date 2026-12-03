@@ -620,9 +620,28 @@
       <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
         <h3 class="modal-title" id="res-headline" style="text-align:left; margin:0;">🏆 決鬥者 1P 奪得勝利！</h3>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="icon-btn" id="btn-res-help" style="padding:10px 13px; font-size:13.5px;" title="查看所有結算欄位與稱號含義">🔍 欄位說明</button>
           <button class="btn-primary" id="btn-rematch" style="padding:10px 18px; font-size:14px;">⚔️ 立刻復仇再戰！</button>
           <button class="btn-secondary" id="btn-res-setup" style="padding:10px 14px; font-size:13.5px;">🔄 更換英雄 / 題庫</button>
           <button class="btn-secondary" id="btn-res-home" style="padding:10px 14px; font-size:13.5px;">🏠 返回首頁</button>
+        </div>
+      </div>
+      <div class="res-tip-bar" id="res-tip-bar">🔍 點擊或把滑鼠移到下方任一稱號／欄位可看說明，或按右上角「🔍 欄位說明」查看完整圖鑑。</div>
+      <div class="res-glossary hidden" id="res-glossary">
+        <div class="res-glossary-head">
+          <strong>🔍 結算欄位與徽章說明（電腦／平板皆可查看）</strong>
+          <button type="button" class="icon-btn" id="btn-res-glossary-close" style="padding:3px 9px; font-size:12px;">✕ 收合</button>
+        </div>
+        <div class="res-glossary-grid">
+          <div><strong>👑 榮譽稱號</strong>：依本局表現自動頒發的亮點稱號（勝敗雙方都會獲得肯定）。</div>
+          <div><strong>⚡ 閃電暴擊</strong>：1.8 秒內快速答對，該次攻擊傷害變為 1.4 倍。</div>
+          <div><strong>🌟 黃金賞金</strong>：答對金色懸賞題，傷害變為 1.8 倍並直接 +2 能量。</div>
+          <div><strong>⚔️ 復仇雪恥</strong>：本局答錯的單字稍後再考答對，額外 +2 能量並補血 +80。</div>
+          <div><strong>✨ 暴擊回血</strong>：補血時 10% 機率觸發奇蹟暴擊，補血量變成 1.5 倍。</div>
+          <div><strong>🛡️ 1HP 爆盾奇蹟</strong>：保命護盾擋下致命一擊，鎖血 1 HP 並瞬間滿氣反攻。</div>
+          <div><strong>答對題數 / 最速反應</strong>：本局答對總題數，以及單題最快答對的秒數。</div>
+          <div><strong>最高連擊稱號</strong>：本局連續答對不斷線的最高次數（依連擊數分 6 階稱號）。</div>
+          <div><strong>📝 本局答錯單字</strong>：點擊任一錯字卡片可直接播放標準英語發音，方便複習！</div>
         </div>
       </div>
       <p style="color:var(--text-sub); font-size:13px; margin:0 0 8px;" id="res-sub">精彩對決！複習下方答錯的單字，下一局表現會更厲害！</p>

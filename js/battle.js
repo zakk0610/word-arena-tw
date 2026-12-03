@@ -1659,32 +1659,40 @@ export function finishBattle(winnerSide) {
   function computeMatchMedals(pl, isWinner) {
     let mainMedal;
     if (isWinner) {
-      if (pl.shieldClutched || pl.hadLowHp) mainMedal = { icon: '👑', label: '絲血逆轉戰神', cls: 'gold' };
-      else if (pl.wrong === 0 && pl.correct >= 4) mainMedal = { icon: '🌟', label: '無傷神判宗師', cls: 'gold' };
-      else if (pl.speedCrits >= 3) mainMedal = { icon: '⚡', label: '閃電手速王', cls: 'cyan' };
-      else if (pl.maxCombo >= 5) mainMedal = { icon: '🔥', label: '連斬霸主', cls: 'orange' };
-      else if (pl.revengeHits >= 2) mainMedal = { icon: '⚔️', label: '宿敵復仇王者', cls: 'purple' };
-      else mainMedal = { icon: '🏆', label: '言靈制霸勇者', cls: 'gold' };
+      if (pl.shieldClutched || pl.hadLowHp) mainMedal = { icon: '👑', label: '絲血逆轉戰神', cls: 'gold', tip: '血量曾低於 30% 或觸發保命護盾後成功逆轉獲勝！' };
+      else if (pl.wrong === 0 && pl.correct >= 4) mainMedal = { icon: '🌟', label: '全對神速宗師', cls: 'gold', tip: '本局答對 4 題以上且完全零失誤獲勝！' };
+      else if (pl.speedCrits >= 3) mainMedal = { icon: '⚡', label: '閃電手速王', cls: 'cyan', tip: '本局達成 3 次以上「1.8 秒內閃電暴擊」答對！' };
+      else if (pl.maxCombo >= 5) mainMedal = { icon: '🔥', label: '連斬霸主', cls: 'orange', tip: '本局連續答對達 5 題以上且拿下勝利！' };
+      else if (pl.revengeHits >= 2) mainMedal = { icon: '⚔️', label: '錯題復仇王者', cls: 'purple', tip: '本局成功訂正答對 2 次以上錯題復仇並贏得勝利！' };
+      else mainMedal = { icon: '🏆', label: '言靈制霸勇者', cls: 'gold', tip: '憑穩定作答實力贏得本局勝利！' };
     } else {
       // 敗者保底高光稱號（保護自尊，肯定本局亮點！）
-      if (pl.shieldClutched || pl.awakened) mainMedal = { icon: '🛡️', label: '鋼鐵不屈鬥士', cls: 'orange' };
-      else if (pl.revengeHits >= 1) mainMedal = { icon: '⚔️', label: '宿敵復仇者', cls: 'purple' };
-      else if (pl.speedCrits >= 2) mainMedal = { icon: '⚡', label: '疾風閃電快手', cls: 'cyan' };
-      else if (pl.goldenHits >= 1) mainMedal = { icon: '🌟', label: '黃金懸賞獵手', cls: 'gold' };
-      else if (pl.maxCombo >= 3) mainMedal = { icon: '🔥', label: '連擊挑戰者', cls: 'orange' };
-      else mainMedal = { icon: '💪', label: '熱血言靈戰士', cls: 'cyan' };
+      if (pl.shieldClutched || pl.awakened) mainMedal = { icon: '🛡️', label: '鋼鐵不屈鬥士', cls: 'orange', tip: '殘血覺醒或爆盾撐到最後一刻，展現永不放棄的精神！' };
+      else if (pl.revengeHits >= 1) mainMedal = { icon: '⚔️', label: '錯題復仇者', cls: 'purple', tip: '本局成功把先前答錯的單字重新答對雪恥！' };
+      else if (pl.speedCrits >= 2) mainMedal = { icon: '⚡', label: '疾風閃電快手', cls: 'cyan', tip: '本局達成 2 次以上 1.8 秒極速閃電作答！' };
+      else if (pl.goldenHits >= 1) mainMedal = { icon: '🌟', label: '黃金懸賞獵手', cls: 'gold', tip: '本局成功拿下高分金色懸賞題！' };
+      else if (pl.maxCombo >= 3) mainMedal = { icon: '🔥', label: '連擊挑戰者', cls: 'orange', tip: '本局達成連續答對 3 題以上的精彩連擊！' };
+      else mainMedal = { icon: '💪', label: '熱血言靈戰士', cls: 'cyan', tip: '勇敢完成整場英文單字對決，每次練習都在變強！' };
     }
     const subMedals = [];
-    if (pl.speedCrits > 0) subMedals.push(`⚡ 閃電暴擊 ×${pl.speedCrits}`);
-    if (pl.goldenHits > 0) subMedals.push(`🌟 黃金賞金 ×${pl.goldenHits}`);
-    if (pl.revengeHits > 0) subMedals.push(`⚔️ 復仇雪恥 ×${pl.revengeHits}`);
-    if (pl.healCrits > 0) subMedals.push(`✨ 暴擊回血 ×${pl.healCrits}`);
-    if (pl.shieldClutched) subMedals.push('🛡️ 1HP爆盾奇蹟');
+    if (pl.speedCrits > 0) subMedals.push({ text: `⚡ 閃電暴擊 ×${pl.speedCrits}`, tip: '1.8 秒內快速答對的次數，每次傷害提升 1.4 倍。' });
+    if (pl.goldenHits > 0) subMedals.push({ text: `🌟 黃金賞金 ×${pl.goldenHits}`, tip: '答對金色懸賞題的次數，傷害 1.8 倍並直接 +2 能量。' });
+    if (pl.revengeHits > 0) subMedals.push({ text: `⚔️ 復仇雪恥 ×${pl.revengeHits}`, tip: '答錯單字稍後再考成功答對的次數，每次 +2 能量並補血 +80。' });
+    if (pl.healCrits > 0) subMedals.push({ text: `✨ 暴擊回血 ×${pl.healCrits}`, tip: '補血時觸發 10% 奇蹟暴擊（補血量 1.5 倍）的次數。' });
+    if (pl.shieldClutched) subMedals.push({ text: '🛡️ 1HP爆盾奇蹟', tip: '保命護盾擋下致命傷害，保留 1 HP 並瞬間滿氣反攻！' });
     return { mainMedal, subMedals: subMedals.slice(0, 3) };
   }
 
   const headline = $('res-headline');
   if (headline) headline.textContent = `🏆 勝者誕生！${fmtDisp(winP)} 稱霸擂台！`;
+
+  const glossaryEl = $('res-glossary');
+  if (glossaryEl) glossaryEl.classList.add('hidden');
+  const tipBarEl = $('res-tip-bar');
+  if (tipBarEl) {
+    tipBarEl.textContent = '🔍 點擊或把滑鼠移到下方任一稱號／欄位可看說明，或按右上角「🔍 欄位說明」查看完整圖鑑。';
+    tipBarEl.classList.remove('active');
+  }
 
   const grid = $('res-grid');
   if (grid) {
@@ -1695,36 +1703,36 @@ export function finishBattle(winnerSide) {
       const bestMeta = pl.maxCombo >= 1 ? getComboMeta(pl.maxCombo) : null;
       const comboBadge = bestMeta
         ? `<span class="res-combo-badge tier-${bestMeta.tier}">${bestMeta.stars} ${bestMeta.shortTitle} ×${pl.maxCombo}</span>`
-        : '<span>COMBO ×0</span>';
+        : '<span>無連擊 (×0)</span>';
       const quoteHtml = isWin
         ? `<div class="res-quote">💬 ${escapeHtml(winQuote)}</div>`
         : '';
       const recordHtml = newRecords[side].length
-        ? `<div class="res-record-ribbon">🎉 突破個人紀錄：${newRecords[side].join(' · ')}</div>`
+        ? `<div class="res-record-ribbon res-tip-target" data-tip="🎉 個人紀錄：與自己過去的歷史成績相比，本局創下全新個人新高！" title="與過去歷史成績相比創下個人新高">🎉 突破個人紀錄：${newRecords[side].join(' · ')}</div>`
         : '';
       const subMedalHtml = subMedals.length
-        ? `<div class="res-sub-medals">${subMedals.map(m => `<span class="res-sub-medal">${m}</span>`).join('')}</div>`
+        ? `<div class="res-sub-medals">${subMedals.map(m => `<button type="button" class="res-sub-medal res-tip-target" data-tip="${escapeHtml(m.text)}：${escapeHtml(m.tip)}" title="${escapeHtml(m.tip)}">${escapeHtml(m.text)}</button>`).join('')}</div>`
         : '';
       const fastStr = Number.isFinite(pl.fastestMs) && pl.fastestMs < 60000
-        ? `${(pl.fastestMs / 1000).toFixed(2)}s`
+        ? `${(pl.fastestMs / 1000).toFixed(2)}秒`
         : '-';
       const wrongHtml = pl.wrongList.length
-        ? pl.wrongList.slice(0, 6).map(w => `<span class="wrong-chip">${escapeHtml(w.en)} · ${escapeHtml(w.zh)}</span>`).join('')
-        : '<span style="color:var(--ok); font-size:13px; font-weight:700;">🌟 全場宿敵清空！傳說級表現！</span>';
+        ? pl.wrongList.slice(0, 6).map(w => `<button type="button" class="wrong-chip speakable" data-word="${escapeHtml(w.en)}" title="點擊聽英語發音：${escapeHtml(w.en)}">🔊 ${escapeHtml(w.en)} · ${escapeHtml(w.zh)}</button>`).join('')
+        : '<span style="color:var(--ok); font-size:13px; font-weight:700;">🌟 本局零失誤！全部答對！</span>';
       const titleLabel = pl.name === pl.hero.short ? pl.hero.short : `${escapeHtml(pl.name)} · ${pl.hero.short}`;
       return `
         <div class="result-box ${isWin ? 'winner' : ''}">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
             <span style="font-size:16px; font-weight:900;">${isWin ? '👑 ' : '💫 '}${titleLabel}</span>
-            <span class="res-medal ${mainMedal.cls}">${mainMedal.icon} ${mainMedal.label}</span>
+            <button type="button" class="res-medal ${mainMedal.cls} res-tip-target" data-tip="${mainMedal.icon} ${escapeHtml(mainMedal.label)}：${escapeHtml(mainMedal.tip)}" title="${escapeHtml(mainMedal.tip)}">${mainMedal.icon} ${mainMedal.label} <span class="tip-dot">ⓘ</span></button>
           </div>
           ${recordHtml}
           ${quoteHtml}
           ${subMedalHtml}
-          <div class="stat-line"><span>剩餘血量</span><strong>${pl.hp} / ${pl.maxHp}</strong></div>
-          <div class="stat-line"><span>言靈命中 / 最速反應</span><strong>${pl.correct} 題 · ⚡ ${fastStr}</strong></div>
-          <div class="stat-line"><span>最高連擊稱號</span>${comboBadge}</div>
-          <div style="margin-top:8px; font-size:12.5px; font-weight:800; color:var(--text-muted);">📜 宿敵懸賞（下局復仇 +2氣/+80血）：</div>
+          <div class="stat-line res-tip-target" data-tip="❤️ 剩餘血量：對戰結束時剩餘的 HP 與最大血量上限。" title="對戰結束時剩餘的 HP 與最大血量上限"><span class="stat-lbl">剩餘血量 <span class="tip-dot">ⓘ</span></span><strong>${pl.hp} / ${pl.maxHp}</strong></div>
+          <div class="stat-line res-tip-target" data-tip="⚡ 答對題數 / 最速反應：本局答對的單字總數，以及單題最快答對秒數（1.8 秒內會觸發閃電暴擊）。" title="本局答對總題數與最快單題作答秒數"><span class="stat-lbl">答對題數 / 最速反應 <span class="tip-dot">ⓘ</span></span><strong>${pl.correct} 題 · ⚡ ${fastStr}</strong></div>
+          <div class="stat-line res-tip-target" data-tip="🔥 最高連擊稱號：本局連續答對不斷線的最高次數（依連擊數分為 6 階稱號，連擊越高傷害與特效越強）。" title="本局連續答對不斷線的最高次數"><span class="stat-lbl">最高連擊稱號 <span class="tip-dot">ⓘ</span></span>${comboBadge}</div>
+          <div style="margin-top:8px; font-size:12.5px; font-weight:800; color:var(--text-muted);">📝 本局答錯單字（點擊可聽英語發音）：</div>
           <div class="wrong-chip-list">${wrongHtml}</div>
         </div>
       `;

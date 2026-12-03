@@ -281,6 +281,45 @@ function wireEvents() {
   $('btn-res-setup').onclick = () => { $('modal-result').classList.add('hidden'); showView('setup'); };
   $('btn-res-home').onclick = () => { $('modal-result').classList.add('hidden'); showView('home'); };
 
+  // Result screen: Magnifying-glass glossary toggle + Desktop hover & iPad tap tooltips + Wrong word TTS
+  const toggleResGlossary = () => {
+    const g = $('res-glossary');
+    if (!g) return;
+    g.classList.toggle('hidden');
+    SFX.uiPop();
+  };
+  if ($('btn-res-help')) $('btn-res-help').onclick = toggleResGlossary;
+  if ($('btn-res-glossary-close')) $('btn-res-glossary-close').onclick = toggleResGlossary;
+
+  const resGrid = $('res-grid');
+  if (resGrid) {
+    const showResTip = (target) => {
+      const tip = target?.dataset?.tip;
+      const bar = $('res-tip-bar');
+      if (!tip || !bar) return;
+      bar.textContent = `🔍 ${tip}`;
+      bar.classList.add('active');
+    };
+    resGrid.addEventListener('mouseover', (e) => {
+      const t = e.target?.closest?.('.res-tip-target');
+      if (t) showResTip(t);
+    });
+    resGrid.addEventListener('click', (e) => {
+      const chip = e.target?.closest?.('.wrong-chip.speakable');
+      if (chip && chip.dataset.word) {
+        unlockAudio();
+        SFX.uiPop();
+        speakWord(chip.dataset.word);
+        return;
+      }
+      const t = e.target?.closest?.('.res-tip-target');
+      if (t) {
+        SFX.uiPop();
+        showResTip(t);
+      }
+    });
+  }
+
   // Teacher tabs
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.onclick = () => {
