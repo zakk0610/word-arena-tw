@@ -336,10 +336,10 @@ export function startBattle(overrideAi = false) {
     : (p.playMode === 'ai'
         ? `${name2} · ${h2.short}`
         : (rawName2 ? `${s2.zakkBuff ? '👑 ' : ''}${rawName2} · ${h2.short}` : h2.short));
-  $('qlabel-p1').textContent = `${s1.zakkBuff ? '👑 ' : ''}${rawName1 || h1.short} (攻${s1.atk}% 防${s1.def}%)`;
+  $('qlabel-p1').textContent = `1P · ${s1.zakkBuff ? '👑 ' : ''}${rawName1 || h1.short}`;
   $('qlabel-p2').textContent = p.playMode === 'ai'
-    ? `${stageTheme === 'ai-hard' ? '👹 魔王 ' : ''}${h2.short} AI (攻${s2.atk}% 防${s2.def}%)`
-    : `${s2.zakkBuff ? '👑 ' : ''}${rawName2 || h2.short} (攻${s2.atk}% 防${s2.def}%)`;
+    ? `${stageTheme === 'ai-hard' ? '👹 魔王 AI' : `${aiTier.label}級 AI`} · ${h2.short}`
+    : `2P · ${s2.zakkBuff ? '👑 ' : ''}${rawName2 || h2.short}`;
 
   const ult1 = Math.round(s1.ult * p.p1DmgMult);
   const ult2 = Math.round(s2.ult * p.p2DmgMult);
@@ -1367,9 +1367,8 @@ export function updateAllHud() {
     }
     const trailEl = $('hp-trail-p' + side);
     if (trailEl) trailEl.style.width = pct + '%';
-    const stageTag = pl.hp <= 0 ? '' : (nextStage === 3 ? ' 🔥重傷覺醒' : (nextStage === 2 ? ' 🩹輕傷' : ''));
     const hpTextEl = $('hp-text-p' + side);
-    if (hpTextEl) hpTextEl.textContent = `${pl.hp} / ${pl.maxHp}${stageTag}`;
+    if (hpTextEl) hpTextEl.textContent = `${pl.hp} / ${pl.maxHp}`;
 
     const comboEl = $('hud-p' + side + '-combo');
     if (comboEl) {

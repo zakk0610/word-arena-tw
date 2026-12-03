@@ -32,12 +32,12 @@
       <div>
         <h1 class="hero-title">雙人同屏決鬥！<br />熱血言靈格鬥擂台</h1>
         <p class="hero-desc">
-          兩位玩家左右同時出題對決！答對英語單字立刻發動攻擊，連擊集滿能量可釋放必殺技或法術補血！內建小三～小六課本題庫與國中小最基本 1,200 字詞、原創配樂與六大英雄，支援雙人同屏對戰與單人挑戰 AI！
+          左右同時答英語單字出招！連擊集滿能量就能放必殺技或法術補血，支援雙人同螢幕對戰與單人挑戰 AI。
         </p>
         <div class="cta-row">
           <button class="btn-primary" id="btn-start-setup">⚔️ 開始設定對戰</button>
           <button class="btn-secondary" id="btn-quick-ai">🤖 秒速單挑 AI</button>
-          <button class="btn-secondary" id="btn-home-teacher">⚙️ 題庫與遊戲設定</button>
+          <button class="btn-secondary" id="btn-home-teacher">⚙️ 題庫與設定</button>
         </div>
         <div class="meta-strip">
           <span class="meta-chip">📘 內建小三～小六＋國中小1,200字題庫</span>
@@ -52,7 +52,7 @@
     <section class="quick-grid">
       <article class="info-card">
         <h3>⚡ 連擊集能・必殺與補血</h3>
-        <p>連續答對傷害提升（100 → 150 → 220），答錯後會出現記憶卡並於稍後再考一次「錯題再考」！集滿能量可二選一發動破盾必殺技或法術補血。</p>
+        <p>連續答對傷害節節飆升！答錯後會出現記憶卡並於稍後再考一次「錯題再考」，集滿能量可二選一發動破盾必殺技或法術補血。</p>
       </article>
       <article class="info-card">
         <h3>⚙️ 題庫與規則自由設定</h3>
@@ -114,11 +114,11 @@
         </div>
 
         <div id="setup-ai-level-wrap" class="hidden">
-          <span class="field-label">🤖 AI 難度（會依選定的英雄改變反應速度與出招習慣）</span>
+          <span class="field-label">🤖 AI 難度</span>
           <div class="pill-group" id="setup-ai-level">
-            <button class="pill" data-val="easy">🟢 史萊姆級（新手・答題較慢）</button>
-            <button class="pill" data-val="normal">🟡 騎士級（標準・均衡對戰）</button>
-            <button class="pill" data-val="hard">🔴 魔王級（困難・答題極快且會抓時機放必殺）</button>
+            <button class="pill" data-val="easy">🟢 簡單・史萊姆</button>
+            <button class="pill" data-val="normal">🟡 標準・騎士</button>
+            <button class="pill" data-val="hard">🔴 困難・魔王</button>
           </div>
         </div>
 
@@ -605,7 +605,7 @@
   <div class="modal-backdrop hidden" id="modal-pause">
     <div class="modal-card" style="max-width:400px; text-align:center;">
       <h3 class="modal-title">⏸️ 戰場時停中</h3>
-      <p style="color:var(--text-sub); margin-bottom:20px;">時間結界已展開，隨時可解除時停重返激戰！</p>
+      <p style="color:var(--text-sub); margin-bottom:20px;">計時已暫停，隨時可繼續。</p>
       <div style="display:grid; gap:10px;">
         <button class="btn-primary" id="btn-resume" style="justify-content:center;">▶ 解除時停・繼續決鬥</button>
         <button class="btn-secondary" id="btn-restart" style="justify-content:center;">🔄 重啟本場對決</button>
@@ -644,7 +644,6 @@
           <div><strong>📝 本局答錯單字</strong>：點擊任一錯字卡片可直接播放標準英語發音，方便複習！</div>
         </div>
       </div>
-      <p style="color:var(--text-sub); font-size:13px; margin:0 0 8px;" id="res-sub">精彩對決！複習下方答錯的單字，下一局表現會更厲害！</p>
       <div class="result-grid" id="res-grid"></div>
     </div>
   </div>

@@ -4,7 +4,7 @@ export const DEFAULT_WORDBANKS = [
   // ─── ★3 青銅全集（小三・康軒 Wonder World 3 & 4 全冊合輯：46 字）───
   {
     id: 'wb-star-3',
-    name: '★3 青銅・小三 康軒3-4冊（46字）',
+    name: '小三・康軒 3-4 冊',
     grade: '小三',
     builtin: true,
     words: [
@@ -64,7 +64,7 @@ export const DEFAULT_WORDBANKS = [
   // ─── ★4 白銀全集（小四・康軒 Wonder World 5 & 6 全冊合輯：61 字）───
   {
     id: 'wb-star-4',
-    name: '★4 白銀・小四 康軒5-6冊（61字）',
+    name: '小四・康軒 5-6 冊',
     grade: '小四',
     builtin: true,
     words: [
@@ -139,7 +139,7 @@ export const DEFAULT_WORDBANKS = [
   // ─── ★5 黃金全集（小五・康軒 Wonder World 7 & 8 全冊合輯：57 字）───
   {
     id: 'wb-star-5',
-    name: '★5 黃金・小五 康軒7-8冊（57字）',
+    name: '小五・康軒 7-8 冊',
     grade: '小五',
     builtin: true,
     words: [
@@ -210,7 +210,7 @@ export const DEFAULT_WORDBANKS = [
   // ─── ★6 傳說全集（小六・翰林 Here we go! 9 & 10 全冊合輯：66 字）───
   {
     id: 'wb-star-6',
-    name: '★6 傳說・小六 翰林9-10冊（66字）',
+    name: '小六・翰林 9-10 冊',
     grade: '小六',
     builtin: true,
     words: [
@@ -290,7 +290,7 @@ export const DEFAULT_WORDBANKS = [
   // ─── ★7 霸王（教育部 108 課綱・國民中小學最基本 1,200 字詞完整題庫：1210 字）───
   {
     id: 'wb-moe-1200',
-    name: '★7 霸王・國中小最基本1,200字詞（1210字）',
+    name: '國中小最基本 1,200 字詞',
     grade: '國中',
     builtin: true,
     words: (function parseMoe1200(raw) {

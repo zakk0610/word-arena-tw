@@ -511,7 +511,7 @@ export function renderHeroStatsCard(side) {
   container.innerHTML = `
     ${zakkBannerHtml}
     <div class="hero-stats-head">
-      <span>${displayHero.name} <span class="badge" style="margin-left:4px;">${isZakk ? '🤖 隱藏機神' : (gender === 'f' ? '♀ 女' : '♂ 男')}</span> · <span style="color:${displayHero.color};">${isZakk ? '隱藏神機' : st.role}</span></span>
+      <span>${displayHero.name}${isZakk ? ' <span class="badge" style="margin-left:4px;">🤖 隱藏機神</span>' : ''} · <span style="color:${displayHero.color};">${isZakk ? '隱藏神機' : st.role}</span></span>
       <span class="badge">${displayHero.superName}</span>
     </div>
     <div class="hero-stats-body">
