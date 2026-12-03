@@ -11,13 +11,14 @@
   <!-- TOP BAR -->
   <header class="topbar">
     <div class="brand" id="btn-go-home" style="cursor:pointer;">
-      <div class="brand-badge">戰</div>
+      <div class="brand-badge" id="brand-badge">戰</div>
       <div>
-        言靈決鬥場 WORD ARENA
-        <span class="brand-sub">雙人英語單字格鬥擂台</span>
+        <span id="brand-title">言靈決鬥場 WORD ARENA</span>
+        <span class="brand-sub" id="brand-sub">雙人英語單字格鬥擂台</span>
       </div>
     </div>
     <div class="toolbar">
+      <button class="icon-btn" id="btn-style-toggle" title="切換遊戲美術與文本風格（風格1 熱血王道 / 風格2 霓虹賽博漫畫）">🎭 風格1：熱血</button>
       <button class="icon-btn" id="btn-bgm-toggle" title="開關背景音樂">🎵 音樂開</button>
       <button class="icon-btn" id="btn-sound-toggle" title="開關戰鬥音效">🔊 音效開</button>
       <button class="icon-btn" id="btn-theme-toggle" title="切換暗夜／白晝高對比背景（適合明亮大螢幕）">🎨 切白晝</button>
@@ -30,8 +31,8 @@
   <main id="view-home" class="view">
     <section class="hero-banner">
       <div>
-        <h1 class="hero-title">雙人同螢幕對決！<br />熱血英語單字擂台</h1>
-        <p class="hero-desc">
+        <h1 class="hero-title" id="home-hero-title">雙人同螢幕對決！<br />熱血英語單字擂台</h1>
+        <p class="hero-desc" id="home-hero-desc">
           左右同時答英語單字出招！連擊集滿能量就能放必殺技或法術補血，支援雙人同螢幕對戰與單人挑戰 AI。
         </p>
         <div class="cta-row">
@@ -51,16 +52,16 @@
 
     <section class="quick-grid">
       <article class="info-card">
-        <h3>⚡ 連擊集能・必殺與補血</h3>
-        <p>連續答對傷害節節飆升！答錯後會出現記憶卡並於稍後再考一次「錯題再考」，集滿能量可二選一發動破盾必殺技或法術補血。</p>
+        <h3 id="home-card1-title">⚡ 連擊集能・必殺與補血</h3>
+        <p id="home-card1-desc">連續答對傷害節節飆升！答錯後會出現記憶卡並於稍後再考一次「錯題再考」，集滿能量可二選一發動破盾必殺技或法術補血。</p>
       </article>
       <article class="info-card">
-        <h3>⚙️ 題庫與規則自由設定</h3>
-        <p>可自訂重點單字出題機率、左右實力讓分（額外秒數／傷害倍率）、聽音模式、單點螢幕輪流戰、英雄數值與 4 位數設定頁密碼鎖。</p>
+        <h3 id="home-card2-title">⚙️ 題庫與規則自由設定</h3>
+        <p id="home-card2-desc">可自訂重點單字出題機率、左右實力讓分（額外秒數／傷害倍率）、聽音模式、單點螢幕輪流戰、英雄數值與 4 位數設定頁密碼鎖。</p>
       </article>
       <article class="info-card">
-        <h3>🏅 班級名單與學習統計（選配）</h3>
-        <p>免註冊直接開打；開啟班級名單後，上場點一下名字就能累積勝場、最高連擊與常見錯字統計，課後可一鍵匯出 Excel CSV！</p>
+        <h3 id="home-card3-title">🏅 班級名單與學習統計（選配）</h3>
+        <p id="home-card3-desc">免註冊直接開打；開啟班級名單後，上場點一下名字就能累積勝場、最高連擊與常見錯字統計，課後可一鍵匯出 Excel CSV！</p>
       </article>
     </section>
   </main>
@@ -68,7 +69,7 @@
   <!-- SETUP VIEW -->
   <section id="view-setup" class="view hidden">
     <div class="section-head">
-      <h2>⚔️ 對戰設定</h2>
+      <h2 id="setup-heading">⚔️ 對戰設定</h2>
       <div class="toolbar">
         <button class="icon-btn" id="btn-setup-back">← 返回首頁</button>
         <button class="btn-primary" id="btn-launch-battle">🔥 開始對戰！</button>
@@ -102,6 +103,12 @@
         <div class="panel-title">
           <span>2. 對戰規則設定</span>
           <span class="badge gold" id="policy-summary-badge">雙人同螢幕對戰</span>
+        </div>
+
+        <span class="field-label">🎨 視覺與文本風格</span>
+        <div class="pill-group" id="setup-artstyle">
+          <button class="pill" data-val="style1">⚔️ 風格 1・熱血王道</button>
+          <button class="pill" data-val="style2">⚡ 風格 2・賽博漫畫</button>
         </div>
 
         <span class="field-label">對戰模式</span>
@@ -528,6 +535,7 @@
           <span class="cutin-title" id="cutin-title">⚡ 爆炎連擊拳！</span>
           <span class="cutin-sub" id="cutin-sub">烈焰直擊 · 無視防禦破盾傷害</span>
         </div>
+        <span class="cutin-sfx hidden" id="cutin-sfx">ガガァン!!</span>
       </div>
 
       <!-- K.O. Banner -->

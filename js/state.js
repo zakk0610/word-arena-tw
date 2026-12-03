@@ -22,6 +22,7 @@ export const DEFAULT_POLICY = {
   pinCode: '1234',
   rosterEnabled: true,
   splitWb: false,
+  artStyle: 'style1',    // style1 (熱血王道) | style2 (賽博漫畫)
   bgmOn: true,
   soundOn: true,
   daylight: false

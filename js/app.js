@@ -179,6 +179,22 @@ function wireEvents() {
     }
   };
 
+  $('btn-style-toggle').onclick = () => {
+    unlockAudio();
+    const next = ctx.state.policy.artStyle === 'style2' ? 'style1' : 'style2';
+    ctx.state.policy.artStyle = next;
+    saveState();
+    applyThemeAndSoundUI();
+    renderHomeShowcase();
+    if (!$('view-setup')?.classList.contains('hidden')) {
+      renderSetupView();
+    }
+    SFX.uiPop();
+    showToast(next === 'style2'
+      ? '⚡ 已切換至【風格 2・霓虹賽博漫畫】！'
+      : '⚔️ 已切換至【風格 1・熱血王道動漫】！');
+  };
+
   $('btn-theme-toggle').onclick = $('btn-battle-theme').onclick = () => {
     ctx.state.policy.daylight = !ctx.state.policy.daylight;
     saveState();

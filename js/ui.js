@@ -1,7 +1,7 @@
 /* ================= UI & DOM RENDERING MODULE ================= */
 import { HEROES, ZAKK_MECHA_HERO, getHero, renderHeroPortraitSvg } from './heroes.js';
 import { gradeLabel, parseWordLines } from './wordbanks.js';
-import { STAGE_THEMES, getStageSceneSvg } from './stages.js';
+import { STAGE_THEMES, STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
 import {
   ctx,
   AI_TIERS,
@@ -74,13 +74,43 @@ export function exportCsvReport() {
 
 export function applyThemeAndSoundUI() {
   const { policy } = ctx.state;
+  const artStyle = policy.artStyle === 'style2' ? 'style2' : 'style1';
+  const copy = STYLE_COPY[artStyle] || STYLE_COPY.style1;
+
   document.body.classList.toggle('daylight', !!policy.daylight);
+  document.body.classList.toggle('style-cyber', artStyle === 'style2');
   $('btn-theme-toggle').textContent = policy.daylight ? '🎨 切暗夜' : '🎨 切白晝';
   $('btn-battle-theme').textContent = policy.daylight ? '🌙' : '☀️';
   $('btn-bgm-toggle').textContent = policy.bgmOn ? '🎵 音樂開' : '🎵 音樂關';
   $('btn-battle-bgm').textContent = policy.bgmOn ? '🎵' : '🔕';
   $('btn-sound-toggle').textContent = policy.soundOn ? '🔊 音效開' : '🔇 音效關';
   $('btn-battle-sound').textContent = policy.soundOn ? '🔊' : '🔇';
+
+  const styleBtn = $('btn-style-toggle');
+  if (styleBtn) {
+    styleBtn.textContent = copy.shortBtn;
+    styleBtn.classList.toggle('btn-style-cyber-on', artStyle === 'style2');
+  }
+
+  // Apply style-specific narrative copy across brand, home, and setup
+  const setTxt = (id, val) => { const n = $(id); if (n) n.textContent = val; };
+  setTxt('brand-badge', copy.brandBadge);
+  setTxt('brand-title', copy.brandTitle);
+  setTxt('brand-sub', copy.brandSub);
+  const heroTitleEl = $('home-hero-title');
+  if (heroTitleEl) heroTitleEl.innerHTML = copy.heroTitleHtml;
+  setTxt('home-hero-desc', copy.heroDesc);
+  setTxt('btn-start-setup', copy.ctaStart);
+  setTxt('btn-quick-ai', copy.ctaQuickAi);
+  setTxt('btn-home-teacher', copy.ctaTeacher);
+  setTxt('home-card1-title', copy.card1Title);
+  setTxt('home-card1-desc', copy.card1Desc);
+  setTxt('home-card2-title', copy.card2Title);
+  setTxt('home-card2-desc', copy.card2Desc);
+  setTxt('home-card3-title', copy.card3Title);
+  setTxt('home-card3-desc', copy.card3Desc);
+  setTxt('setup-heading', copy.setupHeading);
+  setTxt('btn-launch-battle', copy.launchBtn);
 }
 
 let leaveBattleHandler = null;
@@ -122,22 +152,96 @@ export function syncPillGroup(groupId, activeVal, onChange) {
   });
 }
 
-/* ================= HOME SHOWCASE (ANIME ARENA EMBLEM + INTERACTIVE WORD ORBS) ================= */
+/* ================= HOME SHOWCASE (ANIME ARENA EMBLEM + CYBER-MANGA STREET EMBLEM) ================= */
 export function renderHomeShowcase() {
   const { state } = ctx;
   const el = $('home-showcase');
   if (!el) return;
+  const isCyber = state.policy.artStyle === 'style2';
   const totalWords = (state.wordbanks || []).reduce((sum, wb) => sum + (wb.words ? wb.words.length : 0), 0);
-  const floatWords = [
-    { en: 'BRAVE', zh: '勇敢', icon: '🔥', pos: 'pos-tl', tone: 'fire' },
-    { en: 'SPARK', zh: '火花', icon: '⚡', pos: 'pos-tr', tone: 'cyan' },
-    { en: 'MAGIC', zh: '魔法', icon: '✨', pos: 'pos-bl', tone: 'purple' },
-    { en: 'VICTORY', zh: '勝利', icon: '🏆', pos: 'pos-br', tone: 'gold' }
-  ];
+  const floatWords = isCyber
+    ? [
+        { en: 'NEON', zh: '霓虹', icon: '⚡', pos: 'pos-tl', tone: 'cyan' },
+        { en: 'CYBER', zh: '賽博', icon: '🌆', pos: 'pos-tr', tone: 'purple' },
+        { en: 'STRIKE', zh: '突擊', icon: '🔥', pos: 'pos-bl', tone: 'fire' },
+        { en: 'VICTORY', zh: '制霸', icon: '💥', pos: 'pos-br', tone: 'gold' }
+      ]
+    : [
+        { en: 'BRAVE', zh: '勇敢', icon: '🔥', pos: 'pos-tl', tone: 'fire' },
+        { en: 'SPARK', zh: '火花', icon: '⚡', pos: 'pos-tr', tone: 'cyan' },
+        { en: 'MAGIC', zh: '魔法', icon: '✨', pos: 'pos-bl', tone: 'purple' },
+        { en: 'VICTORY', zh: '勝利', icon: '🏆', pos: 'pos-br', tone: 'gold' }
+      ];
 
-  el.innerHTML = `
-    <div class="home-emblem-stage">
-      <svg viewBox="0 0 320 250" width="100%" height="100%" class="home-emblem-svg" aria-label="言靈決鬥場徽章">
+  const svgMarkup = isCyber
+    ? `<svg viewBox="0 0 320 250" width="100%" height="100%" class="home-emblem-svg" aria-label="言靈街區賽博漫畫徽章">
+        <defs>
+          <pattern id="hc_dots" width="8" height="8" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1.1" fill="#ffffff" opacity="0.14"/>
+          </pattern>
+          <pattern id="hc_haz" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(-26)">
+            <rect width="8" height="16" fill="#05070c"/>
+            <rect x="8" width="8" height="16" fill="#ff5a1f"/>
+          </pattern>
+          <linearGradient id="hc_cyan" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="48%" stop-color="#00f0ff"/>
+            <stop offset="100%" stop-color="#0284c7"/>
+          </linearGradient>
+          <linearGradient id="hc_pink" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fef08a"/>
+            <stop offset="50%" stop-color="#ff2a85"/>
+            <stop offset="100%" stop-color="#9d174d"/>
+          </linearGradient>
+        </defs>
+
+        <!-- 黑白漫畫暗巷背景與網點 -->
+        <rect x="8" y="8" width="304" height="234" rx="6" fill="#080b12" stroke="#e2e8f0" stroke-width="2.5"/>
+        <rect x="8" y="8" width="304" height="234" fill="url(#hc_dots)"/>
+        <polygon points="8,8 84,32 84,210 8,242" fill="#111624" stroke="#475569" stroke-width="1.6"/>
+        <polygon points="312,8 236,32 236,210 312,242" fill="#111624" stroke="#475569" stroke-width="1.6"/>
+
+        <!-- 架空漫畫電纜線 -->
+        <g fill="none" stroke="#e2e8f0" opacity="0.34" stroke-linecap="round">
+          <path d="M22 36 Q160 88 298 32" stroke-width="2.2"/>
+          <path d="M16 58 Q162 104 306 54" stroke-width="1.4"/>
+        </g>
+
+        <!-- 霓虹垂直招牌（青光「言靈」＋桃紅「02」） -->
+        <rect x="44" y="34" width="34" height="78" rx="3" fill="#05131b" stroke="#00f0ff" stroke-width="2.6"/>
+        <text x="61" y="64" text-anchor="middle" fill="#00f0ff" font-size="16" font-weight="900">言</text>
+        <text x="61" y="92" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="900">靈</text>
+        <rect x="244" y="36" width="32" height="66" rx="3" fill="#1e0614" stroke="#ff2a85" stroke-width="2.6"/>
+        <text x="260" y="64" text-anchor="middle" fill="#ff2a85" font-size="15" font-weight="900">街</text>
+        <text x="260" y="88" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="900">區</text>
+
+        <!-- 警示斜紋路障帶 -->
+        <rect x="18" y="182" width="76" height="14" fill="url(#hc_haz)" stroke="#05070c" stroke-width="2"/>
+        <rect x="226" y="182" width="76" height="14" fill="url(#hc_haz)" stroke="#05070c" stroke-width="2"/>
+
+        <!-- 中央賽博街頭破框徽章 -->
+        <g class="home-crest-float">
+          <!-- 背後交叉霓虹雙刃 -->
+          <polygon points="74,46 92,42 246,188 228,196" fill="url(#hc_cyan)" stroke="#05070c" stroke-width="2.8"/>
+          <polygon points="246,46 228,42 74,188 92,196" fill="url(#hc_pink)" stroke="#05070c" stroke-width="2.8"/>
+          <!-- 黑白漫畫硬邊菱盾 -->
+          <polygon points="160,54 222,118 160,184 98,118" fill="#05070c" stroke="#00f0ff" stroke-width="3.6"/>
+          <polygon points="160,64 212,118 160,174 108,118" fill="#f8fafc" stroke="#05070c" stroke-width="2.4"/>
+          <polygon points="160,72 204,118 160,166 116,118" fill="#090d16"/>
+          <text x="160" y="122" text-anchor="middle" fill="#ffffff" font-size="32" font-weight="900" font-style="italic" letter-spacing="2">言靈</text>
+          <text x="160" y="142" text-anchor="middle" fill="#00f0ff" font-size="10.5" font-weight="900" letter-spacing="2.2">SECTOR // 02</text>
+        </g>
+
+        <!-- 漫畫潑墨點與狀聲詞 -->
+        <g fill="#ff2a85" opacity="0.88">
+          <circle cx="94" cy="166" r="4"/><circle cx="104" cy="176" r="2.2"/><circle cx="228" cy="70" r="3.5"/>
+        </g>
+        <g fill="#00f0ff" opacity="0.9">
+          <circle cx="98" cy="74" r="3.2"/><circle cx="224" cy="168" r="3.8"/>
+        </g>
+        <text x="256" y="152" text-anchor="middle" fill="#05070c" stroke="#ffffff" stroke-width="4" paint-order="stroke" font-size="17" font-weight="900" font-style="italic" transform="rotate(-8 256 152)">ガガァン!!</text>
+      </svg>`
+    : `<svg viewBox="0 0 320 250" width="100%" height="100%" class="home-emblem-svg" aria-label="言靈決鬥場徽章">
         <defs>
           <radialGradient id="he_glow" cx="50%" cy="50%" r="54%">
             <stop offset="0%" stop-color="#fef08a" stop-opacity="0.52"/>
@@ -192,29 +296,24 @@ export function renderHomeShowcase() {
 
         <!-- 背後交叉雙神刃（左：烈焰光刃 / 右：極電寒刃） -->
         <g class="home-crest-float">
-          <!-- 烈焰巨刃（左上→右下） -->
           <path d="M56 32 L86 42 L238 194 L224 208 L72 56 Z" fill="url(#he_fire)" stroke="#0f172a" stroke-width="2.6" stroke-linejoin="round"/>
           <line x1="72" y1="46" x2="226" y2="198" stroke="#fef9c3" stroke-width="2.4" opacity="0.9"/>
           <rect x="218" y="182" width="24" height="8" rx="3" fill="url(#he_gold)" stroke="#0f172a" stroke-width="2" transform="rotate(-45 230 186)"/>
-
-          <!-- 疾雷寒刃（右上→左下） -->
           <path d="M264 32 L234 42 L82 194 L96 208 L248 56 Z" fill="url(#he_cyan)" stroke="#0f172a" stroke-width="2.6" stroke-linejoin="round"/>
           <line x1="248" y1="46" x2="94" y2="198" stroke="#ffffff" stroke-width="2.4" opacity="0.9"/>
           <rect x="78" y="182" width="24" height="8" rx="3" fill="url(#he_gold)" stroke="#0f172a" stroke-width="2" transform="rotate(45 90 186)"/>
-
-          <!-- 中央六角黃金決鬥紋章盾 -->
           <polygon points="160,64 212,92 204,152 160,182 116,152 108,92" fill="url(#he_gold)" stroke="#0f172a" stroke-width="3.2" stroke-linejoin="round"/>
           <polygon points="160,72 204,96 197,147 160,173 123,147 116,96" fill="url(#he_shield)" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"/>
-
-          <!-- 紋章中央能量閃電與「言靈」標誌 -->
           <polygon points="166,80 144,121 159,121 152,162 178,117 162,117" fill="url(#he_gold)" opacity="0.28"/>
           <text x="160" y="124" text-anchor="middle" fill="#fef08a" font-size="34" font-weight="900" font-family="system-ui, -apple-system, sans-serif" letter-spacing="2">言靈</text>
           <text x="160" y="144" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="900" font-family="system-ui, sans-serif" letter-spacing="2.4">WORD ARENA</text>
-
-          <!-- 頂部王冠星芒 -->
           <polygon points="160,46 164,57 175,60 164,63 160,74 156,63 145,60 156,57" fill="#fef08a" stroke="#0f172a" stroke-width="1.6"/>
         </g>
-      </svg>
+      </svg>`;
+
+  el.innerHTML = `
+    <div class="home-emblem-stage">
+      ${svgMarkup}
 
       ${floatWords.map(w => `
         <button type="button" class="home-word-chip ${w.pos} tone-${w.tone}" data-word="${w.en}" title="點擊聽發音：${w.en}">
@@ -226,7 +325,7 @@ export function renderHomeShowcase() {
       <div class="home-emblem-caption">
         <span>📘 內建 <strong>${totalWords.toLocaleString()}</strong> 字</span>
         <span>·</span>
-        <span>🔊 點單字聽發音</span>
+        <span>${isCyber ? '⚡ 賽博漫畫模式' : '🔊 點單字聽發音'}</span>
       </div>
     </div>
   `;
@@ -370,6 +469,17 @@ export function renderSetupView() {
   }
 
   // Pills
+  syncPillGroup('setup-artstyle', state.policy.artStyle === 'style2' ? 'style2' : 'style1', (val) => {
+    state.policy.artStyle = val === 'style2' ? 'style2' : 'style1';
+    saveState();
+    applyThemeAndSoundUI();
+    renderHomeShowcase();
+    renderSetupView();
+    SFX.uiPop();
+    showToast(state.policy.artStyle === 'style2'
+      ? '⚡ 已切換至【風格 2・霓虹賽博漫畫】！'
+      : '⚔️ 已切換至【風格 1・熱血王道動漫】！');
+  });
   syncPillGroup('setup-playmode', state.policy.playMode, (val) => {
     state.policy.playMode = val;
     saveState();
@@ -418,15 +528,16 @@ export function renderSetupView() {
   // Update P2 Setup card theme & mini stage backdrop preview
   const p2Card = $('p2-player-card');
   const previewEl = $('ai-stage-preview');
+  const artStyle = state.policy.artStyle === 'style2' ? 'style2' : 'style1';
   p2Card.classList.remove('ai-tier-easy', 'ai-tier-normal', 'ai-tier-hard');
   if (state.policy.playMode === 'ai') {
     const lvl = state.policy.aiLevel || 'normal';
     const themeKey = `ai-${lvl}`;
-    const cfg = STAGE_THEMES[themeKey] || STAGE_THEMES['ai-normal'];
+    const cfg = getStageTheme(themeKey, artStyle);
     p2Card.classList.add(`ai-tier-${lvl}`);
     previewEl.classList.remove('hidden');
     previewEl.innerHTML = `
-      <div class="ai-stage-preview-bg">${getStageSceneSvg(themeKey)}</div>
+      <div class="ai-stage-preview-bg">${getStageSceneSvg(themeKey, artStyle)}</div>
       <div class="ai-stage-preview-info">
         <strong>${cfg.title}</strong>
         <span>${cfg.desc}</span>

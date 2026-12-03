@@ -1,7 +1,7 @@
 /* ================= BATTLE ENGINE MODULE ================= */
-import { ZAKK_MECHA_HERO, HERO_WIN_QUOTES, getHero, renderBattleHeroSvg, renderSuperCutinSvg } from './heroes.js';
+import { ZAKK_MECHA_HERO, HERO_WIN_QUOTES, HERO_WIN_QUOTES_CYBER, getHero, renderBattleHeroSvg, renderSuperCutinSvg } from './heroes.js';
 import { generateMathQuestion, generateClockQuestion, renderClockSvg } from './wordbanks.js';
-import { STAGE_THEMES, getStageSceneSvg } from './stages.js';
+import { STAGE_THEMES, STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
 import {
   ctx,
   AI_TIERS,
@@ -292,7 +292,8 @@ export function startBattle(overrideAi = false) {
   const hpScale = (p.maxHp || 2000) / 2000;
   const aiTier = AI_TIERS[p.aiLevel] || AI_TIERS.normal;
   const stageTheme = p.playMode === 'ai' ? `ai-${p.aiLevel || 'normal'}` : 'pvp';
-  const themeCfg = STAGE_THEMES[stageTheme] || STAGE_THEMES.pvp;
+  const artStyle = p.artStyle === 'style2' ? 'style2' : 'style1';
+  const themeCfg = getStageTheme(stageTheme, artStyle);
   const rawName1 = (state.p1Name || '').trim();
   const rawName2 = (state.p2Name || '').trim();
   const s1 = getHeroStats(baseH1.id, rawName1);
@@ -308,6 +309,7 @@ export function startBattle(overrideAi = false) {
     wb,
     wbs: { 1: wb1, 2: wb2 },
     stageTheme,
+    artStyle,
     active: false,
     paused: false,
     pausedAt: 0,
@@ -339,7 +341,7 @@ export function startBattle(overrideAi = false) {
   // Apply stage background theme & panoramic vector scene
   const stageEl = $('arena-stage');
   stageEl.className = `arena-stage ${themeCfg.stageClass}`;
-  $('arena-scene').innerHTML = getStageSceneSvg(stageTheme);
+  $('arena-scene').innerHTML = getStageSceneSvg(stageTheme, artStyle);
 
   // Render gendered fighters WITH 3-stage battle-damage artwork layers (full / mid / low)
   resetAttackAnims();
@@ -521,13 +523,15 @@ export function runCountdown() {
     }
   };
 
+  const copy = STYLE_COPY[battle.artStyle === 'style2' ? 'style2' : 'style1'] || STYLE_COPY.style1;
+
   // 階段 1：READY!（蓄力登場）
   ov.innerHTML = `
     <div class="countdown-stage phase-ready">
       <div class="countdown-ribbon"></div>
       <div class="countdown-ring"></div>
       <div class="countdown-word" data-text="READY">READY</div>
-      <div class="countdown-sub">⚔️ 準備好！看題出招 ⚔️</div>
+      <div class="countdown-sub">${copy.readySub}</div>
     </div>
   `;
   SFX.ready();
@@ -540,7 +544,7 @@ export function runCountdown() {
         <div class="countdown-ribbon"></div>
         <div class="countdown-ring"></div>
         <div class="countdown-word" data-text="GO!!">GO!!</div>
-        <div class="countdown-sub">🔥 全力出招 · FIGHT！ 🔥</div>
+        <div class="countdown-sub">${copy.goSub}</div>
       </div>
     `;
     SFX.go();
@@ -898,6 +902,15 @@ export function renderQuestion(side) {
 /* ================= COMBO, ANSWER & COMBAT RESOLUTION ================= */
 export function getComboMeta(combo) {
   const c = Math.max(1, Number(combo) || 1);
+  const isCyber = ctx.state?.policy?.artStyle === 'style2';
+  if (isCyber) {
+    if (c >= 10) return { tier: 6, stars: '✦★★★★★✦', title: '零號超載・ガガァン!!', shortTitle: '零號超載', shakeCls: 'shake-6', marks: '!!!' };
+    if (c >= 6)  return { tier: 5, stars: '★★★★★', title: '賽博破界！！！！', shortTitle: '賽博破界', shakeCls: 'shake-5', marks: '!!!' };
+    if (c >= 4)  return { tier: 4, stars: '★★★★', title: '墨影狂襲！！！', shortTitle: '墨影狂襲', shakeCls: 'shake-4', marks: '!!' };
+    if (c === 3) return { tier: 3, stars: '★★★', title: '電光突刺！！', shortTitle: '電光突刺', shakeCls: 'shake-3', marks: '!!' };
+    if (c === 2) return { tier: 2, stars: '★★', title: '霓虹二連！', shortTitle: '霓虹二連', shakeCls: 'shake-2', marks: '!' };
+    return { tier: 1, stars: '★', title: '街頭初擊！', shortTitle: '街頭初擊', shakeCls: 'shake-1', marks: '!' };
+  }
   if (c >= 10) {
     return { tier: 6, stars: '✦★★★★★✦', title: '言靈覺醒！！！！！', shortTitle: '言靈覺醒', shakeCls: 'shake-6', marks: '!!!' };
   }
@@ -1232,9 +1245,11 @@ export function triggerSuperMove(side, mode = 'attack') {
   if (pl.energy < req) return;
 
   pl.energy = 0;
+  const copy = STYLE_COPY[battle.artStyle === 'style2' ? 'style2' : 'style1'] || STYLE_COPY.style1;
   const banner = $('cutin-banner');
   const portraitEl = $('cutin-portrait');
   const enEl = $('cutin-en');
+  const sfxEl = $('cutin-sfx');
   if (portraitEl) {
     portraitEl.innerHTML = renderSuperCutinSvg(pl.hero, pl.gender || 'm', mode);
   }
@@ -1248,7 +1263,7 @@ export function triggerSuperMove(side, mode = 'attack') {
     if (isHealCrit) pl.healCrits = (pl.healCrits || 0) + 1;
 
     const freezeMs = isHealCrit ? 1420 : 1280;
-    beginSuperFreeze(battle, freezeMs, isHealCrit ? '✨💚 奇蹟聖光暴擊 · 計時暫停' : '💚 法術補血演出中 · 計時暫停');
+    beginSuperFreeze(battle, freezeMs, copy.freezeHeal(isHealCrit));
 
     if (isHealCrit) {
       SFX.healCrit();
@@ -1264,6 +1279,10 @@ export function triggerSuperMove(side, mode = 'attack') {
       $('cutin-sub').textContent = isHealCrit
         ? `回血暴擊 1.5 倍！狂補 +${actualHeal > 0 ? actualHeal : healAmt} HP！！`
         : `法術治癒 · 回復 +${actualHeal > 0 ? actualHeal : healAmt} HP`;
+      if (sfxEl) {
+        sfxEl.textContent = copy.cutinSfxHeal || '';
+        sfxEl.classList.toggle('hidden', !copy.cutinSfxHeal);
+      }
       requestAnimationFrame(() => {
         if (ctx.battle && ctx.battle.matchId === battle.matchId) banner.classList.add('show');
       });
@@ -1300,7 +1319,7 @@ export function triggerSuperMove(side, mode = 'attack') {
 
   const dmg = Math.round(pl.stats.ult * pl.dmgMult);
   const freezeMs = 1420;
-  beginSuperFreeze(battle, freezeMs, `⚡ ${pl.hero.superName} 演出中 · 計時暫停`);
+  beginSuperFreeze(battle, freezeMs, copy.freezeAtk(pl.hero.superName));
   SFX.superCast(pl.hero.id);
 
   // Phase 1 (0~720ms): Full top-half-screen anime Cut-In close-up!
@@ -1309,6 +1328,10 @@ export function triggerSuperMove(side, mode = 'attack') {
     if (enEl) enEl.textContent = pl.hero.superEn || 'ULTIMATE STRIKE';
     $('cutin-title').textContent = `⚡ ${pl.hero.superName}！`;
     $('cutin-sub').textContent = `${pl.hero.superSub || '無視防禦破盾'} · ${dmg} 傷害`;
+    if (sfxEl) {
+      sfxEl.textContent = copy.cutinSfxAtk || '';
+      sfxEl.classList.toggle('hidden', !copy.cutinSfxAtk);
+    }
     requestAnimationFrame(() => {
       if (ctx.battle && ctx.battle.matchId === battle.matchId) banner.classList.add('show');
     });
@@ -1888,10 +1911,13 @@ export function finishBattle(winnerSide) {
   }
 
   const { state } = ctx;
+  const artStyle = battle.artStyle === 'style2' ? 'style2' : 'style1';
+  const copy = STYLE_COPY[artStyle] || STYLE_COPY.style1;
   const loserSide = winnerSide === 1 ? 2 : 1;
   const winP = battle.players[winnerSide];
   const loseP = battle.players[loserSide];
-  const quotes = HERO_WIN_QUOTES[winP.hero.id] || HERO_WIN_QUOTES.blaze;
+  const quoteBank = artStyle === 'style2' ? HERO_WIN_QUOTES_CYBER : HERO_WIN_QUOTES;
+  const quotes = quoteBank[winP.hero.id] || quoteBank.blaze;
   const winQuote = quotes[Math.floor(Math.random() * quotes.length)];
 
   $('fighter-p' + loserSide)?.classList.add('ko');
@@ -1924,7 +1950,7 @@ export function finishBattle(winnerSide) {
   const fmtDisp = (pl) => pl.name === pl.hero.short ? pl.hero.short : `${pl.name}（${pl.hero.short}）`;
   const koSub = $('ko-banner-sub');
   const koQuote = $('ko-banner-quote');
-  if (koSub) koSub.textContent = `🏆 ${fmtDisp(winP)} 擊敗 ${loseP.name}！`;
+  if (koSub) koSub.textContent = copy.koSub(fmtDisp(winP), loseP.name);
   if (koQuote) koQuote.textContent = `${winP.hero.short}：${winQuote}`;
   $('ko-banner')?.classList.remove('hidden');
 
@@ -2006,7 +2032,7 @@ export function finishBattle(winnerSide) {
   }
 
   const headline = $('res-headline');
-  if (headline) headline.textContent = `🏆 勝者誕生！${fmtDisp(winP)} 贏得勝利！${aiRecText}`;
+  if (headline) headline.textContent = copy.resHeadline(fmtDisp(winP), aiRecText);
 
   const glossaryEl = $('res-glossary');
   if (glossaryEl) glossaryEl.classList.add('hidden');
