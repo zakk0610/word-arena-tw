@@ -8,7 +8,7 @@ import {
   saveState,
   sanitizeCustomWordbanks
 } from './state.js';
-import { unlockAudio, SFX, BGM, speakWord } from './audio.js';
+import { unlockAudio, SFX, BGM, speakWord, speakZh } from './audio.js';
 import { resizeVfxCanvas } from './vfx.js';
 import {
   $,
@@ -229,17 +229,21 @@ function wireEvents() {
   $('btn-launch-battle').onclick = () => startBattle(false);
 
   // Battle controls
+  const speakSidePrompt = (side) => {
+    const q = ctx.battle?.players?.[side]?.currentQ;
+    if (!q) return;
+    if (q.isMath && q.speechZh) speakZh(q.speechZh);
+    else if (q.word?.en) speakWord(q.word.en);
+  };
   $('speak-p1').addEventListener('pointerdown', (e) => {
     e.preventDefault();
     unlockAudio();
-    const word = ctx.battle?.players?.[1]?.currentQ?.word?.en;
-    if (word) speakWord(word);
+    speakSidePrompt(1);
   });
   $('speak-p2').addEventListener('pointerdown', (e) => {
     e.preventDefault();
     unlockAudio();
-    const word = ctx.battle?.players?.[2]?.currentQ?.word?.en;
-    if (word) speakWord(word);
+    speakSidePrompt(2);
   });
   $('btn-super-atk-p1').addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -306,10 +310,11 @@ function wireEvents() {
     });
     resGrid.addEventListener('click', (e) => {
       const chip = e.target?.closest?.('.wrong-chip.speakable');
-      if (chip && chip.dataset.word) {
+      if (chip && (chip.dataset.speechZh || chip.dataset.word)) {
         unlockAudio();
         SFX.uiPop();
-        speakWord(chip.dataset.word);
+        if (chip.dataset.speechZh) speakZh(chip.dataset.speechZh);
+        else speakWord(chip.dataset.word);
         return;
       }
       const t = e.target?.closest?.('.res-tip-target');

@@ -1,5 +1,6 @@
 /* ================= BATTLE ENGINE MODULE ================= */
 import { ZAKK_MECHA_HERO, HERO_WIN_QUOTES, getHero, renderBattleHeroSvg, renderHeroPortraitSvg } from './heroes.js';
+import { generateMathQuestion } from './wordbanks.js';
 import { STAGE_THEMES, getStageSceneSvg } from './stages.js';
 import {
   ctx,
@@ -9,7 +10,7 @@ import {
   getSelectedWb,
   allocateMatchId
 } from './state.js';
-import { unlockAudio, SFX, BGM, speakWord } from './audio.js';
+import { unlockAudio, SFX, BGM, speakWord, speakZh } from './audio.js';
 import {
   vfxEffects,
   vfxParticles,
@@ -257,16 +258,28 @@ export function startBattle(overrideAi = false) {
   cleanupBattleResources();
 
   const { state } = ctx;
-  const wb = getSelectedWb();
-  if (!wb || wb.count === 0) {
-    showToast('⚠️ 請先勾選至少 1 個題庫再開戰！');
+  const wb1 = getSelectedWb(state.selectedWbIds);
+  const wb2 = state.policy.splitWb ? getSelectedWb(state.selectedWbIdsP2) : wb1;
+  const isValidWb = (w) => w && w.count > 0 && (w.mathModes.length > 0 || w.words.length >= 4);
+  if (!wb1 || wb1.count === 0) {
+    showToast(state.policy.splitWb ? '⚠️ 請先幫 1P（左側）勾選至少 1 個題庫再開戰！' : '⚠️ 請先勾選至少 1 個題庫再開戰！');
     showView('setup');
     return;
   }
-  if (wb.words.length < 4) {
+  if (!isValidWb(wb1)) {
     showToast('⚠️ 所選題庫至少需要 4 個不同單字才能開戰！');
     return;
   }
+  if (state.policy.splitWb && (!wb2 || wb2.count === 0)) {
+    showToast('⚠️ 請先幫 2P（右側）勾選至少 1 個題庫再開戰！');
+    showView('setup');
+    return;
+  }
+  if (state.policy.splitWb && !isValidWb(wb2)) {
+    showToast('⚠️ 2P（右側）所選題庫至少需要 4 個不同單字才能開戰！');
+    return;
+  }
+  const wb = wb1;
   if (overrideAi) {
     state.policy.playMode = 'ai';
     saveState();
@@ -293,6 +306,7 @@ export function startBattle(overrideAi = false) {
   ctx.battle = {
     matchId,
     wb,
+    wbs: { 1: wb1, 2: wb2 },
     stageTheme,
     active: false,
     paused: false,
@@ -549,8 +563,11 @@ export function runCountdown() {
     b.players[1].qStartTime = now;
     b.players[2].qStartTime = now;
     if (ctx.state.policy.bgmOn && !b.paused) BGM.start();
-    if (ctx.state.policy.qType === 'listen' && b.players[1].currentQ) {
-      speakWord(b.players[1].currentQ.word.en);
+    const q1 = b.players[1]?.currentQ;
+    if (q1 && !q1.isMath && (q1.dir === 'listen' || (q1.isPicture && q1.dir !== 'zh2en' && ctx.state.policy.autoTts))) {
+      speakWord(q1.word.en);
+    } else if (q1 && q1.isMath && ctx.state.policy.qType === 'listen' && q1.speechZh) {
+      speakZh(q1.speechZh);
     }
     battleTick();
     scheduleAiMove();
@@ -613,49 +630,114 @@ export function drawWordFromBag(pl, wb, preferStar = false) {
   return word;
 }
 
+function rebuildMathReviewQuestion(w) {
+  const ans = Number(w.ans ?? w.zh);
+  const minOpt = Number.isFinite(w.minOpt) ? w.minOpt : 0;
+  const maxOpt = Number.isFinite(w.maxOpt) ? w.maxOpt : Math.max(10, ans + 3);
+  const pool = new Set([ans]);
+  const deltas = [-2, -1, 1, 2, 3, -3];
+  shuffle(deltas);
+  for (const d of deltas) {
+    if (pool.size >= 4) break;
+    const c = ans + d;
+    if (c >= minOpt && c <= maxOpt) pool.add(c);
+  }
+  let fb = minOpt;
+  while (pool.size < 4) {
+    if (!pool.has(fb)) pool.add(fb);
+    fb++;
+  }
+  const nums = shuffle(Array.from(pool));
+  return {
+    isMath: true,
+    prompt: w.prompt || `${w.en} = ?`,
+    promptStyle: w.promptStyle || 'math',
+    speechZh: w.speechZh || '',
+    choices: nums.map(n => ({ en: String(n), zh: String(n) })),
+    correctIdx: nums.indexOf(ans),
+    word: w
+  };
+}
+
 export function nextQuestion(side) {
   const battle = ctx.battle;
   if (!battle || battle.ended) return;
   const pl = battle.players[side];
-  const wb = battle.wb;
+  const wb = (battle.wbs && battle.wbs[side]) || battle.wb;
   pl.qCount++;
-  let word = null;
   let isReview = false;
   let isGolden = false;
 
-  // #6 宿敵復仇題：至少間隔 2 題後以高回饋「復仇雪恥題」回歸
+  // #6 錯題復仇：至少間隔 2 題後以高回饋「錯題復仇」回歸
   const readyReviewIdx = ctx.state.policy.wrongReview
     ? pl.reviewQueue.findIndex(item => pl.qCount >= item.readyAtQ)
     : -1;
 
   if (readyReviewIdx !== -1) {
     const item = pl.reviewQueue.splice(readyReviewIdx, 1)[0];
-    word = item.word;
     isReview = true;
-  } else if (pl.qCount >= pl.nextGoldenAt) {
-    // #1 黃金懸賞題：每 5～7 題觸發一次，優先從洗牌包挑未出過的王牌詞 (*)
-    isGolden = true;
-    pl.nextGoldenAt = pl.qCount + 5 + Math.floor(Math.random() * 3);
-    word = drawWordFromBag(pl, wb, true);
-  } else {
-    word = drawWordFromBag(pl, wb, false);
+    if (item.word && item.word.isMath) {
+      const mq = rebuildMathReviewQuestion(item.word);
+      pl.currentQ = { ...mq, dir: 'math', isReview: true, isGolden: false };
+      pl.timeLeft = pl.timeLimit;
+      pl.qStartTime = performance.now();
+      pl.activePointerId = null;
+      renderQuestion(side);
+      return;
+    }
+    const word = item.word;
+    buildAndRenderWordQuestion(pl, wb, side, word, true, false);
+    return;
   }
 
+  if (pl.qCount >= pl.nextGoldenAt) {
+    isGolden = true;
+    pl.nextGoldenAt = pl.qCount + 5 + Math.floor(Math.random() * 3);
+  }
+
+  // Decide whether to serve a dynamic math question
+  const hasMath = wb.mathModes && wb.mathModes.length > 0;
+  const canWord = wb.words && wb.words.length >= 4;
+  const pickMath = hasMath && (!canWord || Math.random() < (wb.mathModes.length / (wb.mathModes.length + Math.max(1, wb.regularCount || 1))));
+
+  if (pickMath) {
+    const mode = wb.mathModes[Math.floor(Math.random() * wb.mathModes.length)];
+    const mq = generateMathQuestion(mode);
+    pl.currentQ = { ...mq, dir: 'math', isReview: false, isGolden };
+    pl.timeLeft = pl.timeLimit;
+    pl.qStartTime = performance.now();
+    pl.activePointerId = null;
+    renderQuestion(side);
+    return;
+  }
+
+  const word = drawWordFromBag(pl, wb, isGolden);
+  buildAndRenderWordQuestion(pl, wb, side, word, false, isGolden);
+}
+
+function buildAndRenderWordQuestion(pl, wb, side, word, isReview, isGolden) {
   let dir = ctx.state.policy.qType;
   if (dir === 'mix') {
     const dirs = ['en2zh', 'zh2en', 'listen'];
     dir = dirs[Math.floor(Math.random() * dirs.length)];
   }
 
-  // Build 4 unique options
-  const distractors = wb.words.filter(w => w.en !== word.en);
-  shuffle(distractors);
-  const choices = [word, ...distractors.slice(0, 3)];
+  // If this word has a picture icon, prefer picture distractors so all 4 buttons show big clean icons!
+  let distractorPool = wb.words.filter(w => w.en !== word.en);
+  if (word.icon) {
+    const iconPool = distractorPool.filter(w => !!w.icon);
+    if (iconPool.length >= 3) distractorPool = iconPool;
+  }
+  shuffle(distractorPool);
+  const choices = [word, ...distractorPool.slice(0, 3)];
   shuffle(choices);
+  const isPicture = !!word.icon && choices.every(c => !!c.icon);
 
   pl.currentQ = {
     word,
     dir,
+    isPicture,
+    isMath: false,
     isReview,
     isGolden,
     choices,
@@ -683,7 +765,25 @@ export function renderQuestion(side) {
   $('review-p' + side).classList.toggle('hidden', !q.isReview);
   $('golden-p' + side).classList.toggle('hidden', !q.isGolden);
 
-  if (q.dir === 'en2zh') {
+  pEl.className = 'prompt-word';
+  if (q.isMath) {
+    pEl.textContent = q.prompt;
+    pEl.classList.add(q.promptStyle === 'count' ? 'prompt-count' : 'prompt-math');
+    spEl.classList.toggle('hidden', !q.speechZh);
+    if (battle.active && !battle.paused && ctx.state.policy.qType === 'listen' && q.speechZh && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
+      speakZh(q.speechZh);
+    }
+  } else if (q.isPicture && q.dir === 'zh2en') {
+    pEl.textContent = q.word.icon;
+    pEl.classList.add('prompt-emoji');
+    spEl.classList.add('hidden');
+  } else if (q.isPicture) {
+    pEl.textContent = q.dir === 'listen' ? '🎧 聽發音選圖片' : q.word.en;
+    spEl.classList.remove('hidden');
+    if (battle.active && !battle.paused && (q.dir === 'listen' || ctx.state.policy.autoTts) && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
+      speakWord(q.word.en);
+    }
+  } else if (q.dir === 'en2zh') {
     pEl.textContent = q.word.en;
     spEl.classList.remove('hidden');
   } else if (q.dir === 'zh2en') {
@@ -701,12 +801,21 @@ export function renderQuestion(side) {
   const grid = $('options-p' + side);
   grid.innerHTML = '';
 
+  const showEmojiOpt = !q.isMath && q.isPicture && q.dir !== 'zh2en';
+
   q.choices.forEach((choice, idx) => {
     const btn = document.createElement('button');
-    btn.className = 'opt-btn';
+    btn.className = 'opt-btn' + (q.isMath ? ' opt-math' : (showEmojiOpt ? ' opt-emoji' : ''));
     btn.dataset.idx = String(idx);
-    const label = q.dir === 'zh2en' ? choice.en : choice.zh;
-    btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span>${escapeHtml(label)}</span>`;
+    if (q.isMath) {
+      btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-math-num">${escapeHtml(choice.zh)}</span>`;
+    } else if (showEmojiOpt) {
+      btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-emoji-icon">${escapeHtml(choice.icon)}</span>`;
+      btn.setAttribute('aria-label', choice.en);
+    } else {
+      const label = q.dir === 'zh2en' ? choice.en : choice.zh;
+      btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span>${escapeHtml(label)}</span>`;
+    }
 
     // TRUE MULTI-TOUCH POINTERDOWN (zero 300ms delay, tracks independent fingers per side)
     btn.addEventListener('pointerdown', (e) => {
@@ -891,7 +1000,7 @@ export function handleAnswer(side, choiceIdx, btnEl = null) {
     const dmg = Math.round(baseDmg * (pl.stats.atk / 100) * pl.dmgMult * bonusMult);
 
     SFX.correct(pl.combo);
-    if (ctx.state.policy.autoTts && q.dir !== 'listen' && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
+    if (ctx.state.policy.autoTts && !q.isMath && q.dir !== 'listen' && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
       speakWord(q.word.en);
     }
 
@@ -954,16 +1063,18 @@ function onWrongOrTimeout(pl, opp, word) {
   if (existingWrong) {
     existingWrong.fixed = false;
   } else {
-    pl.wrongList.push({ en: word.en, zh: word.zh, fixed: false });
+    pl.wrongList.push({ en: word.en, zh: word.zh, fixed: false, isMath: !!word.isMath });
   }
-  // #6 宿敵復仇隊列：強制間隔 ≥2 題再以「復仇雪恥題（+2氣/+80血）」回歸！
+  // #6 錯題復仇隊列：強制間隔 ≥2 題再以「錯題復仇（+2能量/+80血）」回歸！
   if (state.policy.wrongReview && !pl.reviewQueue.some(item => item.word.en === word.en)) {
     pl.reviewQueue.push({ word, readyAtQ: pl.qCount + 2 });
   }
-  // Track class weak words
-  if (!state.weakWords[word.en]) state.weakWords[word.en] = { zh: word.zh, count: 0 };
-  state.weakWords[word.en].count++;
-  saveState();
+  // Track class weak words (English vocabulary only so math equations don't clutter English CSV)
+  if (!word.isMath) {
+    if (!state.weakWords[word.en]) state.weakWords[word.en] = { zh: word.zh, count: 0 };
+    state.weakWords[word.en].count++;
+    saveState();
+  }
 
   // #6 1000ms 正解記憶卡（人機模式下只顯示於玩家 1P 側）
   const isAiSide = state.policy.playMode === 'ai' && pl.side === 2;
@@ -1863,6 +1974,13 @@ export function finishBattle(winnerSide) {
         ? sortedWrong.slice(0, 8).map(w => {
             const fixedCls = w.fixed ? ' fixed' : '';
             const prefix = w.fixed ? '✓ 已復仇學會 · 🔊 ' : '● 🔊 ';
+            if (w.isMath) {
+              const zhSpoken = `${w.en.replace(/\+/g, '加').replace(/-/g, '減')} 等於 ${w.zh}`;
+              const tipAttr = w.fixed
+                ? `原本算錯，後來在錯題復仇答對學會了！點擊唸出算式`
+                : `本局算錯題目，點擊唸出正確答案`;
+              return `<button type="button" class="wrong-chip speakable${fixedCls}" data-speech-zh="${escapeHtml(zhSpoken)}" title="${tipAttr}">${prefix}${escapeHtml(w.en)} = ${escapeHtml(w.zh)}</button>`;
+            }
             const tipAttr = w.fixed
               ? `原本答錯，後來在錯題復仇答對學會了！點擊重聽：${escapeHtml(w.en)}`
               : `本局答錯單字，點擊聽英語發音再記一次：${escapeHtml(w.en)}`;

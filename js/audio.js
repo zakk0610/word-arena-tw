@@ -504,3 +504,15 @@ export function speakWord(text) {
     window.speechSynthesis.speak(u);
   } catch (e) {}
 }
+
+export function speakZh(text) {
+  if (!text || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    duckBgmForSpeech();
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(text));
+    u.lang = 'zh-TW';
+    u.rate = 0.94;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}

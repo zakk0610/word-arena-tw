@@ -425,10 +425,219 @@ window|窗戶;windy|多風的;winter|冬天;wise|明智的*;wish|祝福；希望
 work|工作;workbook|作業本;worker|工人;world|世界;worry|擔心;write|寫;writer|作家;wrong|錯誤的;yard|庭院;year|年
 yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;young|年輕的;yummy|好吃的;zebra|斑馬;zero|零;zoo|動物園
 `)
+  },
+
+  // ─── 👶 幼稚園大班・看圖學英文（50 個超大圖示單字，免認國字！）───
+  {
+    id: 'wb-k-pic',
+    name: '🍎 大班・看圖學英文（免認國字）',
+    grade: '大班',
+    kind: 'picture',
+    builtin: true,
+    words: [
+      // 可愛動物 (12)
+      { en: 'cat', zh: '🐱 貓咪', icon: '🐱', star: true },
+      { en: 'dog', zh: '🐶 小狗', icon: '🐶', star: true },
+      { en: 'bird', zh: '🐦 小鳥', icon: '🐦', star: false },
+      { en: 'fish', zh: '🐟 小魚', icon: '🐟', star: false },
+      { en: 'duck', zh: '🦆 小鴨', icon: '🦆', star: false },
+      { en: 'pig', zh: '🐷 小豬', icon: '🐷', star: false },
+      { en: 'cow', zh: '🐮 乳牛', icon: '🐮', star: false },
+      { en: 'bear', zh: '🐻 小熊', icon: '🐻', star: true },
+      { en: 'lion', zh: '🦁 獅子', icon: '🦁', star: true },
+      { en: 'rabbit', zh: '🐰 兔子', icon: '🐰', star: true },
+      { en: 'monkey', zh: '🐵 猴子', icon: '🐵', star: false },
+      { en: 'frog', zh: '🐸 青蛙', icon: '🐸', star: false },
+      // 水果美食 (12)
+      { en: 'apple', zh: '🍎 蘋果', icon: '🍎', star: true },
+      { en: 'banana', zh: '🍌 香蕉', icon: '🍌', star: true },
+      { en: 'grape', zh: '🍇 葡萄', icon: '🍇', star: false },
+      { en: 'orange', zh: '🍊 橘子', icon: '🍊', star: false },
+      { en: 'strawberry', zh: '🍓 草莓', icon: '🍓', star: true },
+      { en: 'watermelon', zh: '🍉 西瓜', icon: '🍉', star: true },
+      { en: 'cake', zh: '🎂 蛋糕', icon: '🎂', star: false },
+      { en: 'pizza', zh: '🍕 披薩', icon: '🍕', star: false },
+      { en: 'egg', zh: '🥚 雞蛋', icon: '🥚', star: false },
+      { en: 'milk', zh: '🥛 牛奶', icon: '🥛', star: false },
+      { en: 'bread', zh: '🍞 麵包', icon: '🍞', star: false },
+      { en: 'cookie', zh: '🍪 餅乾', icon: '🍪', star: false },
+      // 顏色與自然 (12)
+      { en: 'red', zh: '🔴 紅色', icon: '🔴', star: true },
+      { en: 'blue', zh: '🔵 藍色', icon: '🔵', star: true },
+      { en: 'yellow', zh: '🟡 黃色', icon: '🟡', star: false },
+      { en: 'green', zh: '🟢 綠色', icon: '🟢', star: false },
+      { en: 'sun', zh: '☀️ 太陽', icon: '☀️', star: true },
+      { en: 'moon', zh: '🌙 月亮', icon: '🌙', star: false },
+      { en: 'star', zh: '⭐ 星星', icon: '⭐', star: true },
+      { en: 'rain', zh: '🌧️ 下雨', icon: '🌧️', star: false },
+      { en: 'flower', zh: '🌸 花朵', icon: '🌸', star: false },
+      { en: 'tree', zh: '🌳 大樹', icon: '🌳', star: false },
+      { en: 'fire', zh: '🔥 火焰', icon: '🔥', star: false },
+      { en: 'snow', zh: '❄️ 雪花', icon: '❄️', star: false },
+      // 交通、日常與數字 (14)
+      { en: 'car', zh: '🚗 汽車', icon: '🚗', star: true },
+      { en: 'bus', zh: '🚌 公車', icon: '🚌', star: false },
+      { en: 'train', zh: '🚂 火車', icon: '🚂', star: false },
+      { en: 'bike', zh: '🚲 腳踏車', icon: '🚲', star: false },
+      { en: 'plane', zh: '✈️ 飛機', icon: '✈️', star: true },
+      { en: 'boat', zh: '⛵ 小船', icon: '⛵', star: false },
+      { en: 'book', zh: '📖 書本', icon: '📖', star: false },
+      { en: 'ball', zh: '⚽ 球', icon: '⚽', star: false },
+      { en: 'hat', zh: '🎩 帽子', icon: '🎩', star: false },
+      { en: 'shoe', zh: '👟 鞋子', icon: '👟', star: false },
+      { en: 'house', zh: '🏠 房子', icon: '🏠', star: false },
+      { en: 'heart', zh: '❤️ 愛心', icon: '❤️', star: false },
+      { en: 'one', zh: '1️⃣ 數字一', icon: '1️⃣', star: false },
+      { en: 'five', zh: '5️⃣ 數字五', icon: '5️⃣', star: false }
+    ]
+  },
+
+  // ─── 🔢 幼兒數學・數一數 & 10 以內加減（動態無限出題）───
+  {
+    id: 'wb-math-k',
+    name: '🔢 幼兒數學・數一數 & 10 以內加減',
+    grade: '大班',
+    kind: 'math',
+    mathMode: 'k10',
+    builtin: true,
+    words: [
+      { en: '🍎🍎 + 🍎 = ?', zh: '3', star: false },
+      { en: '🍓🍓🍓🍓🍓', zh: '5', star: false },
+      { en: '4 + 3 = ?', zh: '7', star: false },
+      { en: '6 - 2 = ?', zh: '4', star: false }
+    ]
+  },
+
+  // ─── 🔢 進階數學・20 以內加減法（動態無限出題，幼小銜接）───
+  {
+    id: 'wb-math-20',
+    name: '🔢 進階數學・20 以內加減法',
+    grade: '大班',
+    kind: 'math',
+    mathMode: 'add20',
+    builtin: true,
+    words: [
+      { en: '8 + 5 = ?', zh: '13', star: false },
+      { en: '9 + 6 = ?', zh: '15', star: false },
+      { en: '14 - 6 = ?', zh: '8', star: false },
+      { en: '17 - 9 = ?', zh: '8', star: false }
+    ]
   }
 ];
 
-export const GRADE_LABELS = { '全部': '全部題庫', '小三': '小三 ★3', '小四': '小四 ★4', '小五': '小五 ★5', '小六': '小六 ★6', '國中': '國中 ★7', '自訂': '自訂題庫' };
+const MATH_COUNT_ICONS = ['🍎', '🍓', '🍌', '⭐', '🐶', '🚗', '🍪', '🌸'];
+
+function buildMathDistractors(ans, minVal, maxVal) {
+  const pool = new Set([ans]);
+  const deltas = [-3, -2, -1, 1, 2, 3, 4, -4];
+  for (let i = deltas.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deltas[i], deltas[j]] = [deltas[j], deltas[i]];
+  }
+  for (const d of deltas) {
+    if (pool.size >= 4) break;
+    const cand = ans + d;
+    if (cand >= minVal && cand <= maxVal) pool.add(cand);
+  }
+  let fallback = minVal;
+  while (pool.size < 4) {
+    if (!pool.has(fallback)) pool.add(fallback);
+    fallback++;
+  }
+  const arr = Array.from(pool);
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+export function generateMathQuestion(mathMode = 'k10') {
+  const icon = MATH_COUNT_ICONS[Math.floor(Math.random() * MATH_COUNT_ICONS.length)];
+  let prompt = '';
+  let promptStyle = 'math';
+  let ans = 0;
+  let speechZh = '';
+  let exprKey = '';
+  let minOpt = 0;
+  let maxOpt = 10;
+
+  if (mathMode === 'add20') {
+    maxOpt = 20;
+    const isAdd = Math.random() < 0.55;
+    if (isAdd) {
+      const a = 3 + Math.floor(Math.random() * 12); // 3..14
+      const maxB = Math.min(12, 20 - a);
+      const b = 2 + Math.floor(Math.random() * Math.max(1, maxB - 1));
+      ans = a + b;
+      prompt = `${a} + ${b} = ?`;
+      exprKey = `${a} + ${b}`;
+      speechZh = `${a} 加 ${b} 等於多少？`;
+    } else {
+      const a = 8 + Math.floor(Math.random() * 13); // 8..20
+      const b = 2 + Math.floor(Math.random() * (a - 2)); // 2..a-1
+      ans = a - b;
+      prompt = `${a} - ${b} = ?`;
+      exprKey = `${a} - ${b}`;
+      speechZh = `${a} 減 ${b} 等於多少？`;
+    }
+  } else {
+    // k10: 35% 數一數 (1..10), 45% 10以內圖示加法, 20% 10以內簡單減法
+    const roll = Math.random();
+    if (roll < 0.35) {
+      minOpt = 1;
+      ans = 2 + Math.floor(Math.random() * 9); // 2..10
+      const row1 = icon.repeat(Math.min(5, ans));
+      const row2 = ans > 5 ? '\n' + icon.repeat(ans - 5) : '';
+      prompt = row1 + row2;
+      promptStyle = 'count';
+      exprKey = `數一數 ${icon}×${ans}`;
+      speechZh = '數一數，畫面上一共有幾個？';
+    } else if (roll < 0.80) {
+      const a = 1 + Math.floor(Math.random() * 5); // 1..5
+      const b = 1 + Math.floor(Math.random() * Math.min(5, 10 - a));
+      ans = a + b;
+      const showIcons = ans <= 8;
+      prompt = showIcons
+        ? `${icon.repeat(a)} + ${icon.repeat(b)} = ?`
+        : `${a} + ${b} = ?`;
+      promptStyle = showIcons ? 'count' : 'math';
+      exprKey = `${a} + ${b}`;
+      speechZh = `${a} 加 ${b} 等於多少？`;
+    } else {
+      const a = 3 + Math.floor(Math.random() * 7); // 3..9
+      const b = 1 + Math.floor(Math.random() * (a - 1));
+      ans = a - b;
+      prompt = `${a} - ${b} = ?`;
+      exprKey = `${a} - ${b}`;
+      speechZh = `${a} 減 ${b} 等於多少？`;
+    }
+  }
+
+  const nums = buildMathDistractors(ans, minOpt, maxOpt);
+  const choices = nums.map(n => ({ en: String(n), zh: String(n) }));
+  return {
+    isMath: true,
+    prompt,
+    promptStyle,
+    speechZh,
+    choices,
+    correctIdx: nums.indexOf(ans),
+    word: {
+      en: exprKey,
+      zh: String(ans),
+      isMath: true,
+      prompt,
+      promptStyle,
+      speechZh,
+      ans,
+      minOpt,
+      maxOpt
+    }
+  };
+}
+
+export const GRADE_LABELS = { '全部': '全部題庫', '大班': '👶 幼兒大班', '小三': '小三 ★3', '小四': '小四 ★4', '小五': '小五 ★5', '小六': '小六 ★6', '國中': '國中 ★7', '自訂': '自訂題庫' };
 export const gradeLabel = (g) => GRADE_LABELS[g] || g;
 
 export function parseWordLines(raw) {

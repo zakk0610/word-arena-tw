@@ -21,6 +21,7 @@ export const DEFAULT_POLICY = {
   pinEnabled: false,
   pinCode: '1234',
   rosterEnabled: true,
+  splitWb: false,
   bgmOn: true,
   soundOn: true,
   daylight: false
@@ -160,9 +161,18 @@ export function loadState() {
         }
         return out;
       };
+      let selIdsP2 = [];
+      if (Array.isArray(parsed.selectedWbIdsP2)) {
+        selIdsP2 = [...new Set(parsed.selectedWbIdsP2.map(mapLegacyWbId))]
+          .filter(id => mergedWbs.some(w => w.id === id));
+      }
+      if (!selIdsP2.length) {
+        selIdsP2 = mergedWbs.some(w => w.id === 'wb-math-k') ? ['wb-math-k'] : [mergedWbs[0].id];
+      }
       const nextState = {
         wordbanks: mergedWbs,
         selectedWbIds: selIds,
+        selectedWbIdsP2: selIdsP2,
         policy: mergedPolicy,
         heroStats: (parsed.heroStats && typeof parsed.heroStats === 'object') ? parsed.heroStats : {},
         rosterVersion: ROSTER_VERSION,
@@ -187,6 +197,7 @@ export function loadState() {
   return {
     wordbanks: structuredClone(DEFAULT_WORDBANKS),
     selectedWbIds: [DEFAULT_WORDBANKS[0].id],
+    selectedWbIdsP2: ['wb-math-k'],
     policy: structuredClone(DEFAULT_POLICY),
     heroStats: {},
     rosterVersion: 4,
@@ -209,6 +220,7 @@ const initialState = loadState();
 export const ctx = {
   state: initialState,
   editingWbId: initialState.wordbanks[0].id,
+  editingSplitSide: 1,
   setupGradeFilter: '全部',
   teacherGradeFilter: '全部',
   battle: null,
@@ -268,25 +280,45 @@ export function getHeroStats(heroId, playerName = '') {
   };
 }
 
-export function getSelectedWb() {
-  const picked = ctx.state.wordbanks.filter(w => ctx.state.selectedWbIds.includes(w.id));
+export function getSelectedWb(ids = null) {
+  const targetIds = Array.isArray(ids) ? ids : (ctx.state.selectedWbIds || []);
+  const picked = ctx.state.wordbanks.filter(w => targetIds.includes(w.id));
   const wordMap = new Map();
+  const mathModes = [];
+  let hasPicture = false;
+  let regularCount = 0;
+
   picked.forEach(wb => {
+    if (wb.kind === 'math') {
+      mathModes.push(wb.mathMode || 'k10');
+      return;
+    }
+    regularCount++;
+    if (wb.kind === 'picture') hasPicture = true;
     if (!Array.isArray(wb.words)) return;
     wb.words.forEach(w => {
       if (!w || !w.en) return;
       const key = w.en.toLowerCase();
       if (!wordMap.has(key)) {
-        wordMap.set(key, { en: w.en, zh: w.zh, star: !!w.star });
-      } else if (w.star) {
-        wordMap.get(key).star = true;
+        wordMap.set(key, { en: w.en, zh: w.zh, star: !!w.star, ...(w.icon ? { icon: w.icon } : {}) });
+      } else {
+        const cur = wordMap.get(key);
+        if (w.star) cur.star = true;
+        if (w.icon && !cur.icon) cur.icon = w.icon;
       }
     });
   });
+
+  const words = Array.from(wordMap.values());
+  const isMathOnly = mathModes.length > 0 && words.length === 0;
   return {
     count: picked.length,
     name: picked.length === 1 ? picked[0].name : `已選 ${picked.length} 個題庫`,
-    words: Array.from(wordMap.values())
+    words,
+    mathModes,
+    isMathOnly,
+    hasPicture,
+    regularCount
   };
 }
 

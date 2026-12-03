@@ -246,28 +246,81 @@ export function renderHomeShowcase() {
 export function renderSetupView() {
   const { state } = ctx;
   const allWbs = state.wordbanks;
-  const merged = getSelectedWb();
-  $('setup-wb-summary').textContent = merged.count
-    ? `已選 ${merged.count} 個題庫 · 共 ${merged.words.length} 字`
-    : '⚠️ 尚未選擇題庫（請至少勾選 1 個才可開戰）';
+  const isSplit = !!state.policy.splitWb;
+  if (!Array.isArray(state.selectedWbIdsP2) || !state.selectedWbIdsP2.length) {
+    state.selectedWbIdsP2 = allWbs.some(w => w.id === 'wb-math-k') ? ['wb-math-k'] : [allWbs[0].id];
+  }
 
-  const allSelected = allWbs.length > 0 && allWbs.every(wb => state.selectedWbIds.includes(wb.id));
+  const splitBtn = $('btn-split-wb');
+  if (splitBtn) {
+    splitBtn.classList.toggle('btn-split-active', isSplit);
+    splitBtn.textContent = isSplit ? '👨‍👩‍👧‍👦 左右分開：開' : '👨‍👩‍👧‍👦 左右分開選題';
+    splitBtn.onclick = () => {
+      state.policy.splitWb = !state.policy.splitWb;
+      ctx.editingSplitSide = 1;
+      saveState();
+      SFX.uiPop();
+      renderSetupView();
+      showToast(state.policy.splitWb
+        ? '👨‍👩‍👧‍👦 已開啟左右分開選題！可讓 1P 與 2P 考不同難度或數學／英文混搭'
+        : '已切回雙方共用同一組題庫');
+    };
+  }
+
+  const splitTabs = $('split-wb-tabs');
+  const wb1 = getSelectedWb(state.selectedWbIds);
+  const wb2 = getSelectedWb(state.selectedWbIdsP2);
+  const fmtWbShort = (m) => {
+    if (!m.count) return '未選';
+    if (m.count === 1) return m.name.replace(/（.*?）/g, '');
+    return `${m.count} 個題庫`;
+  };
+  if (splitTabs) {
+    splitTabs.classList.toggle('hidden', !isSplit);
+    const tab1 = $('btn-split-tab-p1');
+    const tab2 = $('btn-split-tab-p2');
+    if (tab1) {
+      tab1.classList.toggle('active', ctx.editingSplitSide !== 2);
+      tab1.textContent = `🔥 1P：${fmtWbShort(wb1)}`;
+      tab1.onclick = () => { ctx.editingSplitSide = 1; SFX.uiPop(); renderSetupView(); };
+    }
+    if (tab2) {
+      tab2.classList.toggle('active', ctx.editingSplitSide === 2);
+      tab2.textContent = `❄️ 2P：${fmtWbShort(wb2)}`;
+      tab2.onclick = () => { ctx.editingSplitSide = 2; SFX.uiPop(); renderSetupView(); };
+    }
+  }
+
+  const activeSide = isSplit ? (ctx.editingSplitSide === 2 ? 2 : 1) : 1;
+  const activeIds = activeSide === 2 ? state.selectedWbIdsP2 : state.selectedWbIds;
+  const merged = activeSide === 2 ? wb2 : wb1;
+
+  const fmtSummary = (m) => {
+    if (!m.count) return '⚠️ 尚未選擇題庫（請至少勾選 1 個才可開戰）';
+    if (m.isMathOnly) return `已選 ${m.count} 個數學題庫 · 動態無限出題`;
+    const mathNote = m.mathModes.length ? ' ＋ 動態數學' : '';
+    return `已選 ${m.count} 個題庫 · 共 ${m.words.length} 字${mathNote}`;
+  };
+  $('setup-wb-summary').textContent = isSplit
+    ? `${activeSide === 1 ? '🔥 1P（左側）' : '❄️ 2P（右側）'}：${fmtSummary(merged)}`
+    : fmtSummary(merged);
+
+  const allSelected = allWbs.length > 0 && allWbs.every(wb => activeIds.includes(wb.id));
   const selectAllBtn = $('btn-wb-select-all');
   selectAllBtn.textContent = allSelected ? '☐ 取消全選' : '☑️ 全選題庫';
 
   selectAllBtn.onclick = () => {
     if (!allWbs.length) return;
-    if (allSelected) {
-      state.selectedWbIds = [];
-    } else {
-      state.selectedWbIds = allWbs.map(w => w.id);
-    }
+    const nextIds = allSelected ? [] : allWbs.map(w => w.id);
+    if (activeSide === 2) state.selectedWbIdsP2 = nextIds;
+    else state.selectedWbIds = nextIds;
     saveState();
     renderSetupView();
   };
 
   $('btn-wb-clear').onclick = () => {
-    state.selectedWbIds = [];
+    if (activeSide === 2) state.selectedWbIdsP2 = [];
+    else state.selectedWbIds = [];
     saveState();
     renderSetupView();
   };
@@ -279,24 +332,29 @@ export function renderSetupView() {
     listEl.innerHTML = '<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:13.5px;">目前沒有題庫，點右上角「＋ 題庫管理 / 匯入」即可新增！</div>';
   } else {
     allWbs.forEach(wb => {
-      const isSel = state.selectedWbIds.includes(wb.id);
+      const isSel = activeIds.includes(wb.id);
       const btn = document.createElement('button');
       btn.className = 'wb-item' + (isSel ? ' selected' : '');
       const starCount = wb.words.filter(w => w.star).length;
+      const metaText = wb.kind === 'math'
+        ? '動態無限出題 · 數字大按鈕 · 內建題庫'
+        : (wb.kind === 'picture'
+            ? `${wb.words.length} 字 · 聽音／大圖示免認國字 · 內建題庫`
+            : `${wb.words.length} 字${starCount ? ` · ⭐ ${starCount} 重點單字` : ''}${wb.builtin ? ' · 內建題庫' : ' · 自訂'}`);
       btn.innerHTML = `
         <div style="display:flex; align-items:center; gap:10px; min-width:0;">
           <span class="wb-check">${isSel ? '✓' : ''}</span>
           <div style="min-width:0;">
             <span class="wb-name">${escapeHtml(wb.name)}</span>
-            <span class="wb-meta">${wb.words.length} 字${starCount ? ` · ⭐ ${starCount} 重點單字` : ''}${wb.builtin ? ' · 內建題庫' : ' · 自訂'}</span>
+            <span class="wb-meta">${metaText}</span>
           </div>
         </div>
         <span class="badge">${escapeHtml(gradeLabel(wb.grade))}</span>
       `;
       btn.addEventListener('click', () => {
-        const idx = state.selectedWbIds.indexOf(wb.id);
-        if (idx >= 0) state.selectedWbIds.splice(idx, 1);
-        else state.selectedWbIds.push(wb.id);
+        const idx = activeIds.indexOf(wb.id);
+        if (idx >= 0) activeIds.splice(idx, 1);
+        else activeIds.push(wb.id);
         saveState();
         renderSetupView();
       });

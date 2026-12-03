@@ -79,7 +79,14 @@
       <div class="panel">
         <div class="panel-title">
           <span>1. 選擇本局題庫（可複選）</span>
-          <button class="icon-btn" id="btn-setup-manage-wb">＋ 題庫管理 / 匯入</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="icon-btn" id="btn-split-wb" title="開啟後可讓 1P 與 2P 考不同題庫（例如哥哥考英文、大班弟弟考數學或看圖）">👨‍👩‍👧‍👦 左右分開選題</button>
+            <button class="icon-btn" id="btn-setup-manage-wb">＋ 題庫管理 / 匯入</button>
+          </div>
+        </div>
+        <div class="split-wb-tabs hidden" id="split-wb-tabs">
+          <button type="button" class="split-wb-tab p1 active" id="btn-split-tab-p1">🔥 1P（左側）題庫</button>
+          <button type="button" class="split-wb-tab p2" id="btn-split-tab-p2">❄️ 2P（右側）題庫</button>
         </div>
         <div class="wb-select-bar">
           <span id="setup-wb-summary" style="font-weight:800; color:var(--text-main);">已選 1 個題庫 · 共 46 字</span>
@@ -227,6 +234,7 @@
             <div>
               <label class="field-label">題庫分類</label>
               <select class="select-input" id="ed-wb-grade">
+                <option value="大班">👶 幼兒大班</option>
                 <option value="小三">小三 ★3</option>
                 <option value="小四">小四 ★4</option>
                 <option value="小五">小五 ★5</option>
