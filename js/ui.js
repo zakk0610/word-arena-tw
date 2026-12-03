@@ -420,6 +420,20 @@ export function renderRosterQuick(elId, side) {
   });
 }
 
+const HERO_PORTRAIT_VIEWBOX = {
+  blaze:  '43 13 87 87',
+  frost:  '43 12 87 87',
+  volt:   '44 12 87 87',
+  sylvia: '42 13 87 87',
+  titan:  '40 10 88 88',
+  nova:   '38 8 94 94'
+};
+
+function renderHeroPortraitSvg(hero, gender) {
+  const vb = HERO_PORTRAIT_VIEWBOX[hero.id] || '42 12 88 88';
+  return hero.svg(gender).replace('viewBox="0 0 180 180"', `viewBox="${vb}"`);
+}
+
 export function renderHeroGrid(elId, side) {
   const { state } = ctx;
   const el = $(elId);
@@ -427,6 +441,7 @@ export function renderHeroGrid(elId, side) {
   el.innerHTML = '';
   const selectedId = side === 1 ? state.p1Hero : state.p2Hero;
   const gender = side === 1 ? (state.p1Gender || 'm') : (state.p2Gender || 'f');
+  const pickTag = side === 1 ? '1P' : (state.policy.playMode === 'ai' ? 'AI' : '2P');
   HEROES.forEach(h => {
     const st = getHeroStats(h.id);
     const btn = document.createElement('button');
@@ -434,10 +449,13 @@ export function renderHeroGrid(elId, side) {
     btn.className = 'hero-option' + (isSel ? (side === 1 ? ' selected-p1' : ' selected-p2') : '');
     btn.dataset.hero = h.id;
     btn.style.setProperty('--hero-col', h.color);
+    btn.title = `${h.name} · ${st.role}`;
     btn.innerHTML = `
-      <div class="hero-opt-art hero-anim-${h.id}">${h.svg(gender)}</div>
-      <span>${h.short}</span>
-      <span style="font-size:11px; color:var(--text-muted);">${st.role}</span>
+      <div class="hero-portrait-ring">
+        <div class="hero-opt-art">${renderHeroPortraitSvg(h, gender)}</div>
+        ${isSel ? `<span class="hero-pick-badge side-p${side}">${pickTag}</span>` : ''}
+      </div>
+      <span class="hero-opt-name">${h.short}</span>
     `;
     btn.addEventListener('click', () => {
       if (side === 1) state.p1Hero = h.id;

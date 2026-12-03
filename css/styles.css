@@ -620,13 +620,22 @@ body.daylight .badge.gold { color: #b45309; }
 
 .hero-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
   margin-top: 10px;
 }
 
+@media (max-width: 1020px) and (min-width: 821px) {
+  .hero-portrait-ring { width: 42px; height: 42px; }
+  .hero-opt-name { font-size: 10px; }
+}
+
+@media (max-width: 520px) {
+  .hero-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+}
+
 .hero-option {
-  padding: 8px 6px;
+  padding: 6px 3px 5px;
   border-radius: 12px;
   background: var(--bg-panel-2);
   border: 2px solid transparent;
@@ -634,49 +643,121 @@ body.daylight .badge.gold { color: #b45309; }
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
-  font-weight: 700;
-  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.18s ease;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-sub);
+  opacity: 0.84;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.18s ease, opacity 0.16s ease;
 }
 
 .hero-option:hover {
+  opacity: 1;
   transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--hero-col, #facc15) 65%, transparent);
+  border-color: color-mix(in srgb, var(--hero-col, #facc15) 68%, transparent);
 }
 
 .hero-option.selected-p1 {
+  opacity: 1;
+  color: var(--text-main);
   border-color: var(--p1);
   background: var(--p1-soft);
-  box-shadow: 0 0 16px rgba(249, 115, 22, 0.32);
+  box-shadow: 0 0 16px rgba(249, 115, 22, 0.36);
+  transform: translateY(-1px);
 }
 
 .hero-option.selected-p2 {
+  opacity: 1;
+  color: var(--text-main);
   border-color: var(--p2);
   background: var(--p2-soft);
-  box-shadow: 0 0 16px rgba(14, 165, 233, 0.32);
+  box-shadow: 0 0 16px rgba(14, 165, 233, 0.36);
+  transform: translateY(-1px);
+}
+
+.hero-portrait-ring {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
 }
 
 .hero-opt-art {
-  width: 54px;
-  height: 54px;
-  transform-origin: bottom center;
-  transition: filter 0.18s ease;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2.5px solid color-mix(in srgb, var(--hero-col, #facc15) 55%, rgba(255, 255, 255, 0.22));
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--hero-col, #f97316) 36%, transparent), rgba(9, 14, 26, 0.88) 78%);
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.45);
+  transition: border-color 0.16s ease, box-shadow 0.18s ease, transform 0.16s ease;
 }
 
-.hero-option:hover .hero-opt-art,
-.hero-option.selected-p1 .hero-opt-art,
+body.daylight .hero-opt-art {
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--hero-col, #f97316) 24%, transparent), rgba(226, 232, 240, 0.96) 78%);
+  box-shadow: inset 0 0 8px rgba(15, 23, 42, 0.12);
+}
+
+#hero-grid-p2 .hero-opt-art svg {
+  transform: scaleX(-1);
+}
+
+.hero-option.selected-p1 .hero-opt-art {
+  border-color: var(--p1);
+  box-shadow: 0 0 12px rgba(249, 115, 22, 0.55);
+  transform: scale(1.05);
+}
+
 .hero-option.selected-p2 .hero-opt-art {
-  filter: drop-shadow(0 0 8px var(--hero-col, #facc15));
+  border-color: var(--p2);
+  box-shadow: 0 0 12px rgba(14, 165, 233, 0.55);
+  transform: scale(1.05);
 }
 
-.hero-option:hover .hero-manga-svg .ki-aura,
+.hero-option:hover .hero-opt-art {
+  border-color: var(--hero-col, #facc15);
+}
+
+.hero-pick-badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  z-index: 3;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 999px;
+  color: #ffffff;
+  border: 1.5px solid #0f172a;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  letter-spacing: 0.02em;
+}
+
+.hero-pick-badge.side-p1 {
+  background: linear-gradient(135deg, #f97316, #ef4444);
+}
+
+.hero-pick-badge.side-p2 {
+  background: linear-gradient(135deg, #0ea5e9, #3b82f6);
+}
+
+.hero-opt-name {
+  font-size: 11px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.hero-option .hero-manga-svg .ki-aura {
+  opacity: 0;
+}
+
 .hero-option.selected-p1 .hero-manga-svg .ki-aura,
 .hero-option.selected-p2 .hero-manga-svg .ki-aura {
-  opacity: 0.72;
+  opacity: 0.55;
 }
 
 .hero-stats-card {
-  margin-top: 12px;
+  margin-top: 10px;
   padding: 12px 14px;
   border-radius: 12px;
   background: var(--bg-panel-2);
@@ -695,8 +776,8 @@ body.daylight .badge.gold { color: #b45309; }
 
 .hero-stats-body {
   display: grid;
-  grid-template-columns: 118px 1fr;
-  gap: 12px;
+  grid-template-columns: 144px 1fr;
+  gap: 14px;
   align-items: center;
 }
 
@@ -704,11 +785,11 @@ body.daylight .badge.gold { color: #b45309; }
   .hero-stats-body { grid-template-columns: 1fr; }
 }
 
-/* 選角專屬：GIF 級 60fps 動態立繪展示台 */
+/* 選角專屬：GIF 級 60fps 放大全身動態立繪展示台 */
 .hero-live-stage {
   position: relative;
-  width: 118px;
-  height: 126px;
+  width: 144px;
+  height: 148px;
   margin: 0 auto;
   border-radius: 14px;
   border: 1.5px solid color-mix(in srgb, var(--hero-col, #facc15) 68%, rgba(255, 255, 255, 0.2));
@@ -748,9 +829,9 @@ body.daylight .hero-live-stage {
 
 .hero-live-ring {
   position: absolute;
-  bottom: 18px;
-  width: 82px;
-  height: 18px;
+  bottom: 20px;
+  width: 100px;
+  height: 20px;
   border-radius: 50%;
   background: radial-gradient(circle, color-mix(in srgb, var(--hero-col, #facc15) 75%, transparent), transparent 72%);
   border: 2px solid color-mix(in srgb, var(--hero-acc, #fef08a) 85%, transparent);
@@ -761,8 +842,8 @@ body.daylight .hero-live-stage {
 .hero-live-art {
   position: relative;
   z-index: 2;
-  width: 104px;
-  height: 104px;
+  width: 128px;
+  height: 128px;
   margin-bottom: 10px;
   transform-origin: bottom center;
   filter: drop-shadow(0 0 10px color-mix(in srgb, var(--hero-col, #facc15) 72%, transparent));
@@ -818,46 +899,28 @@ body.daylight .hero-live-stage {
   pointer-events: none;
 }
 
-/* 7 位英雄專屬 60fps 動態待機循環（同時套用於展示台與選中／懸停頭像） */
-.hero-live-stage.hero-anim-blaze .hero-live-art,
-.hero-option:hover .hero-anim-blaze,
-.hero-option.selected-p1 .hero-anim-blaze,
-.hero-option.selected-p2 .hero-anim-blaze {
+/* 7 位英雄專屬 60fps 動態待機循環（集中於下方放大展示台，上方小圓頭像保持俐落靜止） */
+.hero-live-stage.hero-anim-blaze .hero-live-art {
   animation: heroLoopBlaze 0.85s ease-in-out infinite;
 }
 
-.hero-live-stage.hero-anim-frost .hero-live-art,
-.hero-option:hover .hero-anim-frost,
-.hero-option.selected-p1 .hero-anim-frost,
-.hero-option.selected-p2 .hero-anim-frost {
+.hero-live-stage.hero-anim-frost .hero-live-art {
   animation: heroLoopFrost 1.8s ease-in-out infinite;
 }
 
-.hero-live-stage.hero-anim-volt .hero-live-art,
-.hero-option:hover .hero-anim-volt,
-.hero-option.selected-p1 .hero-anim-volt,
-.hero-option.selected-p2 .hero-anim-volt {
+.hero-live-stage.hero-anim-volt .hero-live-art {
   animation: heroLoopVolt 1.05s steps(1, end) infinite;
 }
 
-.hero-live-stage.hero-anim-sylvia .hero-live-art,
-.hero-option:hover .hero-anim-sylvia,
-.hero-option.selected-p1 .hero-anim-sylvia,
-.hero-option.selected-p2 .hero-anim-sylvia {
+.hero-live-stage.hero-anim-sylvia .hero-live-art {
   animation: heroLoopSylvia 1.6s ease-in-out infinite;
 }
 
-.hero-live-stage.hero-anim-titan .hero-live-art,
-.hero-option:hover .hero-anim-titan,
-.hero-option.selected-p1 .hero-anim-titan,
-.hero-option.selected-p2 .hero-anim-titan {
+.hero-live-stage.hero-anim-titan .hero-live-art {
   animation: heroLoopTitan 1.5s ease-in-out infinite;
 }
 
-.hero-live-stage.hero-anim-nova .hero-live-art,
-.hero-option:hover .hero-anim-nova,
-.hero-option.selected-p1 .hero-anim-nova,
-.hero-option.selected-p2 .hero-anim-nova {
+.hero-live-stage.hero-anim-nova .hero-live-art {
   animation: heroLoopNova 2.0s ease-in-out infinite;
 }
 
