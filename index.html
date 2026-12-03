@@ -4492,14 +4492,20 @@
               selIds = [parsed.selectedWbId];
             }
             if (!selIds.length) selIds = [mergedWbs[0].id];
-            // Migrate legacy placeholder roster automatically to the real class roster
-            const isLegacyRoster = !Array.isArray(parsed.roster) || parsed.roster.length === 0 || parsed.roster[0] === '#01 烈火阿明';
-            return {
+            // Migrate any pre-v2 saved state automatically to the 15-student class roster & enable quick chips
+            const ROSTER_VERSION = 2;
+            const needsRosterUpgrade = parsed.rosterVersion !== ROSTER_VERSION || !Array.isArray(parsed.roster) || parsed.roster.length === 0;
+            const mergedPolicy = Object.assign({}, DEFAULT_POLICY, parsed.policy || {});
+            if (needsRosterUpgrade) {
+              mergedPolicy.rosterEnabled = true;
+            }
+            const nextState = {
               wordbanks: mergedWbs,
               selectedWbIds: selIds,
-              policy: Object.assign({}, DEFAULT_POLICY, parsed.policy || {}),
+              policy: mergedPolicy,
               heroStats: parsed.heroStats || {},
-              roster: isLegacyRoster ? [...DEFAULT_ROSTER] : parsed.roster,
+              rosterVersion: ROSTER_VERSION,
+              roster: needsRosterUpgrade ? [...DEFAULT_ROSTER] : parsed.roster,
               studentStats: parsed.studentStats || {},
               weakWords: parsed.weakWords || {},
               p1Hero: parsed.p1Hero || 'blaze',
@@ -4509,6 +4515,10 @@
               p1Name: parsed.p1Name || '',
               p2Name: parsed.p2Name || ''
             };
+            if (needsRosterUpgrade) {
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState)); } catch (e) {}
+            }
+            return nextState;
           }
         } catch (e) { /* ignore storage errors */ }
         return {
@@ -4516,6 +4526,7 @@
           selectedWbIds: [DEFAULT_WORDBANKS[0].id],
           policy: structuredClone(DEFAULT_POLICY),
           heroStats: {},
+          rosterVersion: 2,
           roster: [...DEFAULT_ROSTER],
           studentStats: {},
           weakWords: {},
