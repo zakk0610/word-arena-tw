@@ -112,7 +112,7 @@ function wireEvents() {
       e.preventDefault(); handleAnswer(1, p1Codes[code]);
     } else if (code === 'KeyQ' || k === 'q' || k === 'ㄆ') {
       e.preventDefault(); triggerSuperMove(1, 'attack');
-    } else if (code === 'KeyE' || k === 'e' || k === 'ㄍ') {
+    } else if (code === 'KeyW' || k === 'w' || k === 'ㄊ' || code === 'KeyE' || k === 'e' || k === 'ㄍ') {
       e.preventDefault(); triggerSuperMove(1, 'heal');
     } else if (policy.playMode === 'ai' && code in numCodes) {
       e.preventDefault(); handleAnswer(1, numCodes[code]);

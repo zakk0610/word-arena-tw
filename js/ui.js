@@ -354,7 +354,7 @@ export function renderSetupView() {
     ? (state.policy.aiLevel === 'hard'
         ? '👹 AI 對手（魔王級 · 可指定出戰英雄）'
         : `🤖 AI 對手（${aiTier.label}級 · 可指定出戰英雄）`)
-    : '❄️ 決鬥者 2P（右側 · 鍵盤 J K L ;）';
+    : '❄️ 右側玩家（鍵盤 J K L ; ｜ ⚡P 必殺 · 💚[ 補血）';
 
   // Update P2 Setup card theme & mini stage backdrop preview
   const p2Card = $('p2-player-card');

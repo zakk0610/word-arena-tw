@@ -344,7 +344,7 @@ export function startBattle(overrideAi = false) {
   const ult1 = Math.round(s1.ult * p.p1DmgMult);
   const ult2 = Math.round(s2.ult * p.p2DmgMult);
   $('btn-super-atk-p1').textContent = `⚡ ${h1.superName} -${ult1} (Q)`;
-  $('btn-super-heal-p1').textContent = `💚 法術補血 +${s1.mag} (E)`;
+  $('btn-super-heal-p1').textContent = `💚 法術補血 +${s1.mag} (W/E)`;
   $('btn-super-atk-p2').textContent = `⚡ ${h2.superName} -${ult2} (P)`;
   $('btn-super-heal-p2').textContent = `💚 法術補血 +${s2.mag} ([)`;
 
@@ -352,10 +352,10 @@ export function startBattle(overrideAi = false) {
   $('hud-mode-badge').textContent = `${themeCfg.badge} · ${qLabels[p.qType]}`;
   $('battle-footer-hint').textContent =
     p.playMode === 'turn'
-      ? '回合輪流戰：輪到亮起的一方出招！滿氣可二選一發動「⚡必殺奧義」或「💚聖光回春」！'
+      ? '回合輪流戰：輪到亮起的一方作答！滿氣可二選一發動「⚡必殺技」或「💚法術補血」！'
       : (p.playMode === 'ai'
-          ? '單挑 AI 魔王：A/S/D/F 或 1/2/3/4 出招 ｜ 滿氣按 Q/Space 釋放必殺奧義，按 E 聖光回春！'
-          : '雙人同屏死鬥 ｜ 左側：A/S/D/F + Q必殺 / E回春 ｜ 右側：J/K/L/; + P必殺 / [回春');
+          ? '單挑 AI：A/S/D/F 或 1/2/3/4 答題 ｜ 滿氣按 Q/空白鍵 放必殺技，按 W/E 補血！'
+          : '雙人同屏對戰 ｜ 左側：A/S/D/F 答題 · Q必殺 / W·E補血 ｜ 右側：J/K/L/; 答題 · P必殺 / [補血');
 
   updateAllHud();
   nextQuestion(1);
