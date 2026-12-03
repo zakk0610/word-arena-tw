@@ -506,6 +506,102 @@
       background: var(--p2-soft);
     }
 
+    .hero-stats-card {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+    }
+
+    .hero-stats-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 13.5px;
+      font-weight: 800;
+    }
+
+    .stat-bars {
+      display: grid;
+      gap: 6px;
+    }
+
+    .stat-bar-row {
+      display: grid;
+      grid-template-columns: 74px 1fr 54px;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .stat-bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      overflow: hidden;
+    }
+
+    .stat-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .hero-edit-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 780px) {
+      .hero-edit-grid { grid-template-columns: 1fr; }
+    }
+
+    .hero-edit-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .hero-edit-inputs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .hero-edit-inputs { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .hero-edit-inputs label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .hero-edit-inputs input {
+      width: 100%;
+      padding: 7px 6px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-panel-2);
+      color: var(--text-main);
+      font-size: 13.5px;
+      font-weight: 800;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
     .text-input, .select-input, .textarea-input {
       width: 100%;
       padding: 10px 12px;
@@ -1610,6 +1706,7 @@
         <input class="text-input" id="input-p1-name" placeholder="輸入名字或留空顯示 P1（亦可點下方名單快選）" />
         <div class="roster-quick hidden" id="roster-quick-p1"></div>
         <div class="hero-grid" id="hero-grid-p1"></div>
+        <div class="hero-stats-card" id="hero-stats-p1"></div>
       </div>
 
       <div class="player-card p2">
@@ -1620,6 +1717,7 @@
         <input class="text-input" id="input-p2-name" placeholder="輸入名字或留空顯示 P2（亦可點下方名單快選）" />
         <div class="roster-quick hidden" id="roster-quick-p2"></div>
         <div class="hero-grid" id="hero-grid-p2"></div>
+        <div class="hero-stats-card" id="hero-stats-p2"></div>
       </div>
     </div>
   </section>
@@ -1639,6 +1737,7 @@
     <div class="tabs">
       <button class="tab-btn active" data-tab="words">📚 詞庫管理與必考詞</button>
       <button class="tab-btn" data-tab="policy">🎛️ 出題與對戰 Policy</button>
+      <button class="tab-btn" data-tab="heroes">🦸 英雄數值平衡</button>
       <button class="tab-btn" data-tab="roster">🏅 班級名單與錯詞報表（選配）</button>
     </div>
 
@@ -1835,7 +1934,21 @@
       </div>
     </div>
 
-    <!-- Tab 3: Optional Class Roster & Analytics -->
+    <!-- Tab 3: Hero Stats Balance Editor -->
+    <div id="tab-heroes" class="hidden">
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="panel-title" style="margin-bottom:6px;">
+          <span>🦸 各英雄五維數值設定（即時生效）</span>
+          <button class="icon-btn" id="btn-reset-hero-stats">↺ 恢復預設平衡</button>
+        </div>
+        <p style="font-size:13px; color:var(--text-sub); margin:0;">
+          每位英雄預設都擁有不同的流派定位：<strong>❤️ 血量</strong>（依短/標準/長局等比例縮放）、<strong>⚔️ 攻擊</strong>（普攻連擊倍率 %）、<strong>🛡️ 防禦</strong>（普攻減傷 %）、<strong>✨ 法術</strong>（補血絕招回復量）、<strong>⚡ 必殺技</strong>（攻擊絕招破盾穿防傷害）。老師可依需求自由微調！
+        </p>
+      </div>
+      <div class="hero-edit-grid" id="hero-edit-grid"></div>
+    </div>
+
+    <!-- Tab 4: Optional Class Roster & Analytics -->
     <div id="tab-roster" class="hidden">
       <div class="setup-grid">
         <div class="panel">
@@ -2578,6 +2691,15 @@
         daylight: false
       };
 
+      const DEFAULT_HERO_STATS = {
+        blaze:  { role: '爆裂猛攻型', hp: 1950, atk: 120, def: 5,  mag: 280, ult: 350 },
+        frost:  { role: '全能騎士型', hp: 2050, atk: 105, def: 12, mag: 340, ult: 320 },
+        volt:   { role: '刺客必殺型', hp: 1800, atk: 115, def: 0,  mag: 260, ult: 420 },
+        sylvia: { role: '聖光治癒型', hp: 2000, atk: 95,  def: 8,  mag: 480, ult: 290 },
+        titan:  { role: '重裝坦克型', hp: 2450, atk: 90,  def: 22, mag: 360, ult: 280 },
+        nova:   { role: '星辰法爆型', hp: 1850, atk: 95,  def: 4,  mag: 440, ult: 390 }
+      };
+
       const DEFAULT_ROSTER = ['01 王小明', '02 陳小華', '03 林怡君', '04 張宇軒', '05 李佳穎', '06 黃柏翰'];
 
       const STORAGE_KEY = 'word_arena_tw_state_v1';
@@ -2603,6 +2725,19 @@
 
       let resultTimer = null;
 
+      function getHeroStats(heroId) {
+        const base = DEFAULT_HERO_STATS[heroId] || DEFAULT_HERO_STATS.blaze;
+        const custom = (state && state.heroStats && state.heroStats[heroId]) || {};
+        return {
+          role: base.role,
+          hp:  Math.max(500, Math.min(5000, Number(custom.hp  ?? base.hp))),
+          atk: Math.max(50,  Math.min(200,  Number(custom.atk ?? base.atk))),
+          def: Math.max(0,   Math.min(50,   Number(custom.def ?? base.def))),
+          mag: Math.max(100, Math.min(1000, Number(custom.mag ?? base.mag))),
+          ult: Math.max(100, Math.min(1000, Number(custom.ult ?? base.ult)))
+        };
+      }
+
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
@@ -2624,6 +2759,7 @@
               wordbanks: mergedWbs,
               selectedWbIds: selIds,
               policy: Object.assign({}, DEFAULT_POLICY, parsed.policy || {}),
+              heroStats: parsed.heroStats || {},
               roster: Array.isArray(parsed.roster) ? parsed.roster : [...DEFAULT_ROSTER],
               studentStats: parsed.studentStats || {},
               weakWords: parsed.weakWords || {},
@@ -2638,6 +2774,7 @@
           wordbanks: structuredClone(DEFAULT_WORDBANKS),
           selectedWbIds: [DEFAULT_WORDBANKS[0].id],
           policy: structuredClone(DEFAULT_POLICY),
+          heroStats: {},
           roster: [...DEFAULT_ROSTER],
           studentStats: {},
           weakWords: {},
@@ -3107,6 +3244,8 @@
         syncPillGroup('setup-hp', String(state.policy.maxHp), (val) => {
           state.policy.maxHp = Number(val);
           saveState();
+          renderHeroStatsCard(1);
+          renderHeroStatsCard(2);
         });
 
         const modeNames = { dual: '雙人多點同屏', ai: '單人挑戰 AI', turn: '單點輪流相容' };
@@ -3152,12 +3291,13 @@
         el.innerHTML = '';
         const selectedId = side === 1 ? state.p1Hero : state.p2Hero;
         HEROES.forEach(h => {
+          const st = getHeroStats(h.id);
           const btn = document.createElement('button');
           btn.className = 'hero-option' + (h.id === selectedId ? (side === 1 ? ' selected-p1' : ' selected-p2') : '');
           btn.innerHTML = `
-            <div style="width:54px; height:54px;">${h.svg()}</div>
+            <div style="width:52px; height:52px;">${h.svg()}</div>
             <span>${h.short}</span>
-            <span style="font-size:11px; color:var(--text-muted);">${h.superName}</span>
+            <span style="font-size:11px; color:var(--text-muted);">${st.role}</span>
           `;
           btn.addEventListener('click', () => {
             if (side === 1) state.p1Hero = h.id;
@@ -3166,6 +3306,92 @@
             renderHeroGrid(elId, side);
           });
           el.appendChild(btn);
+        });
+        renderHeroStatsCard(side);
+      }
+
+      function renderHeroStatsCard(side) {
+        const container = $('hero-stats-p' + side);
+        if (!container) return;
+        const hero = getHero(side === 1 ? state.p1Hero : state.p2Hero);
+        const st = getHeroStats(hero.id);
+        const hpScale = (state.policy.maxHp || 2000) / 2000;
+        const matchHp = Math.round(st.hp * hpScale);
+
+        const bars = [
+          { label: '❤️ 血量', val: `${matchHp}`, pct: Math.min(100, (st.hp / 2600) * 100), color: '#ef4444' },
+          { label: '⚔️ 攻擊', val: `${st.atk}%`, pct: Math.min(100, (st.atk / 140) * 100), color: '#f97316' },
+          { label: '🛡️ 防禦', val: `減傷${st.def}%`, pct: Math.min(100, (st.def / 30) * 100), color: '#38bdf8' },
+          { label: '✨ 法術', val: `+${st.mag}`, pct: Math.min(100, (st.mag / 520) * 100), color: '#22c55e' },
+          { label: '⚡ 必殺', val: `-${st.ult}`, pct: Math.min(100, (st.ult / 460) * 100), color: '#eab308' }
+        ];
+
+        container.innerHTML = `
+          <div class="hero-stats-head">
+            <span>${hero.name} · <span style="color:${hero.color};">${st.role}</span></span>
+            <span class="badge">${hero.superName}</span>
+          </div>
+          <div class="stat-bars">
+            ${bars.map(b => `
+              <div class="stat-bar-row">
+                <span>${b.label}</span>
+                <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${Math.max(8, Math.round(b.pct))}%; background:${b.color};"></div></div>
+                <span style="text-align:right; font-variant-numeric:tabular-nums;">${b.val}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      function renderHeroBalanceTab() {
+        const grid = $('hero-edit-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        HEROES.forEach(h => {
+          const st = getHeroStats(h.id);
+          const card = document.createElement('div');
+          card.className = 'hero-edit-card';
+          card.innerHTML = `
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div style="width:52px; height:52px; flex-shrink:0;">${h.svg()}</div>
+              <div style="flex:1; min-width:0;">
+                <div style="font-size:15px; font-weight:900;">${h.name} <span class="badge" style="margin-left:4px;">${st.role}</span></div>
+                <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">專屬必殺技：${h.superName}</div>
+              </div>
+            </div>
+            <div class="hero-edit-inputs">
+              <label>❤️ 血量
+                <input type="number" min="500" max="5000" step="50" data-hero="${h.id}" data-stat="hp" value="${st.hp}" />
+              </label>
+              <label>⚔️ 攻擊%
+                <input type="number" min="50" max="200" step="5" data-hero="${h.id}" data-stat="atk" value="${st.atk}" />
+              </label>
+              <label>🛡️ 防禦%
+                <input type="number" min="0" max="50" step="1" data-hero="${h.id}" data-stat="def" value="${st.def}" />
+              </label>
+              <label>✨ 法術補血
+                <input type="number" min="100" max="1000" step="10" data-hero="${h.id}" data-stat="mag" value="${st.mag}" />
+              </label>
+              <label>⚡ 必殺傷害
+                <input type="number" min="100" max="1000" step="10" data-hero="${h.id}" data-stat="ult" value="${st.ult}" />
+              </label>
+            </div>
+          `;
+          card.querySelectorAll('input').forEach(inp => {
+            inp.addEventListener('change', () => {
+              const hid = inp.dataset.hero;
+              const stat = inp.dataset.stat;
+              if (!state.heroStats) state.heroStats = {};
+              if (!state.heroStats[hid]) state.heroStats[hid] = {};
+              const min = Number(inp.min), max = Number(inp.max);
+              const val = Math.max(min, Math.min(max, Math.round(Number(inp.value) || min)));
+              inp.value = String(val);
+              state.heroStats[hid][stat] = val;
+              saveState();
+              showToast(`已更新 ${h.short} 數值`);
+            });
+          });
+          grid.appendChild(card);
         });
       }
 
@@ -3196,6 +3422,7 @@
         renderTeacherWordbanks();
         loadWordbankIntoEditor(editingWbId);
         renderPolicyControls();
+        renderHeroBalanceTab();
         renderRosterTab();
       }
 
@@ -3407,6 +3634,9 @@
         const p = state.policy;
         const h1 = getHero(state.p1Hero);
         const h2 = getHero(state.p2Hero);
+        const s1 = getHeroStats(h1.id);
+        const s2 = getHeroStats(h2.id);
+        const hpScale = (p.maxHp || 2000) / 2000;
         const name1 = (state.p1Name || '').trim() || 'P1';
         const name2 = p.playMode === 'ai' ? '電腦魔王 AI' : ((state.p2Name || '').trim() || 'P2');
 
@@ -3420,8 +3650,8 @@
           rafId: null,
           aiTimer: null,
           players: {
-            1: createPlayerState(1, name1, h1, p.maxHp, p.timeLimit ? p.timeLimit + p.p1BonusTime : 0, p.p1DmgMult),
-            2: createPlayerState(2, name2, h2, p.maxHp, p.timeLimit ? p.timeLimit + p.p2BonusTime : 0, p.p2DmgMult)
+            1: createPlayerState(1, name1, h1, s1, Math.round(s1.hp * hpScale), p.timeLimit ? p.timeLimit + p.p1BonusTime : 0, p.p1DmgMult),
+            2: createPlayerState(2, name2, h2, s2, Math.round(s2.hp * hpScale), p.timeLimit ? p.timeLimit + p.p2BonusTime : 0, p.p2DmgMult)
           }
         };
 
@@ -3434,24 +3664,33 @@
         $('modal-result').classList.add('hidden');
         $('ko-banner').classList.add('hidden');
 
-        // Render fighters
+        // Render fighters & dynamic super move labels with each hero's exact ULT & MAG values
         $('fighter-svg-p1').innerHTML = h1.svg();
         $('fighter-svg-p2').innerHTML = h2.svg();
         $('fighter-p1').className = 'fighter-wrap p1';
         $('fighter-p2').className = 'fighter-wrap p2';
         $('hud-p1-name').textContent = `${name1} · ${h1.short}`;
         $('hud-p2-name').textContent = `${name2} · ${h2.short}`;
-        $('qlabel-p1').textContent = h1.short;
-        $('qlabel-p2').textContent = p.playMode === 'ai' ? `${h2.short} (AI)` : h2.short;
+        $('qlabel-p1').textContent = `${h1.short} (攻${s1.atk}% 防${s1.def}%)`;
+        $('qlabel-p2').textContent = p.playMode === 'ai'
+          ? `${h2.short} AI (攻${s2.atk}% 防${s2.def}%)`
+          : `${h2.short} (攻${s2.atk}% 防${s2.def}%)`;
+
+        const ult1 = Math.round(s1.ult * p.p1DmgMult);
+        const ult2 = Math.round(s2.ult * p.p2DmgMult);
+        $('btn-super-atk-p1').textContent = `⚡ ${h1.superName} -${ult1} (Q)`;
+        $('btn-super-heal-p1').textContent = `💚 法術補血 +${s1.mag} (E)`;
+        $('btn-super-atk-p2').textContent = `⚡ ${h2.superName} -${ult2} (P)`;
+        $('btn-super-heal-p2').textContent = `💚 法術補血 +${s2.mag} ([)`;
 
         const qLabels = { en2zh: '英→中', zh2en: '中→英', listen: '聽音→中', mix: '混合' };
         $('hud-mode-badge').textContent = `VS · ${qLabels[p.qType]}`;
         $('battle-footer-hint').textContent =
           p.playMode === 'turn'
-            ? '單點觸控輪流模式：目前亮起的一側作答，集滿能量可二選一「⚡攻擊 -300」或「💚補血 +350」！'
+            ? '單點觸控輪流模式：目前亮起的一側作答，集滿能量可二選一「⚡必殺攻擊」或「💚法術補血」！'
             : (p.playMode === 'ai'
-                ? '單人挑戰 AI 模式：A/S/D/F 或 1/2/3/4 作答 ｜ 集滿能量可二選一：Q/Space 攻擊(-300) 或 E 補血(+350)！'
-                : '雙人同屏多點觸控 ｜ P1：A/S/D/F + Q攻擊 / E補血 ｜ P2：J/K/L/; + P攻擊 / [補血');
+                ? '單人挑戰 AI 模式：A/S/D/F 或 1/2/3/4 作答 ｜ 集滿能量：Q/Space 必殺攻擊 或 E 法術補血！'
+                : '雙人同屏多點觸控 ｜ P1：A/S/D/F + Q必殺 / E補血 ｜ P2：J/K/L/; + P必殺 / [補血');
 
         updateAllHud();
         nextQuestion(1);
@@ -3462,11 +3701,12 @@
         runCountdown();
       }
 
-      function createPlayerState(side, name, hero, maxHp, timeLimit, dmgMult) {
+      function createPlayerState(side, name, hero, stats, maxHp, timeLimit, dmgMult) {
         return {
           side,
           name,
           hero,
+          stats,
           hp: maxHp,
           maxHp,
           shield: state.policy.shieldEnabled,
@@ -3633,7 +3873,7 @@
           pl.energy = Math.min(state.policy.superReq, pl.energy + 1);
 
           const baseDmg = pl.combo >= 3 ? 220 : (pl.combo === 2 ? 150 : 100);
-          const dmg = Math.round(baseDmg * pl.dmgMult);
+          const dmg = Math.round(baseDmg * (pl.stats.atk / 100) * pl.dmgMult);
 
           SFX.correct(pl.combo);
           if (state.policy.autoTts && q.dir !== 'listen' && (side === 1 || state.policy.playMode !== 'ai')) {
@@ -3699,7 +3939,7 @@
         const banner = $('cutin-banner');
 
         if (mode === 'heal') {
-          const healAmt = 350;
+          const healAmt = pl.stats.mag;
           const before = pl.hp;
           pl.hp = Math.min(pl.maxHp, pl.hp + healAmt);
           const actualHeal = pl.hp - before;
@@ -3707,7 +3947,7 @@
           SFX.healSuper();
           banner.className = 'cutin-banner heal';
           $('cutin-title').textContent = '💚 聖光回春！';
-          $('cutin-sub').textContent = `${pl.name} 施放治癒絕招 · 回復 +${actualHeal > 0 ? actualHeal : healAmt} HP`;
+          $('cutin-sub').textContent = `${pl.name} 施放法術治癒 · 回復 +${actualHeal > 0 ? actualHeal : healAmt} HP`;
           requestAnimationFrame(() => banner.classList.add('show'));
           setTimeout(() => banner.classList.remove('show'), 1100);
 
@@ -3721,13 +3961,13 @@
           return;
         }
 
-        const dmg = Math.round(300 * pl.dmgMult);
+        const dmg = Math.round(pl.stats.ult * pl.dmgMult);
         SFX.superCast();
 
-        // Attack Super Cut-in Banner
+        // Attack Super Cut-in Banner (ignores DEF & breaks shield!)
         banner.className = `cutin-banner p${side}`;
         $('cutin-title').textContent = `⚡ ${pl.hero.superName}！`;
-        $('cutin-sub').textContent = `${pl.name} 發動必殺技 · ${pl.hero.superSub}`;
+        $('cutin-sub').textContent = `${pl.name} 發動必殺技 · 穿防破盾 ${dmg} 傷害`;
         requestAnimationFrame(() => banner.classList.add('show'));
         setTimeout(() => banner.classList.remove('show'), 1150);
 
@@ -3742,7 +3982,9 @@
 
       function applyDamage(target, dmg, isSuper) {
         if (!battle || battle.ended) return;
-        let actual = dmg;
+        const defPct = (!isSuper && target.stats && target.stats.def > 0) ? target.stats.def : 0;
+        let actual = defPct > 0 ? Math.max(10, Math.round(dmg * (1 - defPct / 100))) : dmg;
+
         if (target.hp - actual <= 0 && target.shield && !isSuper) {
           target.shield = false;
           target.hp = 1;
@@ -3755,7 +3997,10 @@
           }
           target.hp = Math.max(0, target.hp - actual);
           SFX.hit();
-          spawnFloatText(target.side, isSuper ? `CRIT -${actual}!` : `-${actual}`, isSuper ? '#fde047' : '#f87171');
+          const dmgText = isSuper
+            ? `⚡ -${actual}!`
+            : (defPct >= 10 ? `-${actual} (防)` : `-${actual}`);
+          spawnFloatText(target.side, dmgText, isSuper ? '#fde047' : '#f87171');
         }
 
         // Recoil & Stage Shake
@@ -4326,9 +4571,16 @@
         btn.onclick = () => {
           document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
-          ['words', 'policy', 'roster'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== btn.dataset.tab));
+          ['words', 'policy', 'heroes', 'roster'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== btn.dataset.tab));
         };
       });
+
+      $('btn-reset-hero-stats').onclick = () => {
+        state.heroStats = {};
+        saveState();
+        renderHeroBalanceTab();
+        showToast('已將所有英雄恢復為預設平衡數值！');
+      };
 
       // Word bank editor actions
       $('ed-wb-raw').addEventListener('input', renderEditorPreview);
@@ -4423,16 +4675,17 @@
       // Bundle export / import
       $('btn-export-bundle').onclick = () => {
         const bundle = {
-          version: 1,
+          version: 2,
           exportedAt: new Date().toISOString(),
           wordbanks: state.wordbanks.filter(w => !w.builtin),
           policy: state.policy,
+          heroStats: state.heroStats,
           roster: state.roster,
           studentStats: state.studentStats,
           weakWords: state.weakWords
         };
         downloadFile('字彙決鬥場_教師設定包.json', JSON.stringify(bundle, null, 2), 'application/json');
-        showToast('已匯出完整設定包（含自訂詞庫、Policy 與名單）');
+        showToast('已匯出完整設定包（含詞庫、Policy、英雄數值與名單）');
       };
 
       $('btn-import-bundle').onclick = () => $('file-import-bundle').click();
@@ -4448,6 +4701,7 @@
               state.wordbanks = [...data.wordbanks, ...builtins];
             }
             if (data.policy) state.policy = Object.assign({}, DEFAULT_POLICY, data.policy);
+            if (data.heroStats) state.heroStats = data.heroStats;
             if (Array.isArray(data.roster)) state.roster = data.roster;
             if (data.studentStats) state.studentStats = data.studentStats;
             if (data.weakWords) state.weakWords = data.weakWords;
