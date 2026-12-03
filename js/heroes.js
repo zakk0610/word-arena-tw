@@ -902,6 +902,28 @@ export const ZAKK_MECHA_HERO = {
         <path d="M110 98 L152 104 L138 118 L110 110 Z" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
       </g>
 
+      <!-- 雙肩重裝「終極超電磁軌道巨砲」(TWIN SHOULDER OMEGA MEGA-CANNONS) -->
+      <g class="mecha-shoulder-cannons">
+        <!-- 左肩巨砲（遠側砲身抬升架砲，朝前方瞄準） -->
+        <path d="M36 62 L46 38 L94 42 L92 58 L46 58 Z" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M44 40 L90 43 L88 51 L44 49 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2"/>
+        <rect x="52" y="45" width="18" height="4.5" rx="1.5" fill="#38bdf8" stroke="#111827" stroke-width="1.2"/>
+        <polygon points="88,40 100,42 98,59 86,58" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.2"/>
+        <ellipse cx="99" cy="50.5" rx="3.2" ry="7.2" fill="#0f172a" stroke="#fef08a" stroke-width="1.8"/>
+        <ellipse cx="99" cy="50.5" rx="1.8" ry="4.6" fill="#38bdf8"/>
+
+        <!-- 右肩重型主砲（近側超粗重裝電磁巨砲，霸氣壓陣） -->
+        <path d="M104 68 L110 38 L168 44 L165 66 L112 66 Z" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M112 40 L162 45 L160 55 L112 52 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2.2"/>
+        <path d="M114 55 L158 57 L156 64 L114 63 Z" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2"/>
+        <rect x="120" y="47" width="12" height="5" rx="1.5" fill="#38bdf8" stroke="#111827" stroke-width="1.2"/>
+        <rect x="136" y="48.5" width="12" height="5" rx="1.5" fill="#38bdf8" stroke="#111827" stroke-width="1.2"/>
+        <polygon points="158,42 172,44 169,68 155,66" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.4"/>
+        <ellipse cx="170.5" cy="56" rx="4.2" ry="10.2" fill="#0f172a" stroke="#fef08a" stroke-width="2"/>
+        <ellipse cx="170.5" cy="56" rx="2.5" ry="6.8" fill="#38bdf8"/>
+        <circle cx="170.5" cy="56" r="2.2" fill="#ffffff"/>
+      </g>
+
       <!-- 腳底反重力電漿推進焰 -->
       <path d="M50 166 L58 178 L66 166 Z" fill="#38bdf8" opacity="0.88"/>
       <path d="M102 166 L110 178 L118 166 Z" fill="#38bdf8" opacity="0.88"/>
@@ -1009,19 +1031,28 @@ export const ZAKK_MECHA_HERO = {
         <circle cx="84" cy="38" r="2" fill="#ffffff"/>
       </g>
 
-      <!-- 右手持握：終極黃金電漿超巨刃砲 (ZAKK HYPER CANNON BLADE) -->
+      <!-- 右臂一體化重裝巨砲：終極聚能加農主砲 (OMEGA SIEGE BUSTER CANNON) -->
       <g>
-        <!-- 右手裝甲前臂 -->
-        <path d="M114 90 L132 104 L126 124 L108 114 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
-        <circle cx="126" cy="112" r="7.5" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.4"/>
-        <!-- 砲身本體與金色砲口 -->
-        <path d="M116 126 L154 66 L168 74 L130 134 Z" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
-        <path d="M126 116 L158 66 L166 71 L134 121 Z" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2"/>
-        <!-- 超長爆發電漿光束巨刃 -->
-        <path d="M150 68 L174 16 L176 58 L164 80 Z" fill="url(#zk_plasma_${u})" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
-        <path d="M157 62 L173 24 L170 54 Z" fill="#ffffff" opacity="0.92"/>
-        <!-- 砲口電漿光星 -->
-        <path d="M164 46 L167 54 L175 56 L167 58 L164 66 L161 58 L153 56 L161 54 Z" fill="#fef08a"/>
+        <!-- 重甲連結肩肘護環 -->
+        <path d="M108 90 L124 90 L124 120 L104 116 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+        <!-- 超粗重裝巨砲後座機匣 -->
+        <path d="M104 86 L154 88 L162 96 L162 118 L154 126 L104 124 Z" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+        <!-- 砲身上層白金裝甲護罩 -->
+        <path d="M108 88 L154 90 L158 100 L108 99 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+        <!-- 砲身下層黃金散熱穩定鰭 -->
+        <path d="M110 115 L154 116 L158 126 L114 128 Z" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+        <!-- 三道發光青藍電漿聚能導軌 -->
+        <rect x="114" y="102" width="10" height="10" rx="2" fill="#38bdf8" stroke="#111827" stroke-width="1.6"/>
+        <rect x="128" y="102" width="10" height="10" rx="2" fill="#38bdf8" stroke="#111827" stroke-width="1.6"/>
+        <rect x="142" y="102" width="10" height="10" rx="2" fill="#fef08a" stroke="#111827" stroke-width="1.6"/>
+        <!-- 巨型雙層黃金擴散砲口 -->
+        <polygon points="154,84 170,86 173,107 170,128 154,130" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+        <ellipse cx="171" cy="107" rx="5.5" ry="18.5" fill="#090d16" stroke="#fef08a" stroke-width="2.2"/>
+        <!-- 砲口超載聚能光核 -->
+        <ellipse cx="171" cy="107" rx="3.8" ry="13.5" fill="url(#zk_plasma_${u})"/>
+        <ellipse cx="171.5" cy="107" rx="2.2" ry="7.5" fill="#ffffff"/>
+        <!-- 砲口前緣能量星芒 -->
+        <path d="M172 95 L174 104 L180 107 L174 110 L172 119 L170 110 L164 107 L170 104 Z" fill="#fef08a" opacity="0.92"/>
       </g>
     </svg>`;
   }
@@ -1070,7 +1101,7 @@ export const HERO_WIN_QUOTES = {
   ],
   zakk_mecha: [
     '「機神核心出力 1000%！言靈擂台的最高權限已完全制霸！」',
-    '「隱藏彩蛋解鎖完成——在終極機神殲滅砲面前，一切難題皆化為光！」',
+    '「三門重裝軌道巨砲全功率齊射——一切難題皆化為光！」',
     '「系統全綠、同步率突破極限！下一位挑戰者，隨時放馬過來！」'
   ]
 };
@@ -1159,6 +1190,19 @@ export function buildHeroDamageLayers(hero, gender) {
            <line x1="82" y1="${68 + yOff}" x2="82" y2="${75 + yOff}" stroke="#111827" stroke-width="1.5"/>
            <line x1="88" y1="${68 + yOff}" x2="88" y2="${75 + yOff}" stroke="#111827" stroke-width="1.5"/>`}
     </g>
+
+    <!-- 必殺解放超頻圖層 (.super-overdrive：僅在放絕招瞬間顯現！) -->
+    <g class="super-overdrive">
+      <circle cx="88" cy="88" r="76" fill="none" stroke="${coreColor}" stroke-width="3.5" stroke-dasharray="14 8" opacity="0.9"/>
+      <path d="M18 148 L6 108 L26 116 L14 60 L44 74 L68 6 L92 32 L116 4 L132 54 L166 42 L154 96 L176 110 L152 152" fill="none" stroke="#fef08a" stroke-width="3" stroke-linejoin="round" opacity="0.92"/>
+      ${hero.id === 'zakk_mecha'
+        ? `<!-- 機神三砲齊開超載光環 -->
+           <circle cx="171" cy="107" r="20" fill="#38bdf8" opacity="0.55"/>
+           <circle cx="171" cy="107" r="12" fill="#ffffff" opacity="0.95"/>
+           <circle cx="170.5" cy="56" r="13" fill="#fef08a" opacity="0.88"/>
+           <circle cx="99" cy="50.5" r="9.5" fill="#38bdf8" opacity="0.88"/>`
+        : `<path d="M126 68 L174 84 L132 106 L172 122 L120 128" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>`}
+    </g>
   `;
 
   return midLayer + lowLayer;
@@ -1177,6 +1221,213 @@ export const HERO_PORTRAIT_VIEWBOX = {
 export function renderHeroPortraitSvg(hero, gender = 'm') {
   const vb = HERO_PORTRAIT_VIEWBOX[hero.id] || '42 12 88 88';
   return hero.svg(gender).replace('viewBox="0 0 180 180"', `viewBox="${vb}"`);
+}
+
+/* ================= 專屬必殺特寫動作插畫（每位英雄獨立大招變身／武器爆發構圖！） ================= */
+export function renderSuperCutinSvg(hero, gender = 'm', mode = 'attack') {
+  const u = ++_heroSvgUid;
+  const vb = HERO_PORTRAIT_VIEWBOX[hero.id] || '42 12 88 88';
+  const innerFace = hero.svg(gender)
+    .replace(/^[\s\S]*?<svg[^>]*>/, '')
+    .replace(/<\/svg>\s*$/, '');
+
+  const mainCol = mode === 'heal' ? '#10b981' : (hero.color || '#f97316');
+  const accCol = mode === 'heal' ? '#fef08a' : (hero.accent || '#fef08a');
+
+  let actionFg = '';
+  let actionBg = '';
+
+  if (mode === 'heal') {
+    actionBg = `
+      <!-- 聖光天使羽翼與神聖法陣 -->
+      <circle cx="110" cy="90" r="76" fill="none" stroke="#fef08a" stroke-width="3" stroke-dasharray="12 6" opacity="0.88"/>
+      <circle cx="110" cy="90" r="58" fill="none" stroke="#86efac" stroke-width="2" opacity="0.8"/>
+      <path d="M88 92 C52 44, 16 32, 6 48 C18 68, 34 74, 12 86 C34 94, 48 96, 28 112 C56 112, 74 106, 92 98 Z" fill="#ecfdf5" stroke="#10b981" stroke-width="2.6" stroke-linejoin="round" opacity="0.95"/>
+      <path d="M132 92 C168 44, 204 32, 214 48 C202 68, 186 74, 208 86 C186 94, 172 96, 192 112 C164 112, 146 106, 128 98 Z" fill="#ecfdf5" stroke="#10b981" stroke-width="2.6" stroke-linejoin="round" opacity="0.95"/>
+    `;
+    actionFg = `
+      <!-- 聖光治癒十字星芒與上升光粒子 -->
+      <path d="M174 28 L179 44 L195 49 L179 54 L174 70 L169 54 L153 49 L169 44 Z" fill="#fef08a" stroke="#065f46" stroke-width="1.8"/>
+      <path d="M36 122 L40 132 L50 136 L40 140 L36 150 L32 140 L22 136 L32 132 Z" fill="#ffffff"/>
+      <path d="M168 118 H182 V104 H192 V118 H206 V128 H192 V142 H182 V128 H168 Z" fill="#4ade80" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+      <ellipse cx="110" cy="24" rx="46" ry="9" fill="none" stroke="#fef08a" stroke-width="3.6" opacity="0.95"/>
+    `;
+  } else if (hero.id === 'zakk_mecha') {
+    actionBg = `
+      <!-- 軌道鎖定雷達網格 + 超出力黃金光翼 -->
+      <circle cx="116" cy="90" r="78" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-dasharray="14 6" opacity="0.82"/>
+      <path d="M10 34 L84 82 L16 112 L78 118 L6 164" fill="none" stroke="#facc15" stroke-width="4" opacity="0.72"/>
+      <line x1="0" y1="90" x2="220" y2="90" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="6 4" opacity="0.5"/>
+    `;
+    actionFg = `
+      <!-- 前景三門超重型巨砲特寫（雙肩巨砲＋正前方終極大砲砲口蓄爆！） -->
+      <g>
+        <!-- 左上肩部超電磁巨砲砲口 -->
+        <polygon points="10,20 74,26 70,56 8,48" fill="#1e293b" stroke="#111827" stroke-width="3"/>
+        <polygon points="56,22 78,24 74,58 52,56" fill="#facc15" stroke="#111827" stroke-width="2.4"/>
+        <ellipse cx="75" cy="41" rx="7" ry="15" fill="#090d16" stroke="#fef08a" stroke-width="2.2"/>
+        <ellipse cx="75" cy="41" rx="4.5" ry="10.5" fill="#38bdf8"/>
+        <circle cx="75" cy="41" r="3.5" fill="#ffffff"/>
+
+        <!-- 右下前景：超巨大「終極機神殲滅砲」巨砲砲口直指螢幕！ -->
+        <path d="M114 96 L214 78 L218 164 L118 156 Z" fill="#1e293b" stroke="#111827" stroke-width="3.4" stroke-linejoin="round"/>
+        <path d="M122 100 L196 88 L196 104 L122 112 Z" fill="#e2e8f0" stroke="#111827" stroke-width="2.2"/>
+        <path d="M124 140 L198 144 L198 158 L124 152 Z" fill="#facc15" stroke="#111827" stroke-width="2.2"/>
+        <rect x="132" y="118" width="16" height="14" rx="3" fill="#38bdf8" stroke="#111827" stroke-width="1.8"/>
+        <rect x="154" y="116" width="16" height="16" rx="3" fill="#fef08a" stroke="#111827" stroke-width="1.8"/>
+        <ellipse cx="198" cy="122" rx="18" ry="38" fill="#facc15" stroke="#111827" stroke-width="3"/>
+        <ellipse cx="198" cy="122" rx="13" ry="30" fill="#090d16" stroke="#fef08a" stroke-width="2.4"/>
+        <ellipse cx="198" cy="122" rx="10" ry="23" fill="url(#cut_mecha_beam_${u})"/>
+        <ellipse cx="198" cy="122" rx="5" ry="12" fill="#ffffff"/>
+        <!-- 砲口超能鎖定準星 -->
+        <circle cx="198" cy="122" r="34" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="8 6"/>
+        <path d="M198 78 V90 M198 154 V166 M158 122 H170" stroke="#fef08a" stroke-width="2.4" stroke-linecap="round"/>
+      </g>
+    `;
+  } else if (hero.id === 'blaze') {
+    actionBg = `
+      <!-- 烈焰狂龍氣爆漩渦 -->
+      <path d="M12 174 C4 112, 34 62, 18 14 L56 46 C72 8, 114 4, 134 38 L178 12 C164 62, 206 94, 198 174 Z" fill="url(#cut_fire_${u})" opacity="0.88"/>
+    `;
+    actionFg = `
+      <!-- 前景透視特寫：超巨大「爆炎連擊巨拳」破框猛擊！ -->
+      <g>
+        <path d="M108 120 C120 74, 168 62, 204 82 C222 104, 214 152, 178 168 C140 176, 102 154, 108 120 Z" fill="#fef08a" stroke="#f97316" stroke-width="3"/>
+        <path d="M122 118 C134 86, 174 80, 198 98 C210 118, 200 150, 172 158 C144 162, 116 144, 122 118 Z" fill="url(#cut_fire_${u})" stroke="#111827" stroke-width="3.6"/>
+        <path d="M138 104 L178 102 M140 120 L188 120 M142 136 L180 138" stroke="#111827" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M128 96 Q156 84 184 96" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/>
+        <path d="M102 88 L128 66 L122 86 L152 62 M176 58 L194 34 L188 64 L214 50" fill="none" stroke="#fef08a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    `;
+  } else if (hero.id === 'frost') {
+    actionBg = `
+      <!-- 極寒六芒冰晶法陣 -->
+      <circle cx="110" cy="90" r="74" fill="none" stroke="#bae6fd" stroke-width="2.8" stroke-dasharray="10 6"/>
+      <polygon points="110,16 172,126 48,126" fill="none" stroke="#e0f2fe" stroke-width="2.2" opacity="0.72"/>
+      <polygon points="110,164 172,54 48,54" fill="none" stroke="#38bdf8" stroke-width="2.2" opacity="0.72"/>
+    `;
+    actionFg = `
+      <!-- 前景五支極巨寒冰結晶槍齊刺！ -->
+      <g>
+        <polygon points="122,126 218,38 184,96 146,136" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.8" stroke-linejoin="round"/>
+        <polygon points="134,116 212,44 180,88" fill="#ffffff" opacity="0.85"/>
+        <polygon points="128,158 216,104 188,142 146,166" fill="#7dd3fc" stroke="#0369a1" stroke-width="2.6" stroke-linejoin="round"/>
+        <polygon points="16,44 92,16 62,52 24,62" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.4" stroke-linejoin="round"/>
+        <polygon points="184,22 192,34 204,38 192,42 184,54 176,42 164,38 176,34" fill="#ffffff"/>
+      </g>
+    `;
+  } else if (hero.id === 'volt') {
+    actionBg = `
+      <!-- 狂暴電弧網格與音速閃電殘影 -->
+      <polyline points="8,36 52,66 30,86 86,112 44,148" fill="none" stroke="#fef08a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="204,24 166,58 192,76 142,118 182,156" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    `;
+    actionFg = `
+      <!-- 前景雙雷刃居合十字狂斬！ -->
+      <g>
+        <path d="M18 162 L208 18 L188 54 L36 172 Z" fill="#fef08a" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+        <line x1="28" y1="162" x2="198" y2="32" stroke="#ffffff" stroke-width="3.6"/>
+        <path d="M116 74 L214 148 L184 166 L104 94 Z" fill="#38bdf8" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+        <line x1="116" y1="86" x2="200" y2="152" stroke="#ffffff" stroke-width="3"/>
+        <polyline points="122,30 148,54 134,68 174,94" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    `;
+  } else if (hero.id === 'sylvia') {
+    actionBg = `
+      <!-- 翡翠星辰風環 -->
+      <circle cx="112" cy="90" r="74" fill="none" stroke="#4ade80" stroke-width="3" stroke-dasharray="16 8" opacity="0.85"/>
+    `;
+    actionFg = `
+      <!-- 前景滿弦光能巨弓＋三連星辰箭矢齊發！ -->
+      <g>
+        <path d="M138 18 C196 48, 196 132, 138 162" fill="none" stroke="#4ade80" stroke-width="8" stroke-linecap="round"/>
+        <path d="M138 18 C196 48, 196 132, 138 162" fill="none" stroke="#fef08a" stroke-width="3.2" stroke-linecap="round"/>
+        <line x1="138" y1="18" x2="118" y2="90" stroke="#e0f2fe" stroke-width="2.2"/>
+        <line x1="138" y1="162" x2="118" y2="90" stroke="#e0f2fe" stroke-width="2.2"/>
+        <!-- 三連發星光矢 -->
+        <line x1="118" y1="90" x2="212" y2="90" stroke="#fef08a" stroke-width="5" stroke-linecap="round"/>
+        <polygon points="218,90 198,80 203,90 198,100" fill="#ffffff" stroke="#15803d" stroke-width="2"/>
+        <line x1="124" y1="78" x2="204" y2="62" stroke="#86efac" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="124" y1="102" x2="204" y2="118" stroke="#86efac" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M172 80 L176 88 L184 90 L176 92 L172 100 L168 92 L160 90 L168 88 Z" fill="#ffffff"/>
+      </g>
+    `;
+  } else if (hero.id === 'titan') {
+    actionBg = `
+      <!-- 裂地熔岩衝擊波 -->
+      <polygon points="10,174 36,128 62,174" fill="#94a3b8" stroke="#111827" stroke-width="2.4"/>
+      <polygon points="154,174 184,120 214,174" fill="#94a3b8" stroke="#111827" stroke-width="2.4"/>
+      <circle cx="158" cy="112" r="56" fill="none" stroke="#f59e0b" stroke-width="4" stroke-dasharray="12 6"/>
+    `;
+    actionFg = `
+      <!-- 前景超巨大推進裂地金錘猛砸！ -->
+      <g transform="rotate(-18 164 114)">
+        <rect x="122" y="76" width="84" height="58" rx="10" fill="#f59e0b" stroke="#111827" stroke-width="3.6"/>
+        <rect x="128" y="82" width="18" height="46" rx="4" fill="#475569" stroke="#111827" stroke-width="2.4"/>
+        <rect x="182" y="82" width="18" height="46" rx="4" fill="#475569" stroke="#111827" stroke-width="2.4"/>
+        <polygon points="164,88 176,105 164,122 152,105" fill="#fef08a" stroke="#111827" stroke-width="2.2"/>
+        <path d="M122 92 L96 86 L110 105 L94 122 L122 118 Z" fill="#38bdf8" stroke="#ffffff" stroke-width="1.8"/>
+      </g>
+    `;
+  } else {
+    // nova
+    actionBg = `
+      <!-- 銀河星隕雙層魔法陣 -->
+      <circle cx="116" cy="90" r="76" fill="none" stroke="#f472b6" stroke-width="3" stroke-dasharray="14 6"/>
+      <circle cx="116" cy="90" r="58" fill="none" stroke="#fef08a" stroke-width="2.2" stroke-dasharray="6 6"/>
+    `;
+    actionFg = `
+      <!-- 前景三顆曙光星隕流星天降！ -->
+      <g>
+        <line x1="212" y1="16" x2="144" y2="84" stroke="#fbcfe8" stroke-width="14" stroke-linecap="round" opacity="0.6"/>
+        <line x1="212" y1="16" x2="144" y2="84" stroke="#fef08a" stroke-width="6" stroke-linecap="round"/>
+        <polygon points="142,68 148,84 166,84 152,94 158,110 142,100 126,110 132,94 118,84 136,84" fill="#fef08a" stroke="#be185d" stroke-width="2.6" stroke-linejoin="round"/>
+        <circle cx="142" cy="90" r="6" fill="#ffffff"/>
+        <line x1="216" y1="92" x2="170" y2="138" stroke="#ec4899" stroke-width="10" stroke-linecap="round" opacity="0.72"/>
+        <circle cx="168" cy="140" r="10" fill="#fef08a" stroke="#ffffff" stroke-width="2.5"/>
+        <path d="M26 30 L30 40 L40 44 L30 48 L26 58 L22 48 L12 44 L22 40 Z" fill="#fef08a"/>
+      </g>
+    `;
+  }
+
+  return `
+  <svg viewBox="0 0 220 180" width="100%" height="100%" class="hero-manga-svg cutin-action-svg" aria-label="${hero.short} 必殺特寫">
+    <defs>
+      <radialGradient id="cut_bg_${u}" cx="44%" cy="50%" r="64%">
+        <stop offset="0%" stop-color="${accCol}" stop-opacity="0.65"/>
+        <stop offset="52%" stop-color="${mainCol}" stop-opacity="0.32"/>
+        <stop offset="100%" stop-color="#020617" stop-opacity="0.92"/>
+      </radialGradient>
+      <linearGradient id="cut_fire_${u}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fef08a"/>
+        <stop offset="48%" stop-color="#f97316"/>
+        <stop offset="100%" stop-color="#b91c1c"/>
+      </linearGradient>
+      <radialGradient id="cut_mecha_beam_${u}" cx="50%" cy="50%" r="55%">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="45%" stop-color="#38bdf8"/>
+        <stop offset="100%" stop-color="#0284c7"/>
+      </radialGradient>
+    </defs>
+
+    <!-- 背景漫畫爆發速度光束 -->
+    <rect x="0" y="0" width="220" height="180" fill="url(#cut_bg_${u})"/>
+    <g opacity="0.34" stroke="#ffffff" stroke-linecap="round">
+      <line x1="0" y1="18" x2="96" y2="62" stroke-width="2.4"/>
+      <line x1="0" y1="160" x2="92" y2="118" stroke-width="2.4"/>
+      <line x1="220" y1="14" x2="136" y2="58" stroke-width="2.2"/>
+      <line x1="220" y1="168" x2="132" y2="124" stroke-width="2.2"/>
+    </g>
+
+    ${actionBg}
+
+    <!-- 英雄覺醒咆哮臉部特寫（左側聚焦，騰出右側展現必殺武器／大招爆發！） -->
+    <svg x="-12" y="-2" width="184" height="184" viewBox="${vb}">
+      ${innerFace}
+    </svg>
+
+    ${actionFg}
+  </svg>`;
 }
 
 export function renderBattleHeroSvg(hero, gender) {

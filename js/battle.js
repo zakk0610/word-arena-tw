@@ -1,5 +1,5 @@
 /* ================= BATTLE ENGINE MODULE ================= */
-import { ZAKK_MECHA_HERO, HERO_WIN_QUOTES, getHero, renderBattleHeroSvg, renderHeroPortraitSvg } from './heroes.js';
+import { ZAKK_MECHA_HERO, HERO_WIN_QUOTES, getHero, renderBattleHeroSvg, renderSuperCutinSvg } from './heroes.js';
 import { generateMathQuestion, generateClockQuestion, renderClockSvg } from './wordbanks.js';
 import { STAGE_THEMES, getStageSceneSvg } from './stages.js';
 import {
@@ -1236,7 +1236,7 @@ export function triggerSuperMove(side, mode = 'attack') {
   const portraitEl = $('cutin-portrait');
   const enEl = $('cutin-en');
   if (portraitEl) {
-    portraitEl.innerHTML = renderHeroPortraitSvg(pl.hero, pl.gender || 'm');
+    portraitEl.innerHTML = renderSuperCutinSvg(pl.hero, pl.gender || 'm', mode);
   }
 
   if (mode === 'heal') {

@@ -580,20 +580,28 @@ export function spawnAttackVfx(fromSide, color, accent, isSuper, heroVfxType = n
       });
     }
   } else if (vfxType === 'zakk') {
-    // 【機神 ZAKK-Ω・終極機神殲滅砲】黃金電漿超巨砲 + 三連黃金光刃 + 軌道砲擊星隕 + 70 顆黃金星辰爆破！
+    // 【機神・終極機神殲滅砲】雙肩超電磁軌道雙砲齊射 + 右臂終極聚能加農主砲 + 軌道星隕爆破！
     vfxEffects.push({
       type: 'megaBeam',
-      x1: start.x + dir * 38, y1: start.y - 14,
-      x2: end.x + dir * 16, y2: end.y - 10,
+      x1: start.x + dir * 42, y1: start.y - 6,
+      x2: end.x + dir * 18, y2: end.y - 6,
       color: '#facc15', core: '#38bdf8',
-      life: 1.0, decay: 0.018
+      life: 1.0, decay: 0.017
+    });
+    // 雙肩重裝巨砲上層青藍電漿軌道砲齊射
+    vfxEffects.push({
+      type: 'helixBeam',
+      x1: start.x + dir * 34, y1: start.y - 44,
+      x2: end.x + dir * 8, y2: end.y - 16,
+      color: '#38bdf8', accent: '#fef08a',
+      width: 28, life: 1.0, decay: 0.02
     });
     vfxEffects.push({
       type: 'helixBeam',
-      x1: start.x + dir * 32, y1: start.y - 14,
-      x2: end.x, y2: end.y - 10,
-      color: '#38bdf8', accent: '#fef08a',
-      width: 34, life: 1.0, decay: 0.022
+      x1: start.x + dir * 18, y1: start.y - 54,
+      x2: end.x + dir * 8, y2: end.y - 24,
+      color: '#fef08a', accent: '#ffffff',
+      width: 22, delay: 0.03, life: 1.0, decay: 0.021
     });
     for (let k = 0; k < 3; k++) {
       vfxEffects.push({

@@ -1933,6 +1933,13 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
   opacity: 1;
   animation: kiSuperBlaze 0.14s ease-in-out infinite alternate;
 }
+.hero-manga-svg .super-overdrive {
+  display: none;
+}
+.fighter-wrap.super-attacking .hero-manga-svg .super-overdrive {
+  display: inline;
+  animation: kiSuperBlaze 0.12s ease-in-out infinite alternate;
+}
 
 /* ===== 3 階段血量戰損圖案系統（完好 >60% / 輕傷 31~60% / 重傷瀕死 <=30%） ===== */
 .hero-manga-svg .dmg-mid,
@@ -2437,27 +2444,27 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
 .cutin-portrait {
   position: relative;
   z-index: 2;
-  width: clamp(128px, min(20vw, 28dvh), 208px);
-  height: clamp(128px, min(20vw, 28dvh), 208px);
+  width: clamp(166px, min(27vw, 35dvh), 268px);
+  height: clamp(134px, min(21vw, 28dvh), 214px);
   flex-shrink: 0;
   border-radius: 22px;
   border: 4px solid #fef08a;
   background: radial-gradient(circle at 50% 42%, rgba(254, 240, 138, 0.45), rgba(9, 14, 26, 0.9) 76%);
   box-shadow: 0 0 38px rgba(250, 204, 21, 0.72), inset 0 0 24px rgba(0, 0, 0, 0.48);
   overflow: hidden;
-  transform: skewX(-10deg) scale(1.03);
+  transform: skewX(-8deg) scale(1.03);
 }
 
-.cutin-portrait svg {
-  width: 116%;
-  height: 116%;
-  margin: -8%;
-  transform: skewX(10deg);
+.cutin-portrait svg.cutin-action-svg {
+  width: 108%;
+  height: 108%;
+  margin: -4%;
+  transform: skewX(8deg);
 }
 
-.cutin-banner.p2 .cutin-portrait svg,
-.cutin-banner.from-p2 .cutin-portrait svg {
-  transform: skewX(10deg) scaleX(-1);
+.cutin-banner.p2 .cutin-portrait svg.cutin-action-svg,
+.cutin-banner.from-p2 .cutin-portrait svg.cutin-action-svg {
+  transform: skewX(8deg) scaleX(-1);
 }
 
 .cutin-portrait .hero-manga-svg .face-normal { display: none; }
@@ -2468,7 +2475,7 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
   position: relative;
   z-index: 2;
   text-align: left;
-  max-width: min(64%, 560px);
+  max-width: min(58%, 540px);
 }
 .cutin-banner.p2 .cutin-copy,
 .cutin-banner.from-p2 .cutin-copy {
@@ -2506,17 +2513,17 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
 @media (max-width: 640px) {
   .cutin-banner {
     padding: 12px 14px;
-    gap: 14px;
+    gap: 12px;
   }
   .cutin-portrait {
-    width: clamp(92px, 24vw, 130px);
-    height: clamp(92px, 24vw, 130px);
+    width: clamp(114px, 32vw, 156px);
+    height: clamp(92px, 26vw, 126px);
   }
   .cutin-title {
-    font-size: clamp(22px, 6.2vw, 32px);
+    font-size: clamp(20px, 5.8vw, 30px);
   }
   .cutin-sub {
-    font-size: 12px;
+    font-size: 11.5px;
     padding: 3px 10px;
   }
 }
