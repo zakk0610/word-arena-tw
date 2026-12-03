@@ -158,10 +158,10 @@ function wireEvents() {
       } else {
         BGM.previewChime();
       }
-      showToast('🎵 背景配樂已開啟（開戰後播放）');
+      showToast('🎵 背景音樂已開啟（開戰後播放）');
     } else {
       BGM.stop();
-      showToast('🔇 背景配樂已關閉');
+      showToast('🔇 背景音樂已關閉');
     }
   };
 

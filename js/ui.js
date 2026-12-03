@@ -77,9 +77,9 @@ export function applyThemeAndSoundUI() {
   document.body.classList.toggle('daylight', !!policy.daylight);
   $('btn-theme-toggle').textContent = policy.daylight ? '🎨 切暗夜' : '🎨 切白晝';
   $('btn-battle-theme').textContent = policy.daylight ? '🌙' : '☀️';
-  $('btn-bgm-toggle').textContent = policy.bgmOn ? '🎵 配樂：開' : '🎵 配樂：關';
+  $('btn-bgm-toggle').textContent = policy.bgmOn ? '🎵 音樂開' : '🎵 音樂關';
   $('btn-battle-bgm').textContent = policy.bgmOn ? '🎵' : '🔕';
-  $('btn-sound-toggle').textContent = policy.soundOn ? '🔊 音效：開' : '🔇 音效：關';
+  $('btn-sound-toggle').textContent = policy.soundOn ? '🔊 音效開' : '🔇 音效關';
   $('btn-battle-sound').textContent = policy.soundOn ? '🔊' : '🔇';
 }
 
