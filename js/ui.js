@@ -297,9 +297,14 @@ export function renderSetupView() {
 
   const fmtSummary = (m) => {
     if (!m.count) return '⚠️ 尚未選擇題庫（請至少勾選 1 個才可開戰）';
+    if (m.isClockOnly) return `已選 ${m.count} 個時鐘題庫 · 看鐘選時間／看時間選鐘`;
     if (m.isMathOnly) return `已選 ${m.count} 個數學題庫 · 動態無限出題`;
-    const mathNote = m.mathModes.length ? ' ＋ 動態數學' : '';
-    return `已選 ${m.count} 個題庫 · 共 ${m.words.length} 字${mathNote}`;
+    if (m.isDynamicOnly) return `已選 ${m.count} 個幼兒動態題庫（數學＋時鐘）· 無限出題`;
+    const extras = [];
+    if (m.mathModes.length) extras.push('動態數學');
+    if (m.clockModes && m.clockModes.length) extras.push('認識時鐘');
+    const extraNote = extras.length ? ` ＋ ${extras.join('／')}` : '';
+    return `已選 ${m.count} 個題庫 · 共 ${m.words.length} 字${extraNote}`;
   };
   $('setup-wb-summary').textContent = isSplit
     ? `${activeSide === 1 ? '🔥 1P（左側）' : '❄️ 2P（右側）'}：${fmtSummary(merged)}`
@@ -336,11 +341,13 @@ export function renderSetupView() {
       const btn = document.createElement('button');
       btn.className = 'wb-item' + (isSel ? ' selected' : '');
       const starCount = wb.words.filter(w => w.star).length;
-      const metaText = wb.kind === 'math'
-        ? '動態無限出題 · 數字大按鈕 · 內建題庫'
-        : (wb.kind === 'picture'
-            ? `${wb.words.length} 字 · 聽音／大圖示免認國字 · 內建題庫`
-            : `${wb.words.length} 字${starCount ? ` · ⭐ ${starCount} 重點單字` : ''}${wb.builtin ? ' · 內建題庫' : ' · 自訂'}`);
+      const metaText = wb.kind === 'clock'
+        ? '動態時鐘題 · 看鐘選時間／看時間選鐘 · 內建題庫'
+        : (wb.kind === 'math'
+            ? '動態無限出題 · 純數字加減 · 內建題庫'
+            : (wb.kind === 'picture'
+                ? `${wb.words.length} 字 · 聽音／大圖示免認國字 · 內建題庫`
+                : `${wb.words.length} 字${starCount ? ` · ⭐ ${starCount} 重點單字` : ''}${wb.builtin ? ' · 內建題庫' : ' · 自訂'}`));
       btn.innerHTML = `
         <div style="display:flex; align-items:center; gap:10px; min-width:0;">
           <span class="wb-check">${isSel ? '✓' : ''}</span>

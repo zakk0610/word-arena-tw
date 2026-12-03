@@ -1,6 +1,6 @@
 /* ================= BATTLE ENGINE MODULE ================= */
 import { ZAKK_MECHA_HERO, HERO_WIN_QUOTES, getHero, renderBattleHeroSvg, renderHeroPortraitSvg } from './heroes.js';
-import { generateMathQuestion } from './wordbanks.js';
+import { generateMathQuestion, generateClockQuestion, renderClockSvg } from './wordbanks.js';
 import { STAGE_THEMES, getStageSceneSvg } from './stages.js';
 import {
   ctx,
@@ -260,7 +260,7 @@ export function startBattle(overrideAi = false) {
   const { state } = ctx;
   const wb1 = getSelectedWb(state.selectedWbIds);
   const wb2 = state.policy.splitWb ? getSelectedWb(state.selectedWbIdsP2) : wb1;
-  const isValidWb = (w) => w && w.count > 0 && (w.mathModes.length > 0 || w.words.length >= 4);
+  const isValidWb = (w) => w && w.count > 0 && (w.mathModes.length > 0 || (w.clockModes && w.clockModes.length > 0) || w.words.length >= 4);
   if (!wb1 || wb1.count === 0) {
     showToast(state.policy.splitWb ? '⚠️ 請先幫 1P（左側）勾選至少 1 個題庫再開戰！' : '⚠️ 請先勾選至少 1 個題庫再開戰！');
     showView('setup');
@@ -564,8 +564,10 @@ export function runCountdown() {
     b.players[2].qStartTime = now;
     if (ctx.state.policy.bgmOn && !b.paused) BGM.start();
     const q1 = b.players[1]?.currentQ;
-    if (q1 && !q1.isMath && (q1.dir === 'listen' || (q1.isPicture && q1.dir !== 'zh2en' && ctx.state.policy.autoTts))) {
+    if (q1 && !q1.isMath && !q1.isClock && (q1.dir === 'listen' || (q1.isPicture && q1.dir !== 'zh2en' && ctx.state.policy.autoTts))) {
       speakWord(q1.word.en);
+    } else if (q1 && q1.isClock && q1.clockDir === 'time2clock' && (ctx.state.policy.autoTts || ctx.state.policy.qType === 'listen') && q1.speechZh) {
+      speakZh(q1.speechZh);
     } else if (q1 && q1.isMath && ctx.state.policy.qType === 'listen' && q1.speechZh) {
       speakZh(q1.speechZh);
     }
@@ -659,6 +661,13 @@ function rebuildMathReviewQuestion(w) {
   };
 }
 
+function resolveClockDir() {
+  const qt = ctx.state.policy.qType;
+  if (qt === 'zh2en' || qt === 'listen') return 'time2clock';
+  // Default ('en2zh') & 'mix': serve both 看時鐘選時間 (55%) and 看時間選時鐘 (45%) automatically!
+  return Math.random() < 0.55 ? 'clock2time' : 'time2clock';
+}
+
 export function nextQuestion(side) {
   const battle = ctx.battle;
   if (!battle || battle.ended) return;
@@ -685,6 +694,15 @@ export function nextQuestion(side) {
       renderQuestion(side);
       return;
     }
+    if (item.word && item.word.isClock) {
+      const cq = generateClockQuestion(item.word.clockDir || resolveClockDir(), item.word);
+      pl.currentQ = { ...cq, dir: cq.clockDir, isReview: true, isGolden: false };
+      pl.timeLeft = pl.timeLimit;
+      pl.qStartTime = performance.now();
+      pl.activePointerId = null;
+      renderQuestion(side);
+      return;
+    }
     const word = item.word;
     buildAndRenderWordQuestion(pl, wb, side, word, true, false);
     return;
@@ -695,15 +713,29 @@ export function nextQuestion(side) {
     pl.nextGoldenAt = pl.qCount + 5 + Math.floor(Math.random() * 3);
   }
 
-  // Decide whether to serve a dynamic math question
-  const hasMath = wb.mathModes && wb.mathModes.length > 0;
+  // Proportionally mix dynamic math, dynamic clock, and vocabulary decks
+  const mathW = wb.mathModes ? wb.mathModes.length : 0;
+  const clockW = wb.clockModes ? wb.clockModes.length : 0;
   const canWord = wb.words && wb.words.length >= 4;
-  const pickMath = hasMath && (!canWord || Math.random() < (wb.mathModes.length / (wb.mathModes.length + Math.max(1, wb.regularCount || 1))));
+  const wordW = canWord ? Math.max(1, wb.regularCount || 1) : 0;
+  const totalW = mathW + clockW + wordW;
+  let roll = Math.random() * Math.max(1, totalW);
 
-  if (pickMath) {
+  if (mathW > 0 && roll < mathW) {
     const mode = wb.mathModes[Math.floor(Math.random() * wb.mathModes.length)];
     const mq = generateMathQuestion(mode);
     pl.currentQ = { ...mq, dir: 'math', isReview: false, isGolden };
+    pl.timeLeft = pl.timeLimit;
+    pl.qStartTime = performance.now();
+    pl.activePointerId = null;
+    renderQuestion(side);
+    return;
+  }
+  roll -= mathW;
+
+  if (clockW > 0 && (roll < clockW || !canWord)) {
+    const cq = generateClockQuestion(resolveClockDir());
+    pl.currentQ = { ...cq, dir: cq.clockDir, isReview: false, isGolden };
     pl.timeLeft = pl.timeLimit;
     pl.qStartTime = performance.now();
     pl.activePointerId = null;
@@ -738,6 +770,7 @@ function buildAndRenderWordQuestion(pl, wb, side, word, isReview, isGolden) {
     dir,
     isPicture,
     isMath: false,
+    isClock: false,
     isReview,
     isGolden,
     choices,
@@ -766,7 +799,22 @@ export function renderQuestion(side) {
   $('golden-p' + side).classList.toggle('hidden', !q.isGolden);
 
   pEl.className = 'prompt-word';
-  if (q.isMath) {
+  if (q.isClock) {
+    if (q.clockDir === 'clock2time') {
+      pEl.innerHTML = renderClockSvg(q.word.hour, q.word.minute);
+      pEl.classList.add('prompt-clock');
+      spEl.classList.remove('hidden');
+    } else {
+      pEl.textContent = ctx.state.policy.qType === 'listen'
+        ? '🎧 聽時間選時鐘'
+        : `${q.word.timeStr}（${q.word.zhShort}）`;
+      pEl.classList.add('prompt-math');
+      spEl.classList.remove('hidden');
+      if (battle.active && !battle.paused && (ctx.state.policy.autoTts || ctx.state.policy.qType === 'listen') && q.speechZh && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
+        speakZh(q.speechZh);
+      }
+    }
+  } else if (q.isMath) {
     pEl.textContent = q.prompt;
     pEl.classList.add(q.promptStyle === 'count' ? 'prompt-count' : 'prompt-math');
     spEl.classList.toggle('hidden', !q.speechZh);
@@ -801,13 +849,23 @@ export function renderQuestion(side) {
   const grid = $('options-p' + side);
   grid.innerHTML = '';
 
-  const showEmojiOpt = !q.isMath && q.isPicture && q.dir !== 'zh2en';
+  const showEmojiOpt = !q.isMath && !q.isClock && q.isPicture && q.dir !== 'zh2en';
 
   q.choices.forEach((choice, idx) => {
     const btn = document.createElement('button');
-    btn.className = 'opt-btn' + (q.isMath ? ' opt-math' : (showEmojiOpt ? ' opt-emoji' : ''));
+    let extraCls = '';
+    if (q.isClock) extraCls = q.clockDir === 'time2clock' ? ' opt-clock' : ' opt-clock-text';
+    else if (q.isMath) extraCls = ' opt-math';
+    else if (showEmojiOpt) extraCls = ' opt-emoji';
+    btn.className = 'opt-btn' + extraCls;
     btn.dataset.idx = String(idx);
-    if (q.isMath) {
+
+    if (q.isClock && q.clockDir === 'time2clock') {
+      btn.innerHTML = `<span class="opt-key">${keys[idx]}</span>${renderClockSvg(choice.hour, choice.minute)}`;
+      btn.setAttribute('aria-label', choice.zh);
+    } else if (q.isClock) {
+      btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-clock-time">${escapeHtml(choice.timeStr)}<small class="opt-clock-sub">${escapeHtml(choice.zhShort)}</small></span>`;
+    } else if (q.isMath) {
       btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-math-num">${escapeHtml(choice.zh)}</span>`;
     } else if (showEmojiOpt) {
       btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-emoji-icon">${escapeHtml(choice.icon)}</span>`;
@@ -1000,8 +1058,10 @@ export function handleAnswer(side, choiceIdx, btnEl = null) {
     const dmg = Math.round(baseDmg * (pl.stats.atk / 100) * pl.dmgMult * bonusMult);
 
     SFX.correct(pl.combo);
-    if (ctx.state.policy.autoTts && !q.isMath && q.dir !== 'listen' && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
+    if (ctx.state.policy.autoTts && !q.isMath && !q.isClock && q.dir !== 'listen' && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
       speakWord(q.word.en);
+    } else if (ctx.state.policy.autoTts && q.isClock && q.clockDir === 'clock2time' && q.word?.zhFull && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
+      speakZh(q.word.zhFull);
     }
 
     const isCritHit = !!(speedCrit || luckyCrit || q.isGolden);
@@ -1063,14 +1123,14 @@ function onWrongOrTimeout(pl, opp, word) {
   if (existingWrong) {
     existingWrong.fixed = false;
   } else {
-    pl.wrongList.push({ en: word.en, zh: word.zh, fixed: false, isMath: !!word.isMath });
+    pl.wrongList.push({ en: word.en, zh: word.zh, fixed: false, isMath: !!word.isMath, isClock: !!word.isClock });
   }
   // #6 錯題復仇隊列：強制間隔 ≥2 題再以「錯題復仇（+2能量/+80血）」回歸！
   if (state.policy.wrongReview && !pl.reviewQueue.some(item => item.word.en === word.en)) {
     pl.reviewQueue.push({ word, readyAtQ: pl.qCount + 2 });
   }
-  // Track class weak words (English vocabulary only so math equations don't clutter English CSV)
-  if (!word.isMath) {
+  // Track class weak words (English vocabulary only so math/clock items don't clutter English CSV)
+  if (!word.isMath && !word.isClock) {
     if (!state.weakWords[word.en]) state.weakWords[word.en] = { zh: word.zh, count: 0 };
     state.weakWords[word.en].count++;
     saveState();
@@ -1082,8 +1142,9 @@ function onWrongOrTimeout(pl, opp, word) {
     pl.lockUntil = performance.now() + 980;
     const memEl = $('memory-card-p' + pl.side);
     if (memEl) {
+      const noun = word.isClock ? '時間' : (word.isMath ? '答案' : '單字');
       const memTag = state.policy.wrongReview
-        ? '📖 記住單字！2 題後再考（+2 能量 +80 血）'
+        ? `📖 記住${noun}！2 題後再考（+2 能量 +80 血）`
         : '📖 正確答案';
       memEl.innerHTML = `
         <div class="memory-card-tag">${memTag}</div>
@@ -1186,17 +1247,16 @@ export function triggerSuperMove(side, mode = 'attack') {
     const actualHeal = pl.hp - before;
     if (isHealCrit) pl.healCrits = (pl.healCrits || 0) + 1;
 
-    const freezeMs = isHealCrit ? 1280 : 1120;
+    const freezeMs = isHealCrit ? 1420 : 1280;
     beginSuperFreeze(battle, freezeMs, isHealCrit ? '✨💚 奇蹟聖光暴擊 · 計時暫停' : '💚 法術補血演出中 · 計時暫停');
 
     if (isHealCrit) {
       SFX.healCrit();
-      const pt = getFighterAnchor(side);
-      triggerHitStop('#fde047', pt.x, pt.y - 8);
     } else {
       SFX.healSuper();
     }
 
+    // Phase 1 (0~720ms): Full top-half-screen anime Cut-In close-up!
     if (banner) {
       banner.className = `cutin-banner heal${side === 2 ? ' from-p2' : ''}`;
       if (enEl) enEl.textContent = isHealCrit ? 'MIRACLE SANCTUARY' : 'HOLY HEAL';
@@ -1207,35 +1267,43 @@ export function triggerSuperMove(side, mode = 'attack') {
       requestAnimationFrame(() => {
         if (ctx.battle && ctx.battle.matchId === battle.matchId) banner.classList.add('show');
       });
-      scheduleBattleTimer(() => banner.classList.remove('show'), freezeMs - 120, { key: 'cutin' });
+      scheduleBattleTimer(() => banner.classList.remove('show'), 720, { key: 'cutin' });
     }
 
-    const fEl = $('fighter-p' + side);
-    if (fEl) {
-      fEl.classList.remove('healing');
-      void fEl.offsetWidth;
-      fEl.classList.add('healing');
-      scheduleBattleTimer(() => fEl.classList.remove('healing'), 950, { key: `heal-${side}` });
-    }
+    // Phase 2 (740ms~): Cut-In clears -> unobstructed Sanctuary Heal VFX & rising +HP showcase!
+    scheduleBattleTimer(() => {
+      if (isHealCrit) {
+        const pt = getFighterAnchor(side);
+        triggerHitStop('#fde047', pt.x, pt.y - 8);
+      }
+      const fEl = $('fighter-p' + side);
+      if (fEl) {
+        fEl.classList.remove('healing');
+        void fEl.offsetWidth;
+        fEl.classList.add('healing');
+        scheduleBattleTimer(() => fEl.classList.remove('healing'), 850, { key: `heal-${side}` });
+      }
+      spawnHealVfx(side, isHealCrit);
+      spawnFloatText(
+        side,
+        isHealCrit
+          ? (actualHeal > 0 ? `✨💚 暴擊回血 +${actualHeal} HP!!` : '✨💚 奇蹟滿血聖光!!')
+          : (actualHeal > 0 ? `💚 +${actualHeal} HP!` : '💚 滿血聖光!'),
+        isHealCrit ? '#fde047' : '#4ade80'
+      );
+      updateAllHud();
+    }, 740, { key: `heal-vfx-${side}` });
 
-    spawnHealVfx(side, isHealCrit);
-    spawnFloatText(
-      side,
-      isHealCrit
-        ? (actualHeal > 0 ? `✨💚 暴擊回血 +${actualHeal} HP!!` : '✨💚 奇蹟滿血聖光!!')
-        : (actualHeal > 0 ? `💚 +${actualHeal} HP!` : '💚 滿血聖光!'),
-      isHealCrit ? '#fde047' : '#4ade80'
-    );
     updateAllHud();
     return;
   }
 
   const dmg = Math.round(pl.stats.ult * pl.dmgMult);
-  const freezeMs = 1180;
+  const freezeMs = 1420;
   beginSuperFreeze(battle, freezeMs, `⚡ ${pl.hero.superName} 演出中 · 計時暫停`);
   SFX.superCast(pl.hero.id);
 
-  // Attack Super Cut-in Banner (ignores DEF & breaks shield!)
+  // Phase 1 (0~720ms): Full top-half-screen anime Cut-In close-up!
   if (banner) {
     banner.className = `cutin-banner p${side}`;
     if (enEl) enEl.textContent = pl.hero.superEn || 'ULTIMATE STRIKE';
@@ -1244,17 +1312,18 @@ export function triggerSuperMove(side, mode = 'attack') {
     requestAnimationFrame(() => {
       if (ctx.battle && ctx.battle.matchId === battle.matchId) banner.classList.add('show');
     });
-    scheduleBattleTimer(() => banner.classList.remove('show'), 920, { key: 'cutin' });
+    scheduleBattleTimer(() => banner.classList.remove('show'), 720, { key: 'cutin' });
   }
 
+  // Phase 2 (760ms~1420ms): Cut-In clears -> unobstructed full-stage Ultimate beam/slash & impact!
   const superCombo = Math.max(1, pl.combo);
   scheduleBattleTimer(() => {
     triggerAttackAnimation(side, dmg, true, superCombo);
-  }, 180, { key: `super-anim-${side}` });
+  }, 760, { key: `super-anim-${side}` });
   scheduleBattleTimer(() => {
     applyDamage(opp, dmg, true, superCombo);
     updateAllHud();
-  }, 440, { key: `super-hit-${side}` });
+  }, 1040, { key: `super-hit-${side}` });
   updateAllHud();
 }
 
@@ -1974,6 +2043,12 @@ export function finishBattle(winnerSide) {
         ? sortedWrong.slice(0, 8).map(w => {
             const fixedCls = w.fixed ? ' fixed' : '';
             const prefix = w.fixed ? '✓ 已復仇學會 · 🔊 ' : '● 🔊 ';
+            if (w.isClock) {
+              const tipAttr = w.fixed
+                ? `原本看錯時間，後來在錯題復仇答對學會了！點擊唸出時間`
+                : `本局看錯時間，點擊唸出正確時間`;
+              return `<button type="button" class="wrong-chip speakable${fixedCls}" data-speech-zh="${escapeHtml(w.zh)}" title="${tipAttr}">${prefix}${escapeHtml(w.en)}（${escapeHtml(w.zh)}）</button>`;
+            }
             if (w.isMath) {
               const zhSpoken = `${w.en.replace(/\+/g, '加').replace(/-/g, '減')} 等於 ${w.zh}`;
               const tipAttr = w.fixed

@@ -90,6 +90,20 @@ export function duckBgmForSpeech() {
   }, 1150);
 }
 
+export function duckBgmForSuper(ms = 1280) {
+  if (!audioCtx || !bgmGain || !appCtx.state.policy.bgmOn) return;
+  const now = audioCtx.currentTime;
+  bgmGain.gain.cancelScheduledValues(now);
+  bgmGain.gain.setTargetAtTime(0.045, now, 0.03);
+  clearTimeout(duckTimer);
+  duckTimer = setTimeout(() => {
+    duckTimer = null;
+    if (audioCtx && bgmGain) {
+      bgmGain.gain.setTargetAtTime(0.24, audioCtx.currentTime, 0.16);
+    }
+  }, ms);
+}
+
 function playNoise(dur, filterFreq = 1200, filterType = 'bandpass', gainVal = 0.16, delay = 0, endFreq = null) {
   const ctx = ensureAudio();
   if (!ctx) return;
@@ -217,87 +231,93 @@ export const SFX = {
   },
   superCast(heroId = 'blaze') {
     if (!appCtx.state.policy.soundOn) return;
-    // 必殺特寫瞬間「鏘！」動漫覺醒提示音
-    playTone(880, 0.14, 'triangle', 0.2, 0, 1760);
-    playTone(1320, 0.18, 'sine', 0.16, 0.03, 2200);
+    duckBgmForSuper(1480);
+    // 必殺特寫瞬間「鏘——！」超燃動漫拔刀覺醒音 + 低頻能量聚爆
+    playTone(987.77, 0.22, 'triangle', 0.34, 0, 1975.53);
+    playTone(1479.98, 0.28, 'sine', 0.28, 0.03, 2637.02);
+    playTone(110, 0.36, 'sine', 0.32, 0.02, 240);
+    playNoise(0.26, 2200, 'highpass', 0.22, 0.01, 4800);
 
     if (heroId === 'blaze') {
       // 【爆炎連擊拳】烈焰咆哮氣爆 + 三連重拳轟炸
-      playNoise(0.45, 320, 'bandpass', 0.24, 0.04, 1800);
-      playTone(180, 0.28, 'sawtooth', 0.22, 0.04, 620);
-      [0.20, 0.30, 0.40].forEach((t, i) => {
-        playTone(165 - i * 20, 0.22, 'sawtooth', 0.24, t, 42);
-        playNoise(0.18, 950 - i * 180, 'lowpass', 0.22, t, 180);
+      playNoise(0.55, 360, 'bandpass', 0.34, 0.06, 1900);
+      playTone(190, 0.34, 'sawtooth', 0.3, 0.06, 680);
+      [0.74, 0.88, 1.02].forEach((t, i) => {
+        playTone(175 - i * 22, 0.28, 'sawtooth', 0.34, t, 40);
+        playNoise(0.24, 1000 - i * 180, 'lowpass', 0.32, t, 160);
       });
     } else if (heroId === 'frost') {
       // 【極冰千槍陣】極寒冰晶清脆琶音 + 冰風暴貫穿碎裂
       [1174.66, 1567.98, 2093.0, 2637.02, 3135.96].forEach((f, i) => {
-        playTone(f, 0.28, 'sine', 0.15, 0.04 + i * 0.045);
-        playTone(f * 1.5, 0.16, 'triangle', 0.08, 0.05 + i * 0.045);
+        playTone(f, 0.36, 'sine', 0.24, 0.06 + i * 0.055);
+        playTone(f * 1.5, 0.22, 'triangle', 0.14, 0.07 + i * 0.055);
       });
-      playNoise(0.42, 3400, 'highpass', 0.18, 0.12, 1100);
-      playTone(220, 0.26, 'triangle', 0.2, 0.26, 75);
+      playNoise(0.56, 3600, 'highpass', 0.28, 0.72, 950);
+      playTone(220, 0.38, 'triangle', 0.3, 0.94, 65);
     } else if (heroId === 'volt') {
       // 【疾雷瞬斬】高壓電弧極速連斬 + 轟天雷鳴低音重擊
       [660, 1320, 880, 1760, 1175, 2349].forEach((f, i) => {
-        playTone(f, 0.075, 'square', 0.13, 0.03 + i * 0.038, f * 0.65);
+        playTone(f, 0.10, 'square', 0.22, 0.05 + i * 0.048, f * 0.65);
       });
-      playNoise(0.28, 2600, 'bandpass', 0.22, 0.16, 480);
-      playTone(150, 0.46, 'sawtooth', 0.25, 0.24, 34);
-      playNoise(0.36, 420, 'lowpass', 0.26, 0.24, 90);
+      playNoise(0.36, 2600, 'bandpass', 0.32, 0.72, 480);
+      playTone(155, 0.56, 'sawtooth', 0.35, 0.96, 32);
+      playNoise(0.48, 460, 'lowpass', 0.36, 0.96, 85);
     } else if (heroId === 'sylvia') {
       // 【星辰萬箭雨】翡翠豎琴聖音 + 密集疾風破空箭雨
       [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => {
-        playTone(f, 0.26, 'triangle', 0.15, 0.03 + i * 0.04);
+        playTone(f, 0.34, 'triangle', 0.24, 0.05 + i * 0.05);
       });
-      [0.14, 0.21, 0.28, 0.35].forEach((t) => {
-        playNoise(0.14, 2400, 'bandpass', 0.17, t, 680);
-        playTone(1100, 0.1, 'sine', 0.1, t, 460);
+      [0.72, 0.82, 0.92, 1.02].forEach((t) => {
+        playNoise(0.18, 2400, 'bandpass', 0.26, t, 680);
+        playTone(1150, 0.14, 'sine', 0.18, t, 460);
       });
     } else if (heroId === 'titan') {
       // 【裂地重擊波】巨錘精鋼鳴響 + 地動山搖震地低頻重壓
-      playTone(310, 0.32, 'triangle', 0.2, 0.04, 285);
-      playTone(468, 0.28, 'square', 0.12, 0.04, 440);
-      playTone(130, 0.52, 'sine', 0.3, 0.20, 28);
-      playTone(95, 0.48, 'sawtooth', 0.24, 0.22, 32);
-      playNoise(0.5, 240, 'lowpass', 0.28, 0.20, 65);
+      playTone(320, 0.38, 'triangle', 0.3, 0.06, 285);
+      playTone(480, 0.32, 'square', 0.2, 0.06, 440);
+      playTone(135, 0.62, 'sine', 0.4, 0.88, 26);
+      playTone(98, 0.56, 'sawtooth', 0.34, 0.90, 30);
+      playNoise(0.62, 260, 'lowpass', 0.38, 0.88, 60);
     } else if (heroId === 'zakk_mecha') {
       // 【終極機神殲滅砲】機甲目標鎖定三連嗶 + 電漿渦輪蓄能升頻 + 軌道超巨砲轟爆！
       [987.77, 1318.5, 1975.53].forEach((f, i) => {
-        playTone(f, 0.075, 'square', 0.14, 0.02 + i * 0.045);
+        playTone(f, 0.09, 'square', 0.22, 0.03 + i * 0.055);
       });
-      playTone(220, 0.26, 'sawtooth', 0.2, 0.14, 1320);
-      playNoise(0.32, 800, 'bandpass', 0.22, 0.14, 3400);
-      playTone(135, 0.58, 'sawtooth', 0.28, 0.30, 32);
-      playTone(72, 0.55, 'sine', 0.3, 0.30, 26);
-      playNoise(0.52, 1200, 'lowpass', 0.28, 0.30, 120);
+      playTone(220, 0.46, 'sawtooth', 0.3, 0.24, 1320);
+      playNoise(0.50, 800, 'bandpass', 0.32, 0.24, 3400);
+      playTone(140, 0.66, 'sawtooth', 0.38, 0.82, 30);
+      playTone(75, 0.62, 'sine', 0.4, 0.82, 24);
+      playNoise(0.62, 1200, 'lowpass', 0.38, 0.82, 110);
     } else {
       // 【曙光星隕炮】宇宙星海和弦 + 流星呼嘯墜落 + 超新星大爆炸
       [523.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
-        playTone(f, 0.36, 'sine', 0.13, 0.03 + i * 0.035);
+        playTone(f, 0.42, 'sine', 0.22, 0.05 + i * 0.045);
       });
-      playTone(1520, 0.3, 'sine', 0.16, 0.10, 170);
-      playNoise(0.42, 1600, 'bandpass', 0.2, 0.22, 140);
-      playTone(145, 0.45, 'sawtooth', 0.24, 0.26, 40);
-      playTone(1046.5, 0.35, 'triangle', 0.15, 0.30, 1567.98);
+      playTone(1580, 0.44, 'sine', 0.26, 0.56, 170);
+      playNoise(0.52, 1600, 'bandpass', 0.3, 0.76, 130);
+      playTone(145, 0.55, 'sawtooth', 0.34, 0.92, 38);
+      playTone(1046.5, 0.42, 'triangle', 0.24, 0.96, 1567.98);
     }
   },
   healSuper() {
     if (!appCtx.state.policy.soundOn) return;
-    // 聖光豎琴 + 閃耀治癒鈴音
+    duckBgmForSuper(1340);
+    // 聖光豎琴 + 閃耀治癒鈴音（配合半版特寫與第二階段光柱）
     [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
-      playTone(f, 0.3, 'sine', 0.16, i * 0.055);
-      playTone(f * 2, 0.18, 'triangle', 0.07, i * 0.055 + 0.02);
+      playTone(f, 0.38, 'sine', 0.26, i * 0.065);
+      playTone(f * 2, 0.24, 'triangle', 0.14, 0.72 + i * 0.05);
     });
+    playTone(261.63, 0.52, 'sine', 0.22, 0.06, 523.25);
   },
   healCrit() {
     if (!appCtx.state.policy.soundOn) return;
+    duckBgmForSuper(1480);
     // 10% 奇蹟回血暴擊（1.5x）雙八度聖光奇蹟和弦！
     [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093.0].forEach((f, i) => {
-      playTone(f, 0.36, 'triangle', 0.17, i * 0.045);
-      playTone(f * 1.5, 0.24, 'sine', 0.10, i * 0.045 + 0.025);
+      playTone(f, 0.44, 'triangle', 0.28, i * 0.055);
+      playTone(f * 1.5, 0.3, 'sine', 0.18, 0.72 + i * 0.05);
     });
-    playTone(261.63, 0.45, 'sine', 0.16, 0.06, 523.25);
+    playTone(261.63, 0.58, 'sine', 0.26, 0.06, 523.25);
   },
   zakkBuff() {
     if (!appCtx.state.policy.soundOn) return;

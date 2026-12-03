@@ -232,7 +232,7 @@ function wireEvents() {
   const speakSidePrompt = (side) => {
     const q = ctx.battle?.players?.[side]?.currentQ;
     if (!q) return;
-    if (q.isMath && q.speechZh) speakZh(q.speechZh);
+    if ((q.isMath || q.isClock) && q.speechZh) speakZh(q.speechZh);
     else if (q.word?.en) speakWord(q.word.en);
   };
   $('speak-p1').addEventListener('pointerdown', (e) => {

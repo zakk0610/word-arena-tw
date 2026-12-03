@@ -492,19 +492,35 @@ yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;you
     ]
   },
 
-  // ─── 🔢 幼兒數學・數一數 & 10 以內加減（動態無限出題）───
+  // ─── 🔢 幼兒數學・10 以內加減法（動態無限出題，純數字版）───
   {
     id: 'wb-math-k',
-    name: '🔢 幼兒數學・數一數 & 10 以內加減',
+    name: '🔢 幼兒數學・10 以內加減法',
     grade: '大班',
     kind: 'math',
     mathMode: 'k10',
     builtin: true,
     words: [
-      { en: '🍎🍎 + 🍎 = ?', zh: '3', star: false },
-      { en: '🍓🍓🍓🍓🍓', zh: '5', star: false },
-      { en: '4 + 3 = ?', zh: '7', star: false },
-      { en: '6 - 2 = ?', zh: '4', star: false }
+      { en: '3 + 4 = ?', zh: '7', star: false },
+      { en: '5 + 2 = ?', zh: '7', star: false },
+      { en: '8 - 3 = ?', zh: '5', star: false },
+      { en: '9 - 4 = ?', zh: '5', star: false }
+    ]
+  },
+
+  // ─── 🕐 大班・認識時鐘（整點與半點・雙向出題）───
+  {
+    id: 'wb-clock-k',
+    name: '🕐 大班・認識時鐘（整點與半點）',
+    grade: '大班',
+    kind: 'clock',
+    clockMode: 'k30',
+    builtin: true,
+    words: [
+      { en: '3:00', zh: '3點整', star: false },
+      { en: '6:30', zh: '6點半', star: false },
+      { en: '9:00', zh: '9點整', star: false },
+      { en: '12:30', zh: '12點半', star: false }
     ]
   },
 
@@ -524,8 +540,6 @@ yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;you
     ]
   }
 ];
-
-const MATH_COUNT_ICONS = ['🍎', '🍓', '🍌', '⭐', '🐶', '🚗', '🍪', '🌸'];
 
 function buildMathDistractors(ans, minVal, maxVal) {
   const pool = new Set([ans]);
@@ -553,13 +567,12 @@ function buildMathDistractors(ans, minVal, maxVal) {
 }
 
 export function generateMathQuestion(mathMode = 'k10') {
-  const icon = MATH_COUNT_ICONS[Math.floor(Math.random() * MATH_COUNT_ICONS.length)];
   let prompt = '';
-  let promptStyle = 'math';
+  const promptStyle = 'math';
   let ans = 0;
   let speechZh = '';
   let exprKey = '';
-  let minOpt = 0;
+  const minOpt = 0;
   let maxOpt = 10;
 
   if (mathMode === 'add20') {
@@ -582,31 +595,18 @@ export function generateMathQuestion(mathMode = 'k10') {
       speechZh = `${a} 減 ${b} 等於多少？`;
     }
   } else {
-    // k10: 35% 數一數 (1..10), 45% 10以內圖示加法, 20% 10以內簡單減法
-    const roll = Math.random();
-    if (roll < 0.35) {
-      minOpt = 1;
-      ans = 2 + Math.floor(Math.random() * 9); // 2..10
-      const row1 = icon.repeat(Math.min(5, ans));
-      const row2 = ans > 5 ? '\n' + icon.repeat(ans - 5) : '';
-      prompt = row1 + row2;
-      promptStyle = 'count';
-      exprKey = `數一數 ${icon}×${ans}`;
-      speechZh = '數一數，畫面上一共有幾個？';
-    } else if (roll < 0.80) {
-      const a = 1 + Math.floor(Math.random() * 5); // 1..5
-      const b = 1 + Math.floor(Math.random() * Math.min(5, 10 - a));
+    // k10: 純數字 10 以內加減法（約 60% 加法、40% 減法）
+    const isAdd = Math.random() < 0.60;
+    if (isAdd) {
+      const a = 1 + Math.floor(Math.random() * 9); // 1..9
+      const b = 1 + Math.floor(Math.random() * (10 - a)); // 1..(10-a)
       ans = a + b;
-      const showIcons = ans <= 8;
-      prompt = showIcons
-        ? `${icon.repeat(a)} + ${icon.repeat(b)} = ?`
-        : `${a} + ${b} = ?`;
-      promptStyle = showIcons ? 'count' : 'math';
+      prompt = `${a} + ${b} = ?`;
       exprKey = `${a} + ${b}`;
       speechZh = `${a} 加 ${b} 等於多少？`;
     } else {
-      const a = 3 + Math.floor(Math.random() * 7); // 3..9
-      const b = 1 + Math.floor(Math.random() * (a - 1));
+      const a = 2 + Math.floor(Math.random() * 9); // 2..10
+      const b = 1 + Math.floor(Math.random() * (a - 1)); // 1..(a-1)
       ans = a - b;
       prompt = `${a} - ${b} = ?`;
       exprKey = `${a} - ${b}`;
@@ -633,6 +633,129 @@ export function generateMathQuestion(mathMode = 'k10') {
       ans,
       minOpt,
       maxOpt
+    }
+  };
+}
+
+export function renderClockSvg(hour, minute) {
+  const h = ((Number(hour) || 12) % 12) || 12;
+  const m = Number(minute) || 0;
+  const hAngle = (h % 12) * 30 + m * 0.5;
+  const mAngle = m * 6;
+
+  let ticks = '';
+  let nums = '';
+  for (let i = 1; i <= 12; i++) {
+    const rad = (i * 30 - 90) * (Math.PI / 180);
+    const isMajor = i % 3 === 0;
+    const r1 = isMajor ? 40 : 42.5;
+    const r2 = 46;
+    const x1 = (50 + Math.cos(rad) * r1).toFixed(1);
+    const y1 = (50 + Math.sin(rad) * r1).toFixed(1);
+    const x2 = (50 + Math.cos(rad) * r2).toFixed(1);
+    const y2 = (50 + Math.sin(rad) * r2).toFixed(1);
+    ticks += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isMajor ? '#0f172a' : '#64748b'}" stroke-width="${isMajor ? '2.4' : '1.4'}" stroke-linecap="round"/>`;
+
+    const nr = 32.8;
+    const nx = (50 + Math.cos(rad) * nr).toFixed(1);
+    const ny = (50 + Math.sin(rad) * nr + (isMajor ? 3.8 : 3.2)).toFixed(1);
+    nums += `<text x="${nx}" y="${ny}" text-anchor="middle" fill="${isMajor ? '#0f172a' : '#334155'}" font-size="${isMajor ? '11.2' : '9.2'}" font-weight="${isMajor ? '900' : '700'}" font-family="system-ui, -apple-system, sans-serif">${i}</text>`;
+  }
+
+  return `<svg class="clock-svg" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="47.5" fill="#ffffff" stroke="#1e293b" stroke-width="3.6"/>
+    <circle cx="50" cy="50" r="45.2" fill="none" stroke="#e2e8f0" stroke-width="1"/>
+    ${ticks}
+    ${nums}
+    <g transform="rotate(${mAngle} 50 50)">
+      <line x1="50" y1="53" x2="50" y2="17" stroke="#2563eb" stroke-width="3.4" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(${hAngle} 50 50)">
+      <line x1="50" y1="53" x2="50" y2="27" stroke="#dc2626" stroke-width="4.8" stroke-linecap="round"/>
+    </g>
+    <circle cx="50" cy="50" r="4.2" fill="#0f172a"/>
+    <circle cx="50" cy="50" r="1.8" fill="#facc15"/>
+  </svg>`;
+}
+
+function makeClockEntry(hour, minute) {
+  const h = ((Number(hour) % 12) + 12) % 12 || 12;
+  const m = Number(minute) === 30 ? 30 : 0;
+  const timeStr = `${h}:${m === 0 ? '00' : '30'}`;
+  const zhShort = m === 0 ? `${h}點` : `${h}點半`;
+  const zhFull = m === 0 ? `${h}點整` : `${h}點半`;
+  return {
+    hour: h,
+    minute: m,
+    key: `${h}:${m}`,
+    timeStr,
+    zhShort,
+    zhFull,
+    label: `${timeStr}（${zhShort}）`
+  };
+}
+
+export function generateClockQuestion(dir = 'clock2time', fixedTime = null) {
+  const target = fixedTime
+    ? makeClockEntry(fixedTime.hour, fixedTime.minute)
+    : makeClockEntry(1 + Math.floor(Math.random() * 12), Math.random() < 0.5 ? 0 : 30);
+
+  const chosen = new Map([[target.key, target]]);
+  const totalHalfHours = (target.hour % 12) * 2 + (target.minute === 30 ? 1 : 0);
+  // Plausible nearby distractors: same hour other half, ±1h, ±30m, ±2h, ±3h
+  const candidateList = [
+    makeClockEntry(target.hour, target.minute === 0 ? 30 : 0),
+    makeClockEntry(target.hour + 1, target.minute),
+    makeClockEntry(target.hour - 1, target.minute),
+    makeClockEntry(Math.floor(((totalHalfHours + 1) % 24) / 2) || 12, ((totalHalfHours + 1) % 2) * 30),
+    makeClockEntry(Math.floor(((totalHalfHours + 23) % 24) / 2) || 12, ((totalHalfHours + 23) % 2) * 30),
+    makeClockEntry(target.hour + 2, target.minute),
+    makeClockEntry(target.hour - 2, target.minute),
+    makeClockEntry(target.hour + 1, target.minute === 0 ? 30 : 0),
+    makeClockEntry(target.hour - 1, target.minute === 0 ? 30 : 0),
+    makeClockEntry(target.hour + 3, target.minute)
+  ];
+  for (let i = candidateList.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [candidateList[i], candidateList[j]] = [candidateList[j], candidateList[i]];
+  }
+  for (const cand of candidateList) {
+    if (chosen.size >= 4) break;
+    if (!chosen.has(cand.key)) chosen.set(cand.key, cand);
+  }
+  const choices = Array.from(chosen.values());
+  for (let i = choices.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [choices[i], choices[j]] = [choices[j], choices[i]];
+  }
+
+  const clockDir = dir === 'time2clock' ? 'time2clock' : 'clock2time';
+  const speechZh = clockDir === 'time2clock' ? target.zhFull : '請問時鐘現在是幾點幾分？';
+
+  return {
+    isClock: true,
+    isMath: false,
+    clockDir,
+    speechZh,
+    choices: choices.map(c => ({
+      en: c.timeStr,
+      zh: c.label,
+      hour: c.hour,
+      minute: c.minute,
+      timeStr: c.timeStr,
+      zhShort: c.zhShort
+    })),
+    correctIdx: choices.findIndex(c => c.key === target.key),
+    word: {
+      en: `🕐 ${target.timeStr}`,
+      zh: target.zhFull,
+      isClock: true,
+      hour: target.hour,
+      minute: target.minute,
+      timeStr: target.timeStr,
+      zhShort: target.zhShort,
+      zhFull: target.zhFull,
+      clockDir
     }
   };
 }

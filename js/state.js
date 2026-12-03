@@ -285,12 +285,17 @@ export function getSelectedWb(ids = null) {
   const picked = ctx.state.wordbanks.filter(w => targetIds.includes(w.id));
   const wordMap = new Map();
   const mathModes = [];
+  const clockModes = [];
   let hasPicture = false;
   let regularCount = 0;
 
   picked.forEach(wb => {
     if (wb.kind === 'math') {
       mathModes.push(wb.mathMode || 'k10');
+      return;
+    }
+    if (wb.kind === 'clock') {
+      clockModes.push(wb.clockMode || 'k30');
       return;
     }
     regularCount++;
@@ -310,13 +315,18 @@ export function getSelectedWb(ids = null) {
   });
 
   const words = Array.from(wordMap.values());
-  const isMathOnly = mathModes.length > 0 && words.length === 0;
+  const isMathOnly = mathModes.length > 0 && clockModes.length === 0 && words.length === 0;
+  const isClockOnly = clockModes.length > 0 && mathModes.length === 0 && words.length === 0;
+  const isDynamicOnly = (mathModes.length + clockModes.length) > 0 && words.length === 0;
   return {
     count: picked.length,
     name: picked.length === 1 ? picked[0].name : `已選 ${picked.length} 個題庫`,
     words,
     mathModes,
+    clockModes,
     isMathOnly,
+    isClockOnly,
+    isDynamicOnly,
     hasPicture,
     regularCount
   };

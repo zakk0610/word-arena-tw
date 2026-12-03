@@ -2372,28 +2372,26 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
   100% { transform: scale(1.02) rotate(-2.2deg); }
 }
 
-/* Super Move Cut-In Banner (Anime Close-Up Showcase) */
+/* Super Move Cut-In Banner (Full Top-Half-Screen Anime Close-Up Takeover) */
 .cutin-banner {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 26%;
+  inset: 0;
   z-index: 25;
-  padding: 10px 24px;
+  padding: 18px clamp(20px, 5vw, 56px);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 20px;
+  gap: clamp(18px, 3.6vw, 44px);
   color: #fff;
   font-weight: 900;
   letter-spacing: 0.06em;
-  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.8);
-  border-top: 3px solid rgba(254, 240, 138, 0.92);
-  border-bottom: 3px solid rgba(254, 240, 138, 0.92);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.85);
+  border-top: 4px solid rgba(254, 240, 138, 0.96);
+  border-bottom: 4px solid rgba(254, 240, 138, 0.96);
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.45), 0 14px 44px rgba(0, 0, 0, 0.72);
   overflow: hidden;
   transform: translateX(-110%);
-  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: none;
 }
 
@@ -2401,24 +2399,34 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
   content: '';
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(
-    -24deg,
-    rgba(255, 255, 255, 0.09) 0 16px,
-    transparent 16px 34px
-  );
+  background:
+    repeating-linear-gradient(
+      -20deg,
+      rgba(255, 255, 255, 0.14) 0 14px,
+      transparent 14px 36px
+    ),
+    radial-gradient(circle at 32% 50%, rgba(254, 240, 138, 0.34), transparent 58%);
+  pointer-events: none;
+}
+
+.cutin-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, transparent 24%, transparent 76%, rgba(0, 0, 0, 0.36) 100%);
   pointer-events: none;
 }
 
 .cutin-banner.p1 {
-  background: linear-gradient(90deg, rgba(15, 23, 42, 0.95) 0%, rgba(185, 28, 28, 0.95) 32%, rgba(249, 115, 22, 0.94) 76%, rgba(245, 158, 11, 0.92) 100%);
+  background: linear-gradient(100deg, rgba(15, 23, 42, 0.98) 0%, rgba(185, 28, 28, 0.97) 34%, rgba(249, 115, 22, 0.96) 76%, rgba(245, 158, 11, 0.95) 100%);
 }
 .cutin-banner.p2 {
   flex-direction: row-reverse;
   transform: translateX(110%);
-  background: linear-gradient(270deg, rgba(15, 23, 42, 0.95) 0%, rgba(29, 78, 216, 0.95) 32%, rgba(14, 165, 233, 0.94) 76%, rgba(34, 211, 238, 0.92) 100%);
+  background: linear-gradient(260deg, rgba(15, 23, 42, 0.98) 0%, rgba(29, 78, 216, 0.97) 34%, rgba(14, 165, 233, 0.96) 76%, rgba(34, 211, 238, 0.95) 100%);
 }
 .cutin-banner.heal {
-  background: linear-gradient(90deg, rgba(6, 78, 59, 0.96) 0%, rgba(16, 185, 129, 0.95) 55%, rgba(52, 211, 153, 0.92) 100%);
+  background: linear-gradient(100deg, rgba(6, 78, 59, 0.98) 0%, rgba(16, 185, 129, 0.97) 55%, rgba(52, 211, 153, 0.95) 100%);
 }
 .cutin-banner.heal.from-p2 {
   flex-direction: row-reverse;
@@ -2429,37 +2437,38 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
 .cutin-portrait {
   position: relative;
   z-index: 2;
-  width: clamp(78px, 11vw, 112px);
-  height: clamp(78px, 11vw, 112px);
+  width: clamp(128px, min(20vw, 28dvh), 208px);
+  height: clamp(128px, min(20vw, 28dvh), 208px);
   flex-shrink: 0;
-  border-radius: 16px;
-  border: 3px solid #fef08a;
-  background: radial-gradient(circle at 50% 45%, rgba(254, 240, 138, 0.36), rgba(9, 14, 26, 0.88) 76%);
-  box-shadow: 0 0 24px rgba(250, 204, 21, 0.55), inset 0 0 18px rgba(0, 0, 0, 0.45);
+  border-radius: 22px;
+  border: 4px solid #fef08a;
+  background: radial-gradient(circle at 50% 42%, rgba(254, 240, 138, 0.45), rgba(9, 14, 26, 0.9) 76%);
+  box-shadow: 0 0 38px rgba(250, 204, 21, 0.72), inset 0 0 24px rgba(0, 0, 0, 0.48);
   overflow: hidden;
-  transform: skewX(-8deg);
+  transform: skewX(-10deg) scale(1.03);
 }
 
 .cutin-portrait svg {
-  width: 112%;
-  height: 112%;
-  margin: -6%;
-  transform: skewX(8deg);
+  width: 116%;
+  height: 116%;
+  margin: -8%;
+  transform: skewX(10deg);
 }
 
 .cutin-banner.p2 .cutin-portrait svg,
 .cutin-banner.from-p2 .cutin-portrait svg {
-  transform: skewX(8deg) scaleX(-1);
+  transform: skewX(10deg) scaleX(-1);
 }
 
 .cutin-portrait .hero-manga-svg .face-normal { display: none; }
 .cutin-portrait .hero-manga-svg .face-cast { display: inline; }
-.cutin-portrait .hero-manga-svg .ki-aura { opacity: 0.95; }
+.cutin-portrait .hero-manga-svg .ki-aura { opacity: 1; }
 
 .cutin-copy {
   position: relative;
   z-index: 2;
   text-align: left;
+  max-width: min(64%, 560px);
 }
 .cutin-banner.p2 .cutin-copy,
 .cutin-banner.from-p2 .cutin-copy {
@@ -2468,15 +2477,49 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
 
 .cutin-en {
   display: block;
-  font-size: clamp(10px, 1.3vw, 13px);
+  font-size: clamp(12px, 1.5vw, 17px);
   font-weight: 900;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.24em;
   color: #fef08a;
   text-transform: uppercase;
-  margin-bottom: 2px;
+  margin-bottom: 4px;
 }
-.cutin-title { font-size: clamp(22px, 3.8vw, 38px); font-style: italic; display: block; line-height: 1.1; }
-.cutin-sub { font-size: clamp(12px, 1.6vw, 15px); opacity: 0.96; display: block; font-style: normal; margin-top: 3px; }
+.cutin-title {
+  font-size: clamp(28px, 5vw, 54px);
+  font-style: italic;
+  display: block;
+  line-height: 1.06;
+  text-shadow: 0 4px 0 rgba(15, 23, 42, 0.85), 0 8px 24px rgba(0, 0, 0, 0.8);
+}
+.cutin-sub {
+  font-size: clamp(13px, 1.8vw, 19px);
+  opacity: 0.98;
+  display: inline-block;
+  font-style: normal;
+  margin-top: 8px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1.5px solid rgba(254, 240, 138, 0.55);
+}
+
+@media (max-width: 640px) {
+  .cutin-banner {
+    padding: 12px 14px;
+    gap: 14px;
+  }
+  .cutin-portrait {
+    width: clamp(92px, 24vw, 130px);
+    height: clamp(92px, 24vw, 130px);
+  }
+  .cutin-title {
+    font-size: clamp(22px, 6.2vw, 32px);
+  }
+  .cutin-sub {
+    font-size: 12px;
+    padding: 3px 10px;
+  }
+}
 
 /* Dramatic K.O. Banner on Stage */
 .ko-banner {
@@ -3679,5 +3722,53 @@ body.daylight .icon-btn.btn-split-active {
   font-size: clamp(22px, 3.6vw, 32px);
   font-weight: 900;
   font-variant-numeric: tabular-nums;
+}
+
+/* Analog Clock Recognition (Bidirectional: Clock->Time & Time->Clock) */
+.prompt-word.prompt-clock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.prompt-clock .clock-svg {
+  width: clamp(68px, 11.5dvh, 96px);
+  height: clamp(68px, 11.5dvh, 96px);
+  display: block;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
+}
+
+.opt-btn.opt-clock {
+  justify-content: center;
+  padding: 4px 8px;
+}
+
+.opt-btn.opt-clock .clock-svg {
+  width: clamp(52px, 9.2dvh, 76px);
+  height: clamp(52px, 9.2dvh, 76px);
+  display: block;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.28));
+}
+
+.opt-btn.opt-clock-text {
+  justify-content: center;
+}
+
+.opt-clock-time {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+  font-size: clamp(20px, 2.8vw, 28px);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.opt-clock-sub {
+  font-size: clamp(12px, 1.45vw, 15px);
+  font-weight: 800;
+  opacity: 0.85;
+  margin-top: 2px;
 }
 
