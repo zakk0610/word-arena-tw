@@ -158,10 +158,10 @@ function wireEvents() {
       } else {
         BGM.previewChime();
       }
-      showToast('🎵 熱血戰歌已開啟（開戰自動響起）');
+      showToast('🎵 背景配樂已開啟（開戰後播放）');
     } else {
       BGM.stop();
-      showToast('🎵 戰歌已靜音');
+      showToast('🔇 背景配樂已關閉');
     }
   };
 
@@ -333,7 +333,7 @@ function wireEvents() {
     ctx.state.heroStats = {};
     saveState();
     renderHeroBalanceTab();
-    showToast('✨ 全體英雄已恢復原廠平衡數值！');
+    showToast('↺ 已恢復全部英雄預設數值');
   };
 
   // Word bank editor actions
@@ -341,9 +341,10 @@ function wireEvents() {
 
   $('btn-new-wb').onclick = () => {
     const { state } = ctx;
+    const customCount = state.wordbanks.filter(w => !w.builtin).length;
     const wb = {
       id: 'wb-custom-' + Date.now(),
-      name: '自訂題庫 #' + (state.wordbanks.length + 1),
+      name: '自訂題庫 #' + (customCount + 1),
       grade: '自訂',
       builtin: false,
       words: [

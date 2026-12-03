@@ -227,7 +227,7 @@ export function renderHomeShowcase() {
       <div class="home-emblem-caption">
         <span>📘 內建 <strong>${totalWords.toLocaleString()}</strong> 字</span>
         <span>·</span>
-        <span>🔊 點漂浮單字可試聽</span>
+        <span>🔊 點單字聽發音</span>
       </div>
     </div>
   `;
@@ -343,7 +343,7 @@ export function renderSetupView() {
   });
 
   const aiTier = AI_TIERS[state.policy.aiLevel] || AI_TIERS.normal;
-  const modeNames = { dual: '雙人同屏對戰', ai: `單人對戰 ${aiTier.label} AI`, turn: '回合輪流戰' };
+  const modeNames = { dual: '雙人同螢幕對戰', ai: `單人對戰 ${aiTier.label} AI`, turn: '回合輪流戰' };
   $('policy-summary-badge').textContent = modeNames[state.policy.playMode] + (state.policy.wrongReview ? ' · 錯題再考' : '');
 
   // Player names & roster quick chips
@@ -594,7 +594,7 @@ export function renderHeroBalanceTab() {
         inp.value = String(val);
         state.heroStats[hid][stat] = val;
         saveState();
-        showToast(`⚔️ 已重新鍛造 ${h.short} 戰鬥數值！`);
+        showToast(`✅ 已更新 ${h.short} 的數值`);
       });
     });
     grid.appendChild(card);
@@ -639,7 +639,7 @@ export function renderTeacherWordbanks() {
     btn.innerHTML = `
       <div>
         <span class="wb-name">${escapeHtml(wb.name)}</span>
-        <span class="wb-meta">${wb.words.length} 字 · ${wb.builtin ? '內建題庫（唯讀）' : '自訂題庫'}</span>
+        <span class="wb-meta">${wb.words.length} 字 · ${wb.builtin ? '內建題庫（不可修改）' : '自訂題庫'}</span>
       </div>
       <span class="badge">${escapeHtml(gradeLabel(wb.grade))}</span>
     `;
@@ -657,7 +657,7 @@ export function loadWordbankIntoEditor(id) {
   const wb = state.wordbanks.find(w => w.id === id) || state.wordbanks[0];
   if (!wb) return;
   ctx.editingWbId = wb.id;
-  $('editor-heading').textContent = wb.builtin ? '檢視內建題庫（可點右側「複製一份來改」）' : '編輯自訂題庫';
+  $('editor-heading').textContent = wb.builtin ? '檢視內建題庫（想修改請點右側「複製一份來改」）' : '編輯自訂題庫';
   $('ed-wb-name').value = wb.name;
   $('ed-wb-grade').value = wb.grade;
   $('ed-wb-raw').value = wb.words.map(w => `${w.en}\t${w.zh}${w.star ? ' *' : ''}`).join('\n');
@@ -712,7 +712,7 @@ export function renderPolicyControls() {
   bindSwitch('pol-shield', p.shieldEnabled, v => p.shieldEnabled = v);
   bindSwitch('pol-pin-enabled', p.pinEnabled, v => {
     p.pinEnabled = v;
-    if (v) showToast(`🔒 已啟用設定頁密碼鎖（PIN：${p.pinCode || '1234'}）`);
+    if (v) showToast(`🔒 已啟用設定頁密碼鎖（密碼：${p.pinCode || '1234'}）`);
   });
 
   $('pol-star-weight').value = String(p.starWeight);

@@ -23,8 +23,8 @@ export const STAGE_THEMES = {
   },
   'ai-hard': {
     stageClass: 'stage-ai-hard',
-    badge: '👹 魔王煉獄',
-    title: '🌋 紅月煉獄・魔王冥界王座',
+    badge: '👹 魔王城堡',
+    title: '🌋 紅月火山・魔王最終殿堂',
     desc: '紅月雷暴與熔岩裂谷，高難度決戰場地'
   }
 };
