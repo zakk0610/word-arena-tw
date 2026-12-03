@@ -2997,7 +2997,7 @@
       <div class="battle-hud">
         <div class="hud-side p1">
           <div class="hud-top-row">
-            <span id="hud-p1-name">P1 · 焰拳赤陽</span>
+            <span id="hud-p1-name">焰拳赤陽</span>
             <span class="combo-badge" id="hud-p1-combo"></span>
           </div>
           <div class="hp-shell">
@@ -3023,7 +3023,7 @@
 
         <div class="hud-side p2">
           <div class="hud-top-row">
-            <span id="hud-p2-name">P2 · 冰槍蒼雪</span>
+            <span id="hud-p2-name">冰槍蒼雪</span>
             <span class="combo-badge" id="hud-p2-combo"></span>
           </div>
           <div class="hp-shell">
@@ -3066,7 +3066,7 @@
       <!-- K.O. Banner -->
       <div class="ko-banner hidden" id="ko-banner">
         <div class="ko-banner-main">K.O.!</div>
-        <div class="ko-banner-sub" id="ko-banner-sub">🏆 決鬥者 1P 制霸全場！</div>
+        <div class="ko-banner-sub" id="ko-banner-sub">🏆 勝者制霸全場！</div>
         <div class="ko-banner-quote" id="ko-banner-quote"></div>
       </div>
 
@@ -3083,8 +3083,7 @@
         </div>
         <div class="quiz-side-head">
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <span class="side-tag p1">P1</span>
-            <span id="qlabel-p1">焰拳赤陽</span>
+            <span id="qlabel-p1" style="color:var(--p1);">焰拳赤陽</span>
             <span class="review-pill hidden" id="review-p1">⚔️ 復仇雪恥 +2氣/+80血</span>
             <span class="golden-pill hidden" id="golden-p1">🌟 黃金懸賞 1.8x/+2氣</span>
           </div>
@@ -3106,8 +3105,7 @@
         </div>
         <div class="quiz-side-head">
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <span class="side-tag p2">P2</span>
-            <span id="qlabel-p2">冰槍蒼雪</span>
+            <span id="qlabel-p2" style="color:var(--p2);">冰槍蒼雪</span>
             <span class="review-pill hidden" id="review-p2">⚔️ 復仇雪恥 +2氣/+80血</span>
             <span class="golden-pill hidden" id="golden-p2">🌟 黃金懸賞 1.8x/+2氣</span>
           </div>
@@ -3124,7 +3122,7 @@
     </div>
 
     <div class="battle-footer-hint" id="battle-footer-hint">
-      連擊傷害 100 → 150 → 220 ｜ 滿氣解放「⚡必殺奧義」破盾斬殺或「💚聖光回春」 ｜ 1P：A/S/D/F + Q/E ｜ 2P：J/K/L/; + P/[
+      連擊傷害 100 → 150 → 220 ｜ 滿氣解放「⚡必殺奧義」破盾斬殺或「💚聖光回春」 ｜ 左側：A/S/D/F + Q/E ｜ 右側：J/K/L/; + P/[
     </div>
   </section>
 
@@ -5610,10 +5608,12 @@
         const aiTier = AI_TIERS[p.aiLevel] || AI_TIERS.normal;
         const stageTheme = p.playMode === 'ai' ? `ai-${p.aiLevel || 'normal'}` : 'pvp';
         const themeCfg = STAGE_THEMES[stageTheme] || STAGE_THEMES.pvp;
-        const name1 = (state.p1Name || '').trim() || 'P1';
-        const name2 = p.playMode === 'ai' ? `${aiTier.label}級 AI` : ((state.p2Name || '').trim() || 'P2');
-        const s1 = getHeroStats(h1.id, name1);
-        const s2 = getHeroStats(h2.id, p.playMode === 'ai' ? '' : name2);
+        const rawName1 = (state.p1Name || '').trim();
+        const rawName2 = (state.p2Name || '').trim();
+        const name1 = rawName1 || h1.short;
+        const name2 = p.playMode === 'ai' ? `${aiTier.label}級 AI` : (rawName2 || h2.short);
+        const s1 = getHeroStats(h1.id, rawName1);
+        const s2 = getHeroStats(h2.id, p.playMode === 'ai' ? '' : rawName2);
 
         battle = {
           wb,
@@ -5654,14 +5654,18 @@
         $('fighter-svg-p2').innerHTML = h2.svg(g2);
         $('fighter-p1').className = 'fighter-wrap p1' + (s1.zakkBuff ? ' zakk-aura' : '');
         $('fighter-p2').className = 'fighter-wrap p2' + (stageTheme === 'ai-hard' ? ' boss-aura' : '') + (s2.zakkBuff ? ' zakk-aura' : '');
-        $('hud-p1-name').textContent = `${s1.zakkBuff ? '👑 ' : ''}${name1} · ${h1.short}`;
+        $('hud-p1-name').textContent = rawName1
+          ? `${s1.zakkBuff ? '👑 ' : ''}${rawName1} · ${h1.short}`
+          : h1.short;
         $('hud-p2-name').textContent = stageTheme === 'ai-hard'
           ? `👹 魔王 AI · ${h2.short}`
-          : `${s2.zakkBuff ? '👑 ' : ''}${name2} · ${h2.short}`;
-        $('qlabel-p1').textContent = `${s1.zakkBuff ? '👑 ' : ''}${h1.short} (攻${s1.atk}% 防${s1.def}%)`;
+          : (p.playMode === 'ai'
+              ? `${name2} · ${h2.short}`
+              : (rawName2 ? `${s2.zakkBuff ? '👑 ' : ''}${rawName2} · ${h2.short}` : h2.short));
+        $('qlabel-p1').textContent = `${s1.zakkBuff ? '👑 ' : ''}${rawName1 || h1.short} (攻${s1.atk}% 防${s1.def}%)`;
         $('qlabel-p2').textContent = p.playMode === 'ai'
           ? `${stageTheme === 'ai-hard' ? '👹 魔王 ' : ''}${h2.short} AI (攻${s2.atk}% 防${s2.def}%)`
-          : `${s2.zakkBuff ? '👑 ' : ''}${h2.short} (攻${s2.atk}% 防${s2.def}%)`;
+          : `${s2.zakkBuff ? '👑 ' : ''}${rawName2 || h2.short} (攻${s2.atk}% 防${s2.def}%)`;
 
         const ult1 = Math.round(s1.ult * p.p1DmgMult);
         const ult2 = Math.round(s2.ult * p.p2DmgMult);
@@ -5677,7 +5681,7 @@
             ? '回合輪流戰：輪到亮起的一方出招！滿氣可二選一發動「⚡必殺奧義」或「💚聖光回春」！'
             : (p.playMode === 'ai'
                 ? '單挑 AI 魔王：A/S/D/F 或 1/2/3/4 出招 ｜ 滿氣按 Q/Space 釋放必殺奧義，按 E 聖光回春！'
-                : '雙人同屏死鬥 ｜ 1P：A/S/D/F + Q必殺 / E回春 ｜ 2P：J/K/L/; + P必殺 / [回春');
+                : '雙人同屏死鬥 ｜ 左側：A/S/D/F + Q必殺 / E回春 ｜ 右側：J/K/L/; + P必殺 / [回春');
 
         updateAllHud();
         nextQuestion(1);
@@ -6123,7 +6127,7 @@
           SFX.healSuper();
           banner.className = 'cutin-banner heal';
           $('cutin-title').textContent = '💚 聖光回春！';
-          $('cutin-sub').textContent = `${pl.name} 施放法術治癒 · 回復 +${actualHeal > 0 ? actualHeal : healAmt} HP`;
+          $('cutin-sub').textContent = `法術治癒 · 回復 +${actualHeal > 0 ? actualHeal : healAmt} HP`;
           requestAnimationFrame(() => banner.classList.add('show'));
           setTimeout(() => banner.classList.remove('show'), 1100);
 
@@ -6145,7 +6149,7 @@
         // Attack Super Cut-in Banner (ignores DEF & breaks shield!)
         banner.className = `cutin-banner p${side}`;
         $('cutin-title').textContent = `⚡ ${pl.hero.superName}！`;
-        $('cutin-sub').textContent = `${pl.name} 發動必殺技 · 穿防破盾 ${dmg} 傷害`;
+        $('cutin-sub').textContent = `必殺奧義解放 · 穿防破盾 ${dmg} 傷害`;
         requestAnimationFrame(() => banner.classList.add('show'));
         setTimeout(() => banner.classList.remove('show'), 1150);
 
@@ -6513,7 +6517,8 @@
         $('combo-callout-p2').classList.remove('show');
 
         // Show dramatic K.O. banner + Hero Victory Declaration Quote on stage
-        $('ko-banner-sub').textContent = `🏆 ${winP.name}（${winP.hero.short}）一擊制霸 ${loseP.name}！`;
+        const fmtDisp = (pl) => pl.name === pl.hero.short ? pl.hero.short : `${pl.name}（${pl.hero.short}）`;
+        $('ko-banner-sub').textContent = `🏆 ${fmtDisp(winP)} 一擊制霸 ${loseP.name}！`;
         $('ko-banner-quote').textContent = `${winP.hero.short}：${winQuote}`;
         $('ko-banner').classList.remove('hidden');
         const winAnchor = getFighterAnchor(winnerSide);
@@ -6540,7 +6545,7 @@
           [1, 2].forEach(side => {
             if (state.policy.playMode === 'ai' && side === 2) return;
             const pl = battle.players[side];
-            if (pl.name && pl.name !== 'P1' && pl.name !== 'P2') {
+            if (pl.name && pl.name !== pl.hero.short && pl.name !== 'P1' && pl.name !== 'P2') {
               const prev = state.studentStats[pl.name];
               if (!prev) {
                 state.studentStats[pl.name] = { games: 0, wins: 0, correct: 0, wrong: 0, maxCombo: 0, bestMs: 0 };
@@ -6592,7 +6597,7 @@
           return { mainMedal, subMedals: subMedals.slice(0, 3) };
         }
 
-        $('res-headline').textContent = `🏆 勝者誕生！${winP.name}（${winP.hero.short}）稱霸擂台！`;
+        $('res-headline').textContent = `🏆 勝者誕生！${fmtDisp(winP)} 稱霸擂台！`;
 
         const grid = $('res-grid');
         grid.innerHTML = [1, 2].map(side => {
@@ -6618,10 +6623,11 @@
           const wrongHtml = pl.wrongList.length
             ? pl.wrongList.slice(0, 6).map(w => `<span class="wrong-chip">${escapeHtml(w.en)} · ${escapeHtml(w.zh)}</span>`).join('')
             : '<span style="color:var(--ok); font-size:13px; font-weight:700;">🌟 全場宿敵清空！傳說級表現！</span>';
+          const titleLabel = pl.name === pl.hero.short ? pl.hero.short : `${escapeHtml(pl.name)} · ${pl.hero.short}`;
           return `
             <div class="result-box ${isWin ? 'winner' : ''}">
               <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-                <span style="font-size:16px; font-weight:900;">${isWin ? '👑 ' : '💫 '}${escapeHtml(pl.name)} · ${pl.hero.short}</span>
+                <span style="font-size:16px; font-weight:900;">${isWin ? '👑 ' : '💫 '}${titleLabel}</span>
                 <span class="res-medal ${mainMedal.cls}">${mainMedal.icon} ${mainMedal.label}</span>
               </div>
               ${recordHtml}
