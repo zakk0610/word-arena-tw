@@ -121,10 +121,18 @@ export function loadState() {
 
       // Migrate saved rosters to v4 (fix 10 李東驗; Zakk hidden as pure Easter egg)
       const ROSTER_VERSION = 4;
+      const DEFAULT_TIME_VERSION = 1;
       const prevVer = Number(parsed.rosterVersion || 0);
+      const prevTimeVer = Number(parsed.defaultTimeVersion || 0);
       const hasRoster = Array.isArray(parsed.roster) && parsed.roster.length > 0;
       const needsRosterUpgrade = prevVer !== ROSTER_VERSION || !hasRoster;
+      const needsTimeDefaultSync = prevTimeVer < DEFAULT_TIME_VERSION;
       const mergedPolicy = Object.assign({}, DEFAULT_POLICY, parsed.policy || {});
+      if (needsTimeDefaultSync || ![0, 5, 8, 10, 15].includes(Number(mergedPolicy.timeLimit))) {
+        mergedPolicy.timeLimit = 10;
+      } else {
+        mergedPolicy.timeLimit = Number(mergedPolicy.timeLimit);
+      }
       let nextRoster = hasRoster ? parsed.roster : [...DEFAULT_ROSTER];
       if (needsRosterUpgrade) {
         if ((prevVer === 2 || prevVer === 3) && hasRoster) {
@@ -146,6 +154,7 @@ export function loadState() {
         policy: mergedPolicy,
         heroStats: (parsed.heroStats && typeof parsed.heroStats === 'object') ? parsed.heroStats : {},
         rosterVersion: ROSTER_VERSION,
+        defaultTimeVersion: DEFAULT_TIME_VERSION,
         roster: nextRoster,
         studentStats: (parsed.studentStats && typeof parsed.studentStats === 'object') ? parsed.studentStats : {},
         weakWords: (parsed.weakWords && typeof parsed.weakWords === 'object') ? parsed.weakWords : {},
@@ -156,7 +165,7 @@ export function loadState() {
         p1Name: cleanedP1Name,
         p2Name: cleanedP2Name
       };
-      if ((needsRosterUpgrade || strippedZakkName) && hasStorage) {
+      if ((needsRosterUpgrade || needsTimeDefaultSync || strippedZakkName) && hasStorage) {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState)); } catch (e) {}
       }
       return nextState;
@@ -168,6 +177,7 @@ export function loadState() {
     policy: structuredClone(DEFAULT_POLICY),
     heroStats: {},
     rosterVersion: 4,
+    defaultTimeVersion: 1,
     roster: [...DEFAULT_ROSTER],
     studentStats: {},
     weakWords: {},
