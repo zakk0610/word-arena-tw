@@ -519,6 +519,16 @@ body.daylight .home-emblem-caption strong { color: #b45309; }
   padding-right: 4px;
 }
 
+.wordbank-list.wb-direct-grid {
+  max-height: 360px;
+  gap: 7px;
+  padding-right: 2px;
+}
+
+.wb-direct-grid .wb-item {
+  padding: 9px 12px;
+}
+
 .wb-item {
   display: flex;
   align-items: center;

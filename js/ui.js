@@ -8,8 +8,7 @@ import {
   isZakkName,
   saveState,
   getHeroStats,
-  getSelectedWb,
-  filterWordbanks
+  getSelectedWb
 } from './state.js';
 import { SFX, BGM, speakWord } from './audio.js';
 
@@ -246,32 +245,22 @@ export function renderHomeShowcase() {
 /* ================= SETUP VIEW ================= */
 export function renderSetupView() {
   const { state } = ctx;
-  syncPillGroup('setup-grade-filter', ctx.setupGradeFilter, (val) => {
-    ctx.setupGradeFilter = val;
-    renderSetupView();
-  });
-
-  const filtered = filterWordbanks(ctx.setupGradeFilter);
+  const allWbs = state.wordbanks;
   const merged = getSelectedWb();
   $('setup-wb-summary').textContent = merged.count
     ? `已選 ${merged.count} 個題庫 · 共 ${merged.words.length} 字`
     : '⚠️ 尚未選擇題庫（請至少勾選 1 個才可開戰）';
 
-  const allFilteredSelected = filtered.length > 0 && filtered.every(wb => state.selectedWbIds.includes(wb.id));
+  const allSelected = allWbs.length > 0 && allWbs.every(wb => state.selectedWbIds.includes(wb.id));
   const selectAllBtn = $('btn-wb-select-all');
-  selectAllBtn.textContent = allFilteredSelected
-    ? (ctx.setupGradeFilter === '全部' ? '☐ 取消全選' : `☐ 取消「${gradeLabel(ctx.setupGradeFilter)}」`)
-    : (ctx.setupGradeFilter === '全部' ? '☑️ 全選題庫' : `☑️ 全選「${gradeLabel(ctx.setupGradeFilter)}」`);
+  selectAllBtn.textContent = allSelected ? '☐ 取消全選' : '☑️ 全選題庫';
 
   selectAllBtn.onclick = () => {
-    if (!filtered.length) return;
-    if (allFilteredSelected) {
-      const removeSet = new Set(filtered.map(w => w.id));
-      state.selectedWbIds = state.selectedWbIds.filter(id => !removeSet.has(id));
+    if (!allWbs.length) return;
+    if (allSelected) {
+      state.selectedWbIds = [];
     } else {
-      const set = new Set(state.selectedWbIds);
-      filtered.forEach(w => set.add(w.id));
-      state.selectedWbIds = Array.from(set);
+      state.selectedWbIds = allWbs.map(w => w.id);
     }
     saveState();
     renderSetupView();
@@ -283,13 +272,13 @@ export function renderSetupView() {
     renderSetupView();
   };
 
-  // Word banks (Multi-select checkboxes)
+  // Word banks (Direct 1-click multi-select)
   const listEl = $('setup-wb-list');
   listEl.innerHTML = '';
-  if (!filtered.length) {
-    listEl.innerHTML = '<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:13.5px;">此分類目前沒有題庫，點右上角「＋ 題庫管理 / 匯入」即可新增！</div>';
+  if (!allWbs.length) {
+    listEl.innerHTML = '<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:13.5px;">目前沒有題庫，點右上角「＋ 題庫管理 / 匯入」即可新增！</div>';
   } else {
-    filtered.forEach(wb => {
+    allWbs.forEach(wb => {
       const isSel = state.selectedWbIds.includes(wb.id);
       const btn = document.createElement('button');
       btn.className = 'wb-item' + (isSel ? ' selected' : '');
@@ -622,18 +611,14 @@ export function renderTeacherView() {
 }
 
 export function renderTeacherWordbanks() {
-  syncPillGroup('teacher-grade-filter', ctx.teacherGradeFilter, (val) => {
-    ctx.teacherGradeFilter = val;
-    renderTeacherWordbanks();
-  });
   const el = $('teacher-wb-list');
   el.innerHTML = '';
-  const filtered = filterWordbanks(ctx.teacherGradeFilter);
-  if (!filtered.length) {
-    el.innerHTML = '<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:13.5px;">此分類目前沒有題庫，請點右上角「＋ 新增自訂題庫」。</div>';
+  const allWbs = ctx.state.wordbanks;
+  if (!allWbs.length) {
+    el.innerHTML = '<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:13.5px;">目前沒有題庫，請點右上角「＋ 新增自訂題庫」。</div>';
     return;
   }
-  filtered.forEach(wb => {
+  allWbs.forEach(wb => {
     const btn = document.createElement('button');
     btn.className = 'wb-item' + (wb.id === ctx.editingWbId ? ' selected' : '');
     btn.innerHTML = `
