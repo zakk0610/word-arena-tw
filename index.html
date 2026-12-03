@@ -4275,15 +4275,16 @@
         }
       };
 
-      /* ================= BUILT-IN TRADITIONAL CHINESE WORD BANKS (依臺北市雨農國小115學年度三～六年級版本：康軒WW3–8 / 翰林HWG9–10) ================= */
+      /* ================= BUILT-IN TRADITIONAL CHINESE WORD BANKS (依臺北市雨農國小115學年度三～六年級版本：每星全冊合輯) ================= */
       const DEFAULT_WORDBANKS = [
-        // ─── 小三（康軒 Wonder World 3、4）───
+        // ─── ★3 青銅全集（小三・康軒 Wonder World 3 & 4 全冊合輯：46 字）───
         {
-          id: 'wb-g3-ww3-u12',
-          name: '★3 康軒WW3 U1–2・天候與時刻秘典',
+          id: 'wb-star-3',
+          name: '★3 青銅全集・康軒 WW3–4 完整言靈（全 46 詞）',
           grade: '小三',
           builtin: true,
           words: [
+            // 天候與時刻
             { en: 'cloudy', zh: '多雲的', star: true },
             { en: 'rainy', zh: '下雨的', star: false },
             { en: 'sunny', zh: '晴朗的', star: false },
@@ -4295,15 +4296,8 @@
             { en: 'twenty-five', zh: '二十五', star: true },
             { en: 'thirty', zh: '三十', star: true },
             { en: 'forty', zh: '四十', star: true },
-            { en: 'fifty', zh: '五十', star: false }
-          ]
-        },
-        {
-          id: 'wb-g3-ww3-u34',
-          name: '★3 康軒WW3 U3–4・文具與方位秘典',
-          grade: '小三',
-          builtin: true,
-          words: [
+            { en: 'fifty', zh: '五十', star: false },
+            // 文具與方位
             { en: 'book', zh: '書本', star: false },
             { en: 'eraser', zh: '橡皮擦', star: true },
             { en: 'marker', zh: '彩色筆；麥克筆', star: true },
@@ -4315,15 +4309,8 @@
             { en: 'under', zh: '在…下面', star: true },
             { en: 'box', zh: '箱子；盒子', star: false },
             { en: 'chair', zh: '椅子', star: true },
-            { en: 'desk', zh: '書桌', star: false }
-          ]
-        },
-        {
-          id: 'wb-g3-ww4-u12',
-          name: '★3 康軒WW4 U1–2・居家與行動秘典',
-          grade: '小三',
-          builtin: true,
-          words: [
+            { en: 'desk', zh: '書桌', star: false },
+            // 居家與行動
             { en: 'bathroom', zh: '浴室', star: true },
             { en: 'bedroom', zh: '臥室', star: false },
             { en: 'kitchen', zh: '廚房', star: true },
@@ -4334,15 +4321,8 @@
             { en: 'sleeping', zh: '正在睡覺', star: false },
             { en: 'writing', zh: '正在寫字', star: true },
             { en: 'running', zh: '正在跑步', star: false },
-            { en: 'reading', zh: '正在閱讀', star: false }
-          ]
-        },
-        {
-          id: 'wb-g3-ww4-u34',
-          name: '★3 康軒WW4 U3–4・美食與猛獸秘典',
-          grade: '小三',
-          builtin: true,
-          words: [
+            { en: 'reading', zh: '正在閱讀', star: false },
+            // 美食與猛獸
             { en: 'hamburger', zh: '漢堡', star: true },
             { en: 'hot dog', zh: '熱狗', star: false },
             { en: 'milk', zh: '牛奶', star: false },
@@ -4357,13 +4337,14 @@
           ]
         },
 
-        // ─── 小四（康軒 Wonder World 5、6）───
+        // ─── ★4 白銀全集（小四・康軒 Wonder World 5 & 6 全冊合輯：61 字）───
         {
-          id: 'wb-g4-ww5-u12',
-          name: '★4 康軒WW5 U1–2・魔飲與鮮果秘典',
+          id: 'wb-star-4',
+          name: '★4 白銀全集・康軒 WW5–6 完整言靈（全 61 詞）',
           grade: '小四',
           builtin: true,
           words: [
+            // 魔飲與鮮果
             { en: 'coffee', zh: '咖啡', star: false },
             { en: 'cola', zh: '可樂', star: false },
             { en: 'soda', zh: '汽水', star: false },
@@ -4377,15 +4358,8 @@
             { en: 'guavas', zh: '芭樂', star: true },
             { en: 'papayas', zh: '木瓜', star: true },
             { en: 'pineapples', zh: '鳳梨', star: true },
-            { en: 'oranges', zh: '柳橙', star: false }
-          ]
-        },
-        {
-          id: 'wb-g4-ww5-u34',
-          name: '★4 康軒WW5 U3–4・七曜與學科秘典',
-          grade: '小四',
-          builtin: true,
-          words: [
+            { en: 'oranges', zh: '柳橙', star: false },
+            // 七曜與學科
             { en: 'Sunday', zh: '星期日', star: false },
             { en: 'Monday', zh: '星期一', star: false },
             { en: 'Tuesday', zh: '星期二', star: true },
@@ -4400,15 +4374,8 @@
             { en: 'music', zh: '音樂', star: false },
             { en: 'PE', zh: '體育', star: false },
             { en: 'science', zh: '自然科學', star: true },
-            { en: 'social studies', zh: '社會', star: true }
-          ]
-        },
-        {
-          id: 'wb-g4-ww6-u12',
-          name: '★4 康軒WW6 U1–2・城鎮與座騎秘典',
-          grade: '小四',
-          builtin: true,
-          words: [
+            { en: 'social studies', zh: '社會', star: true },
+            // 城鎮與座騎
             { en: 'bank', zh: '銀行', star: false },
             { en: 'bakery', zh: '麵包店', star: true },
             { en: 'bookstore', zh: '書店', star: false },
@@ -4424,15 +4391,8 @@
             { en: 'plane', zh: '飛機', star: false },
             { en: 'scooter', zh: '機車', star: true },
             { en: 'taxi', zh: '計程車', star: false },
-            { en: 'train', zh: '火車', star: false }
-          ]
-        },
-        {
-          id: 'wb-g4-ww6-u34',
-          name: '★4 康軒WW6 U3–4・戰袍與寶物秘典',
-          grade: '小四',
-          builtin: true,
-          words: [
+            { en: 'train', zh: '火車', star: false },
+            // 戰袍與寶物
             { en: 'dress', zh: '洋裝', star: false },
             { en: 'skirt', zh: '裙子', star: false },
             { en: 'sweater', zh: '毛衣', star: true },
@@ -4452,13 +4412,14 @@
           ]
         },
 
-        // ─── 小五（康軒 Wonder World 7、8）───
+        // ─── ★5 黃金全集（小五・康軒 Wonder World 7 & 8 全冊合輯：57 字）───
         {
-          id: 'wb-g5-ww7-u12',
-          name: '★5 康軒WW7 U1–2・列國與疾厄秘典',
+          id: 'wb-star-5',
+          name: '★5 黃金全集・康軒 WW7–8 完整言靈（全 57 詞）',
           grade: '小五',
           builtin: true,
           words: [
+            // 列國與疾厄
             { en: 'Australia', zh: '澳洲', star: true },
             { en: 'Canada', zh: '加拿大', star: false },
             { en: 'France', zh: '法國', star: false },
@@ -4474,15 +4435,8 @@
             { en: 'stomachache', zh: '肚子痛', star: true },
             { en: 'toothache', zh: '牙痛', star: true },
             { en: 'runny nose', zh: '流鼻水', star: true },
-            { en: 'sore throat', zh: '喉嚨痛', star: true }
-          ]
-        },
-        {
-          id: 'wb-g5-ww7-u34',
-          name: '★5 康軒WW7 U3–4・盛宴與日課秘典',
-          grade: '小五',
-          builtin: true,
-          words: [
+            { en: 'sore throat', zh: '喉嚨痛', star: true },
+            // 盛宴與日課
             { en: 'pizza', zh: '披薩', star: false },
             { en: 'rice', zh: '米飯', star: false },
             { en: 'soup', zh: '湯', star: false },
@@ -4498,15 +4452,8 @@
             { en: 'go home', zh: '回家', star: false },
             { en: 'have dinner', zh: '吃晚餐', star: false },
             { en: 'do my homework', zh: '寫功課', star: true },
-            { en: 'go to bed', zh: '去睡覺', star: false }
-          ]
-        },
-        {
-          id: 'wb-g5-ww8-u12',
-          name: '★5 康軒WW8 U1–2・時光與秘境秘典',
-          grade: '小五',
-          builtin: true,
-          words: [
+            { en: 'go to bed', zh: '去睡覺', star: false },
+            // 時光與秘境
             { en: 'two days ago', zh: '兩天前', star: true },
             { en: 'yesterday', zh: '昨天', star: true },
             { en: 'last night', zh: '昨晚', star: false },
@@ -4517,15 +4464,8 @@
             { en: 'coffee shop', zh: '咖啡店', star: false },
             { en: 'movie theater', zh: '電影院', star: true },
             { en: 'night market', zh: '夜市', star: false },
-            { en: 'sports center', zh: '運動中心', star: true }
-          ]
-        },
-        {
-          id: 'wb-g5-ww8-u34',
-          name: '★5 康軒WW8 U3–4・冒險與天職秘典',
-          grade: '小五',
-          builtin: true,
-          words: [
+            { en: 'sports center', zh: '運動中心', star: true },
+            // 冒險與天職
             { en: 'listen to music', zh: '聽音樂', star: false },
             { en: 'play basketball', zh: '打籃球', star: false },
             { en: 'watch TV', zh: '看電視', star: false },
@@ -4543,13 +4483,14 @@
           ]
         },
 
-        // ─── 小六（翰林 Here we go! 9、10）───
+        // ─── ★6 傳說全集（小六・翰林 Here we go! 9 & 10 全冊合輯：66 字）───
         {
-          id: 'wb-g6-hwg9-u12',
-          name: '★6 翰林HWG9 U1–2・週末與昨日秘典',
+          id: 'wb-star-6',
+          name: '★6 傳說全集・翰林 HWG9–10 完整言靈（全 66 詞）',
           grade: '小六',
           builtin: true,
           words: [
+            // 週末與昨日
             { en: 'department store', zh: '百貨公司', star: true },
             { en: 'night market', zh: '夜市', star: false },
             { en: 'amusement park', zh: '遊樂園', star: true },
@@ -4567,15 +4508,8 @@
             { en: 'swam', zh: '游泳（過去式）', star: true },
             { en: 'took a walk', zh: '散步了', star: false },
             { en: 'wrote a letter', zh: '寫了信', star: true },
-            { en: 'got a haircut', zh: '剪了頭髮', star: true }
-          ]
-        },
-        {
-          id: 'wb-g6-hwg9-u34',
-          name: '★6 翰林HWG9 U3–4・量詞與月曆秘典',
-          grade: '小六',
-          builtin: true,
-          words: [
+            { en: 'got a haircut', zh: '剪了頭髮', star: true },
+            // 量詞與月曆
             { en: 'a bag of', zh: '一袋…', star: false },
             { en: 'a box of', zh: '一盒…', star: false },
             { en: 'a piece of', zh: '一片／塊…', star: true },
@@ -4595,15 +4529,8 @@
             { en: 'September', zh: '九月', star: true },
             { en: 'October', zh: '十月', star: false },
             { en: 'November', zh: '十一月', star: true },
-            { en: 'December', zh: '十二月', star: true }
-          ]
-        },
-        {
-          id: 'wb-g6-hwg10-u12',
-          name: '★6 翰林HWG10 U1–2・街坊與百味秘典',
-          grade: '小六',
-          builtin: true,
-          words: [
+            { en: 'December', zh: '十二月', star: true },
+            // 街坊與百味
             { en: 'across from', zh: '在…對面', star: true },
             { en: 'behind', zh: '在…後面', star: false },
             { en: 'between', zh: '在兩者之間', star: true },
@@ -4621,15 +4548,8 @@
             { en: 'salty', zh: '鹹的', star: false },
             { en: 'sour', zh: '酸的', star: true },
             { en: 'spicy', zh: '辣的', star: false },
-            { en: 'sweet', zh: '甜的', star: false }
-          ]
-        },
-        {
-          id: 'wb-g6-hwg10-u34',
-          name: '★6 翰林HWG10 U3–4・壯遊與啟程秘典',
-          grade: '小六',
-          builtin: true,
-          words: [
+            { en: 'sweet', zh: '甜的', star: false },
+            // 壯遊與啟程
             { en: 'buy souvenirs', zh: '買紀念品', star: true },
             { en: 'go camping', zh: '去露營', star: false },
             { en: 'enjoy the hot springs', zh: '泡溫泉', star: true },
@@ -4760,11 +4680,21 @@
               ? parsed.wordbanks.filter(w => w && !w.builtin)
               : [];
             const mergedWbs = [...customWbs, ...structuredClone(DEFAULT_WORDBANKS)];
+            const mapLegacyWbId = (id) => {
+              if (typeof id !== 'string') return id;
+              if (id.startsWith('wb-g3-')) return 'wb-star-3';
+              if (id.startsWith('wb-g4-')) return 'wb-star-4';
+              if (id.startsWith('wb-g5-')) return 'wb-star-5';
+              if (id.startsWith('wb-g6-')) return 'wb-star-6';
+              return id;
+            };
             let selIds = [];
             if (Array.isArray(parsed.selectedWbIds)) {
-              selIds = parsed.selectedWbIds.filter(id => mergedWbs.some(w => w.id === id));
-            } else if (parsed.selectedWbId && mergedWbs.some(w => w.id === parsed.selectedWbId)) {
-              selIds = [parsed.selectedWbId];
+              selIds = [...new Set(parsed.selectedWbIds.map(mapLegacyWbId))]
+                .filter(id => mergedWbs.some(w => w.id === id));
+            } else if (parsed.selectedWbId) {
+              const mapped = mapLegacyWbId(parsed.selectedWbId);
+              if (mergedWbs.some(w => w.id === mapped)) selIds = [mapped];
             }
             if (!selIds.length) selIds = [mergedWbs[0].id];
             // Migrate saved rosters to v3 (14-student class roster; Zakk hidden as pure Easter egg)
@@ -6125,6 +6055,8 @@
           wrong: 0,
           wrongList: [],
           reviewQueue: [],
+          wordBag: [],
+          recentEns: [],
           currentQ: null,
           timeLeft: timeLimit,
           timeLimit,
@@ -6177,25 +6109,59 @@
         step();
       }
 
-      function pickWeightedWord(wb, avoidEn) {
-        const pool = [];
+      function refillWordBag(pl, wb) {
         const wStar = Math.max(1, Number(state.policy.starWeight) || 1);
-        wb.words.forEach(w => {
-          const weight = w.star ? wStar : 1;
-          for (let i = 0; i < weight; i++) pool.push(w);
-        });
-        let candidate = pool[Math.floor(Math.random() * pool.length)];
-        if (wb.words.length > 1 && candidate.en === avoidEn) {
-          candidate = pool[Math.floor(Math.random() * pool.length)];
+        const list = wb.words.map(w => ({
+          w,
+          // 每輪洗牌包每個單字只出現 1 次，不重複轟炸；王牌加權只讓王牌字略早登場
+          score: Math.random() * (w.star && wStar > 1 ? 0.72 : 1.0)
+        }));
+        list.sort((a, b) => a.score - b.score);
+        pl.wordBag = list.map(x => x.w);
+      }
+
+      function drawWordFromBag(pl, wb, preferStar = false) {
+        if (!pl.wordBag || pl.wordBag.length === 0) {
+          refillWordBag(pl, wb);
         }
-        return candidate;
+        const recentLimit = Math.min(8, Math.max(1, wb.words.length - 1));
+        const recent = pl.recentEns || [];
+        let pickedIdx = -1;
+
+        if (preferStar) {
+          pickedIdx = pl.wordBag.findIndex(w => w.star && !recent.includes(w.en));
+          if (pickedIdx === -1) {
+            // 目前洗牌包已無未出王牌字時，從整本秘典挑一個近期未出現的王牌字
+            const starPool = wb.words.filter(w => w.star && !recent.includes(w.en));
+            if (starPool.length) {
+              const starWord = starPool[Math.floor(Math.random() * starPool.length)];
+              pl.recentEns = [...recent, starWord.en].slice(-recentLimit);
+              return starWord;
+            }
+          }
+        }
+
+        if (pickedIdx === -1) {
+          pickedIdx = pl.wordBag.findIndex(w => !recent.includes(w.en));
+        }
+        if (pickedIdx === -1) {
+          // 僅在字庫極小且剩餘字都在近期清單時觸發，先補滿洗牌包再挑非前一題的字
+          refillWordBag(pl, wb);
+          const lastEn = recent[recent.length - 1] || '';
+          pickedIdx = pl.wordBag.findIndex(w => !recent.includes(w.en));
+          if (pickedIdx === -1) pickedIdx = pl.wordBag.findIndex(w => w.en !== lastEn);
+          if (pickedIdx === -1) pickedIdx = 0;
+        }
+
+        const word = pl.wordBag.splice(pickedIdx, 1)[0];
+        pl.recentEns = [...recent, word.en].slice(-recentLimit);
+        return word;
       }
 
       function nextQuestion(side) {
         if (!battle) return;
         const pl = battle.players[side];
         const wb = battle.wb;
-        const prevEn = pl.currentQ ? pl.currentQ.word.en : '';
         pl.qCount++;
         let word = null;
         let isReview = false;
@@ -6211,15 +6177,12 @@
           word = item.word;
           isReview = true;
         } else if (pl.qCount >= pl.nextGoldenAt) {
-          // #1 黃金懸賞題：每 5～7 題觸發一次，優先挑選王牌詞 (*)
+          // #1 黃金懸賞題：每 5～7 題觸發一次，優先從洗牌包挑未出過的王牌詞 (*)
           isGolden = true;
           pl.nextGoldenAt = pl.qCount + 5 + Math.floor(Math.random() * 3);
-          const starPool = wb.words.filter(w => w.star && w.en !== prevEn);
-          word = starPool.length
-            ? starPool[Math.floor(Math.random() * starPool.length)]
-            : pickWeightedWord(wb, prevEn);
+          word = drawWordFromBag(pl, wb, true);
         } else {
-          word = pickWeightedWord(wb, prevEn);
+          word = drawWordFromBag(pl, wb, false);
         }
 
         let dir = state.policy.qType;
