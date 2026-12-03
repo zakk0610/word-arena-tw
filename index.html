@@ -625,8 +625,9 @@
       flex-wrap: wrap;
       gap: 6px;
       margin-top: 8px;
-      max-height: 86px;
+      max-height: 118px;
       overflow-y: auto;
+      padding-right: 2px;
     }
 
     .roster-chip {
@@ -636,12 +637,75 @@
       border: 1px solid var(--border);
       font-size: 12px;
       font-weight: 700;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+
+    .roster-chip:hover {
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+
+    .roster-chip.zakk-chip {
+      border-color: rgba(250, 204, 21, 0.72);
+      color: #fde047;
+      background: linear-gradient(135deg, rgba(146, 64, 14, 0.35), rgba(161, 98, 7, 0.25));
     }
 
     .roster-chip.active {
       background: var(--gold);
       color: #111827;
       border-color: var(--gold);
+    }
+
+    .gender-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      margin-bottom: 2px;
+    }
+
+    .gender-toggle-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .gender-toggle-row .pill-group {
+      margin: 0;
+    }
+
+    .gender-toggle-row .pill {
+      padding: 5px 12px;
+      font-size: 12.5px;
+    }
+
+    .zakk-banner {
+      margin-bottom: 9px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: linear-gradient(90deg, rgba(234, 179, 8, 0.26), rgba(249, 115, 22, 0.22), rgba(234, 179, 8, 0.26));
+      border: 1.5px solid rgba(250, 204, 21, 0.85);
+      color: #fef08a;
+      font-size: 12.5px;
+      line-height: 1.4;
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.28);
+    }
+
+    body.daylight .zakk-banner {
+      background: rgba(254, 243, 199, 0.96);
+      color: #92400e;
+      border-color: #d97706;
+    }
+
+    .fighter-wrap.zakk-aura .fighter-svg-box {
+      filter: drop-shadow(0 0 14px rgba(250, 204, 21, 0.92)) drop-shadow(0 0 28px rgba(249, 115, 22, 0.65));
+    }
+    .fighter-wrap.zakk-aura .ki-aura {
+      opacity: 0.92 !important;
+      transform: scale(1.06);
     }
 
     /* ================= BATTLE ARENA ================= */
@@ -2453,8 +2517,15 @@
           <span style="color:var(--p1);">🔥 決鬥者 1P（左側 · 鍵盤 A S D F）</span>
           <button class="icon-btn" id="btn-rand-p1">🎲 隨機召喚</button>
         </div>
-        <input class="text-input" id="input-p1-name" placeholder="輸入稱號或留空顯示 P1（亦可點下方名牌快選）" />
+        <input class="text-input" id="input-p1-name" placeholder="輸入稱號或留空顯示 P1（亦可點下方座號姓名快選）" />
         <div class="roster-quick hidden" id="roster-quick-p1"></div>
+        <div class="gender-toggle-row">
+          <span class="gender-toggle-label">角色外觀</span>
+          <div class="pill-group" id="setup-gender-p1">
+            <button class="pill" data-val="m">♂ 男生</button>
+            <button class="pill" data-val="f">♀ 女生</button>
+          </div>
+        </div>
         <div class="hero-grid" id="hero-grid-p1"></div>
         <div class="hero-stats-card" id="hero-stats-p1"></div>
       </div>
@@ -2465,8 +2536,15 @@
           <button class="icon-btn" id="btn-rand-p2">🎲 隨機召喚</button>
         </div>
         <div class="ai-stage-preview hidden" id="ai-stage-preview"></div>
-        <input class="text-input" id="input-p2-name" placeholder="輸入稱號或留空顯示 P2（亦可點下方名牌快選）" />
+        <input class="text-input" id="input-p2-name" placeholder="輸入稱號或留空顯示 P2（亦可點下方座號姓名快選）" />
         <div class="roster-quick hidden" id="roster-quick-p2"></div>
+        <div class="gender-toggle-row">
+          <span class="gender-toggle-label">角色外觀</span>
+          <div class="pill-group" id="setup-gender-p2">
+            <button class="pill" data-val="m">♂ 男生</button>
+            <button class="pill" data-val="f">♀ 女生</button>
+          </div>
+        </div>
         <div class="hero-grid" id="hero-grid-p2"></div>
         <div class="hero-stats-card" id="hero-stats-p2"></div>
       </div>
@@ -2942,10 +3020,12 @@
           color: '#f97316',
           accent: '#fef08a',
           vfx: 'fire',
+          defaultGender: 'm',
           superName: '爆炎連擊拳',
           superSub: '烈焰直擊 · 破盾 300 傷害',
-          svg: () => {
+          svg: (gender = 'm') => {
             const u = ++_heroSvgUid;
+            const isF = gender === 'f';
             return `
             <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg" aria-label="焰拳赤陽">
               <defs>
@@ -2977,9 +3057,13 @@
                 <path d="M22 108 L10 92 L26 98 M154 98 L170 80 L158 106 M76 14 L84 2 L92 16" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round" fill="none"/>
               </g>
 
-              <!-- 飄揚格鬥頭帶尾端 -->
-              <path d="M62 46 C40 42, 24 54, 12 66 L26 68 C36 60, 48 56, 64 56 Z" fill="#dc2626" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
-              <path d="M60 52 C42 54, 26 70, 18 82 L32 80 C40 70, 50 62, 64 60 Z" fill="#b91c1c" stroke="#111827" stroke-width="2.5" stroke-linejoin="round"/>
+              <!-- 頭帶尾端（男）或烈焰高馬尾＋蝴蝶結（女） -->
+              ${isF
+                ? `<path d="M62 38 C32 22, 14 48, 12 86 C26 74, 34 86, 28 106 C48 90, 58 68, 66 50 Z" fill="url(#blz_hair_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                   <path d="M60 44 L44 34 L50 52 Z M62 46 L46 58 L58 60 Z" fill="#dc2626" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+                   <circle cx="62" cy="45" r="5" fill="#fde047" stroke="#111827" stroke-width="2"/>`
+                : `<path d="M62 46 C40 42, 24 54, 12 66 L26 68 C36 60, 48 56, 64 56 Z" fill="#dc2626" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+                   <path d="M60 52 C42 54, 26 70, 18 82 L32 80 C40 70, 50 62, 64 60 Z" fill="#b91c1c" stroke="#111827" stroke-width="2.5" stroke-linejoin="round"/>`}
 
               <!-- 後臂與左焰拳 -->
               <g>
@@ -2990,51 +3074,52 @@
 
               <!-- 雙腿與武道格鬥靴 -->
               <g>
-                <path d="M62 122 L48 152 L68 156 L80 128 Z" fill="#1e293b" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
-                <path d="M90 122 L106 154 L126 150 L108 120 Z" fill="#1e293b" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
-                <path d="M60 128 L54 148 L62 150 L68 130 Z" fill="#334155"/>
-                <path d="M98 126 L108 148 L116 146 L104 124 Z" fill="#334155"/>
+                <path d="M62 122 L48 152 L68 156 L80 128 Z" fill="${isF ? '#fed7aa' : '#1e293b'}" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                <path d="M90 122 L106 154 L126 150 L108 120 Z" fill="${isF ? '#fed7aa' : '#1e293b'}" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                ${isF ? '' : `<path d="M60 128 L54 148 L62 150 L68 130 Z" fill="#334155"/><path d="M98 126 L108 148 L116 146 L104 124 Z" fill="#334155"/>`}
                 <path d="M44 148 L70 152 L74 164 L38 164 C36 156, 39 150, 44 148 Z" fill="#dc2626" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
                 <path d="M46 152 L68 155" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
                 <path d="M104 149 L130 146 C138 150, 142 158, 138 164 L104 164 Z" fill="#dc2626" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
                 <path d="M107 153 L129 151" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
               </g>
 
-              <!-- 格鬥武道服上身 -->
+              <!-- 格鬥服上身（女：炎紋格鬥百褶戰裙） -->
               <g>
-                <path d="M60 76 L108 76 L114 126 L56 126 Z" fill="url(#blz_gi_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M60 76 L108 76 L112 122 L56 122 Z" fill="url(#blz_gi_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+                ${isF ? `<path d="M56 116 L112 116 L124 138 L46 138 Z" fill="#1e293b" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                  <path d="M48 131 L122 131 L124 138 L46 138 Z" fill="#facc15" stroke="#111827" stroke-width="2"/>` : ''}
                 <path d="M72 76 L88 102 L100 76 Z" fill="#1e293b" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
                 <path d="M62 80 L74 82 L68 118 L59 118 Z" fill="#9a3412" opacity="0.45"/>
                 <path d="M98 84 L106 84 L109 112 L102 112 Z" fill="#fed7aa" opacity="0.35"/>
                 <rect x="55" y="114" width="60" height="11" rx="3" fill="#1e293b" stroke="#111827" stroke-width="2.6"/>
-                <path d="M84 122 L76 142 L86 140 L92 124 Z" fill="#1e293b" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
+                ${isF ? '' : `<path d="M84 122 L76 142 L86 140 L92 124 Z" fill="#1e293b" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>`}
                 <circle cx="88" cy="120" r="5" fill="#facc15" stroke="#111827" stroke-width="2.2"/>
               </g>
 
-              <!-- 銳利少年漫頭部與烈焰刺蝟髮型 -->
+              <!-- 頭部（男：烈焰刺蝟頭 / 女：颯爽炎髮＋側鬢＋睫毛） -->
               <g>
-                <path d="M56 54 L30 44 L48 36 L26 20 L58 26 L56 6 L78 22 L92 6 L98 24 L124 14 L112 36 L132 38 L112 52 Z" fill="url(#blz_hair_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
-                <path d="M64 18 L74 28 L88 15 L91 28 L108 22 L98 34 L62 32 Z" fill="#fef08a" opacity="0.65"/>
-                <path d="M62 46 L108 46 L108 62 C108 72, 97 80, 88 80 C76 80, 62 72, 62 60 Z" fill="#fed7aa" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                ${isF
+                  ? `<path d="M56 56 C52 24, 72 14, 94 18 C114 22, 118 42, 112 58 L116 74 L104 68 L62 68 L52 74 Z" fill="url(#blz_hair_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>`
+                  : `<path d="M56 54 L30 44 L48 36 L26 20 L58 26 L56 6 L78 22 L92 6 L98 24 L124 14 L112 36 L132 38 L112 52 Z" fill="url(#blz_hair_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+                     <path d="M64 18 L74 28 L88 15 L91 28 L108 22 L98 34 L62 32 Z" fill="#fef08a" opacity="0.65"/>`}
+                <path d="M62 46 L108 46 L108 62 C108 72, 97 80, 88 80 C76 80, 62 72, 62 60 Z" fill="${isF ? '#fef3c7' : '#fed7aa'}" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
                 <path d="M62 54 C56 54, 56 66, 63 66 Z" fill="#fdba74" stroke="#111827" stroke-width="2.4"/>
-                <path d="M64 50 L72 50 L72 74 C66 70, 64 64, 64 56 Z" fill="#f59e0b" opacity="0.28"/>
                 <path d="M60 44 Q86 38 110 45 L109 52 Q86 45 61 51 Z" fill="#dc2626" stroke="#111827" stroke-width="2.5"/>
                 <path d="M74 44 L80 56 L86 46 L94 55 L100 44 Z" fill="#f97316" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
 
-                <!-- 表情 1：預設銳利自信 (.face-normal) -->
                 <g class="face-normal">
                   <path d="M68 55 L82 59 L82 64 L70 63 Z" fill="#ffffff" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>
                   <path d="M90 59 L105 55 L103 63 L90 64 Z" fill="#ffffff" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>
-                  <circle cx="77" cy="60.5" r="2.2" fill="#111827"/>
-                  <circle cx="96" cy="60.5" r="2.2" fill="#111827"/>
-                  <circle cx="78" cy="59.5" r="0.8" fill="#ffffff"/>
-                  <circle cx="97" cy="59.5" r="0.8" fill="#ffffff"/>
-                  <path d="M66 53 L83 58 M107 53 L89 58" stroke="#111827" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="77" cy="60.5" r="${isF ? 2.6 : 2.2}" fill="${isF ? '#b91c1c' : '#111827'}"/>
+                  <circle cx="96" cy="60.5" r="${isF ? 2.6 : 2.2}" fill="${isF ? '#b91c1c' : '#111827'}"/>
+                  <circle cx="78" cy="59.5" r="0.9" fill="#ffffff"/>
+                  <circle cx="97" cy="59.5" r="0.9" fill="#ffffff"/>
+                  ${isF ? `<path d="M65 54 L72 57 M107 54 L100 57" stroke="#111827" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="70" cy="67" rx="3.4" ry="1.5" fill="#fb7185" opacity="0.48"/><ellipse cx="102" cy="67" rx="3.4" ry="1.5" fill="#fb7185" opacity="0.48"/>` : ''}
+                  <path d="M66 53 L83 58 M107 53 L89 58" stroke="#111827" stroke-width="${isF ? 2.4 : 3}" stroke-linecap="round"/>
                   <path d="M87 65 L89 67 L86 68" fill="none" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/>
                   <path d="M78 72 Q88 76 99 70" fill="none" stroke="#111827" stroke-width="2.4" stroke-linecap="round"/>
                 </g>
 
-                <!-- 表情 2：受擊痛苦 (.face-hurt) -->
                 <g class="face-hurt">
                   <path d="M70 55 L81 60 L70 64 M104 55 L92 60 L104 64" fill="none" stroke="#111827" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
                   <ellipse cx="71" cy="67" rx="4.5" ry="2.2" fill="#ef4444" opacity="0.65"/>
@@ -3046,7 +3131,6 @@
                   <path d="M64 68 L70 72 M65 72 L71 68" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round"/>
                 </g>
 
-                <!-- 表情 3：必殺怒吼發光眼 (.face-cast) -->
                 <g class="face-cast">
                   <path d="M67 54 L83 59 L82 64 L69 63 Z" fill="#fef08a" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
                   <path d="M90 59 L106 54 L104 63 L90 64 Z" fill="#fef08a" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
@@ -3079,10 +3163,12 @@
           color: '#0ea5e9',
           accent: '#bae6fd',
           vfx: 'ice',
+          defaultGender: 'm',
           superName: '極冰千槍陣',
           superSub: '寒霜貫穿 · 破盾 300 傷害',
-          svg: () => {
+          svg: (gender = 'm') => {
             const u = ++_heroSvgUid;
+            const isF = gender === 'f';
             return `
             <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg" aria-label="冰槍蒼雪">
               <defs>
@@ -3116,52 +3202,59 @@
                 <polygon points="22,126 28,112 34,126 28,136" fill="#7dd3fc" opacity="0.85"/>
               </g>
 
-              <!-- 飄揚蒼雪騎士披風 -->
-              <path d="M62 76 C38 84, 20 110, 12 144 L44 134 L52 146 L74 128 Z" fill="#0369a1" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
-              <path d="M62 82 C44 92, 30 112, 24 132 L46 124 L66 116 Z" fill="#38bdf8" opacity="0.45"/>
+              <!-- 騎士披風 / 女版飄逸銀藍長髮 -->
+              ${isF
+                ? `<path d="M56 42 C34 56, 22 92, 20 132 L54 124 L64 90 Z" fill="url(#frs_hair_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+                   <path d="M108 44 C122 64, 126 96, 122 126 L102 118 L102 74 Z" fill="url(#frs_hair_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>`
+                : `<path d="M62 76 C38 84, 20 110, 12 144 L44 134 L52 146 L74 128 Z" fill="#0369a1" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                   <path d="M62 82 C44 92, 30 112, 24 132 L46 124 L66 116 Z" fill="#38bdf8" opacity="0.45"/>`}
 
               <!-- 雙腿與冰銀騎士靴 -->
               <g>
-                <path d="M64 122 L52 152 L70 156 L82 126 Z" fill="#0f172a" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
-                <path d="M90 122 L104 152 L122 148 L106 120 Z" fill="#0f172a" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                <path d="M64 122 L52 152 L70 156 L82 126 Z" fill="${isF ? '#e0f2fe' : '#0f172a'}" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                <path d="M90 122 L104 152 L122 148 L106 120 Z" fill="${isF ? '#e0f2fe' : '#0f172a'}" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
                 <path d="M48 146 L72 150 L74 164 L40 164 C40 154, 44 149, 48 146 Z" fill="url(#frs_armor_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
                 <path d="M102 146 L126 144 C134 148, 138 156, 134 164 L100 164 Z" fill="url(#frs_armor_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
                 <path d="M52 151 L68 153 M106 150 L124 149" stroke="#e0f2fe" stroke-width="2.6" stroke-linecap="round"/>
               </g>
 
-              <!-- 冰晶戰甲上身與銳利肩甲 -->
+              <!-- 冰晶戰甲上身（女：銀藍冰霜騎士裙甲） -->
               <g>
-                <path d="M58 76 L110 76 L106 126 L62 126 Z" fill="url(#frs_armor_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M58 76 L110 76 L106 122 L62 122 Z" fill="url(#frs_armor_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+                ${isF ? `<path d="M58 114 L110 114 L122 138 L46 138 Z" fill="url(#frs_armor_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+                  <path d="M48 131 L120 131 L122 138 L46 138 Z" fill="#e0f2fe" stroke="#111827" stroke-width="2"/>` : ''}
                 <path d="M64 74 L84 86 L104 74 L108 66 L84 74 L60 66 Z" fill="#e0f2fe" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
                 <path d="M42 74 L68 70 L66 90 L46 88 Z" fill="#e0f2fe" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
                 <path d="M100 70 L126 76 L120 92 L98 88 Z" fill="#e0f2fe" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
                 <polygon points="84,84 96,98 84,112 72,98" fill="#e0f2fe" stroke="#111827" stroke-width="2.4"/>
                 <polygon points="84,89 91,98 84,107 77,98" fill="#38bdf8"/>
-                <rect x="60" y="116" width="48" height="10" rx="2" fill="#e0f2fe" stroke="#111827" stroke-width="2.4"/>
-                <polygon points="84,114 91,121 84,128 77,121" fill="#0284c7" stroke="#111827" stroke-width="2"/>
+                <rect x="60" y="114" width="48" height="10" rx="2" fill="#e0f2fe" stroke="#111827" stroke-width="2.4"/>
+                <polygon points="84,112 91,119 84,126 77,119" fill="#0284c7" stroke="#111827" stroke-width="2"/>
               </g>
 
-              <!-- 頭部與酷帥冰銀斜刺長髮 -->
+              <!-- 頭部（男：冰銀斜刺髮 / 女：冰晶公主冠＋柔順長鬢） -->
               <g>
-                <path d="M56 54 L36 42 L52 34 L42 18 L66 24 L80 8 L94 24 L118 16 L108 36 L126 42 L106 54 Z" fill="url(#frs_hair_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+                ${isF
+                  ? `<path d="M56 54 C52 24, 72 16, 94 18 C114 22, 116 42, 110 56 L102 46 L64 46 Z" fill="url(#frs_hair_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                     <polygon points="84,16 90,28 98,22 95,34 73,34 70,22 78,28" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.2" stroke-linejoin="round"/>`
+                  : `<path d="M56 54 L36 42 L52 34 L42 18 L66 24 L80 8 L94 24 L118 16 L108 36 L126 42 L106 54 Z" fill="url(#frs_hair_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>`}
                 <path d="M62 46 L106 46 L106 60 C106 71, 96 79, 86 79 C75 79, 62 71, 62 59 Z" fill="#fef3c7" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
                 <path d="M64 49 L71 49 L71 73 C66 69, 64 62, 64 56 Z" fill="#93c5fd" opacity="0.28"/>
                 <path d="M58 46 L74 36 L78 52 L88 38 L94 54 L106 42 L112 52 L106 36 L62 36 Z" fill="url(#frs_hair_${u})" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
 
-                <!-- 表情 1：冷峻自信 (.face-normal) -->
                 <g class="face-normal">
                   <path d="M68 55 L81 58 L81 63 L69 62 Z" fill="#ffffff" stroke="#111827" stroke-width="2"/>
                   <path d="M90 58 L104 55 L103 62 L90 63 Z" fill="#ffffff" stroke="#111827" stroke-width="2"/>
-                  <circle cx="77" cy="59.5" r="2.2" fill="#0369a1"/>
-                  <circle cx="96" cy="59.5" r="2.2" fill="#0369a1"/>
-                  <circle cx="78" cy="58.6" r="0.8" fill="#ffffff"/>
-                  <circle cx="97" cy="58.6" r="0.8" fill="#ffffff"/>
-                  <path d="M66 52 L82 57 M106 52 L89 57" stroke="#111827" stroke-width="2.8" stroke-linecap="round"/>
+                  <circle cx="77" cy="59.5" r="${isF ? 2.6 : 2.2}" fill="#0369a1"/>
+                  <circle cx="96" cy="59.5" r="${isF ? 2.6 : 2.2}" fill="#0369a1"/>
+                  <circle cx="78" cy="58.6" r="0.9" fill="#ffffff"/>
+                  <circle cx="97" cy="58.6" r="0.9" fill="#ffffff"/>
+                  ${isF ? `<path d="M65 54 L72 56 M106 54 L99 56" stroke="#111827" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="70" cy="66" rx="3.2" ry="1.4" fill="#fb7185" opacity="0.45"/><ellipse cx="101" cy="66" rx="3.2" ry="1.4" fill="#fb7185" opacity="0.45"/>` : ''}
+                  <path d="M66 52 L82 57 M106 52 L89 57" stroke="#111827" stroke-width="${isF ? 2.3 : 2.8}" stroke-linecap="round"/>
                   <path d="M86 64 L88 66 L85 67" fill="none" stroke="#111827" stroke-width="1.6"/>
-                  <path d="M80 72 L94 70" stroke="#111827" stroke-width="2.3" stroke-linecap="round"/>
+                  <path d="${isF ? 'M80 71 Q87 74 94 70' : 'M80 72 L94 70'}" fill="none" stroke="#111827" stroke-width="2.3" stroke-linecap="round"/>
                 </g>
 
-                <!-- 表情 2：受擊痛苦 (.face-hurt) -->
                 <g class="face-hurt">
                   <path d="M69 55 L80 60 L69 64 M103 55 L92 60 L103 64" fill="none" stroke="#111827" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
                   <ellipse cx="71" cy="67" rx="4" ry="2" fill="#ef4444" opacity="0.6"/>
@@ -3172,7 +3265,6 @@
                   <path d="M110 50 C113 50, 114 56, 110 58 C107 56, 108 50, 110 50 Z" fill="#38bdf8" stroke="#111827" stroke-width="1.5"/>
                 </g>
 
-                <!-- 表情 3：必殺怒吼冰光眼 (.face-cast) -->
                 <g class="face-cast">
                   <path d="M67 54 L82 58 L81 63 L69 62 Z" fill="#7dd3fc" stroke="#111827" stroke-width="2.2"/>
                   <path d="M90 58 L105 54 L103 62 L90 63 Z" fill="#7dd3fc" stroke="#111827" stroke-width="2.2"/>
@@ -3206,10 +3298,12 @@
           color: '#eab308',
           accent: '#fef08a',
           vfx: 'lightning',
+          defaultGender: 'm',
           superName: '疾雷瞬斬',
           superSub: '閃電連斬 · 破盾 300 傷害',
-          svg: () => {
+          svg: (gender = 'm') => {
             const u = ++_heroSvgUid;
+            const isF = gender === 'f';
             return `
             <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg" aria-label="雷刃迅影">
               <defs>
@@ -3242,6 +3336,14 @@
                 <polyline points="16,134 32,124 24,116 40,104" fill="none" stroke="#fef08a" stroke-width="2.2" stroke-linecap="round"/>
               </g>
 
+              ${isF ? `<!-- 女雷忍閃電雙馬尾 -->
+                <path d="M58 40 C30 22, 16 48, 18 82 L34 72 L24 94 C44 82, 54 62, 62 48 Z" fill="#0f172a" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+                <path d="M54 44 L28 62 L38 66 L26 84" fill="none" stroke="#facc15" stroke-width="3" stroke-linecap="round"/>
+                <path d="M110 40 C134 24, 146 46, 144 76 L130 68 L138 88 C122 76, 114 60, 108 48 Z" fill="#0f172a" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+                <path d="M114 44 L134 60 L126 64 L136 80" fill="none" stroke="#facc15" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="58" cy="41" r="4.5" fill="#facc15" stroke="#111827" stroke-width="2"/>
+                <circle cx="110" cy="41" r="4.5" fill="#facc15" stroke="#111827" stroke-width="2"/>` : ''}
+
               <!-- 疾風鋸齒閃電長圍巾 -->
               <path d="M68 74 L32 68 L42 80 L10 86 L28 96 L14 108 L64 90 Z" fill="url(#vlt_scarf_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
               <path d="M60 80 L30 88" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
@@ -3261,33 +3363,37 @@
                 <path d="M46 154 L62 157 M108 152 L128 150" stroke="#facc15" stroke-width="3" stroke-linecap="round"/>
               </g>
 
-              <!-- 雷忍裝甲身軀 -->
+              <!-- 雷忍裝甲身軀（女：俐落雷忍戰裙） -->
               <g>
-                <path d="M62 76 L108 76 L102 124 L66 124 Z" fill="url(#vlt_suit_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M62 76 L108 76 L102 122 L66 122 Z" fill="url(#vlt_suit_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+                ${isF ? `<path d="M62 114 L106 114 L118 134 L50 134 Z" fill="#0f172a" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+                  <path d="M52 128 L116 128 L118 134 L50 134 Z" fill="#facc15" stroke="#111827" stroke-width="2"/>` : ''}
                 <polygon points="88,80 76,98 86,98 78,116 98,94 87,94" fill="#facc15" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>
                 <path d="M60 72 Q85 84 110 72 L108 84 Q85 94 62 84 Z" fill="url(#vlt_scarf_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
               </g>
 
-              <!-- 頭部與黑金閃電刺蝟髮型 -->
+              <!-- 頭部與黑金閃電髮型 -->
               <g>
-                <path d="M56 54 L34 40 L52 34 L38 16 L66 24 L82 6 L96 22 L124 14 L112 36 L130 42 L108 54 Z" fill="#0f172a" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
-                <path d="M74 16 L82 32 L92 14 L96 32 L112 22 L102 38 L70 36 Z" fill="#facc15" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>
-                <path d="M64 46 L108 46 L108 60 C108 71, 98 78, 88 78 C77 78, 64 71, 64 59 Z" fill="#fde68a" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                ${isF
+                  ? `<path d="M58 54 C54 24, 72 16, 94 18 C112 22, 114 40, 108 54 Z" fill="#0f172a" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                     <path d="M70 22 L82 36 L94 22 L104 38 L66 38 Z" fill="#facc15" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>`
+                  : `<path d="M56 54 L34 40 L52 34 L38 16 L66 24 L82 6 L96 22 L124 14 L112 36 L130 42 L108 54 Z" fill="#0f172a" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+                     <path d="M74 16 L82 32 L92 14 L96 32 L112 22 L102 38 L70 36 Z" fill="#facc15" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>`}
+                <path d="M64 46 L108 46 L108 60 C108 71, 98 78, 88 78 C77 78, 64 71, 64 59 Z" fill="${isF ? '#fef3c7' : '#fde68a'}" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
                 <path d="M64 62 L76 66 L68 74 Z" fill="#1e293b"/>
 
-                <!-- 表情 1：銳利鷹眼 (.face-normal) -->
                 <g class="face-normal">
                   <path d="M69 54 L83 58 L82 63 L70 62 Z" fill="#ffffff" stroke="#111827" stroke-width="2"/>
                   <path d="M91 58 L106 54 L104 62 L91 63 Z" fill="#ffffff" stroke="#111827" stroke-width="2"/>
-                  <circle cx="78" cy="59.5" r="2.2" fill="#ca8a04"/>
-                  <circle cx="97" cy="59.5" r="2.2" fill="#ca8a04"/>
-                  <circle cx="79" cy="58.6" r="0.8" fill="#ffffff"/>
-                  <circle cx="98" cy="58.6" r="0.8" fill="#ffffff"/>
-                  <path d="M67 51 L84 57 M108 51 L90 57" stroke="#111827" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="78" cy="59.5" r="${isF ? 2.6 : 2.2}" fill="#ca8a04"/>
+                  <circle cx="97" cy="59.5" r="${isF ? 2.6 : 2.2}" fill="#ca8a04"/>
+                  <circle cx="79" cy="58.6" r="0.9" fill="#ffffff"/>
+                  <circle cx="98" cy="58.6" r="0.9" fill="#ffffff"/>
+                  ${isF ? `<path d="M66 53 L73 56 M108 53 L101 56" stroke="#111827" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="71" cy="66" rx="3.2" ry="1.4" fill="#fb7185" opacity="0.45"/><ellipse cx="102" cy="66" rx="3.2" ry="1.4" fill="#fb7185" opacity="0.45"/>` : ''}
+                  <path d="M67 51 L84 57 M108 51 L90 57" stroke="#111827" stroke-width="${isF ? 2.4 : 3}" stroke-linecap="round"/>
                   <path d="M80 71 Q90 74 100 68" fill="none" stroke="#111827" stroke-width="2.3" stroke-linecap="round"/>
                 </g>
 
-                <!-- 表情 2：受擊痛苦 (.face-hurt) -->
                 <g class="face-hurt">
                   <path d="M70 54 L81 59 L70 63 M105 54 L93 59 L105 63" fill="none" stroke="#111827" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
                   <ellipse cx="72" cy="66" rx="4" ry="2" fill="#ef4444" opacity="0.65"/>
@@ -3298,7 +3404,6 @@
                   <path d="M112 49 C115 49, 116 55, 112 57 C109 55, 110 49, 112 49 Z" fill="#38bdf8" stroke="#111827" stroke-width="1.5"/>
                 </g>
 
-                <!-- 表情 3：必殺雷電發光眼 (.face-cast) -->
                 <g class="face-cast">
                   <path d="M68 53 L83 58 L82 63 L70 62 Z" fill="#fef08a" stroke="#111827" stroke-width="2.2"/>
                   <path d="M91 58 L107 53 L105 62 L91 63 Z" fill="#fef08a" stroke="#111827" stroke-width="2.2"/>
@@ -3328,10 +3433,12 @@
           color: '#22c55e',
           accent: '#bbf7d0',
           vfx: 'leaf',
+          defaultGender: 'f',
           superName: '星辰萬箭雨',
           superSub: '翡翠箭雨 · 破盾 300 傷害',
-          svg: () => {
+          svg: (gender = 'f') => {
             const u = ++_heroSvgUid;
+            const isF = gender !== 'm';
             return `
             <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg" aria-label="森弓翡翠">
               <defs>
@@ -3363,52 +3470,60 @@
                 <path d="M148 56 Q162 42 152 28 Q138 42 148 56 Z" fill="#fef08a" opacity="0.9"/>
               </g>
 
-              <!-- 飄逸翠綠高馬尾與背上箭筒 -->
+              <!-- 馬尾（女）或披風箭筒（男） -->
               <g>
-                <path d="M58 46 C34 34, 16 56, 14 88 C26 78, 34 86, 30 102 C46 90, 56 72, 62 56 Z" fill="url(#syl_hair_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                ${isF
+                  ? `<path d="M58 46 C34 34, 16 56, 14 88 C26 78, 34 86, 30 102 C46 90, 56 72, 62 56 Z" fill="url(#syl_hair_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                     <circle cx="58" cy="48" r="5" fill="#facc15" stroke="#111827" stroke-width="2"/>`
+                  : `<path d="M58 76 C36 88, 24 114, 18 138 L48 130 L64 112 Z" fill="#14532d" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>`}
                 <path d="M48 72 L36 60 L44 54 L56 68 Z" fill="#92400e" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
                 <path d="M36 60 L30 50 M42 56 L38 46" stroke="#fde047" stroke-width="2.8" stroke-linecap="round"/>
               </g>
 
               <!-- 雙腿與森之遊俠長靴 -->
               <g>
-                <path d="M66 122 L54 152 L70 156 L80 126 Z" fill="#3f6212" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
-                <path d="M88 122 L102 152 L118 148 L104 120 Z" fill="#3f6212" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+                <path d="M66 122 L54 152 L70 156 L80 126 Z" fill="${isF ? '#3f6212' : '#1e293b'}" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+                <path d="M88 122 L102 152 L118 148 L104 120 Z" fill="${isF ? '#3f6212' : '#1e293b'}" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
                 <path d="M50 144 L72 148 L74 164 L44 164 C44 154, 46 148, 50 144 Z" fill="#854d0e" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
                 <path d="M100 144 L122 142 C130 147, 132 156, 128 164 L98 164 Z" fill="#854d0e" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
                 <path d="M52 146 L70 149 M102 145 L120 144" stroke="#4ade80" stroke-width="3" stroke-linecap="round"/>
               </g>
 
-              <!-- 遊俠斗篷與白綠戰衣 -->
+              <!-- 遊俠戰衣（女：百褶綠裙 / 男：勁裝獵衣） -->
               <g>
-                <path d="M58 76 L104 76 L112 128 L50 128 Z" fill="url(#syl_cloak_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
-                <path d="M70 76 L94 76 L90 126 L72 126 Z" fill="#f0fdf4" stroke="#111827" stroke-width="2.2"/>
+                ${isF
+                  ? `<path d="M58 76 L104 76 L114 130 L48 130 Z" fill="url(#syl_cloak_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                     <path d="M48 124 L114 124 L116 132 L46 132 Z" fill="#facc15" stroke="#111827" stroke-width="2"/>`
+                  : `<path d="M56 76 L108 76 L106 124 L58 124 Z" fill="url(#syl_cloak_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>`}
+                <path d="M70 76 L94 76 L90 124 L72 124 Z" fill="#f0fdf4" stroke="#111827" stroke-width="2.2"/>
                 <path d="M54 74 C40 84, 34 98, 42 106 L64 94 L106 94 L112 80 Z" fill="#16a34a" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
                 <line x1="66" y1="78" x2="98" y2="116" stroke="#92400e" stroke-width="5"/>
                 <circle cx="82" cy="84" r="5" fill="#facc15" stroke="#111827" stroke-width="2"/>
-                <rect x="62" y="114" width="40" height="9" rx="2" fill="#78350f" stroke="#111827" stroke-width="2.4"/>
+                <rect x="60" y="114" width="44" height="9" rx="2" fill="#78350f" stroke="#111827" stroke-width="2.4"/>
               </g>
 
-              <!-- 靈動少年漫少女頭部與金葉羽飾 -->
+              <!-- 頭部（女：柔美羽飾馬尾 / 男：率性疾風刺蝟短髮） -->
               <g>
-                <path d="M58 54 C54 26, 72 16, 92 20 C110 24, 114 42, 108 58 L98 46 L66 46 Z" fill="url(#syl_hair_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
-                <path d="M62 32 L46 18 L58 22 L66 12 L72 30 Z" fill="#facc15" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+                ${isF
+                  ? `<path d="M58 54 C54 26, 72 16, 92 20 C110 24, 114 42, 108 58 L98 46 L66 46 Z" fill="url(#syl_hair_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                     <path d="M62 32 L46 18 L58 22 L66 12 L72 30 Z" fill="#facc15" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>`
+                  : `<path d="M56 54 L38 42 L54 34 L42 18 L66 24 L82 8 L96 22 L120 16 L110 36 L126 42 L106 54 Z" fill="url(#syl_hair_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+                     <path d="M60 44 Q84 39 108 44 L106 49 Q84 44 62 49 Z" fill="#facc15" stroke="#111827" stroke-width="2"/>`}
                 <path d="M62 46 L104 46 L104 60 C104 71, 95 79, 85 79 C74 79, 62 71, 62 59 Z" fill="#fef3c7" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
                 <path d="M60 44 L72 34 L76 52 L84 36 L92 52 L102 38 L108 50 L104 34 L62 34 Z" fill="url(#syl_hair_${u})" stroke="#111827" stroke-width="2.3" stroke-linejoin="round"/>
 
-                <!-- 表情 1：自信英氣眼神 (.face-normal) -->
                 <g class="face-normal">
                   <path d="M67 54 L80 57 L80 64 L68 63 Z" fill="#ffffff" stroke="#111827" stroke-width="2"/>
                   <path d="M89 57 L102 54 L101 63 L89 64 Z" fill="#ffffff" stroke="#111827" stroke-width="2"/>
-                  <circle cx="75.5" cy="60" r="2.6" fill="#15803d"/>
-                  <circle cx="94.5" cy="60" r="2.6" fill="#15803d"/>
+                  <circle cx="75.5" cy="60" r="${isF ? 2.8 : 2.3}" fill="#15803d"/>
+                  <circle cx="94.5" cy="60" r="${isF ? 2.8 : 2.3}" fill="#15803d"/>
                   <circle cx="76.5" cy="58.8" r="1" fill="#ffffff"/>
                   <circle cx="95.5" cy="58.8" r="1" fill="#ffffff"/>
-                  <path d="M66 51 L81 55 M103 51 L88 55" stroke="#111827" stroke-width="2.6" stroke-linecap="round"/>
+                  ${isF ? `<path d="M65 53 L71 55 M104 53 L98 55" stroke="#111827" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="69" cy="66" rx="3.2" ry="1.4" fill="#fb7185" opacity="0.45"/><ellipse cx="100" cy="66" rx="3.2" ry="1.4" fill="#fb7185" opacity="0.45"/>` : ''}
+                  <path d="M66 51 L81 55 M103 51 L88 55" stroke="#111827" stroke-width="${isF ? 2.4 : 3}" stroke-linecap="round"/>
                   <path d="M78 70 Q86 75 94 70" fill="none" stroke="#111827" stroke-width="2.3" stroke-linecap="round"/>
                 </g>
 
-                <!-- 表情 2：受擊痛苦 (.face-hurt) -->
                 <g class="face-hurt">
                   <path d="M68 55 L79 60 L68 64 M101 55 L90 60 L101 64" fill="none" stroke="#111827" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
                   <ellipse cx="70" cy="67" rx="4.2" ry="2" fill="#ef4444" opacity="0.65"/>
@@ -3419,7 +3534,6 @@
                   <path d="M108 50 C111 50, 112 56, 108 58 C105 56, 106 50, 108 50 Z" fill="#38bdf8" stroke="#111827" stroke-width="1.5"/>
                 </g>
 
-                <!-- 表情 3：必殺星箭發光眼 (.face-cast) -->
                 <g class="face-cast">
                   <path d="M67 54 L80 57 L80 64 L68 63 Z" fill="#bbf7d0" stroke="#111827" stroke-width="2.2"/>
                   <path d="M89 57 L102 54 L101 63 L89 64 Z" fill="#bbf7d0" stroke="#111827" stroke-width="2.2"/>
@@ -3454,10 +3568,12 @@
           color: '#64748b',
           accent: '#e2e8f0',
           vfx: 'steel',
+          defaultGender: 'm',
           superName: '裂地重擊波',
           superSub: '震盪重錘 · 破盾 300 傷害',
-          svg: () => {
+          svg: (gender = 'm') => {
             const u = ++_heroSvgUid;
+            const isF = gender === 'f';
             return `
             <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg" aria-label="鋼盾鐵壁">
               <defs>
@@ -3490,6 +3606,10 @@
                 <polygon points="136,158 148,138 158,158" fill="#cbd5e1" stroke="#111827" stroke-width="2"/>
               </g>
 
+              ${isF ? `<!-- 女武神高馬尾能量光束髮尾 -->
+                <path d="M62 32 C34 24, 16 48, 16 86 C28 74, 34 86, 30 104 C48 92, 58 68, 66 44 Z" fill="#38bdf8" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+                <path d="M58 36 C40 36, 26 56, 24 78" fill="none" stroke="#e0f2fe" stroke-width="2.8" stroke-linecap="round"/>` : ''}
+
               <!-- 左手重裝鋼鐵塔盾 -->
               <g>
                 <path d="M22 72 L54 68 L56 124 L36 138 L18 122 Z" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
@@ -3497,60 +3617,75 @@
                 <polygon points="37,88 45,100 37,112 29,100" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2"/>
               </g>
 
-              <!-- 重甲機械巨腿 -->
+              <!-- 雙腿（男：重甲巨腿 / 女：修長女武神裝甲靴） -->
               <g>
-                <rect x="52" y="122" width="24" height="34" rx="5" fill="#334155" stroke="#111827" stroke-width="3"/>
-                <rect x="92" y="122" width="24" height="34" rx="5" fill="#334155" stroke="#111827" stroke-width="3"/>
-                <polygon points="50,130 78,130 74,142 54,142" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2.4"/>
-                <polygon points="90,130 118,130 114,142 94,142" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2.4"/>
-                <path d="M44 150 L80 150 L82 164 L40 164 Z" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
-                <path d="M90 150 L128 150 L132 164 L88 164 Z" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+                ${isF
+                  ? `<path d="M60 124 L52 152 L70 156 L78 126 Z" fill="#1e293b" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                     <path d="M90 124 L98 152 L116 148 L106 122 Z" fill="#1e293b" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                     <path d="M48 146 L74 148 L76 164 L42 164 Z" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                     <path d="M96 146 L124 146 L128 164 L92 164 Z" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                     <path d="M50 151 L72 152 M98 151 L122 151" stroke="#facc15" stroke-width="2.8" stroke-linecap="round"/>`
+                  : `<rect x="52" y="122" width="24" height="34" rx="5" fill="#334155" stroke="#111827" stroke-width="3"/>
+                     <rect x="92" y="122" width="24" height="34" rx="5" fill="#334155" stroke="#111827" stroke-width="3"/>
+                     <polygon points="50,130 78,130 74,142 54,142" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2.4"/>
+                     <polygon points="90,130 118,130 114,142 94,142" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2.4"/>
+                     <path d="M44 150 L80 150 L82 164 L40 164 Z" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+                     <path d="M90 150 L128 150 L132 164 L88 164 Z" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>`}
               </g>
 
-              <!-- 復古工業機甲重鎧胸甲與巨大肩甲 -->
+              <!-- 胸甲與肩甲（女：女武神裝甲戰裙） -->
               <g>
-                <path d="M46 72 L122 72 L116 126 L52 126 Z" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="3.2" stroke-linejoin="round"/>
-                <path d="M32 66 C32 54, 58 54, 64 68 L62 94 L34 90 Z" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
-                <path d="M104 68 C110 54, 136 54, 136 66 L134 90 L106 94 Z" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
-                <circle cx="46" cy="70" r="3" fill="#facc15" stroke="#111827" stroke-width="1.6"/>
-                <circle cx="122" cy="70" r="3" fill="#facc15" stroke="#111827" stroke-width="1.6"/>
-                <circle cx="84" cy="96" r="14" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2.8"/>
-                <circle cx="84" cy="96" r="8.5" fill="url(#ttn_core_${u})" stroke="#111827" stroke-width="2"/>
-                <rect x="52" y="114" width="64" height="12" rx="3" fill="#1e293b" stroke="#111827" stroke-width="2.6"/>
-                <rect x="74" y="115" width="20" height="10" rx="2" fill="#f59e0b" stroke="#111827" stroke-width="2"/>
+                <path d="${isF ? 'M54 74 L114 74 L108 118 L60 118 Z' : 'M46 72 L122 72 L116 126 L52 126 Z'}" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="3.2" stroke-linejoin="round"/>
+                ${isF ? `<path d="M56 114 L112 114 L122 134 L46 134 Z" fill="#334155" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+                  <path d="M48 128 L120 128 L122 134 L46 134 Z" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2"/>` : ''}
+                <path d="${isF ? 'M38 70 L64 68 L62 88 L42 86 Z' : 'M32 66 C32 54, 58 54, 64 68 L62 94 L34 90 Z'}" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+                <path d="${isF ? 'M104 68 L130 70 L126 86 L106 88 Z' : 'M104 68 C110 54, 136 54, 136 66 L134 90 L106 94 Z'}" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+                <circle cx="${isF ? 50 : 46}" cy="74" r="3" fill="#facc15" stroke="#111827" stroke-width="1.6"/>
+                <circle cx="${isF ? 118 : 122}" cy="74" r="3" fill="#facc15" stroke="#111827" stroke-width="1.6"/>
+                <circle cx="84" cy="96" r="${isF ? 12 : 14}" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2.8"/>
+                <circle cx="84" cy="96" r="${isF ? 7.5 : 8.5}" fill="url(#ttn_core_${u})" stroke="#111827" stroke-width="2"/>
+                <rect x="${isF ? 58 : 52}" y="112" width="${isF ? 52 : 64}" height="10" rx="3" fill="#1e293b" stroke="#111827" stroke-width="2.4"/>
+                <rect x="74" y="113" width="20" height="8" rx="2" fill="#f59e0b" stroke="#111827" stroke-width="2"/>
               </g>
 
-              <!-- 開口重鋼戰盔＋熱血表情頭部 -->
+              <!-- 頭部（男：重鋼戰盔 / 女：女武神飛翼金冠與露臉精悍雙眸） -->
               <g>
-                <path d="M58 32 L36 14 L54 42 Z" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
-                <path d="M110 32 L132 14 L114 42 Z" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
-                <path d="M56 30 C64 16, 104 16, 112 30 L114 68 L54 68 Z" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+                <path d="${isF ? 'M58 36 L34 22 L48 44 Z' : 'M58 32 L36 14 L54 42 Z'}" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                <path d="${isF ? 'M110 36 L134 22 L120 44 Z' : 'M110 32 L132 14 L114 42 Z'}" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                <path d="M56 30 C64 16, 104 16, 112 30 L114 68 L54 68 Z" fill="${isF ? '#38bdf8' : `url(#ttn_steel_${u})`}" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+                ${isF ? `<path d="M56 34 Q84 22 112 34 L110 44 Q84 36 58 44 Z" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="2.4"/>` : ''}
                 <polygon points="84,18 92,38 84,46 76,38" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2.2"/>
-                <path d="M62 44 L106 44 L104 72 C96 78, 72 78, 64 72 Z" fill="#fed7aa" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
-                <rect x="61" y="45" width="46" height="15" rx="4" fill="#0f172a" stroke="#111827" stroke-width="2.4"/>
+                <path d="M62 44 L106 44 L104 72 C96 78, 72 78, 64 72 Z" fill="${isF ? '#fef3c7' : '#fed7aa'}" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+                ${isF
+                  ? `<path d="M60 44 L72 38 L75 51 L84 40 L93 51 L104 38 L108 48 L60 48 Z" fill="#38bdf8" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>`
+                  : `<rect x="61" y="45" width="46" height="15" rx="4" fill="#0f172a" stroke="#111827" stroke-width="2.4"/>`}
 
-                <!-- 表情 1：鋼鐵意志光眼 (.face-normal) -->
                 <g class="face-normal">
-                  <polygon points="66,49 81,52 79,57 67,56" fill="#38bdf8"/>
-                  <polygon points="102,49 87,52 89,57 101,56" fill="#38bdf8"/>
-                  <line x1="69" y1="51" x2="77" y2="53" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
-                  <line x1="99" y1="51" x2="91" y2="53" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
-                  <path d="M75 68 L93 68" stroke="#111827" stroke-width="3" stroke-linecap="round"/>
+                  ${isF
+                    ? `<path d="M67 52 L80 55 L80 61 L68 60 Z" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+                       <path d="M88 55 L101 52 L100 60 L88 61 Z" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+                       <circle cx="75" cy="57.5" r="2.6" fill="#0284c7"/><circle cx="93" cy="57.5" r="2.6" fill="#0284c7"/>
+                       <circle cx="76" cy="56.5" r="1" fill="#ffffff"/><circle cx="94" cy="56.5" r="1" fill="#ffffff"/>
+                       <path d="M65 51 L71 53 M103 51 L97 53" stroke="#111827" stroke-width="2.6" stroke-linecap="round"/>
+                       <path d="M77 68 Q84 72 91 68" fill="none" stroke="#111827" stroke-width="2.4" stroke-linecap="round"/>`
+                    : `<polygon points="66,49 81,52 79,57 67,56" fill="#38bdf8"/>
+                       <polygon points="102,49 87,52 89,57 101,56" fill="#38bdf8"/>
+                       <line x1="69" y1="51" x2="77" y2="53" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+                       <line x1="99" y1="51" x2="91" y2="53" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+                       <path d="M75 68 L93 68" stroke="#111827" stroke-width="3" stroke-linecap="round"/>`}
                 </g>
 
-                <!-- 表情 2：受擊火花與痛苦 (.face-hurt) -->
                 <g class="face-hurt">
-                  <path d="M68 48 L79 53 L68 57 M100 48 L89 53 L100 57" fill="none" stroke="#f87171" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M68 48 L79 53 L68 57 M100 48 L89 53 L100 57" fill="none" stroke="${isF ? '#111827' : '#f87171'}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
                   <path d="M74 64 L94 64 L92 71 L76 71 Z" fill="#ffffff" stroke="#111827" stroke-width="2.2"/>
                   <line x1="81" y1="64" x2="81" y2="71" stroke="#111827" stroke-width="1.6"/>
                   <line x1="87" y1="64" x2="87" y2="71" stroke="#111827" stroke-width="1.6"/>
                   <path d="M114 42 L124 36 M115 48 L126 48" stroke="#facc15" stroke-width="2.4" stroke-linecap="round"/>
                 </g>
 
-                <!-- 表情 3：必殺超載金眼怒吼 (.face-cast) -->
                 <g class="face-cast">
-                  <polygon points="65,48 82,52 80,58 66,57" fill="#fef08a"/>
-                  <polygon points="103,48 86,52 88,58 102,57" fill="#fef08a"/>
+                  <polygon points="65,48 82,52 80,58 66,57" fill="#fef08a" stroke="#111827" stroke-width="${isF ? 1.8 : 0}"/>
+                  <polygon points="103,48 86,52 88,58 102,57" fill="#fef08a" stroke="#111827" stroke-width="${isF ? 1.8 : 0}"/>
                   <path d="M73 63 Q84 60 95 63 L93 73 Q84 76 75 73 Z" fill="#7f1d1d" stroke="#111827" stroke-width="2.2"/>
                   <path d="M76 64 L92 64 L91 67 L77 67 Z" fill="#ffffff"/>
                 </g>
@@ -3579,10 +3714,12 @@
           color: '#ec4899',
           accent: '#fbcfe8',
           vfx: 'star',
+          defaultGender: 'f',
           superName: '曙光星隕炮',
           superSub: '星輝衝擊 · 破盾 300 傷害',
-          svg: () => {
+          svg: (gender = 'f') => {
             const u = ++_heroSvgUid;
+            const isF = gender !== 'm';
             return `
             <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg" aria-label="星法黎明">
               <defs>
@@ -3592,14 +3729,14 @@
                   <stop offset="100%" stop-color="#7e22ce" stop-opacity="0"/>
                 </radialGradient>
                 <linearGradient id="nva_hat_${u}" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#f472b6"/>
-                  <stop offset="55%" stop-color="#db2777"/>
-                  <stop offset="100%" stop-color="#6b21a8"/>
+                  <stop offset="0%" stop-color="${isF ? '#f472b6' : '#a855f7'}"/>
+                  <stop offset="55%" stop-color="${isF ? '#db2777' : '#7e22ce'}"/>
+                  <stop offset="100%" stop-color="${isF ? '#6b21a8' : '#312e81'}"/>
                 </linearGradient>
                 <linearGradient id="nva_robe_${u}" x1="0" y1="0" x2="0.8" y2="1">
-                  <stop offset="0%" stop-color="#ec4899"/>
-                  <stop offset="58%" stop-color="#be185d"/>
-                  <stop offset="100%" stop-color="#581c87"/>
+                  <stop offset="0%" stop-color="${isF ? '#ec4899' : '#7c3aed'}"/>
+                  <stop offset="58%" stop-color="${isF ? '#be185d' : '#4c1d95'}"/>
+                  <stop offset="100%" stop-color="${isF ? '#581c87' : '#1e1b4b'}"/>
                 </linearGradient>
                 <linearGradient id="nva_star_${u}" x1="0" y1="0" x2="1" y2="1">
                   <stop offset="0%" stop-color="#ffffff"/>
@@ -3616,37 +3753,45 @@
                 <path d="M148 112 L150 118 L156 120 L150 122 L148 128 L146 122 L140 120 L146 118 Z" fill="#ffffff"/>
               </g>
 
-              <!-- 飄揚星界披肩與魔導袍 -->
+              <!-- 魔導長袍（女：星輝魔導裙 / 男：星際魔導長大衣＋帥氣戰褲） -->
               <g>
                 <path d="M62 82 C36 92, 22 118, 18 148 L52 142 L68 122 Z" fill="#6b21a8" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
-                <path d="M58 80 L106 80 L122 158 L42 158 Z" fill="url(#nva_robe_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
-                <path d="M44 148 L120 148 L122 158 L42 158 Z" fill="#facc15" stroke="#111827" stroke-width="2.4"/>
-                <path d="M74 82 L90 82 L94 156 L70 156 Z" fill="#fdf2f8" stroke="#111827" stroke-width="2.2"/>
+                ${isF
+                  ? `<path d="M58 80 L106 80 L122 158 L42 158 Z" fill="url(#nva_robe_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+                     <path d="M44 148 L120 148 L122 158 L42 158 Z" fill="#facc15" stroke="#111827" stroke-width="2.4"/>
+                     <path d="M74 82 L90 82 L94 156 L70 156 Z" fill="#fdf2f8" stroke="#111827" stroke-width="2.2"/>
+                     <path d="M54 156 L72 156 L70 165 L48 165 Z" fill="#581c87" stroke="#111827" stroke-width="2.4"/>
+                     <path d="M92 156 L112 156 L118 165 L92 165 Z" fill="#581c87" stroke="#111827" stroke-width="2.4"/>`
+                  : `<path d="M62 122 L52 154 L70 158 L78 126 Z" fill="#1e1b4b" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                     <path d="M88 122 L98 154 L116 150 L104 122 Z" fill="#1e1b4b" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+                     <path d="M48 150 L72 153 L74 165 L42 165 Z" fill="#581c87" stroke="#111827" stroke-width="2.6"/>
+                     <path d="M94 150 L118 148 L124 165 L92 165 Z" fill="#581c87" stroke="#111827" stroke-width="2.6"/>
+                     <path d="M56 80 L108 80 L114 140 L94 134 L82 118 L70 134 L50 140 Z" fill="url(#nva_robe_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+                     <path d="M72 80 L92 80 L88 120 L76 120 Z" fill="#fdf2f8" stroke="#111827" stroke-width="2.2"/>`}
                 <polygon points="82,92 86,102 97,102 88,109 92,120 82,113 72,120 76,109 67,102 78,102" fill="url(#nva_star_${u})" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
-                <path d="M52 78 Q82 94 112 78 L116 92 Q82 108 48 92 Z" fill="#9d174d" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
-                <path d="M54 156 L72 156 L70 165 L48 165 Z" fill="#581c87" stroke="#111827" stroke-width="2.4"/>
-                <path d="M92 156 L112 156 L118 165 L92 165 Z" fill="#581c87" stroke="#111827" stroke-width="2.4"/>
+                <path d="M52 78 Q82 94 112 78 L116 92 Q82 108 48 92 Z" fill="${isF ? '#9d174d' : '#4c1d95'}" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
               </g>
 
-              <!-- 頭部＋經典歪尖大魔導巫師帽 -->
+              <!-- 頭部＋大魔導巫師帽（女：飄逸金髮雙鬢 / 男：俐落金短髮） -->
               <g>
-                <path d="M56 54 L46 80 L64 76 Z M106 54 L116 80 L98 76 Z" fill="#fde047" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+                ${isF
+                  ? `<path d="M56 54 L42 94 L64 82 Z M106 54 L120 94 L98 82 Z" fill="#fde047" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>`
+                  : `<path d="M56 52 L50 66 L64 64 Z M106 52 L112 66 L98 64 Z" fill="#fde047" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>`}
                 <path d="M62 50 L104 50 L104 64 C104 75, 94 82, 84 82 C73 82, 62 75, 62 63 Z" fill="#fef3c7" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
                 <path d="M60 50 L72 44 L76 58 L84 46 L92 58 L104 46 L106 56 L60 56 Z" fill="#fde047" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
 
-                <!-- 表情 1：靈慧自信星眼 (.face-normal) -->
                 <g class="face-normal">
                   <path d="M67 59 L79 61 L79 68 L68 67 Z" fill="#ffffff" stroke="#111827" stroke-width="2"/>
                   <path d="M89 61 L101 59 L100 67 L89 68 Z" fill="#ffffff" stroke="#111827" stroke-width="2"/>
-                  <circle cx="74.5" cy="64" r="2.7" fill="#9d174d"/>
-                  <circle cx="94.5" cy="64" r="2.7" fill="#9d174d"/>
+                  <circle cx="74.5" cy="64" r="${isF ? 2.8 : 2.3}" fill="${isF ? '#9d174d' : '#6b21a8'}"/>
+                  <circle cx="94.5" cy="64" r="${isF ? 2.8 : 2.3}" fill="${isF ? '#9d174d' : '#6b21a8'}"/>
                   <circle cx="75.5" cy="62.8" r="1.1" fill="#ffffff"/>
                   <circle cx="95.5" cy="62.8" r="1.1" fill="#ffffff"/>
-                  <path d="M66 56 L80 59 M102 56 L88 59" stroke="#111827" stroke-width="2.5" stroke-linecap="round"/>
+                  ${isF ? `<path d="M65 58 L71 60 M103 58 L97 60" stroke="#111827" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="69" cy="70" rx="3.2" ry="1.4" fill="#fb7185" opacity="0.45"/><ellipse cx="99" cy="70" rx="3.2" ry="1.4" fill="#fb7185" opacity="0.45"/>` : ''}
+                  <path d="M66 56 L80 59 M102 56 L88 59" stroke="#111827" stroke-width="${isF ? 2.3 : 3}" stroke-linecap="round"/>
                   <path d="M78 74 Q84 78 92 73" fill="none" stroke="#111827" stroke-width="2.2" stroke-linecap="round"/>
                 </g>
 
-                <!-- 表情 2：受擊痛苦 (.face-hurt) -->
                 <g class="face-hurt">
                   <path d="M68 59 L78 64 L68 68 M100 59 L90 64 L100 68" fill="none" stroke="#111827" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
                   <ellipse cx="70" cy="71" rx="4.2" ry="2" fill="#ef4444" opacity="0.65"/>
@@ -3657,7 +3802,6 @@
                   <path d="M107 55 C110 55, 111 61, 107 63 C104 61, 105 55, 107 55 Z" fill="#38bdf8" stroke="#111827" stroke-width="1.5"/>
                 </g>
 
-                <!-- 表情 3：必殺星輝發光眼 (.face-cast) -->
                 <g class="face-cast">
                   <path d="M67 58 L79 61 L79 68 L68 67 Z" fill="#fef08a" stroke="#111827" stroke-width="2.2"/>
                   <path d="M89 61 L101 58 L100 67 L89 68 Z" fill="#fef08a" stroke="#111827" stroke-width="2.2"/>
@@ -3669,7 +3813,7 @@
                 </g>
 
                 <!-- 歪尖大魔導巫師帽 -->
-                <path d="M40 50 C52 40, 114 40, 126 50 C112 58, 54 58, 40 50 Z" fill="#f472b6" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M40 50 C52 40, 114 40, 126 50 C112 58, 54 58, 40 50 Z" fill="${isF ? '#f472b6' : '#8b5cf6'}" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
                 <path d="M52 48 L72 14 L54 10 L96 8 L112 48 Z" fill="url(#nva_hat_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
                 <path d="M54 44 Q82 40 110 44 L112 49 Q82 45 52 49 Z" fill="#facc15" stroke="#111827" stroke-width="2.2"/>
                 <polygon points="82,36 85,42 91,42 86,46 88,52 82,48 76,52 78,46 73,42 79,42" fill="#fef08a" stroke="#111827" stroke-width="1.8"/>
@@ -3679,7 +3823,7 @@
               <g>
                 <line x1="118" y1="158" x2="142" y2="54" stroke="#111827" stroke-width="9.5" stroke-linecap="round"/>
                 <line x1="118" y1="158" x2="142" y2="54" stroke="#fde68a" stroke-width="4.5" stroke-linecap="round"/>
-                <path d="M126 42 C118 58, 134 74, 152 68 C138 66, 132 54, 136 42 Z" fill="#f472b6" stroke="#111827" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M126 42 C118 58, 134 74, 152 68 C138 66, 132 54, 136 42 Z" fill="${isF ? '#f472b6' : '#a855f7'}" stroke="#111827" stroke-width="2.5" stroke-linejoin="round"/>
                 <polygon points="146,20 151,38 170,38 155,49 161,67 146,56 131,67 137,49 122,38 141,38" fill="url(#nva_star_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
                 <circle cx="146" cy="46" r="5" fill="#ffffff" opacity="0.9"/>
                 <circle cx="128" cy="108" r="7.5" fill="#fef3c7" stroke="#111827" stroke-width="2.5"/>
@@ -4099,7 +4243,28 @@
 
       const GRADE_LABELS = { '全部': '全部秘典', '小三': '★3 青銅', '小四': '★4 白銀', '小五': '★5 黃金', '小六': '★6 傳說', '國中': '★7 霸王', '自訂': '✦ 自創' };
       const gradeLabel = (g) => GRADE_LABELS[g] || g;
-      const DEFAULT_ROSTER = ['#01 烈火阿明', '#02 疾風小華', '#03 星光小君', '#04 雷鳴宇軒', '#05 蒼藍佳穎', '#06 破曉柏翰'];
+      const DEFAULT_ROSTER = [
+        '01 黃振廷',
+        '02 劉已承',
+        '03 霖已承',
+        '04 簡旨彥',
+        '05 黃瑋達',
+        '06 溫已任',
+        '07 白懷天',
+        '08 林千雨',
+        '09 鄧脖瑞',
+        '11 李東驗',
+        '11 陳雞豪',
+        '12 陳勝勳',
+        '13 宋臣羊',
+        '14 李城千',
+        '99 Zakk'
+      ];
+
+      function isZakkName(name) {
+        if (!name) return false;
+        return /\bzakk\b/i.test(String(name).trim());
+      }
 
       const STORAGE_KEY = 'word_arena_tw_state_v1';
 
@@ -4125,19 +4290,22 @@
 
       let resultTimer = null;
 
-      function getHeroStats(heroId) {
+      function getHeroStats(heroId, playerName = '') {
         const base = DEFAULT_HERO_STATS[heroId] || DEFAULT_HERO_STATS.blaze;
         const custom = (state && state.heroStats && state.heroStats[heroId]) || {};
+        const zakkBuff = isZakkName(playerName);
+        const bonus = zakkBuff ? 500 : 0;
         return {
           role: base.role,
           aiSpeed: base.aiSpeed,
           aiHealHp: base.aiHealHp,
           aiStyle: base.aiStyle,
-          hp:  Math.max(500, Math.min(5000, Number(custom.hp  ?? base.hp))),
-          atk: Math.max(50,  Math.min(200,  Number(custom.atk ?? base.atk))),
-          def: Math.max(0,   Math.min(50,   Number(custom.def ?? base.def))),
-          mag: Math.max(100, Math.min(1000, Number(custom.mag ?? base.mag))),
-          ult: Math.max(100, Math.min(1000, Number(custom.ult ?? base.ult)))
+          zakkBuff,
+          hp:  Math.max(500, Math.min(5000, Number(custom.hp  ?? base.hp)))  + bonus,
+          atk: Math.max(50,  Math.min(200,  Number(custom.atk ?? base.atk))) + bonus,
+          def: Math.max(0,   Math.min(50,   Number(custom.def ?? base.def))) + bonus,
+          mag: Math.max(100, Math.min(1000, Number(custom.mag ?? base.mag))) + bonus,
+          ult: Math.max(100, Math.min(1000, Number(custom.ult ?? base.ult))) + bonus
         };
       }
 
@@ -4158,16 +4326,20 @@
               selIds = [parsed.selectedWbId];
             }
             if (!selIds.length) selIds = [mergedWbs[0].id];
+            // Migrate legacy placeholder roster automatically to the real class roster
+            const isLegacyRoster = !Array.isArray(parsed.roster) || parsed.roster.length === 0 || parsed.roster[0] === '#01 烈火阿明';
             return {
               wordbanks: mergedWbs,
               selectedWbIds: selIds,
               policy: Object.assign({}, DEFAULT_POLICY, parsed.policy || {}),
               heroStats: parsed.heroStats || {},
-              roster: Array.isArray(parsed.roster) ? parsed.roster : [...DEFAULT_ROSTER],
+              roster: isLegacyRoster ? [...DEFAULT_ROSTER] : parsed.roster,
               studentStats: parsed.studentStats || {},
               weakWords: parsed.weakWords || {},
               p1Hero: parsed.p1Hero || 'blaze',
               p2Hero: parsed.p2Hero || 'frost',
+              p1Gender: parsed.p1Gender === 'f' ? 'f' : 'm',
+              p2Gender: parsed.p2Gender === 'm' ? 'm' : 'f',
               p1Name: parsed.p1Name || '',
               p2Name: parsed.p2Name || ''
             };
@@ -4183,6 +4355,8 @@
           weakWords: {},
           p1Hero: 'blaze',
           p2Hero: 'frost',
+          p1Gender: 'm',
+          p2Gender: 'f',
           p1Name: '',
           p2Name: ''
         };
@@ -4256,6 +4430,34 @@
         }, 1150);
       }
 
+      let sfxNoiseBuf = null;
+      function playNoise(dur, filterFreq = 1200, filterType = 'bandpass', gainVal = 0.16, delay = 0, endFreq = null) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        if (!sfxNoiseBuf) {
+          const len = Math.floor(ctx.sampleRate * 1.0);
+          sfxNoiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const data = sfxNoiseBuf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        }
+        const now = ctx.currentTime + delay;
+        const src = ctx.createBufferSource();
+        src.buffer = sfxNoiseBuf;
+        const flt = ctx.createBiquadFilter();
+        flt.type = filterType;
+        flt.frequency.setValueAtTime(Math.max(40, filterFreq), now);
+        if (endFreq) flt.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
+        flt.Q.setValueAtTime(filterType === 'bandpass' ? 2.2 : 1.0, now);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(Math.max(0.001, gainVal), now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        src.connect(flt);
+        flt.connect(g);
+        g.connect(sfxGain || ctx.destination);
+        src.start(now);
+        src.stop(now + dur + 0.03);
+      }
+
       function playTone(freq, dur, type = 'triangle', gainVal = 0.16, delay = 0, endFreq = null, dest = null) {
         const ctx = ensureAudio();
         if (!ctx) return;
@@ -4316,17 +4518,78 @@
           playTone(880, 0.15, 'sine', 0.18, 0, 1320);
           playTone(660, 0.22, 'triangle', 0.17, 0.08, 990);
         },
-        superCast() {
+        superCast(heroId = 'blaze') {
           if (!state.policy.soundOn) return;
-          playTone(220, 0.25, 'sawtooth', 0.18, 0, 880);
-          playTone(440, 0.35, 'square', 0.15, 0.18, 120);
-          playTone(140, 0.42, 'sawtooth', 0.22, 0.24, 48);
+          // 必殺特寫瞬間「鏘！」動漫覺醒提示音
+          playTone(880, 0.14, 'triangle', 0.2, 0, 1760);
+          playTone(1320, 0.18, 'sine', 0.16, 0.03, 2200);
+
+          if (heroId === 'blaze') {
+            // 【爆炎連擊拳】烈焰咆哮氣爆 + 三連重拳轟炸
+            playNoise(0.45, 320, 'bandpass', 0.24, 0.04, 1800);
+            playTone(180, 0.28, 'sawtooth', 0.22, 0.04, 620);
+            [0.20, 0.30, 0.40].forEach((t, i) => {
+              playTone(165 - i * 20, 0.22, 'sawtooth', 0.24, t, 42);
+              playNoise(0.18, 950 - i * 180, 'lowpass', 0.22, t, 180);
+            });
+          } else if (heroId === 'frost') {
+            // 【極冰千槍陣】極寒冰晶清脆琶音 + 冰風暴貫穿碎裂
+            [1174.66, 1567.98, 2093.0, 2637.02, 3135.96].forEach((f, i) => {
+              playTone(f, 0.28, 'sine', 0.15, 0.04 + i * 0.045);
+              playTone(f * 1.5, 0.16, 'triangle', 0.08, 0.05 + i * 0.045);
+            });
+            playNoise(0.42, 3400, 'highpass', 0.18, 0.12, 1100);
+            playTone(220, 0.26, 'triangle', 0.2, 0.26, 75);
+          } else if (heroId === 'volt') {
+            // 【疾雷瞬斬】高壓電弧極速連斬 + 轟天雷鳴低音重擊
+            [660, 1320, 880, 1760, 1175, 2349].forEach((f, i) => {
+              playTone(f, 0.075, 'square', 0.13, 0.03 + i * 0.038, f * 0.65);
+            });
+            playNoise(0.28, 2600, 'bandpass', 0.22, 0.16, 480);
+            playTone(150, 0.46, 'sawtooth', 0.25, 0.24, 34);
+            playNoise(0.36, 420, 'lowpass', 0.26, 0.24, 90);
+          } else if (heroId === 'sylvia') {
+            // 【星辰萬箭雨】翡翠豎琴聖音 + 密集疾風破空箭雨
+            [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => {
+              playTone(f, 0.26, 'triangle', 0.15, 0.03 + i * 0.04);
+            });
+            [0.14, 0.21, 0.28, 0.35].forEach((t) => {
+              playNoise(0.14, 2400, 'bandpass', 0.17, t, 680);
+              playTone(1100, 0.1, 'sine', 0.1, t, 460);
+            });
+          } else if (heroId === 'titan') {
+            // 【裂地重擊波】巨錘精鋼鳴響 + 地動山搖震地低頻重壓
+            playTone(310, 0.32, 'triangle', 0.2, 0.04, 285);
+            playTone(468, 0.28, 'square', 0.12, 0.04, 440);
+            playTone(130, 0.52, 'sine', 0.3, 0.20, 28);
+            playTone(95, 0.48, 'sawtooth', 0.24, 0.22, 32);
+            playNoise(0.5, 240, 'lowpass', 0.28, 0.20, 65);
+          } else {
+            // 【曙光星隕炮】宇宙星海和弦 + 流星呼嘯墜落 + 超新星大爆炸
+            [523.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+              playTone(f, 0.36, 'sine', 0.13, 0.03 + i * 0.035);
+            });
+            playTone(1520, 0.3, 'sine', 0.16, 0.10, 170);
+            playNoise(0.42, 1600, 'bandpass', 0.2, 0.22, 140);
+            playTone(145, 0.45, 'sawtooth', 0.24, 0.26, 40);
+            playTone(1046.5, 0.35, 'triangle', 0.15, 0.30, 1567.98);
+          }
         },
         healSuper() {
           if (!state.policy.soundOn) return;
-          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
-            playTone(f, 0.24, 'sine', 0.17, i * 0.065);
+          // 聖光豎琴 + 閃耀治癒鈴音
+          [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
+            playTone(f, 0.3, 'sine', 0.16, i * 0.055);
+            playTone(f * 2, 0.18, 'triangle', 0.07, i * 0.055 + 0.02);
           });
+        },
+        zakkBuff() {
+          if (!state.policy.soundOn) return;
+          // Zakk 隱藏彩蛋覺醒皇家金色號角音效！
+          [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
+            playTone(f, 0.22, 'triangle', 0.17, i * 0.05);
+          });
+          playTone(261.63, 0.45, 'sawtooth', 0.14, 0.12, 523.25);
         },
         beep(high) {
           if (!state.policy.soundOn) return;
@@ -4566,12 +4829,12 @@
 
       /* ================= HOME SHOWCASE ================= */
       function renderHomeShowcase() {
-        const h1 = getHero('blaze');
-        const h2 = getHero('frost');
+        const h1 = getHero(state.p1Hero || 'blaze');
+        const h2 = getHero(state.p2Hero || 'frost');
         $('home-showcase').innerHTML = `
-          <div style="width:140px; height:140px;">${h1.svg()}</div>
+          <div style="width:140px; height:140px;">${h1.svg(state.p1Gender || 'm')}</div>
           <div class="home-vs">VS</div>
-          <div style="width:140px; height:140px; transform:scaleX(-1);">${h2.svg()}</div>
+          <div style="width:140px; height:140px; transform:scaleX(-1);">${h2.svg(state.p2Gender || 'f')}</div>
         `;
       }
 
@@ -4715,6 +4978,21 @@
           previewEl.innerHTML = '';
         }
 
+        syncPillGroup('setup-gender-p1', state.p1Gender || 'm', (val) => {
+          state.p1Gender = val;
+          saveState();
+          renderHeroGrid('hero-grid-p1', 1);
+          renderHomeShowcase();
+          SFX.uiPop();
+        });
+        syncPillGroup('setup-gender-p2', state.p2Gender || 'f', (val) => {
+          state.p2Gender = val;
+          saveState();
+          renderHeroGrid('hero-grid-p2', 2);
+          renderHomeShowcase();
+          SFX.uiPop();
+        });
+
         renderRosterQuick('roster-quick-p1', 1);
         renderRosterQuick('roster-quick-p2', 2);
         renderHeroGrid('hero-grid-p1', 1);
@@ -4730,13 +5008,17 @@
         el.innerHTML = '';
         state.roster.forEach(name => {
           const b = document.createElement('button');
-          b.className = 'roster-chip' + (current === name ? ' active' : '');
-          b.textContent = name;
+          const isZakk = isZakkName(name);
+          b.className = 'roster-chip' + (isZakk ? ' zakk-chip' : '') + (current === name ? ' active' : '');
+          b.textContent = isZakk ? `👑 ${name}` : name;
           b.addEventListener('click', () => {
             if (side === 1) { state.p1Name = name; $('input-p1-name').value = name; }
             else { state.p2Name = name; $('input-p2-name').value = name; }
             saveState();
             renderRosterQuick(elId, side);
+            renderHeroStatsCard(side);
+            if (isZakk) SFX.zakkBuff();
+            else SFX.uiPop();
           });
           el.appendChild(b);
         });
@@ -4746,12 +5028,13 @@
         const el = $(elId);
         el.innerHTML = '';
         const selectedId = side === 1 ? state.p1Hero : state.p2Hero;
+        const gender = side === 1 ? (state.p1Gender || 'm') : (state.p2Gender || 'f');
         HEROES.forEach(h => {
           const st = getHeroStats(h.id);
           const btn = document.createElement('button');
           btn.className = 'hero-option' + (h.id === selectedId ? (side === 1 ? ' selected-p1' : ' selected-p2') : '');
           btn.innerHTML = `
-            <div style="width:52px; height:52px;">${h.svg()}</div>
+            <div style="width:52px; height:52px;">${h.svg(gender)}</div>
             <span>${h.short}</span>
             <span style="font-size:11px; color:var(--text-muted);">${st.role}</span>
           `;
@@ -4770,17 +5053,26 @@
         const container = $('hero-stats-p' + side);
         if (!container) return;
         const hero = getHero(side === 1 ? state.p1Hero : state.p2Hero);
-        const st = getHeroStats(hero.id);
+        const gender = side === 1 ? (state.p1Gender || 'm') : (state.p2Gender || 'f');
+        const playerName = side === 1 ? state.p1Name : (state.policy.playMode === 'ai' ? '' : state.p2Name);
+        const st = getHeroStats(hero.id, playerName);
         const hpScale = (state.policy.maxHp || 2000) / 2000;
         const matchHp = Math.round(st.hp * hpScale);
+        const isZakk = !!st.zakkBuff;
 
         const bars = [
-          { label: '❤️ 血量', val: `${matchHp}`, pct: Math.min(100, (st.hp / 2600) * 100), color: '#ef4444' },
-          { label: '⚔️ 攻擊', val: `${st.atk}%`, pct: Math.min(100, (st.atk / 140) * 100), color: '#f97316' },
-          { label: '🛡️ 防禦', val: `減傷${st.def}%`, pct: Math.min(100, (st.def / 30) * 100), color: '#38bdf8' },
-          { label: '✨ 法術', val: `+${st.mag}`, pct: Math.min(100, (st.mag / 520) * 100), color: '#22c55e' },
-          { label: '⚡ 必殺', val: `-${st.ult}`, pct: Math.min(100, (st.ult / 460) * 100), color: '#eab308' }
+          { label: '❤️ 血量', val: `${matchHp}${isZakk ? ' (+500)' : ''}`, pct: Math.min(100, (st.hp / 2600) * 100), color: isZakk ? '#facc15' : '#ef4444' },
+          { label: '⚔️ 攻擊', val: `${st.atk}%`, pct: Math.min(100, (st.atk / 140) * 100), color: isZakk ? '#facc15' : '#f97316' },
+          { label: '🛡️ 防禦', val: `減傷${st.def}%`, pct: Math.min(100, (st.def / 30) * 100), color: isZakk ? '#facc15' : '#38bdf8' },
+          { label: '✨ 法術', val: `+${st.mag}`, pct: Math.min(100, (st.mag / 520) * 100), color: isZakk ? '#facc15' : '#22c55e' },
+          { label: '⚡ 必殺', val: `-${st.ult}`, pct: Math.min(100, (st.ult / 460) * 100), color: isZakk ? '#facc15' : '#eab308' }
         ];
+
+        const zakkBannerHtml = isZakk ? `
+          <div class="zakk-banner">
+            👑 <strong>Zakk 傳說模式覺醒！</strong> 血量 / 攻擊 / 防禦 / 法術 / 必殺 全能力各 <strong>+500</strong>！
+          </div>
+        ` : '';
 
         let aiNoteHtml = '';
         if (side === 2 && state.policy.playMode === 'ai') {
@@ -4797,8 +5089,9 @@
         }
 
         container.innerHTML = `
+          ${zakkBannerHtml}
           <div class="hero-stats-head">
-            <span>${hero.name} · <span style="color:${hero.color};">${st.role}</span></span>
+            <span>${hero.name} <span class="badge" style="margin-left:4px;">${gender === 'f' ? '♀ 女' : '♂ 男'}</span> · <span style="color:${hero.color};">${st.role}</span></span>
             <span class="badge">${hero.superName}</span>
           </div>
           <div class="stat-bars">
@@ -4806,7 +5099,7 @@
               <div class="stat-bar-row">
                 <span>${b.label}</span>
                 <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${Math.max(8, Math.round(b.pct))}%; background:${b.color};"></div></div>
-                <span style="text-align:right; font-variant-numeric:tabular-nums;">${b.val}</span>
+                <span style="text-align:right; font-variant-numeric:tabular-nums; ${isZakk ? 'color:#fde047; font-weight:900;' : ''}">${b.val}</span>
               </div>
             `).join('')}
           </div>
@@ -5105,14 +5398,16 @@
         const p = state.policy;
         const h1 = getHero(state.p1Hero);
         const h2 = getHero(state.p2Hero);
-        const s1 = getHeroStats(h1.id);
-        const s2 = getHeroStats(h2.id);
+        const g1 = state.p1Gender || h1.defaultGender || 'm';
+        const g2 = state.p2Gender || h2.defaultGender || 'f';
         const hpScale = (p.maxHp || 2000) / 2000;
         const aiTier = AI_TIERS[p.aiLevel] || AI_TIERS.normal;
         const stageTheme = p.playMode === 'ai' ? `ai-${p.aiLevel || 'normal'}` : 'pvp';
         const themeCfg = STAGE_THEMES[stageTheme] || STAGE_THEMES.pvp;
         const name1 = (state.p1Name || '').trim() || 'P1';
         const name2 = p.playMode === 'ai' ? `${aiTier.label}級 AI` : ((state.p2Name || '').trim() || 'P2');
+        const s1 = getHeroStats(h1.id, name1);
+        const s2 = getHeroStats(h2.id, p.playMode === 'ai' ? '' : name2);
 
         battle = {
           wb,
@@ -5148,19 +5443,19 @@
         stageEl.className = `arena-stage ${themeCfg.stageClass}`;
         $('arena-scene').innerHTML = getStageSceneSvg(stageTheme);
 
-        // Render fighters & dynamic super move labels with each hero's exact ULT & MAG values
-        $('fighter-svg-p1').innerHTML = h1.svg();
-        $('fighter-svg-p2').innerHTML = h2.svg();
-        $('fighter-p1').className = 'fighter-wrap p1';
-        $('fighter-p2').className = 'fighter-wrap p2' + (stageTheme === 'ai-hard' ? ' boss-aura' : '');
-        $('hud-p1-name').textContent = `${name1} · ${h1.short}`;
+        // Render gendered fighters & dynamic super move labels with each hero's exact ULT & MAG values
+        $('fighter-svg-p1').innerHTML = h1.svg(g1);
+        $('fighter-svg-p2').innerHTML = h2.svg(g2);
+        $('fighter-p1').className = 'fighter-wrap p1' + (s1.zakkBuff ? ' zakk-aura' : '');
+        $('fighter-p2').className = 'fighter-wrap p2' + (stageTheme === 'ai-hard' ? ' boss-aura' : '') + (s2.zakkBuff ? ' zakk-aura' : '');
+        $('hud-p1-name').textContent = `${s1.zakkBuff ? '👑 ' : ''}${name1} · ${h1.short}`;
         $('hud-p2-name').textContent = stageTheme === 'ai-hard'
           ? `👹 魔王 AI · ${h2.short}`
-          : `${name2} · ${h2.short}`;
-        $('qlabel-p1').textContent = `${h1.short} (攻${s1.atk}% 防${s1.def}%)`;
+          : `${s2.zakkBuff ? '👑 ' : ''}${name2} · ${h2.short}`;
+        $('qlabel-p1').textContent = `${s1.zakkBuff ? '👑 ' : ''}${h1.short} (攻${s1.atk}% 防${s1.def}%)`;
         $('qlabel-p2').textContent = p.playMode === 'ai'
           ? `${stageTheme === 'ai-hard' ? '👹 魔王 ' : ''}${h2.short} AI (攻${s2.atk}% 防${s2.def}%)`
-          : `${h2.short} (攻${s2.atk}% 防${s2.def}%)`;
+          : `${s2.zakkBuff ? '👑 ' : ''}${h2.short} (攻${s2.atk}% 防${s2.def}%)`;
 
         const ult1 = Math.round(s1.ult * p.p1DmgMult);
         const ult2 = Math.round(s2.ult * p.p2DmgMult);
@@ -5498,7 +5793,7 @@
         }
 
         const dmg = Math.round(pl.stats.ult * pl.dmgMult);
-        SFX.superCast();
+        SFX.superCast(pl.hero.id);
 
         // Attack Super Cut-in Banner (ignores DEF & breaks shield!)
         banner.className = `cutin-banner p${side}`;
@@ -5521,7 +5816,9 @@
         if (!battle || battle.ended) return;
         const c = Math.max(1, combo || 1);
         const defPct = (!isSuper && target.stats && target.stats.def > 0) ? target.stats.def : 0;
-        let actual = defPct > 0 ? Math.max(10, Math.round(dmg * (1 - defPct / 100))) : dmg;
+        let actual = defPct >= 100
+          ? 1
+          : (defPct > 0 ? Math.max(10, Math.round(dmg * (1 - defPct / 100))) : dmg);
 
         if (target.hp - actual <= 0 && target.shield && !isSuper) {
           target.shield = false;
@@ -5537,11 +5834,12 @@
           SFX.hit(isSuper ? 10 : c);
           const dmgText = isSuper
             ? `⚡ -${actual}!!!`
-            : (c >= 10 ? `🌟 -${actual}!!!`
-              : (c >= 6 ? `🔥 -${actual}!!`
-                : (c >= 3 ? `⚔️ -${actual}!`
-                  : (defPct >= 10 ? `-${actual} (防)` : `-${actual}`))));
-          const dmgColor = (isSuper || c >= 10) ? '#fde047' : (c >= 6 ? '#fb923c' : '#f87171');
+            : (defPct >= 100 ? `👑 -${actual} (神防)`
+              : (c >= 10 ? `🌟 -${actual}!!!`
+                : (c >= 6 ? `🔥 -${actual}!!`
+                  : (c >= 3 ? `⚔️ -${actual}!`
+                    : (defPct >= 10 ? `-${actual} (防)` : `-${actual}`)))));
+          const dmgColor = (isSuper || c >= 10 || defPct >= 100) ? '#fde047' : (c >= 6 ? '#fb923c' : '#f87171');
           spawnFloatText(target.side, dmgText, dmgColor);
         }
 
@@ -5959,45 +6257,174 @@
         const dir = end.x >= start.x ? 1 : -1;
         const vfxType = heroVfxType || (battle && battle.players && battle.players[fromSide] && battle.players[fromSide].hero ? battle.players[fromSide].hero.vfx : 'fire');
 
-        // ===== 一般普攻：隨連擊次數不斷升級光束粗度、星芒、雷弧與速度線 =====
+        // ===== 一般普攻：6 英雄專屬超帥元素招式 + 連擊次數不斷升級！ =====
         if (!isSuper) {
           const c = Math.max(1, combo || 1);
-          const widthMult = c >= 10 ? 2.6 : (c >= 6 ? 2.1 : (c >= 4 ? 1.7 : (c >= 3 ? 1.45 : (c === 2 ? 1.2 : 0.95))));
+          const scale = 1 + Math.min(c - 1, 10) * 0.11;
           const beamColor = c >= 10 ? '#facc15' : color;
           const beamAccent = c >= 6 ? '#ffffff' : accent;
 
-          vfxBeams.push({
-            x1: start.x + dir * 24,
-            y1: start.y - 8,
-            x2: end.x - dir * 12,
-            y2: end.y - 8,
-            color: beamColor,
-            accent: beamAccent,
-            widthMult,
-            isSuper: false,
-            life: 1.0
-          });
+          // 英雄專屬普攻視覺演出（告別單調直線！）
+          if (vfxType === 'fire') {
+            // 【焰拳赤陽】雙螺旋爆炎衝擊波 + 烈焰月牙氣斬
+            vfxEffects.push({
+              type: 'helixBeam',
+              x1: start.x + dir * 24, y1: start.y - 8,
+              x2: end.x - dir * 8, y2: end.y - 8,
+              color: beamColor, accent: '#fef08a',
+              width: 14 * scale, life: 1.0, decay: 0.068
+            });
+            vfxEffects.push({
+              type: 'crescentSlash',
+              x1: start.x + dir * 20, y1: start.y - 10,
+              x2: end.x + dir * 8, y2: end.y - 10,
+              size: 40 * scale, color: '#f97316',
+              speed: 0.19, progress: 0, life: 1.0, decay: 0.065
+            });
+          } else if (vfxType === 'ice') {
+            // 【冰槍蒼雪】多支極速寒冰結晶槍齊射 + 冰刃斜切斬痕
+            const lanceCnt = c >= 6 ? 5 : (c >= 3 ? 4 : 3);
+            for (let i = 0; i < lanceCnt; i++) {
+              const offset = (i - (lanceCnt - 1) / 2) * 20;
+              vfxEffects.push({
+                type: 'iceLance',
+                x1: start.x + dir * 14, y1: start.y - 14 + offset * 0.65,
+                x2: end.x + (Math.random() - 0.5) * 18, y2: end.y - 8 + offset * 0.3,
+                delay: i * 0.025, progress: 0, life: 1.0, decay: 0.062
+              });
+            }
+            vfxEffects.push({
+              type: 'afterimageSlash',
+              x: end.x, y: end.y - 10,
+              size: 62 * scale, angle: -0.75 * dir,
+              color: '#38bdf8', life: 1.0, decay: 0.068
+            });
+          } else if (vfxType === 'lightning') {
+            // 【雷刃迅影】雙重狂雷閃電貫穿 + 雙軌居合疾斬
+            const boltCnt = c >= 4 ? 3 : 2;
+            for (let i = 0; i < boltCnt; i++) {
+              vfxEffects.push({
+                type: 'lightningBolt',
+                x1: start.x + dir * 20, y1: start.y - 12 + (i - 0.5) * 14,
+                x2: end.x, y2: end.y - 8 + (i - 0.5) * 12,
+                color: '#ffffff', glow: i === 0 ? '#eab308' : '#38bdf8',
+                life: 1.0, decay: 0.072
+              });
+            }
+            vfxEffects.push({
+              type: 'afterimageSlash',
+              x: end.x, y: end.y - 12,
+              size: 72 * scale, angle: 0.65 * dir,
+              color: '#facc15', life: 1.0, decay: 0.064
+            });
+            vfxEffects.push({
+              type: 'afterimageSlash',
+              x: end.x, y: end.y - 4,
+              size: 64 * scale, angle: -0.72 * dir,
+              color: '#fef08a', delay: 0.04, life: 1.0, decay: 0.064
+            });
+          } else if (vfxType === 'leaf') {
+            // 【森弓翡翠】翡翠旋風月牙刃 + 高速星辰連箭
+            vfxEffects.push({
+              type: 'crescentSlash',
+              x1: start.x + dir * 22, y1: start.y - 8,
+              x2: end.x + dir * 6, y2: end.y - 8,
+              size: 42 * scale, color: '#22c55e',
+              speed: 0.18, progress: 0, life: 1.0, decay: 0.065
+            });
+            const arrowCnt = c >= 6 ? 5 : (c >= 3 ? 4 : 3);
+            for (let i = 0; i < arrowCnt; i++) {
+              const oy = (i - (arrowCnt - 1) / 2) * 16;
+              vfxEffects.push({
+                type: 'starArrow',
+                x1: start.x + dir * 16, y1: start.y - 12 + oy,
+                x2: end.x + (Math.random() - 0.5) * 16, y2: end.y - 8 + oy * 0.4,
+                delay: i * 0.025, progress: 0, life: 1.0, decay: 0.062
+              });
+            }
+          } else if (vfxType === 'steel') {
+            // 【鋼盾鐵壁】霸氣金鋼氣斬波 + 震地衝擊柱
+            vfxEffects.push({
+              type: 'crescentSlash',
+              x1: start.x + dir * 20, y1: start.y - 4,
+              x2: end.x + dir * 6, y2: end.y - 4,
+              size: 48 * scale, color: '#f59e0b',
+              speed: 0.16, progress: 0, life: 1.0, decay: 0.058
+            });
+            vfxEffects.push({
+              type: 'quakeWave',
+              x: end.x, y: end.y + 30,
+              maxH: 66 * scale, maxW: 44 * scale,
+              delay: 0.04, life: 1.0, decay: 0.055
+            });
+          } else {
+            // 【星法黎明】雙螺旋星輝光束 + 雙軌弧線流星彗星彈
+            vfxEffects.push({
+              type: 'helixBeam',
+              x1: start.x + dir * 24, y1: start.y - 10,
+              x2: end.x - dir * 6, y2: end.y - 10,
+              color: '#ec4899', accent: '#fef08a',
+              width: 13 * scale, life: 1.0, decay: 0.066
+            });
+            const cometCnt = c >= 5 ? 3 : 2;
+            for (let i = 0; i < cometCnt; i++) {
+              vfxEffects.push({
+                type: 'cometShot',
+                x1: start.x + dir * 16, y1: start.y - 16,
+                x2: end.x, y2: end.y - 8,
+                arc: (i % 2 === 0 ? 1 : -0.6) * (62 + i * 24),
+                r: 10 * scale, color: i % 2 === 0 ? '#ec4899' : '#fde047',
+                speed: 0.15, delay: i * 0.03, progress: 0, life: 1.0, decay: 0.06
+              });
+            }
+          }
 
-          // 3 連擊起追加命中星芒放大；6 連擊起附加狂雷電弧；5 連擊起啟動漫畫速度線！
+          // 命中星芒 + 衝擊環（隨連擊不斷升級）
           vfxEffects.push({
             type: 'starburst',
             x: end.x,
             y: end.y - 8,
-            maxR: Math.round(44 + Math.min(c, 12) * 7),
-            spikes: Math.min(16, 7 + c),
+            maxR: Math.round(46 + Math.min(c, 12) * 7.5),
+            spikes: Math.min(16, 8 + c),
             color: beamAccent,
             edge: beamColor,
             rot: Math.random() * Math.PI,
             life: 1.0,
-            decay: Math.max(0.055, 0.09 - c * 0.003)
+            decay: Math.max(0.052, 0.088 - c * 0.003)
+          });
+          vfxEffects.push({
+            type: 'shockring',
+            x: end.x,
+            y: end.y - 6,
+            maxR: 54 + Math.min(c, 10) * 9,
+            lineW: 5 + Math.min(c, 10) * 0.6,
+            color: beamColor,
+            life: 1.0,
+            decay: 0.068
           });
 
+          // 4+ 連擊追加高光閃屏與沖天光柱；5+ 連擊漫畫速度線；6+ 連擊狂雷加乘！
+          if (c >= 4) {
+            vfxEffects.push({
+              type: 'screenFlash',
+              x: end.x, y: end.y - 8,
+              color: beamColor, maxAlpha: c >= 10 ? 0.34 : 0.2,
+              life: 1.0, decay: 0.13
+            });
+          }
           if (c >= 5) {
             vfxEffects.push({
               type: 'speedLines',
               color: c >= 10 ? '#fde047' : accent,
-              life: c >= 10 ? 0.95 : 0.65,
-              decay: c >= 10 ? 0.032 : 0.05
+              life: c >= 10 ? 0.95 : 0.68,
+              decay: c >= 10 ? 0.032 : 0.048
+            });
+            vfxEffects.push({
+              type: 'impactPillar',
+              x: end.x, y: end.y,
+              width: 36 + Math.min(c, 10) * 5,
+              color: beamColor, accent: '#fef08a',
+              life: 1.0, decay: 0.065
             });
           }
           if (c >= 6) {
@@ -6009,225 +6436,281 @@
               y2: end.y - 8,
               color: '#ffffff',
               glow: c >= 10 ? '#ec4899' : beamColor,
-              life: 0.9,
-              decay: 0.065
+              life: 0.95,
+              decay: 0.06
             });
           }
 
-          const pCount = Math.min(44, 12 + c * 3);
+          const pCount = Math.min(48, 16 + c * 3);
           for (let i = 0; i < pCount; i++) {
             const angle = Math.random() * Math.PI * 2;
-            const speed = (2.8 + Math.min(c, 10) * 0.35) * (0.4 + Math.random());
+            const speed = (3.2 + Math.min(c, 10) * 0.38) * (0.4 + Math.random());
             vfxParticles.push({
-              x: end.x + (Math.random() - 0.5) * 22,
-              y: end.y - 8 + (Math.random() - 0.5) * 22,
+              x: end.x + (Math.random() - 0.5) * 24,
+              y: end.y - 8 + (Math.random() - 0.5) * 24,
               vx: Math.cos(angle) * speed,
-              vy: Math.sin(angle) * speed - 1.0,
-              r: (3.2 + Math.min(c, 10) * 0.25) + Math.random() * 3.5,
-              color: (c >= 10 && i % 3 === 0) ? '#fef08a' : (i % 2 === 0 ? beamColor : beamAccent),
-              shape: (c >= 6 && i % 3 === 0) ? 'star5' : 'streak',
-              gravity: 0.13,
-              life: 1.0
+              vy: Math.sin(angle) * speed - 1.1,
+              r: (3.4 + Math.min(c, 10) * 0.28) + Math.random() * 3.8,
+              color: (c >= 10 && i % 3 === 0) ? '#fef08a' : (i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? beamColor : beamAccent)),
+              shape: (vfxType === 'ice' && i % 2 === 0) ? 'diamond' : ((c >= 5 || vfxType === 'star') && i % 3 === 0 ? 'star5' : 'streak'),
+              gravity: 0.12,
+              life: 1.05
             });
           }
           return;
         }
 
-        // ===== 必殺技共用：全畫面漫畫集中速度線 =====
+        // ===== 必殺技共用：全畫面漫畫集中速度線 + 高光閃屏 + 沖天能量柱 =====
+        vfxEffects.push({
+          type: 'screenFlash',
+          x: end.x, y: end.y - 8,
+          color: color, maxAlpha: 0.42,
+          life: 1.0, decay: 0.08
+        });
         vfxEffects.push({
           type: 'speedLines',
           color: accent,
           life: 1.0,
-          decay: 0.024
+          decay: 0.021
         });
+        vfxEffects.push({
+          type: 'impactPillar',
+          x: end.x, y: end.y + 8,
+          width: 112,
+          color: color, accent: '#fef08a',
+          delay: 0.1, life: 1.0, decay: 0.028
+        });
+        for (let sr = 0; sr < 3; sr++) {
+          vfxEffects.push({
+            type: 'shockring',
+            x: end.x, y: end.y - 4,
+            maxR: 95 + sr * 48,
+            lineW: 10 - sr * 2,
+            color: sr === 0 ? '#ffffff' : color,
+            delay: 0.08 + sr * 0.06,
+            life: 1.0, decay: 0.036
+          });
+        }
 
-        // ===== 6 英雄專屬差異化必殺技演出 =====
+        // ===== 6 英雄專屬差異化超帥必殺技演出 =====
         if (vfxType === 'fire') {
-          // 【焰拳赤陽】巨型烈焰超能氣功波
+          // 【焰拳赤陽】巨型烈焰超能氣功波 + 三連爆炎月牙氣斬
           vfxEffects.push({
             type: 'megaBeam',
-            x1: start.x + dir * 32,
-            y1: start.y - 10,
-            x2: end.x + dir * 10,
-            y2: end.y - 10,
-            color: '#f97316',
-            core: '#fef08a',
-            life: 1.0,
-            decay: 0.022
+            x1: start.x + dir * 32, y1: start.y - 10,
+            x2: end.x + dir * 10, y2: end.y - 10,
+            color: '#f97316', core: '#fef08a',
+            life: 1.0, decay: 0.02
           });
-          for (let i = 0; i < 52; i++) {
-            const angle = Math.random() * Math.PI * 2;
-            const speed = 4 + Math.random() * 6.5;
-            vfxParticles.push({
-              x: end.x + (Math.random() - 0.5) * 34,
-              y: end.y - 10 + (Math.random() - 0.5) * 34,
-              vx: Math.cos(angle) * speed,
-              vy: Math.sin(angle) * speed - 1.8,
-              r: 5.5 + Math.random() * 5.5,
-              color: i % 3 === 0 ? '#ffffff' : (i % 3 === 1 ? '#fef08a' : '#ef4444'),
-              shape: i % 2 === 0 ? 'streak' : 'circle',
-              gravity: 0.08,
-              life: 1.15
-            });
-          }
-        } else if (vfxType === 'ice') {
-          // 【冰槍蒼雪】極冰千槍齊射
-          for (let i = 0; i < 12; i++) {
-            const spreadY = (i - 5.5) * 16;
+          for (let k = 0; k < 3; k++) {
             vfxEffects.push({
-              type: 'iceLance',
-              x1: start.x - dir * 12 + (Math.random() - 0.5) * 30,
-              y1: start.y - 36 + spreadY * 0.75,
-              x2: end.x + (Math.random() - 0.5) * 36,
-              y2: end.y - 12 + spreadY * 0.35,
-              delay: i * 0.032,
-              progress: 0,
-              life: 1.0,
-              decay: 0.034
+              type: 'crescentSlash',
+              x1: start.x + dir * 24, y1: start.y - 18 + k * 14,
+              x2: end.x + dir * 16, y2: end.y - 14 + k * 12,
+              size: 72 + k * 10, color: k === 1 ? '#ef4444' : '#f97316',
+              delay: k * 0.07, speed: 0.15, progress: 0, life: 1.0, decay: 0.038
             });
           }
-          for (let i = 0; i < 42; i++) {
+          for (let i = 0; i < 64; i++) {
             const angle = Math.random() * Math.PI * 2;
-            const speed = 3.2 + Math.random() * 5.8;
+            const speed = 4.2 + Math.random() * 7.2;
             vfxParticles.push({
               x: end.x + (Math.random() - 0.5) * 40,
               y: end.y - 10 + (Math.random() - 0.5) * 40,
               vx: Math.cos(angle) * speed,
-              vy: Math.sin(angle) * speed - 1.2,
-              r: 5 + Math.random() * 5,
-              color: i % 2 === 0 ? '#e0f2fe' : '#38bdf8',
-              shape: 'diamond',
-              gravity: 0.1,
-              life: 1.1
+              vy: Math.sin(angle) * speed - 2.0,
+              r: 5.5 + Math.random() * 6,
+              color: i % 3 === 0 ? '#ffffff' : (i % 3 === 1 ? '#fef08a' : '#ef4444'),
+              shape: i % 2 === 0 ? 'streak' : 'circle',
+              gravity: 0.07,
+              life: 1.2
             });
           }
-        } else if (vfxType === 'lightning') {
-          // 【雷刃迅影】鋸齒狂雷瞬斬
-          for (let i = 0; i < 4; i++) {
+        } else if (vfxType === 'ice') {
+          // 【冰槍蒼雪】16 連發極冰千槍陣 + 十字冰晶破滅斬
+          for (let i = 0; i < 16; i++) {
+            const spreadY = (i - 7.5) * 14;
             vfxEffects.push({
-              type: 'lightningBolt',
-              x1: start.x + dir * 20,
-              y1: start.y - 14 + (i - 1.5) * 18,
-              x2: end.x,
-              y2: end.y - 10 + (i - 1.5) * 14,
-              color: i % 2 === 0 ? '#fef08a' : '#ffffff',
-              glow: '#eab308',
-              life: 1.0,
-              decay: 0.035 + i * 0.005
+              type: 'iceLance',
+              x1: start.x - dir * 16 + (Math.random() - 0.5) * 36,
+              y1: start.y - 42 + spreadY * 0.8,
+              x2: end.x + (Math.random() - 0.5) * 40,
+              y2: end.y - 12 + spreadY * 0.35,
+              delay: i * 0.025, progress: 0, life: 1.0, decay: 0.032
             });
           }
           vfxEffects.push({
             type: 'crossSlash',
-            x: end.x,
-            y: end.y - 12,
-            size: 98,
-            color: '#fef08a',
-            edge: '#eab308',
-            life: 1.0,
-            decay: 0.028
+            x: end.x, y: end.y - 10,
+            size: 112, color: '#e0f2fe', edge: '#0284c7',
+            delay: 0.14, life: 1.0, decay: 0.028
           });
-          for (let i = 0; i < 44; i++) {
+          for (let i = 0; i < 56; i++) {
             const angle = Math.random() * Math.PI * 2;
-            const speed = 5 + Math.random() * 7;
+            const speed = 3.6 + Math.random() * 6.5;
             vfxParticles.push({
-              x: end.x + (Math.random() - 0.5) * 28,
-              y: end.y - 10 + (Math.random() - 0.5) * 28,
+              x: end.x + (Math.random() - 0.5) * 46,
+              y: end.y - 10 + (Math.random() - 0.5) * 46,
               vx: Math.cos(angle) * speed,
-              vy: Math.sin(angle) * speed - 1.0,
-              r: 4.5 + Math.random() * 4,
+              vy: Math.sin(angle) * speed - 1.4,
+              r: 5 + Math.random() * 5.5,
+              color: i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? '#e0f2fe' : '#38bdf8'),
+              shape: 'diamond',
+              gravity: 0.09,
+              life: 1.18
+            });
+          }
+        } else if (vfxType === 'lightning') {
+          // 【雷刃迅影】6 道狂雷電網 + 五連殘影居合亂舞十字斬
+          for (let i = 0; i < 6; i++) {
+            vfxEffects.push({
+              type: 'lightningBolt',
+              x1: start.x + dir * 18,
+              y1: start.y - 24 + (i - 2.5) * 16,
+              x2: end.x,
+              y2: end.y - 12 + (i - 2.5) * 14,
+              color: i % 2 === 0 ? '#fef08a' : '#ffffff',
+              glow: i % 3 === 0 ? '#38bdf8' : '#eab308',
+              delay: i * 0.02, life: 1.0, decay: 0.032
+            });
+          }
+          [-0.95, 0.95, -0.35, 0.35, 0].forEach((ang, idx) => {
+            vfxEffects.push({
+              type: 'afterimageSlash',
+              x: end.x + (Math.random() - 0.5) * 28,
+              y: end.y - 12 + (Math.random() - 0.5) * 28,
+              size: 118, angle: ang,
+              color: idx % 2 === 0 ? '#facc15' : '#38bdf8',
+              delay: idx * 0.045, life: 1.0, decay: 0.034
+            });
+          });
+          vfxEffects.push({
+            type: 'crossSlash',
+            x: end.x, y: end.y - 12,
+            size: 124, color: '#fef08a', edge: '#eab308',
+            delay: 0.14, life: 1.0, decay: 0.026
+          });
+          for (let i = 0; i < 56; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 5.4 + Math.random() * 7.5;
+            vfxParticles.push({
+              x: end.x + (Math.random() - 0.5) * 32,
+              y: end.y - 10 + (Math.random() - 0.5) * 32,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 1.2,
+              r: 4.8 + Math.random() * 4.5,
               color: i % 2 === 0 ? '#ffffff' : '#facc15',
               shape: 'streak',
-              gravity: 0.06,
-              life: 1.0
+              gravity: 0.05,
+              life: 1.1
             });
           }
         } else if (vfxType === 'leaf') {
-          // 【森弓翡翠】翡翠星辰箭雨
-          for (let i = 0; i < 16; i++) {
-            const tx = end.x + (Math.random() - 0.5) * 110;
-            const ty = end.y + 18 + (Math.random() - 0.5) * 32;
+          // 【森弓翡翠】22 支星辰箭雨傾瀉 + 雙重翡翠旋風月牙
+          for (let k = 0; k < 2; k++) {
             vfxEffects.push({
-              type: 'starArrow',
-              x1: tx - dir * (90 + Math.random() * 70),
-              y1: -20 - Math.random() * 60,
-              x2: tx,
-              y2: ty,
-              delay: i * 0.028,
-              progress: 0,
-              life: 1.0,
-              decay: 0.03
+              type: 'crescentSlash',
+              x1: start.x + dir * 20, y1: start.y - 16 + k * 20,
+              x2: end.x + dir * 10, y2: end.y - 10 + k * 14,
+              size: 74, color: k === 0 ? '#22c55e' : '#facc15',
+              delay: k * 0.06, speed: 0.16, progress: 0, life: 1.0, decay: 0.04
             });
           }
-          for (let i = 0; i < 44; i++) {
+          for (let i = 0; i < 22; i++) {
+            const tx = end.x + (Math.random() - 0.5) * 130;
+            const ty = end.y + 18 + (Math.random() - 0.5) * 38;
+            vfxEffects.push({
+              type: 'starArrow',
+              x1: tx - dir * (95 + Math.random() * 75),
+              y1: -24 - Math.random() * 68,
+              x2: tx, y2: ty,
+              delay: i * 0.022, progress: 0, life: 1.0, decay: 0.028
+            });
+          }
+          for (let i = 0; i < 56; i++) {
             const angle = Math.random() * Math.PI * 2;
-            const speed = 2.6 + Math.random() * 5.2;
+            const speed = 3.0 + Math.random() * 5.8;
             vfxParticles.push({
-              x: end.x + (Math.random() - 0.5) * 80,
-              y: end.y - 12 + (Math.random() - 0.5) * 48,
+              x: end.x + (Math.random() - 0.5) * 90,
+              y: end.y - 12 + (Math.random() - 0.5) * 52,
               vx: Math.cos(angle) * speed,
-              vy: Math.sin(angle) * speed - 2.0,
-              r: 5 + Math.random() * 5,
+              vy: Math.sin(angle) * speed - 2.2,
+              r: 5.2 + Math.random() * 5.2,
               color: i % 3 === 0 ? '#fef08a' : (i % 3 === 1 ? '#4ade80' : '#bbf7d0'),
               shape: i % 2 === 0 ? 'cross' : 'diamond',
-              gravity: 0.06,
-              life: 1.2
+              gravity: 0.05,
+              life: 1.25
             });
           }
         } else if (vfxType === 'steel') {
-          // 【鋼盾鐵壁】裂地震盪衝擊波
-          const steps = 6;
+          // 【鋼盾鐵壁】8 連裂地震盪波 + 巨大霸氣黃金裂空斬
+          vfxEffects.push({
+            type: 'crescentSlash',
+            x1: start.x + dir * 18, y1: start.y - 6,
+            x2: end.x + dir * 12, y2: end.y - 6,
+            size: 88, color: '#f59e0b',
+            speed: 0.14, progress: 0, life: 1.0, decay: 0.032
+          });
+          const steps = 8;
           for (let i = 0; i < steps; i++) {
             const t = (i + 1) / steps;
             vfxEffects.push({
               type: 'quakeWave',
               x: start.x + (end.x - start.x) * t,
-              y: start.y + 32,
-              maxH: 76 + t * 88,
-              maxW: 36 + t * 26,
-              delay: i * 0.055,
-              life: 1.0,
-              decay: 0.032
+              y: start.y + 34,
+              maxH: 84 + t * 104,
+              maxW: 40 + t * 30,
+              delay: i * 0.045,
+              life: 1.0, decay: 0.03
             });
           }
-          for (let i = 0; i < 40; i++) {
+          for (let i = 0; i < 52; i++) {
             vfxParticles.push({
-              x: end.x + (Math.random() - 0.5) * 90,
+              x: end.x + (Math.random() - 0.5) * 105,
               y: end.y + 24,
-              vx: (Math.random() - 0.5) * 8.5,
-              vy: -(4.5 + Math.random() * 7.5),
-              r: 5 + Math.random() * 6,
+              vx: (Math.random() - 0.5) * 9.5,
+              vy: -(5.0 + Math.random() * 8.2),
+              r: 5.5 + Math.random() * 6.5,
               color: i % 3 === 0 ? '#f59e0b' : (i % 3 === 1 ? '#cbd5e1' : '#475569'),
               shape: 'rock',
               gravity: 0.3,
-              life: 1.15
+              life: 1.2
             });
           }
         } else {
-          // 【星法黎明】巨型星隕能量炮
+          // 【星法黎明】三連星隕天降轟炸 + 雙螺旋宇宙光束
           vfxEffects.push({
-            type: 'starMeteor',
-            x1: end.x - dir * 150,
-            y1: -36,
-            x2: end.x,
-            y2: end.y - 8,
-            color: '#ec4899',
-            core: '#fef08a',
-            life: 1.0,
-            decay: 0.024
+            type: 'helixBeam',
+            x1: start.x + dir * 24, y1: start.y - 12,
+            x2: end.x, y2: end.y - 10,
+            color: '#ec4899', accent: '#fef08a',
+            width: 30, life: 1.0, decay: 0.025
           });
-          for (let i = 0; i < 50; i++) {
+          for (let m = 0; m < 3; m++) {
+            vfxEffects.push({
+              type: 'starMeteor',
+              x1: end.x - dir * (130 + m * 55),
+              y1: -36 - m * 28,
+              x2: end.x + (m - 1) * 32,
+              y2: end.y - 8 + (m - 1) * 10,
+              color: m === 1 ? '#a855f7' : '#ec4899',
+              core: '#fef08a',
+              delay: m * 0.09, life: 1.0, decay: 0.022
+            });
+          }
+          for (let i = 0; i < 64; i++) {
             const angle = Math.random() * Math.PI * 2;
-            const speed = 3.4 + Math.random() * 6.4;
+            const speed = 3.8 + Math.random() * 7.2;
             vfxParticles.push({
-              x: end.x + (Math.random() - 0.5) * 44,
-              y: end.y - 12 + (Math.random() - 0.5) * 44,
+              x: end.x + (Math.random() - 0.5) * 52,
+              y: end.y - 12 + (Math.random() - 0.5) * 52,
               vx: Math.cos(angle) * speed,
-              vy: Math.sin(angle) * speed - 1.5,
-              r: 5.5 + Math.random() * 5.5,
+              vy: Math.sin(angle) * speed - 1.6,
+              r: 5.5 + Math.random() * 6,
               color: i % 3 === 0 ? '#fef08a' : (i % 3 === 1 ? '#f472b6' : '#ffffff'),
               shape: i % 2 === 0 ? 'star5' : 'cross',
-              gravity: 0.05,
-              life: 1.25
+              gravity: 0.04,
+              life: 1.3
             });
           }
         }
@@ -6914,6 +7397,195 @@
                 ctx.lineWidth = 5 * alpha;
                 ctx.stroke();
               }
+            } else if (e.type === 'screenFlash') {
+              // 動漫命中瞬間高光閃屏（短促有力不刺眼）
+              ctx.globalAlpha = alpha * (e.maxAlpha || 0.28);
+              const rg = ctx.createRadialGradient(
+                e.x || canvas.width * 0.5,
+                e.y || canvas.height * 0.5,
+                10,
+                e.x || canvas.width * 0.5,
+                e.y || canvas.height * 0.5,
+                Math.max(canvas.width, canvas.height) * 0.85
+              );
+              rg.addColorStop(0, '#ffffff');
+              rg.addColorStop(0.35, e.color || '#fde047');
+              rg.addColorStop(1, 'rgba(0,0,0,0)');
+              ctx.fillStyle = rg;
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+            } else if (e.type === 'crescentSlash') {
+              // 飛翔月牙劍氣／烈焰氣斬波（超帥動漫斬擊弧）
+              e.progress = Math.min(1, (e.progress || 0) + (e.speed || 0.14));
+              const px = e.x1 + (e.x2 - e.x1) * e.progress;
+              const py = e.y1 + (e.y2 - e.y1) * e.progress;
+              const ang = Math.atan2(e.y2 - e.y1, e.x2 - e.x1);
+              const sz = (e.size || 46) * (0.82 + e.progress * 0.45);
+              ctx.globalAlpha = Math.min(1, alpha * 1.15);
+              ctx.translate(px, py);
+              ctx.rotate(ang);
+              // 殘影拖尾
+              for (let tr = 2; tr >= 1; tr--) {
+                ctx.save();
+                ctx.translate(-tr * 14, 0);
+                ctx.globalAlpha = alpha * (0.28 / tr);
+                ctx.fillStyle = e.color;
+                ctx.beginPath();
+                ctx.moveTo(sz * 0.55, 0);
+                ctx.quadraticCurveTo(sz * 0.1, -sz * 0.95, -sz * 0.55, -sz * 0.78);
+                ctx.quadraticCurveTo(sz * 0.08, 0, -sz * 0.55, sz * 0.78);
+                ctx.quadraticCurveTo(sz * 0.1, sz * 0.95, sz * 0.55, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+              }
+              // 外層發光月牙氣刃
+              ctx.shadowColor = e.color;
+              ctx.shadowBlur = 18;
+              ctx.fillStyle = e.color;
+              ctx.beginPath();
+              ctx.moveTo(sz * 0.65, 0);
+              ctx.quadraticCurveTo(sz * 0.12, -sz * 1.05, -sz * 0.58, -sz * 0.85);
+              ctx.quadraticCurveTo(sz * 0.16, 0, -sz * 0.58, sz * 0.85);
+              ctx.quadraticCurveTo(sz * 0.12, sz * 1.05, sz * 0.65, 0);
+              ctx.closePath();
+              ctx.fill();
+              // 白熱鋒刃核心
+              ctx.shadowBlur = 0;
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.moveTo(sz * 0.54, 0);
+              ctx.quadraticCurveTo(sz * 0.18, -sz * 0.62, -sz * 0.28, -sz * 0.52);
+              ctx.quadraticCurveTo(sz * 0.24, 0, -sz * 0.28, sz * 0.52);
+              ctx.quadraticCurveTo(sz * 0.18, sz * 0.62, sz * 0.54, 0);
+              ctx.closePath();
+              ctx.fill();
+            } else if (e.type === 'helixBeam') {
+              // 雙螺旋纏繞動漫氣功光束（附帶發射環與核心脈衝）
+              const t = 1 - alpha;
+              const extend = Math.min(1, t * 6.5 + 0.2);
+              const dx = e.x2 - e.x1;
+              const dy = e.y2 - e.y1;
+              const len = Math.hypot(dx, dy) || 1;
+              const ang = Math.atan2(dy, dx);
+              const curLen = len * extend;
+              const w = Math.max(2, (e.width || 16) * alpha);
+
+              ctx.globalAlpha = Math.min(1, alpha * 1.2);
+              ctx.translate(e.x1, e.y1);
+              ctx.rotate(ang);
+
+              // 主光束外暈 + 白熱核心
+              ctx.shadowColor = e.color;
+              ctx.shadowBlur = 16;
+              ctx.lineCap = 'round';
+              ctx.strokeStyle = e.color;
+              ctx.lineWidth = w * 1.45;
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.lineTo(curLen, 0);
+              ctx.stroke();
+
+              ctx.shadowBlur = 0;
+              ctx.strokeStyle = e.accent || '#fef08a';
+              ctx.lineWidth = w * 0.72;
+              ctx.stroke();
+
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = Math.max(1.5, w * 0.34);
+              ctx.stroke();
+
+              // 雙螺旋纏繞能量絲帶
+              const amp = Math.max(6, w * 1.15);
+              for (let strand = 0; strand < 2; strand++) {
+                ctx.beginPath();
+                const steps = 22;
+                for (let s = 0; s <= steps; s++) {
+                  const st = s / steps;
+                  const sx = curLen * st;
+                  const env = Math.sin(st * Math.PI);
+                  const sy = Math.sin(st * Math.PI * 4.5 - t * 22 + strand * Math.PI) * amp * env;
+                  if (s === 0) ctx.moveTo(sx, sy);
+                  else ctx.lineTo(sx, sy);
+                }
+                ctx.strokeStyle = strand === 0 ? (e.accent || '#fef08a') : '#ffffff';
+                ctx.lineWidth = Math.max(1.5, w * 0.24);
+                ctx.stroke();
+              }
+
+              // 發射口衝擊能量環
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = Math.max(1.5, 3 * alpha);
+              ctx.beginPath();
+              ctx.ellipse(8, 0, Math.max(2, 7 * alpha), Math.max(4, w * 1.45), 0, 0, Math.PI * 2);
+              ctx.stroke();
+            } else if (e.type === 'impactPillar') {
+              // 命中處沖天能量光柱
+              const pw = Math.max(3, (e.width || 68) * Math.sin(alpha * Math.PI * 0.92));
+              const ph = e.height || (canvas.height * 0.9);
+              const grad = ctx.createLinearGradient(e.x, e.y + 34, e.x, e.y - ph);
+              grad.addColorStop(0, e.color);
+              grad.addColorStop(0.55, e.accent || '#fef08a');
+              grad.addColorStop(1, 'rgba(255,255,255,0)');
+              ctx.globalAlpha = alpha * 0.85;
+              ctx.fillStyle = grad;
+              ctx.fillRect(e.x - pw / 2, e.y - ph, pw, ph + 34);
+              ctx.fillStyle = 'rgba(255,255,255,0.8)';
+              ctx.fillRect(e.x - pw * 0.18, e.y - ph * 0.85, pw * 0.36, ph * 0.85 + 34);
+            } else if (e.type === 'afterimageSlash') {
+              // 高速斜切居合斬痕（帶黑邊漫畫反差＋白熱刀光）
+              const s = (e.size || 78) * (0.72 + (1 - alpha) * 0.55);
+              ctx.globalAlpha = Math.min(1, alpha * 1.25);
+              ctx.translate(e.x, e.y);
+              ctx.rotate(e.angle || -0.65);
+              ctx.shadowColor = e.color;
+              ctx.shadowBlur = 14;
+              ctx.fillStyle = e.color;
+              ctx.beginPath();
+              ctx.moveTo(-s, 0);
+              ctx.quadraticCurveTo(0, -13 * alpha, s, 0);
+              ctx.quadraticCurveTo(0, 13 * alpha, -s, 0);
+              ctx.closePath();
+              ctx.fill();
+              ctx.shadowBlur = 0;
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.moveTo(-s * 0.85, 0);
+              ctx.quadraticCurveTo(0, -5.5 * alpha, s * 0.85, 0);
+              ctx.quadraticCurveTo(0, 5.5 * alpha, -s * 0.85, 0);
+              ctx.closePath();
+              ctx.fill();
+            } else if (e.type === 'cometShot') {
+              // 弧線飛襲星隕／元素彗星彈
+              e.progress = Math.min(1, (e.progress || 0) + (e.speed || 0.13));
+              const pt = e.progress;
+              const inv = 1 - pt;
+              const cx = (e.x1 + e.x2) * 0.5;
+              const cy = Math.min(e.y1, e.y2) - (e.arc || 75);
+              const px = inv * inv * e.x1 + 2 * inv * pt * cx + pt * pt * e.x2;
+              const py = inv * inv * e.y1 + 2 * inv * pt * cy + pt * pt * e.y2;
+              const prevT = Math.max(0, pt - 0.22);
+              const pInv = 1 - prevT;
+              const tx = pInv * pInv * e.x1 + 2 * pInv * prevT * cx + prevT * prevT * e.x2;
+              const ty = pInv * pInv * e.y1 + 2 * pInv * prevT * cy + prevT * prevT * e.y2;
+
+              ctx.globalAlpha = Math.min(1, alpha * 1.2);
+              const tg = ctx.createLinearGradient(tx, ty, px, py);
+              tg.addColorStop(0, 'rgba(255,255,255,0)');
+              tg.addColorStop(0.6, e.color);
+              tg.addColorStop(1, '#ffffff');
+              ctx.strokeStyle = tg;
+              ctx.lineWidth = Math.max(2, (e.r || 12) * 1.25 * alpha);
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(tx, ty);
+              ctx.lineTo(px, py);
+              ctx.stroke();
+
+              ctx.fillStyle = '#ffffff';
+              ctx.shadowColor = e.color;
+              ctx.shadowBlur = 14;
+              drawFiveStar(ctx, px, py, Math.max(4, (e.r || 12) * 1.3), Math.max(2, (e.r || 12) * 0.55));
+              ctx.shadowBlur = 0;
             }
 
             ctx.restore();
@@ -7172,18 +7844,34 @@
         }
       };
 
-      // Setup inputs
-      $('input-p1-name').oninput = (e) => { state.p1Name = e.target.value; saveState(); };
-      $('input-p2-name').oninput = (e) => { state.p2Name = e.target.value; saveState(); };
+      // Setup inputs (live Zakk +500 buff preview & roster sync)
+      $('input-p1-name').oninput = (e) => {
+        const wasZakk = isZakkName(state.p1Name);
+        state.p1Name = e.target.value;
+        saveState();
+        renderRosterQuick('roster-quick-p1', 1);
+        renderHeroStatsCard(1);
+        if (!wasZakk && isZakkName(state.p1Name)) SFX.zakkBuff();
+      };
+      $('input-p2-name').oninput = (e) => {
+        const wasZakk = isZakkName(state.p2Name);
+        state.p2Name = e.target.value;
+        saveState();
+        renderRosterQuick('roster-quick-p2', 2);
+        renderHeroStatsCard(2);
+        if (!wasZakk && isZakkName(state.p2Name)) SFX.zakkBuff();
+      };
       $('btn-rand-p1').onclick = () => {
         state.p1Hero = HEROES[Math.floor(Math.random() * HEROES.length)].id;
+        state.p1Gender = Math.random() < 0.5 ? 'm' : 'f';
         saveState();
-        renderHeroGrid('hero-grid-p1', 1);
+        renderSetupView();
       };
       $('btn-rand-p2').onclick = () => {
         state.p2Hero = HEROES[Math.floor(Math.random() * HEROES.length)].id;
+        state.p2Gender = Math.random() < 0.5 ? 'm' : 'f';
         saveState();
-        renderHeroGrid('hero-grid-p2', 2);
+        renderSetupView();
       };
       $('btn-launch-battle').onclick = () => startBattle(false);
 
