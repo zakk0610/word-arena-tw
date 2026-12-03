@@ -1097,11 +1097,21 @@
     .combo-badge {
       color: #fde047;
       font-style: italic;
-      font-size: 14px;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.78);
+      transition: color 0.18s ease, text-shadow 0.18s ease;
     }
+    .combo-badge.tier-2 { color: #7dd3fc; }
+    .combo-badge.tier-3 { color: #fde047; font-size: 14px; text-shadow: 0 0 8px rgba(250, 204, 21, 0.65), 0 2px 5px rgba(0, 0, 0, 0.8); }
+    .combo-badge.tier-4 { color: #fb923c; font-size: 14.5px; text-shadow: 0 0 10px rgba(249, 115, 22, 0.78), 0 2px 5px rgba(0, 0, 0, 0.85); }
+    .combo-badge.tier-5 { color: #f87171; font-size: 15px; text-shadow: 0 0 12px rgba(239, 68, 68, 0.85), 0 0 6px #fde047; }
+    .combo-badge.tier-6 { color: #fff; font-size: 15.5px; text-shadow: 0 0 14px #fde047, 0 0 22px #f97316, 0 2px 6px rgba(0, 0, 0, 0.9); }
 
     body.daylight .combo-badge { color: #c2410c; text-shadow: none; }
+    body.daylight .combo-badge.tier-5,
+    body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(251, 191, 36, 0.75); }
 
     .hud-center {
       display: flex;
@@ -1434,28 +1444,206 @@
       45% { transform: translateY(-18px) scale(1.1); }
     }
 
-    /* ===== 擂台震動與全場漫畫速度線 (.speed-lines) ===== */
-    .arena-stage.shake {
-      animation: stageShake 0.28s ease;
+    /* ===== 擂台 6 階遞增震動與全場漫畫速度線 (.speed-lines) ===== */
+    .arena-stage.shake,
+    .arena-stage.shake-1 {
+      animation: stageShake1 0.20s ease-out;
+    }
+    .arena-stage.shake-2 {
+      animation: stageShake2 0.25s ease-out;
+    }
+    .arena-stage.shake-3 {
+      animation: stageShake3 0.31s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .arena-stage.shake-4 {
+      animation: stageShake4 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .arena-stage.shake-5 {
+      animation: stageShake5 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .arena-stage.shake-6 {
+      animation: stageShake6 0.58s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .arena-stage.shake-heavy {
-      animation: stageShakeHeavy 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: stageShakeHeavy 0.50s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    @keyframes stageShake {
+    @keyframes stageShake1 {
       0%, 100% { transform: translate(0, 0); }
-      25% { transform: translate(-7px, 4px); }
-      50% { transform: translate(7px, -4px); }
-      75% { transform: translate(-4px, -2px); }
+      30% { transform: translate(-3px, 2px); }
+      65% { transform: translate(3px, -2px); }
+    }
+
+    @keyframes stageShake2 {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-6px, 3px); }
+      55% { transform: translate(6px, -3px); }
+      80% { transform: translate(-3px, 2px); }
+    }
+
+    @keyframes stageShake3 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      20% { transform: translate(-10px, 5px) scale(1.008); }
+      45% { transform: translate(9px, -6px) scale(1.005); }
+      72% { transform: translate(-6px, 3px) scale(1.003); }
+    }
+
+    @keyframes stageShake4 {
+      0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+      18% { transform: translate(-14px, 7px) scale(1.015) rotate(-0.55deg); }
+      38% { transform: translate(13px, -8px) scale(1.011) rotate(0.5deg); }
+      60% { transform: translate(-9px, -5px) scale(1.008) rotate(-0.3deg); }
+      82% { transform: translate(6px, 4px) scale(1.003) rotate(0.2deg); }
+    }
+
+    @keyframes stageShake5 {
+      0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); filter: brightness(1); }
+      14% { transform: translate(-19px, 10px) scale(1.022) rotate(-0.95deg); filter: brightness(1.18); }
+      30% { transform: translate(18px, -11px) scale(1.018) rotate(0.9deg); filter: brightness(1.08); }
+      48% { transform: translate(-14px, -7px) scale(1.014) rotate(-0.6deg); filter: brightness(1.04); }
+      68% { transform: translate(11px, 7px) scale(1.008) rotate(0.45deg); }
+      85% { transform: translate(-6px, -3px) scale(1.003) rotate(-0.2deg); }
+    }
+
+    @keyframes stageShake6 {
+      0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); filter: brightness(1) saturate(1); }
+      10% { transform: translate(-24px, 13px) scale(1.032) rotate(-1.45deg); filter: brightness(1.32) saturate(1.35); }
+      24% { transform: translate(23px, -14px) scale(1.026) rotate(1.35deg); filter: brightness(1.18) saturate(1.25); }
+      38% { transform: translate(-19px, -10px) scale(1.022) rotate(-1.05deg); filter: brightness(1.12) saturate(1.18); }
+      54% { transform: translate(16px, 10px) scale(1.016) rotate(0.85deg); filter: brightness(1.08); }
+      70% { transform: translate(-11px, 6px) scale(1.01) rotate(-0.5deg); }
+      85% { transform: translate(7px, -4px) scale(1.004) rotate(0.25deg); }
     }
 
     @keyframes stageShakeHeavy {
-      0%, 100% { transform: translate(0, 0) scale(1); }
-      14% { transform: translate(-13px, 7px) scale(1.018); }
-      30% { transform: translate(12px, -8px) scale(1.012); }
-      48% { transform: translate(-9px, -5px) scale(1.015); }
-      68% { transform: translate(8px, 5px) scale(1.006); }
-      84% { transform: translate(-4px, -2px) scale(1); }
+      0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+      14% { transform: translate(-16px, 9px) scale(1.022) rotate(-0.8deg); }
+      30% { transform: translate(15px, -10px) scale(1.016) rotate(0.75deg); }
+      48% { transform: translate(-11px, -6px) scale(1.014) rotate(-0.45deg); }
+      68% { transform: translate(9px, 6px) scale(1.008) rotate(0.3deg); }
+      84% { transform: translate(-5px, -3px) scale(1); }
+    }
+
+    /* ===== 舞台浮動連擊稱號橫幅 (.combo-callout) ===== */
+    .combo-callout {
+      position: absolute;
+      top: 23%;
+      z-index: 22;
+      pointer-events: none;
+      opacity: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      padding: 6px 14px 7px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.86), rgba(30, 41, 59, 0.78));
+      border: 1.5px solid rgba(250, 204, 21, 0.55);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
+      transform: scale(0.72) translateY(10px);
+      transition: opacity 0.2s ease;
+    }
+    .combo-callout.p1 { left: 4.5%; align-items: flex-start; text-align: left; }
+    .combo-callout.p2 { right: 4.5%; align-items: flex-end; text-align: right; }
+
+    .combo-callout.show {
+      opacity: 1;
+      animation: comboCalloutPop 0.36s cubic-bezier(0.175, 0.885, 0.32, 1.32) forwards;
+    }
+
+    .combo-callout-stars {
+      font-size: 13px;
+      letter-spacing: 0.1em;
+      color: #fde047;
+      text-shadow: 0 0 8px rgba(250, 204, 21, 0.85), 0 2px 4px rgba(0, 0, 0, 0.8);
+      line-height: 1.1;
+    }
+
+    .combo-callout-title {
+      font-size: clamp(16px, 2.3vw, 22px);
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 0.04em;
+      color: #fff;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.88), 0 4px 12px rgba(0, 0, 0, 0.65);
+      line-height: 1.12;
+      white-space: nowrap;
+    }
+
+    .combo-callout-count {
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #fef08a;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    }
+
+    .combo-callout.tier-1 {
+      border-color: rgba(148, 163, 184, 0.55);
+    }
+    .combo-callout.tier-2 {
+      border-color: rgba(56, 189, 248, 0.72);
+      box-shadow: 0 6px 18px rgba(14, 165, 233, 0.35);
+    }
+    .combo-callout.tier-2 .combo-callout-title { color: #bae6fd; }
+
+    .combo-callout.tier-3 {
+      border-color: rgba(250, 204, 21, 0.88);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(146, 64, 14, 0.82));
+      box-shadow: 0 6px 24px rgba(245, 158, 11, 0.45);
+    }
+    .combo-callout.tier-3 .combo-callout-title {
+      color: #fde047;
+      font-size: clamp(18px, 2.5vw, 25px);
+    }
+
+    .combo-callout.tier-4 {
+      border-color: rgba(251, 146, 60, 0.95);
+      background: linear-gradient(135deg, rgba(67, 20, 7, 0.92), rgba(194, 65, 12, 0.84));
+      box-shadow: 0 8px 28px rgba(249, 115, 22, 0.55);
+    }
+    .combo-callout.tier-4 .combo-callout-stars { font-size: 15px; color: #fed7aa; }
+    .combo-callout.tier-4 .combo-callout-title {
+      color: #ffedd5;
+      font-size: clamp(20px, 2.7vw, 27px);
+      text-shadow: 0 3px 0 #9a3412, 0 0 14px rgba(251, 146, 60, 0.85);
+    }
+
+    .combo-callout.tier-5 {
+      border: 2px solid #f87171;
+      background: linear-gradient(135deg, rgba(127, 29, 29, 0.94), rgba(147, 51, 234, 0.86));
+      box-shadow: 0 0 26px rgba(239, 68, 68, 0.72), 0 0 14px rgba(192, 132, 252, 0.6);
+    }
+    .combo-callout.tier-5 .combo-callout-stars { font-size: 16px; color: #fde047; }
+    .combo-callout.tier-5 .combo-callout-title {
+      color: #fef08a;
+      font-size: clamp(22px, 3vw, 30px);
+      text-shadow: 0 3px 0 #7f1d1d, 0 0 18px rgba(250, 204, 21, 0.92);
+    }
+
+    .combo-callout.tier-6 {
+      border: 2px solid #fde047;
+      background: linear-gradient(135deg, rgba(185, 28, 28, 0.95), rgba(217, 119, 6, 0.92), rgba(126, 34, 206, 0.95));
+      box-shadow: 0 0 34px rgba(250, 204, 21, 0.92), 0 0 18px rgba(239, 68, 68, 0.85);
+    }
+    .combo-callout.tier-6 .combo-callout-stars {
+      font-size: 18px;
+      color: #fff;
+      text-shadow: 0 0 14px #fde047, 0 0 24px #f97316;
+    }
+    .combo-callout.tier-6 .combo-callout-title {
+      color: #fff;
+      font-size: clamp(24px, 3.3vw, 34px);
+      text-shadow: 0 3px 0 #991b1b, 0 0 22px #fde047, 0 0 36px rgba(249, 115, 22, 0.95);
+    }
+    .combo-callout.tier-6 .combo-callout-count {
+      font-size: 14px;
+      color: #fff;
+    }
+
+    @keyframes comboCalloutPop {
+      0% { transform: scale(1.45) translateY(-10px) skewX(-6deg); opacity: 0; }
+      55% { transform: scale(0.96) translateY(2px) skewX(-3deg); opacity: 1; }
+      100% { transform: scale(1) translateY(0) skewX(-2deg); opacity: 1; }
     }
 
     /* 支援獨立 <div class="speed-lines"> 或直接加在 #arena-stage.super-active */
@@ -1551,6 +1739,57 @@
       font-size: 15px;
       font-weight: 800;
     }
+
+    .ko-banner-quote {
+      margin-top: 8px;
+      max-width: min(86%, 540px);
+      padding: 6px 18px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, rgba(15, 23, 42, 0.88), rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.88));
+      border: 1.5px solid rgba(251, 191, 36, 0.65);
+      color: #fef08a;
+      font-size: clamp(13px, 1.8vw, 16px);
+      font-weight: 800;
+      text-align: center;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .res-quote {
+      margin: 4px 0 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.14), rgba(249, 115, 22, 0.1));
+      border-left: 3px solid #facc15;
+      color: #fef08a;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+
+    body.daylight .res-quote {
+      background: rgba(254, 243, 199, 0.9);
+      color: #92400e;
+      border-left-color: #d97706;
+    }
+
+    .res-combo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      background: rgba(250, 204, 21, 0.18);
+      border: 1px solid rgba(250, 204, 21, 0.5);
+      color: #fde047;
+    }
+    .res-combo-badge.tier-3 { color: #fb923c; border-color: rgba(251, 146, 60, 0.6); background: rgba(249, 115, 22, 0.18); }
+    .res-combo-badge.tier-4 { color: #f472b6; border-color: rgba(244, 114, 182, 0.65); background: rgba(236, 72, 153, 0.2); }
+    .res-combo-badge.tier-5 { color: #fca5a5; border-color: rgba(239, 68, 68, 0.75); background: linear-gradient(90deg, rgba(220, 38, 38, 0.35), rgba(147, 51, 234, 0.35)); }
+    .res-combo-badge.tier-6 { color: #fff; border-color: #fde047; background: linear-gradient(90deg, #dc2626, #f59e0b, #a855f7); box-shadow: 0 0 12px rgba(250, 204, 21, 0.65); }
 
     @keyframes koPop {
       0% { transform: scale(2.2); opacity: 0; }
@@ -2570,6 +2809,10 @@
         </div>
       </div>
 
+      <!-- Escalating Anime Combo Callouts -->
+      <div class="combo-callout p1" id="combo-callout-p1"></div>
+      <div class="combo-callout p2" id="combo-callout-p2"></div>
+
       <!-- Cut-in Banner -->
       <div class="cutin-banner p1" id="cutin-banner">
         <div>
@@ -2582,6 +2825,7 @@
       <div class="ko-banner hidden" id="ko-banner">
         <div class="ko-banner-main">K.O.!</div>
         <div class="ko-banner-sub" id="ko-banner-sub">🏆 決鬥者 1P 制霸全場！</div>
+        <div class="ko-banner-quote" id="ko-banner-quote"></div>
       </div>
 
       <!-- Countdown -->
@@ -4032,13 +4276,35 @@
       const SFX = {
         correct(combo) {
           if (!state.policy.soundOn) return;
-          const base = 460 + Math.min(combo, 6) * 55;
-          playTone(base, 0.11, 'triangle', 0.18, 0);
-          playTone(base * 1.26, 0.16, 'sine', 0.19, 0.06);
+          const c = Math.max(1, combo || 1);
+          const base = 440 + Math.min(c, 12) * 46;
+          playTone(base, 0.11, 'triangle', 0.17, 0);
+          playTone(base * 1.26, 0.16, 'sine', 0.18, 0.055);
+          if (c >= 3) {
+            playTone(base * 1.5, 0.18, 'triangle', 0.15, 0.105);
+          }
+          if (c >= 5) {
+            playTone(145, 0.14, 'sine', 0.19, 0.02, 54);
+            playTone(base * 2, 0.22, 'sine', 0.14, 0.145);
+          }
+          if (c >= 10) {
+            [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+              playTone(f, 0.2, 'triangle', 0.13, 0.04 + idx * 0.045);
+            });
+          }
         },
-        hit() {
+        hit(intensity = 1) {
           if (!state.policy.soundOn) return;
-          playTone(170, 0.14, 'sawtooth', 0.18, 0, 55);
+          const lv = Math.min(10, Math.max(1, intensity || 1));
+          const gain = 0.15 + lv * 0.012;
+          const dur = 0.13 + lv * 0.014;
+          playTone(175 + lv * 8, dur, 'sawtooth', gain, 0, Math.max(38, 62 - lv * 2));
+          if (lv >= 4) {
+            playTone(115, dur + 0.06, 'sine', Math.min(0.26, gain + 0.04), 0.015, 36);
+          }
+          if (lv >= 7) {
+            playTone(340, 0.12, 'square', 0.11, 0.02, 95);
+          }
         },
         wrong() {
           if (!state.policy.soundOn) return;
@@ -4872,6 +5138,10 @@
         $('modal-pause').classList.add('hidden');
         $('modal-result').classList.add('hidden');
         $('ko-banner').classList.add('hidden');
+        clearTimeout(comboCalloutTimers[1]);
+        clearTimeout(comboCalloutTimers[2]);
+        $('combo-callout-p1').classList.remove('show');
+        $('combo-callout-p2').classList.remove('show');
 
         // Apply stage background theme & panoramic vector scene
         const stageEl = $('arena-stage');
@@ -5067,6 +5337,46 @@
         });
       }
 
+      const comboCalloutTimers = { 1: null, 2: null };
+
+      function getComboMeta(combo) {
+        const c = Math.max(1, Number(combo) || 1);
+        if (c >= 10) {
+          return { tier: 6, stars: '✦★★★★★✦', title: '言靈覺醒！！！！！', shortTitle: '言靈覺醒', shakeCls: 'shake-6', marks: '!!!' };
+        }
+        if (c >= 6) {
+          return { tier: 5, stars: '★★★★★', title: '破界神斬！！！！', shortTitle: '破界神斬', shakeCls: 'shake-5', marks: '!!!' };
+        }
+        if (c >= 4) {
+          return { tier: 4, stars: '★★★★', title: '狂嵐連斬！！！', shortTitle: '狂嵐連斬', shakeCls: 'shake-4', marks: '!!' };
+        }
+        if (c === 3) {
+          return { tier: 3, stars: '★★★', title: '神速連斬！！', shortTitle: '神速連斬', shakeCls: 'shake-3', marks: '!!' };
+        }
+        if (c === 2) {
+          return { tier: 2, stars: '★★', title: '疾風連斬！', shortTitle: '疾風連斬', shakeCls: 'shake-2', marks: '!' };
+        }
+        return { tier: 1, stars: '★', title: '連斬！', shortTitle: '初擊連斬', shakeCls: 'shake-1', marks: '!' };
+      }
+
+      function showComboCallout(side, combo) {
+        const el = $('combo-callout-p' + side);
+        if (!el) return;
+        const meta = getComboMeta(combo);
+        clearTimeout(comboCalloutTimers[side]);
+        el.innerHTML = `
+          <div class="combo-callout-stars">${meta.stars}</div>
+          <div class="combo-callout-title">${meta.title}</div>
+          <div class="combo-callout-count">${combo} COMBO${meta.marks}</div>
+        `;
+        el.className = `combo-callout p${side} tier-${meta.tier}`;
+        void el.offsetWidth;
+        el.classList.add('show');
+        comboCalloutTimers[side] = setTimeout(() => {
+          el.classList.remove('show');
+        }, combo >= 6 ? 1350 : 1050);
+      }
+
       function handleAnswer(side, choiceIdx, btnEl = null) {
         if (!battle || !battle.active || battle.paused || battle.ended) return;
         if (state.policy.playMode === 'turn' && battle.turnSide !== side) return;
@@ -5100,8 +5410,9 @@
             speakWord(q.word.en);
           }
 
-          triggerAttackAnimation(side, dmg, false);
-          applyDamage(opp, dmg, false);
+          showComboCallout(side, pl.combo);
+          triggerAttackAnimation(side, dmg, false, pl.combo);
+          applyDamage(opp, dmg, false, pl.combo);
         } else {
           if (btnEl) btnEl.classList.add('wrong');
           const correctBtn = $('options-p' + side).querySelectorAll('.opt-btn')[q.correctIdx];
@@ -5126,6 +5437,9 @@
       function onWrongOrTimeout(pl, opp, word) {
         pl.wrong++;
         pl.combo = 0;
+        clearTimeout(comboCalloutTimers[pl.side]);
+        const calloutEl = $('combo-callout-p' + pl.side);
+        if (calloutEl) calloutEl.classList.remove('show');
         if (!pl.wrongList.some(w => w.en === word.en)) {
           pl.wrongList.push(word);
         }
@@ -5143,7 +5457,7 @@
           opp.hp = Math.min(opp.maxHp, opp.hp + 100);
           spawnFloatText(opp.side, '+100 回血', '#4ade80');
         } else if (state.policy.wrongRule === 'hurt_self') {
-          applyDamage(pl, 80, false);
+          applyDamage(pl, 80, false, 1);
         } else {
           spawnFloatText(pl.side, '連擊中斷', '#f87171');
         }
@@ -5193,17 +5507,19 @@
         requestAnimationFrame(() => banner.classList.add('show'));
         setTimeout(() => banner.classList.remove('show'), 1150);
 
-        triggerAttackAnimation(side, dmg, true);
+        const superCombo = Math.max(1, pl.combo);
+        triggerAttackAnimation(side, dmg, true, superCombo);
         setTimeout(() => {
           if (!battle || battle.ended) return;
-          applyDamage(opp, dmg, true);
+          applyDamage(opp, dmg, true, superCombo);
           updateAllHud();
         }, 260);
         updateAllHud();
       }
 
-      function applyDamage(target, dmg, isSuper) {
+      function applyDamage(target, dmg, isSuper, combo = 1) {
         if (!battle || battle.ended) return;
+        const c = Math.max(1, combo || 1);
         const defPct = (!isSuper && target.stats && target.stats.def > 0) ? target.stats.def : 0;
         let actual = defPct > 0 ? Math.max(10, Math.round(dmg * (1 - defPct / 100))) : dmg;
 
@@ -5218,15 +5534,19 @@
             spawnFloatText(target.side, '💥 破盾！', '#fb923c', -32);
           }
           target.hp = Math.max(0, target.hp - actual);
-          SFX.hit();
+          SFX.hit(isSuper ? 10 : c);
           const dmgText = isSuper
-            ? `⚡ -${actual}!`
-            : (defPct >= 10 ? `-${actual} (防)` : `-${actual}`);
-          spawnFloatText(target.side, dmgText, isSuper ? '#fde047' : '#f87171');
+            ? `⚡ -${actual}!!!`
+            : (c >= 10 ? `🌟 -${actual}!!!`
+              : (c >= 6 ? `🔥 -${actual}!!`
+                : (c >= 3 ? `⚔️ -${actual}!`
+                  : (defPct >= 10 ? `-${actual} (防)` : `-${actual}`))));
+          const dmgColor = (isSuper || c >= 10) ? '#fde047' : (c >= 6 ? '#fb923c' : '#f87171');
+          spawnFloatText(target.side, dmgText, dmgColor);
         }
 
-        // Recoil, Manga Hurt VFX & Stage Shake
-        spawnHurtVfx(target.side, isSuper);
+        // Recoil, Combo-Scaled Manga Hurt VFX & Progressive Stage Shake
+        spawnHurtVfx(target.side, isSuper, c);
 
         const fEl = $('fighter-p' + target.side);
         fEl.classList.remove('hurt');
@@ -5235,8 +5555,8 @@
         setTimeout(() => fEl.classList.remove('hurt'), 450);
 
         const stage = $('arena-stage');
-        const shakeCls = isSuper ? 'shake-heavy' : 'shake';
-        stage.classList.remove('shake', 'shake-heavy');
+        const shakeCls = isSuper ? 'shake-heavy' : getComboMeta(c).shakeCls;
+        stage.classList.remove('shake', 'shake-heavy', 'shake-1', 'shake-2', 'shake-3', 'shake-4', 'shake-5', 'shake-6');
         void stage.offsetWidth;
         stage.classList.add(shakeCls);
 
@@ -5245,7 +5565,8 @@
         }
       }
 
-      function triggerAttackAnimation(attackerSide, dmg, isSuper) {
+      function triggerAttackAnimation(attackerSide, dmg, isSuper, combo = 1) {
+        const c = Math.max(1, combo || 1);
         const el = $('fighter-p' + attackerSide);
         const cls = isSuper ? 'super-attacking' : 'attacking';
         el.classList.remove('attacking', 'super-attacking');
@@ -5253,14 +5574,14 @@
         el.classList.add(cls);
         setTimeout(() => el.classList.remove(cls), isSuper ? 620 : 230);
 
-        if (isSuper) {
+        if (isSuper || c >= 6) {
           const stage = $('arena-stage');
           stage.classList.add('super-active');
-          setTimeout(() => stage.classList.remove('super-active'), 680);
+          setTimeout(() => stage.classList.remove('super-active'), isSuper ? 680 : (c >= 10 ? 520 : 340));
         }
 
         const hero = battle.players[attackerSide].hero;
-        spawnAttackVfx(attackerSide, hero.color, hero.accent, isSuper, hero.vfx);
+        spawnAttackVfx(attackerSide, hero.color, hero.accent, isSuper, hero.vfx, c);
       }
 
       function updateAllHud() {
@@ -5271,7 +5592,15 @@
           $('hp-fill-p' + side).style.width = pct + '%';
           $('hp-trail-p' + side).style.width = pct + '%';
           $('hp-text-p' + side).textContent = `${pl.hp} / ${pl.maxHp}`;
-          $('hud-p' + side + '-combo').textContent = pl.combo >= 2 ? `COMBO ×${pl.combo}` : '';
+          const comboEl = $('hud-p' + side + '-combo');
+          if (pl.combo >= 1) {
+            const meta = getComboMeta(pl.combo);
+            comboEl.textContent = `${meta.stars} ${meta.shortTitle} ×${pl.combo}`;
+            comboEl.className = `combo-badge tier-${meta.tier}`;
+          } else {
+            comboEl.textContent = '';
+            comboEl.className = 'combo-badge';
+          }
 
           const sh = $('shield-p' + side);
           sh.classList.toggle('hidden', !state.policy.shieldEnabled);
@@ -5397,6 +5726,39 @@
         }, delay);
       }
 
+      const HERO_WIN_QUOTES = {
+        blaze: [
+          '「熱血還沒燃盡呢！下一場再來堂堂正正分高下！」',
+          '「只要信念還在燃燒，我的烈焰就永遠不會熄滅！」',
+          '「見識到爆炎連擊的真正威力了嗎！」'
+        ],
+        frost: [
+          '「勝負已分。在絕對零度面前，任何破綻都無所遁形。」',
+          '「冷靜與精準，就是貫穿戰場的最強冰槍。」',
+          '「這場對決很精彩，期待下次再與你交手。」'
+        ],
+        volt: [
+          '「眨眼的瞬間，勝負就已經決定了！這就是極速！」',
+          '「跟得上我的雷光嗎？下次記得再快一點！」',
+          '「閃電連斬之下，沒有追不上的言靈！」'
+        ],
+        sylvia: [
+          '「風與星辰指引了箭矢的方向，這場對決真精彩！」',
+          '「精準鎖定、一箭穿心，翡翠之風永不迷航！」',
+          '「溫柔的聖光與銳利的星箭，缺一不可喔！」'
+        ],
+        titan: [
+          '「哈哈哈哈！不動如山，這就是絕對防禦的威力！」',
+          '「想擊碎我的鋼盾？再多練一百個言靈來挑戰吧！」',
+          '「穩紮穩打、一錘定音，這就是鐵壁的勝利！」'
+        ],
+        nova: [
+          '「星辰早已預言了這場勝利！願黎明之光照耀你！」',
+          '「言靈化作星海墜落——這就是星法師的全力！」',
+          '「看清星軌的瞬間，奇蹟就會降臨！」'
+        ]
+      };
+
       function finishBattle(winnerSide) {
         battle.ended = true;
         battle.active = false;
@@ -5407,29 +5769,35 @@
         const loserSide = winnerSide === 1 ? 2 : 1;
         const winP = battle.players[winnerSide];
         const loseP = battle.players[loserSide];
+        const quotes = HERO_WIN_QUOTES[winP.hero.id] || HERO_WIN_QUOTES.blaze;
+        const winQuote = quotes[Math.floor(Math.random() * quotes.length)];
 
         $('fighter-p' + loserSide).classList.add('ko');
         $('fighter-p' + winnerSide).classList.add('winner-dance');
 
-        // Hide floating super docks on K.O.
+        // Hide floating super docks & active combo callouts on K.O.
         $('super-dock-p1').classList.add('hidden');
         $('super-dock-p2').classList.add('hidden');
+        $('combo-callout-p1').classList.remove('show');
+        $('combo-callout-p2').classList.remove('show');
 
-        // Show dramatic K.O. banner on stage and victory sparks
+        // Show dramatic K.O. banner + Hero Victory Declaration Quote on stage
         $('ko-banner-sub').textContent = `🏆 ${winP.name}（${winP.hero.short}）一擊制霸 ${loseP.name}！`;
+        $('ko-banner-quote').textContent = `${winP.hero.short}：${winQuote}`;
         $('ko-banner').classList.remove('hidden');
         const winAnchor = getFighterAnchor(winnerSide);
-        for (let i = 0; i < 36; i++) {
+        for (let i = 0; i < 42; i++) {
           const angle = Math.random() * Math.PI * 2;
-          const speed = 2.5 + Math.random() * 4.5;
+          const speed = 2.5 + Math.random() * 5.0;
           vfxParticles.push({
             x: winAnchor.x + (Math.random() - 0.5) * 40,
             y: winAnchor.y - 20 + (Math.random() - 0.5) * 30,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed - 2.2,
-            r: 4 + Math.random() * 4,
+            r: 4 + Math.random() * 4.5,
             color: i % 2 === 0 ? '#fde047' : winP.hero.color,
-            life: 1.35
+            shape: i % 3 === 0 ? 'star5' : 'circle',
+            life: 1.4
           });
         }
 
@@ -5462,6 +5830,13 @@
           const pl = battle.players[side];
           const tot = pl.correct + pl.wrong;
           const acc = tot ? Math.round((pl.correct / tot) * 100) + '%' : '0%';
+          const bestMeta = pl.maxCombo >= 1 ? getComboMeta(pl.maxCombo) : null;
+          const comboBadge = bestMeta
+            ? `<span class="res-combo-badge tier-${bestMeta.tier}">${bestMeta.stars} ${bestMeta.shortTitle} ×${pl.maxCombo}</span>`
+            : '<span>COMBO ×0</span>';
+          const quoteHtml = side === winnerSide
+            ? `<div class="res-quote">💬 ${escapeHtml(winQuote)}</div>`
+            : '';
           const wrongHtml = pl.wrongList.length
             ? pl.wrongList.map(w => `<span class="wrong-chip">${escapeHtml(w.en)} · ${escapeHtml(w.zh)}</span>`).join('')
             : '<span style="color:var(--ok); font-size:13px; font-weight:700;">🌟 無傷神判・全場零失誤！傳說級表現！</span>';
@@ -5470,9 +5845,10 @@
               <div style="font-size:16px; font-weight:900; margin-bottom:6px;">
                 ${side === winnerSide ? '👑 ' : '💫 '}${escapeHtml(pl.name)} · ${pl.hero.short}
               </div>
+              ${quoteHtml}
               <div class="stat-line"><span>剩餘血量</span><strong>${pl.hp} / ${pl.maxHp}</strong></div>
               <div class="stat-line"><span>命中 / 失手</span><strong>${pl.correct} 命中 / ${pl.wrong} 失手（${acc}）</strong></div>
-              <div class="stat-line"><span>最高連擊</span><strong>COMBO ×${pl.maxCombo}</strong></div>
+              <div class="stat-line"><span>最高連擊稱號</span>${comboBadge}</div>
               <div style="margin-top:8px; font-size:12.5px; font-weight:800; color:var(--text-muted);">⚔️ 本場未破宿敵：</div>
               <div class="wrong-chip-list">${wrongHtml}</div>
             </div>
@@ -5504,94 +5880,153 @@
         return { x, y };
       }
 
-      function spawnHurtVfx(targetSide, isSuper = false) {
+      function spawnHurtVfx(targetSide, isSuper = false, combo = 1) {
         const pt = getFighterAnchor(targetSide);
+        const c = Math.max(1, combo || 1);
+        const tierBoost = isSuper ? 1.85 : (1 + Math.min(c - 1, 9) * 0.12);
         // 漫畫放射狀星芒打擊光環
         vfxEffects.push({
           type: 'starburst',
           x: pt.x,
           y: pt.y - 10,
-          maxR: isSuper ? 108 : 62,
-          spikes: isSuper ? 14 : 10,
-          color: isSuper ? '#fef08a' : '#ffffff',
-          edge: isSuper ? '#ef4444' : '#fb923c',
+          maxR: Math.round((isSuper ? 108 : 54) * tierBoost),
+          spikes: isSuper ? 14 : Math.min(16, 8 + Math.floor(c / 2) * 2),
+          color: (isSuper || c >= 6) ? '#fef08a' : '#ffffff',
+          edge: (isSuper || c >= 10) ? '#ef4444' : (c >= 4 ? '#f59e0b' : '#fb923c'),
           rot: Math.random() * Math.PI,
           life: 1.0,
-          decay: isSuper ? 0.045 : 0.075
+          decay: isSuper ? 0.045 : Math.max(0.048, 0.08 - Math.min(c, 10) * 0.003)
         });
         // 擴散衝擊震波環
         vfxEffects.push({
           type: 'shockring',
           x: pt.x,
           y: pt.y - 8,
-          maxR: isSuper ? 124 : 68,
-          color: isSuper ? '#fde047' : '#ffffff',
-          lineW: isSuper ? 8 : 4,
+          maxR: Math.round((isSuper ? 124 : 62) * tierBoost),
+          color: (isSuper || c >= 4) ? '#fde047' : '#ffffff',
+          lineW: isSuper ? 8 : Math.min(9, 3.5 + c * 0.55),
           life: 1.0,
-          decay: isSuper ? 0.048 : 0.075
+          decay: isSuper ? 0.048 : Math.max(0.048, 0.078 - Math.min(c, 10) * 0.0025)
         });
-        // 速度感飛散火花
-        const sparks = isSuper ? 36 : 16;
+        // 高連擊追加第二圈破界震波與交叉斬擊！
+        if (!isSuper && c >= 6) {
+          vfxEffects.push({
+            type: 'crossSlash',
+            x: pt.x,
+            y: pt.y - 10,
+            size: c >= 10 ? 96 : 68,
+            color: c >= 10 ? '#fef08a' : '#ffffff',
+            edge: c >= 10 ? '#ec4899' : '#f97316',
+            life: 0.95,
+            decay: 0.042
+          });
+        }
+        if (!isSuper && c >= 10) {
+          vfxEffects.push({
+            type: 'shockring',
+            x: pt.x,
+            y: pt.y - 8,
+            maxR: 156,
+            color: '#f472b6',
+            lineW: 7,
+            life: 1.0,
+            decay: 0.04
+          });
+        }
+        // 速度感飛散火花（隨連擊遞增數量、速度與星形粒子）
+        const sparks = isSuper ? 36 : Math.min(54, 12 + c * 4);
         for (let i = 0; i < sparks; i++) {
           const angle = Math.random() * Math.PI * 2;
-          const speed = (isSuper ? 6.8 : 4.2) * (0.45 + Math.random());
+          const speed = (isSuper ? 6.8 : (3.6 + Math.min(c, 10) * 0.36)) * (0.45 + Math.random());
           vfxParticles.push({
             x: pt.x + (Math.random() - 0.5) * 20,
             y: pt.y - 10 + (Math.random() - 0.5) * 24,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed - 1.2,
-            r: (isSuper ? 5.5 : 3.5) + Math.random() * 3.5,
-            color: i % 3 === 0 ? '#ffffff' : (i % 3 === 1 ? '#fef08a' : '#f97316'),
-            shape: 'streak',
-            gravity: 0.16,
-            life: 1.0
+            r: (isSuper ? 5.5 : (3.2 + Math.min(c, 10) * 0.25)) + Math.random() * 3.5,
+            color: (c >= 10 && i % 4 === 0) ? '#f472b6' : (i % 3 === 0 ? '#ffffff' : (i % 3 === 1 ? '#fef08a' : '#f97316')),
+            shape: (c >= 6 && i % 4 === 0) ? 'star5' : ((c >= 3 && i % 3 === 0) ? 'cross' : 'streak'),
+            gravity: 0.14,
+            life: 1.0 + Math.min(c, 10) * 0.025
           });
         }
       }
 
-      function spawnAttackVfx(fromSide, color, accent, isSuper, heroVfxType = null) {
+      function spawnAttackVfx(fromSide, color, accent, isSuper, heroVfxType = null, combo = 1) {
         const start = getFighterAnchor(fromSide);
         const targetSide = fromSide === 1 ? 2 : 1;
         const end = getFighterAnchor(targetSide);
         const dir = end.x >= start.x ? 1 : -1;
         const vfxType = heroVfxType || (battle && battle.players && battle.players[fromSide] && battle.players[fromSide].hero ? battle.players[fromSide].hero.vfx : 'fire');
 
-        // ===== 一般普攻：俐落少年漫氣彈／光束＋受擊火花 =====
+        // ===== 一般普攻：隨連擊次數不斷升級光束粗度、星芒、雷弧與速度線 =====
         if (!isSuper) {
+          const c = Math.max(1, combo || 1);
+          const widthMult = c >= 10 ? 2.6 : (c >= 6 ? 2.1 : (c >= 4 ? 1.7 : (c >= 3 ? 1.45 : (c === 2 ? 1.2 : 0.95))));
+          const beamColor = c >= 10 ? '#facc15' : color;
+          const beamAccent = c >= 6 ? '#ffffff' : accent;
+
           vfxBeams.push({
             x1: start.x + dir * 24,
             y1: start.y - 8,
             x2: end.x - dir * 12,
             y2: end.y - 8,
-            color,
-            accent,
+            color: beamColor,
+            accent: beamAccent,
+            widthMult,
             isSuper: false,
             life: 1.0
           });
+
+          // 3 連擊起追加命中星芒放大；6 連擊起附加狂雷電弧；5 連擊起啟動漫畫速度線！
           vfxEffects.push({
             type: 'starburst',
             x: end.x,
             y: end.y - 8,
-            maxR: 52,
-            spikes: 9,
-            color: accent,
-            edge: color,
+            maxR: Math.round(44 + Math.min(c, 12) * 7),
+            spikes: Math.min(16, 7 + c),
+            color: beamAccent,
+            edge: beamColor,
             rot: Math.random() * Math.PI,
             life: 1.0,
-            decay: 0.085
+            decay: Math.max(0.055, 0.09 - c * 0.003)
           });
-          for (let i = 0; i < 16; i++) {
+
+          if (c >= 5) {
+            vfxEffects.push({
+              type: 'speedLines',
+              color: c >= 10 ? '#fde047' : accent,
+              life: c >= 10 ? 0.95 : 0.65,
+              decay: c >= 10 ? 0.032 : 0.05
+            });
+          }
+          if (c >= 6) {
+            vfxEffects.push({
+              type: 'lightningBolt',
+              x1: start.x + dir * 26,
+              y1: start.y - 10,
+              x2: end.x,
+              y2: end.y - 8,
+              color: '#ffffff',
+              glow: c >= 10 ? '#ec4899' : beamColor,
+              life: 0.9,
+              decay: 0.065
+            });
+          }
+
+          const pCount = Math.min(44, 12 + c * 3);
+          for (let i = 0; i < pCount; i++) {
             const angle = Math.random() * Math.PI * 2;
-            const speed = 3.2 * (0.4 + Math.random());
+            const speed = (2.8 + Math.min(c, 10) * 0.35) * (0.4 + Math.random());
             vfxParticles.push({
-              x: end.x + (Math.random() - 0.5) * 20,
-              y: end.y - 8 + (Math.random() - 0.5) * 20,
+              x: end.x + (Math.random() - 0.5) * 22,
+              y: end.y - 8 + (Math.random() - 0.5) * 22,
               vx: Math.cos(angle) * speed,
               vy: Math.sin(angle) * speed - 1.0,
-              r: 3.5 + Math.random() * 3.5,
-              color: i % 2 === 0 ? color : accent,
-              shape: 'streak',
-              gravity: 0.14,
+              r: (3.2 + Math.min(c, 10) * 0.25) + Math.random() * 3.5,
+              color: (c >= 10 && i % 3 === 0) ? '#fef08a' : (i % 2 === 0 ? beamColor : beamAccent),
+              shape: (c >= 6 && i % 3 === 0) ? 'star5' : 'streak',
+              gravity: 0.13,
               life: 1.0
             });
           }
@@ -6486,13 +6921,14 @@
             if (e.life <= 0) vfxEffects.splice(i, 1);
           }
 
-          // 2. Classic Energy Beams (normal attacks & compatibility)
+          // 2. Classic Energy Beams (normal attacks scaled by combo & compatibility)
           for (let i = vfxBeams.length - 1; i >= 0; i--) {
             const b = vfxBeams[i];
+            const wm = b.widthMult || 1;
             ctx.save();
             ctx.globalAlpha = Math.max(0, Math.min(1, b.life));
             ctx.strokeStyle = b.color;
-            ctx.lineWidth = Math.max(1, (b.isSuper ? 28 : 14) * b.life);
+            ctx.lineWidth = Math.max(1, (b.isSuper ? 28 : 13 * wm) * b.life);
             ctx.lineCap = 'round';
             ctx.beginPath();
             ctx.moveTo(b.x1, b.y1);
@@ -6500,10 +6936,15 @@
             ctx.stroke();
 
             ctx.strokeStyle = b.accent;
-            ctx.lineWidth = Math.max(1, (b.isSuper ? 12 : 6) * b.life);
+            ctx.lineWidth = Math.max(1, (b.isSuper ? 12 : 5.5 * wm) * b.life);
             ctx.stroke();
+            if (wm >= 1.8) {
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = Math.max(1, 2.5 * wm * b.life);
+              ctx.stroke();
+            }
             ctx.restore();
-            b.life -= b.isSuper ? 0.045 : 0.085;
+            b.life -= b.isSuper ? 0.045 : (wm >= 1.8 ? 0.062 : 0.085);
             if (b.life <= 0) vfxBeams.splice(i, 1);
           }
 
