@@ -1,0 +1,479 @@
+/* ================= APP ENTRY & EVENT WIRING MODULE ================= */
+import { HEROES } from './heroes.js';
+import { parseWordLines } from './wordbanks.js';
+import {
+  ctx,
+  DEFAULT_POLICY,
+  isZakkName,
+  saveState,
+  sanitizeCustomWordbanks
+} from './state.js';
+import { unlockAudio, SFX, BGM, speakWord } from './audio.js';
+import { resizeVfxCanvas } from './vfx.js';
+import {
+  $,
+  showToast,
+  downloadFile,
+  exportCsvReport,
+  applyThemeAndSoundUI,
+  setLeaveBattleHandler,
+  showView,
+  renderHomeShowcase,
+  renderSetupView,
+  renderRosterQuick,
+  renderHeroStatsCard,
+  renderHeroBalanceTab,
+  openTeacherWithPinCheck,
+  renderTeacherView,
+  renderTeacherWordbanks,
+  renderEditorPreview,
+  renderRosterTab
+} from './ui.js';
+import {
+  startBattle,
+  handleAnswer,
+  triggerSuperMove,
+  togglePause,
+  cleanupBattleResources
+} from './battle.js';
+
+function wireEvents() {
+  setLeaveBattleHandler(cleanupBattleResources);
+
+  // Prevent classroom blackboard context menu / drag accidents during battle
+  window.addEventListener('contextmenu', (e) => {
+    const viewBattle = $('view-battle');
+    if (viewBattle && !viewBattle.classList.contains('hidden')) e.preventDefault();
+  });
+  window.addEventListener('dragstart', (e) => e.preventDefault());
+  window.addEventListener('resize', () => {
+    const viewBattle = $('view-battle');
+    if (viewBattle && !viewBattle.classList.contains('hidden')) resizeVfxCanvas();
+  });
+
+  // Safe auto-pause on tab switch / iPad sleep / screen lock so BGM, AI & timers never run in background
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (ctx.battle && !ctx.battle.ended && !ctx.battle.paused) {
+        togglePause(true);
+      } else {
+        BGM.stop();
+      }
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    if (ctx.battle && !ctx.battle.ended && !ctx.battle.paused) {
+      togglePause(true);
+    } else {
+      BGM.stop();
+    }
+  });
+
+  // Reset per-side active touch pointer tracking on window blur or pointercancel
+  const resetActivePointers = () => {
+    if (!ctx.battle || !ctx.battle.players) return;
+    [1, 2].forEach(side => {
+      if (ctx.battle.players[side]) ctx.battle.players[side].activePointerId = null;
+    });
+  };
+  window.addEventListener('blur', resetActivePointers);
+  window.addEventListener('pointercancel', resetActivePointers);
+
+  // Keyboard controls for both players (uses physical e.code so 注音/中文輸入法 works seamlessly!)
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape') {
+      const pinModal = $('modal-pin');
+      if (pinModal && !pinModal.classList.contains('hidden')) {
+        pinModal.classList.add('hidden');
+        return;
+      }
+      if (ctx.battle && !ctx.battle.ended) {
+        e.preventDefault();
+        togglePause();
+        return;
+      }
+    }
+
+    const battle = ctx.battle;
+    if (!battle || !battle.active || battle.paused || battle.ended) return;
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+
+    const { policy } = ctx.state;
+    const code = e.code || '';
+    const k = (e.key || '').toLowerCase();
+
+    const p1Codes = { KeyA: 0, KeyS: 1, KeyD: 2, KeyF: 3 };
+    const p2Codes = { KeyJ: 0, KeyK: 1, KeyL: 2, Semicolon: 3 };
+    const p1Keys  = { a: 0, s: 1, d: 2, f: 3, 'ㄇ': 0, 'ㄋ': 1, 'ㄎ': 2, 'ㄑ': 3 };
+    const p2Keys  = { j: 0, k: 1, l: 2, ';': 3, 'ㄨ': 0, 'ㄜ': 1, 'ㄠ': 2, 'ㄤ': 3 };
+    const numCodes = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 };
+
+    if (code in p1Codes) {
+      e.preventDefault(); handleAnswer(1, p1Codes[code]);
+    } else if (code === 'KeyQ' || k === 'q' || k === 'ㄆ') {
+      e.preventDefault(); triggerSuperMove(1, 'attack');
+    } else if (code === 'KeyE' || k === 'e' || k === 'ㄍ') {
+      e.preventDefault(); triggerSuperMove(1, 'heal');
+    } else if (policy.playMode === 'ai' && code in numCodes) {
+      e.preventDefault(); handleAnswer(1, numCodes[code]);
+    } else if (policy.playMode === 'ai' && code === 'Space') {
+      e.preventDefault(); triggerSuperMove(1, 'attack');
+    } else if (policy.playMode !== 'ai' && code in p2Codes) {
+      e.preventDefault(); handleAnswer(2, p2Codes[code]);
+    } else if (policy.playMode !== 'ai' && (code === 'KeyP' || k === 'p' || k === 'ㄣ')) {
+      e.preventDefault(); triggerSuperMove(2, 'attack');
+    } else if (policy.playMode !== 'ai' && (code === 'BracketLeft' || k === '[' || k === '「')) {
+      e.preventDefault(); triggerSuperMove(2, 'heal');
+    } else if (k in p1Keys) {
+      e.preventDefault(); handleAnswer(1, p1Keys[k]);
+    } else if (policy.playMode !== 'ai' && k in p2Keys) {
+      e.preventDefault(); handleAnswer(2, p2Keys[k]);
+    }
+  }, true);
+
+  // Topbar & Home buttons
+  $('btn-go-home').onclick = () => showView('home');
+  $('btn-start-setup').onclick = () => showView('setup');
+  $('btn-setup-back').onclick = () => showView('home');
+  $('btn-quick-ai').onclick = () => startBattle(true);
+  $('btn-home-teacher').onclick = openTeacherWithPinCheck;
+  $('btn-open-teacher').onclick = openTeacherWithPinCheck;
+  $('btn-setup-manage-wb').onclick = openTeacherWithPinCheck;
+  $('btn-teacher-done').onclick = () => showView('setup');
+
+  // Global tablet/iPad audio unlock on user gestures (also recovers from iOS interrupted state)
+  ['touchstart', 'pointerdown', 'click', 'keydown'].forEach(ev => {
+    window.addEventListener(ev, unlockAudio, { capture: true, passive: true });
+  });
+
+  $('btn-bgm-toggle').onclick = $('btn-battle-bgm').onclick = () => {
+    unlockAudio();
+    const { state, battle } = ctx;
+    state.policy.bgmOn = !state.policy.bgmOn;
+    saveState();
+    applyThemeAndSoundUI();
+    if (state.policy.bgmOn) {
+      if (battle && battle.active && !battle.paused && !battle.ended) {
+        BGM.start();
+      } else {
+        BGM.previewChime();
+      }
+      showToast('🎵 熱血戰歌已開啟（開戰自動響起）');
+    } else {
+      BGM.stop();
+      showToast('🎵 戰歌已靜音');
+    }
+  };
+
+  $('btn-sound-toggle').onclick = $('btn-battle-sound').onclick = () => {
+    unlockAudio();
+    const { state } = ctx;
+    state.policy.soundOn = !state.policy.soundOn;
+    saveState();
+    applyThemeAndSoundUI();
+    if (state.policy.soundOn) {
+      SFX.uiPop();
+      showToast('🔊 戰鬥音效已開啟');
+    } else {
+      showToast('🔇 戰鬥音效已關閉');
+    }
+  };
+
+  $('btn-theme-toggle').onclick = $('btn-battle-theme').onclick = () => {
+    ctx.state.policy.daylight = !ctx.state.policy.daylight;
+    saveState();
+    applyThemeAndSoundUI();
+  };
+
+  $('btn-fullscreen').onclick = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  };
+
+  // Setup inputs (live Zakk +500 buff preview & roster sync)
+  $('input-p1-name').oninput = (e) => {
+    const { state } = ctx;
+    const wasZakk = isZakkName(state.p1Name);
+    state.p1Name = e.target.value;
+    saveState();
+    renderRosterQuick('roster-quick-p1', 1);
+    renderHeroStatsCard(1);
+    if (!wasZakk && isZakkName(state.p1Name)) SFX.zakkBuff();
+  };
+  $('input-p2-name').oninput = (e) => {
+    const { state } = ctx;
+    const wasZakk = isZakkName(state.p2Name);
+    state.p2Name = e.target.value;
+    saveState();
+    renderRosterQuick('roster-quick-p2', 2);
+    renderHeroStatsCard(2);
+    if (!wasZakk && isZakkName(state.p2Name)) SFX.zakkBuff();
+  };
+  $('btn-rand-p1').onclick = () => {
+    ctx.state.p1Hero = HEROES[Math.floor(Math.random() * HEROES.length)].id;
+    ctx.state.p1Gender = Math.random() < 0.5 ? 'm' : 'f';
+    saveState();
+    renderSetupView();
+    renderHomeShowcase();
+  };
+  $('btn-rand-p2').onclick = () => {
+    ctx.state.p2Hero = HEROES[Math.floor(Math.random() * HEROES.length)].id;
+    ctx.state.p2Gender = Math.random() < 0.5 ? 'm' : 'f';
+    saveState();
+    renderSetupView();
+    renderHomeShowcase();
+  };
+  $('btn-launch-battle').onclick = () => startBattle(false);
+
+  // Battle controls
+  $('speak-p1').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    unlockAudio();
+    const word = ctx.battle?.players?.[1]?.currentQ?.word?.en;
+    if (word) speakWord(word);
+  });
+  $('speak-p2').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    unlockAudio();
+    const word = ctx.battle?.players?.[2]?.currentQ?.word?.en;
+    if (word) speakWord(word);
+  });
+  $('btn-super-atk-p1').addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    unlockAudio();
+    triggerSuperMove(1, 'attack');
+  });
+  $('btn-super-heal-p1').addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    unlockAudio();
+    triggerSuperMove(1, 'heal');
+  });
+  $('btn-super-atk-p2').addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    unlockAudio();
+    if (ctx.state.policy.playMode === 'ai') return;
+    triggerSuperMove(2, 'attack');
+  });
+  $('btn-super-heal-p2').addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    unlockAudio();
+    if (ctx.state.policy.playMode === 'ai') return;
+    triggerSuperMove(2, 'heal');
+  });
+
+  $('btn-battle-pause').onclick = () => togglePause(true);
+  $('btn-resume').onclick = () => togglePause(false);
+  $('btn-restart').onclick = () => startBattle(false);
+  $('btn-quit-battle').onclick = () => {
+    cleanupBattleResources();
+    showView('setup');
+  };
+
+  // Result modal buttons
+  $('btn-rematch').onclick = () => startBattle(false);
+  $('btn-res-setup').onclick = () => { $('modal-result').classList.add('hidden'); showView('setup'); };
+  $('btn-res-home').onclick = () => { $('modal-result').classList.add('hidden'); showView('home'); };
+
+  // Teacher tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      ['words', 'policy', 'heroes', 'roster'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== btn.dataset.tab));
+    };
+  });
+
+  $('btn-reset-hero-stats').onclick = () => {
+    ctx.state.heroStats = {};
+    saveState();
+    renderHeroBalanceTab();
+    showToast('✨ 全體英雄已恢復原廠平衡數值！');
+  };
+
+  // Word bank editor actions
+  $('ed-wb-raw').addEventListener('input', renderEditorPreview);
+
+  $('btn-new-wb').onclick = () => {
+    const { state } = ctx;
+    const wb = {
+      id: 'wb-custom-' + Date.now(),
+      name: '自訂題庫 #' + (state.wordbanks.length + 1),
+      grade: '自訂',
+      builtin: false,
+      words: [
+        { en: 'adventure', zh: '冒險', star: true },
+        { en: 'courage', zh: '勇氣', star: false },
+        { en: 'champion', zh: '冠軍', star: false },
+        { en: 'victory', zh: '勝利', star: false }
+      ]
+    };
+    state.wordbanks.unshift(wb);
+    if (!state.selectedWbIds.includes(wb.id)) state.selectedWbIds.push(wb.id);
+    ctx.editingWbId = wb.id;
+    saveState();
+    renderTeacherView();
+    showToast('📝 已新增自訂題庫！可直接貼上 Excel 兩欄單字');
+  };
+
+  $('btn-dup-wb').onclick = () => {
+    const { state } = ctx;
+    const src = state.wordbanks.find(w => w.id === ctx.editingWbId);
+    if (!src) return;
+    const copy = {
+      id: 'wb-custom-' + Date.now(),
+      name: src.name + '（複製版）',
+      grade: src.grade,
+      builtin: false,
+      words: structuredClone(src.words)
+    };
+    state.wordbanks.unshift(copy);
+    ctx.editingWbId = copy.id;
+    saveState();
+    renderTeacherView();
+    showToast('📄 已複製為可編輯題庫！');
+  };
+
+  $('btn-save-wb').onclick = () => {
+    const { state } = ctx;
+    const wb = state.wordbanks.find(w => w.id === ctx.editingWbId);
+    if (!wb || wb.builtin) return;
+    const parsed = parseWordLines($('ed-wb-raw').value);
+    if (parsed.length < 4) {
+      showToast('⚠️ 至少需要 4 個單字才能儲存！');
+      return;
+    }
+    wb.name = $('ed-wb-name').value.trim() || '未命名題庫';
+    wb.grade = $('ed-wb-grade').value;
+    wb.words = parsed;
+    if (!state.selectedWbIds.includes(wb.id)) state.selectedWbIds.push(wb.id);
+    saveState();
+    renderTeacherWordbanks();
+    showToast(`💾 已儲存「${wb.name}」（${parsed.length}字）`);
+  };
+
+  $('btn-del-wb').onclick = () => {
+    const { state } = ctx;
+    const idx = state.wordbanks.findIndex(w => w.id === ctx.editingWbId);
+    if (idx < 0 || state.wordbanks[idx].builtin) return;
+    const removedId = state.wordbanks[idx].id;
+    state.wordbanks.splice(idx, 1);
+    ctx.editingWbId = state.wordbanks[0].id;
+    state.selectedWbIds = state.selectedWbIds.filter(id => id !== removedId);
+    if (!state.selectedWbIds.length) state.selectedWbIds = [state.wordbanks[0].id];
+    saveState();
+    renderTeacherView();
+    showToast('🗑️ 已刪除該題庫');
+  };
+
+  // Roster actions
+  $('btn-save-roster').onclick = () => {
+    const names = $('ed-roster-raw').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    ctx.state.roster = names;
+    saveState();
+    renderRosterTab();
+    showToast(`🏅 已更新班級名單（共 ${names.length} 位）`);
+  };
+
+  $('btn-export-csv').onclick = exportCsvReport;
+
+  $('btn-clear-stats').onclick = () => {
+    ctx.state.studentStats = {};
+    ctx.state.weakWords = {};
+    saveState();
+    renderRosterTab();
+    showToast('🗑️ 已重置所有學習統計與錯字紀錄');
+  };
+
+  // Bundle export / import
+  $('btn-export-bundle').onclick = () => {
+    const { state } = ctx;
+    const bundle = {
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      wordbanks: state.wordbanks.filter(w => !w.builtin),
+      policy: state.policy,
+      heroStats: state.heroStats,
+      roster: state.roster,
+      studentStats: state.studentStats,
+      weakWords: state.weakWords
+    };
+    downloadFile('言靈決鬥場_題庫與設定備份.json', JSON.stringify(bundle, null, 2), 'application/json');
+    showToast('📦 已匯出設定備份（含自訂題庫、規則、英雄數值與名單）');
+  };
+
+  $('btn-import-bundle').onclick = () => $('file-import-bundle').click();
+  $('file-import-bundle').onchange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result));
+        const { state } = ctx;
+        if (Array.isArray(data.wordbanks)) {
+          const builtins = state.wordbanks.filter(w => w.builtin);
+          const importedCustom = sanitizeCustomWordbanks(data.wordbanks);
+          state.wordbanks = [...importedCustom, ...builtins];
+          // Reconcile selectedWbIds & editingWbId so dangling IDs never break battle launch or editor
+          state.selectedWbIds = state.selectedWbIds.filter(id => state.wordbanks.some(w => w.id === id));
+          if (!state.selectedWbIds.length) state.selectedWbIds = [state.wordbanks[0].id];
+          if (!state.wordbanks.some(w => w.id === ctx.editingWbId)) {
+            ctx.editingWbId = state.wordbanks[0].id;
+          }
+        }
+        if (data.policy && typeof data.policy === 'object') {
+          state.policy = Object.assign({}, DEFAULT_POLICY, data.policy);
+        }
+        if (data.heroStats && typeof data.heroStats === 'object') state.heroStats = data.heroStats;
+        if (Array.isArray(data.roster)) state.roster = data.roster.map(s => String(s).trim()).filter(Boolean);
+        if (data.studentStats && typeof data.studentStats === 'object') state.studentStats = data.studentStats;
+        if (data.weakWords && typeof data.weakWords === 'object') state.weakWords = data.weakWords;
+        saveState();
+        applyThemeAndSoundUI();
+        renderTeacherView();
+        showToast('✨ 成功匯入設定備份！');
+      } catch (err) {
+        showToast('⚠️ 匯入失敗：檔案格式不正確');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  // PIN verify modal
+  $('btn-pin-cancel').onclick = () => $('modal-pin').classList.add('hidden');
+  $('btn-pin-ok').onclick = () => {
+    if ($('pin-verify-input').value === (ctx.state.policy.pinCode || '1234')) {
+      $('modal-pin').classList.add('hidden');
+      showView('teacher');
+    } else {
+      showToast('🚫 密碼錯誤，請重新輸入！');
+      $('pin-verify-input').value = '';
+    }
+  };
+  $('pin-verify-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') $('btn-pin-ok').click();
+  });
+}
+
+export function init() {
+  wireEvents();
+  applyThemeAndSoundUI();
+  renderHomeShowcase();
+  showView('home');
+}
+
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+}

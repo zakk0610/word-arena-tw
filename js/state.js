@@ -1,0 +1,262 @@
+/* ================= STATE, POLICY & STORAGE MODULE ================= */
+import { DEFAULT_HERO_STATS } from './heroes.js';
+import { DEFAULT_WORDBANKS } from './wordbanks.js';
+
+export const DEFAULT_POLICY = {
+  playMode: 'dual',      // dual | ai | turn
+  qType: 'en2zh',        // en2zh | zh2en | listen | mix
+  timeLimit: 10,         // seconds, 0 = unlimited
+  maxHp: 2000,
+  wrongReview: true,
+  starWeight: 2,
+  wrongRule: 'heal_opp', // heal_opp | hurt_self | streak_only
+  autoTts: true,
+  aiLevel: 'normal',     // easy | normal | hard
+  shieldEnabled: true,
+  superReq: 3,
+  p1BonusTime: 0,
+  p1DmgMult: 1,
+  p2BonusTime: 0,
+  p2DmgMult: 1,
+  pinEnabled: false,
+  pinCode: '1234',
+  rosterEnabled: true,
+  bgmOn: true,
+  soundOn: true,
+  daylight: false
+};
+
+export const AI_TIERS = {
+  easy:   { label: '史萊姆', min: 2600, max: 4300, acc: 0.66, superHesitate: 0.35, randomSkill: 0.45, checkLethal: false },
+  normal: { label: '騎士', min: 1650, max: 2950, acc: 0.82, superHesitate: 0.12, randomSkill: 0.15, checkLethal: false },
+  hard:   { label: '魔王', min: 900,  max: 1750, acc: 0.92, superHesitate: 0.00, randomSkill: 0.00, checkLethal: true }
+};
+
+export const DEFAULT_ROSTER = [
+  '01 黃振廷',
+  '02 劉已承',
+  '03 霖已承',
+  '04 簡旨彥',
+  '05 黃瑋達',
+  '06 溫已任',
+  '07 白懷天',
+  '08 林千雨',
+  '09 鄧脖瑞',
+  '11 李東驗',
+  '11 陳雞豪',
+  '12 陳勝勳',
+  '13 宋臣羊',
+  '14 李城千'
+];
+
+export const STORAGE_KEY = 'word_arena_tw_state_v1';
+
+export function isZakkName(name) {
+  if (!name) return false;
+  return /\bzakk\b/i.test(String(name).trim());
+}
+
+const BUILTIN_WB_IDS = new Set(DEFAULT_WORDBANKS.map(w => w.id));
+
+export function sanitizeCustomWordbanks(rawWbs) {
+  if (!Array.isArray(rawWbs)) return [];
+  const seenIds = new Set(BUILTIN_WB_IDS);
+  const out = [];
+  rawWbs.forEach((wb, idx) => {
+    if (!wb || typeof wb !== 'object' || wb.builtin) return;
+    if (!Array.isArray(wb.words)) return;
+    const cleanWords = [];
+    const seenWords = new Set();
+    wb.words.forEach(w => {
+      if (!w || typeof w !== 'object') return;
+      const en = String(w.en || '').trim();
+      const zh = String(w.zh || '').trim();
+      if (!en || !zh) return;
+      const key = en.toLowerCase();
+      if (seenWords.has(key)) return;
+      seenWords.add(key);
+      cleanWords.push({ en, zh, star: !!w.star });
+    });
+    if (!cleanWords.length) return;
+    let id = typeof wb.id === 'string' && wb.id.trim() ? wb.id.trim() : `wb-custom-${Date.now()}-${idx}`;
+    if (seenIds.has(id)) id = `${id}-${idx}`;
+    seenIds.add(id);
+    out.push({
+      id,
+      name: String(wb.name || '未命名題庫').trim() || '未命名題庫',
+      grade: String(wb.grade || '自訂'),
+      builtin: false,
+      words: cleanWords
+    });
+  });
+  return out;
+}
+
+export function loadState() {
+  try {
+    const hasStorage = typeof localStorage !== 'undefined' && localStorage !== null;
+    const raw = hasStorage ? localStorage.getItem(STORAGE_KEY) : null;
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      // Always refresh built-in wordbanks (★3～★6 + ★7 1200) while preserving custom teacher wordbanks!
+      const customWbs = sanitizeCustomWordbanks(parsed.wordbanks);
+      const mergedWbs = [...customWbs, ...structuredClone(DEFAULT_WORDBANKS)];
+      const mapLegacyWbId = (id) => {
+        if (typeof id !== 'string') return id;
+        if (id.startsWith('wb-g3-')) return 'wb-star-3';
+        if (id.startsWith('wb-g4-')) return 'wb-star-4';
+        if (id.startsWith('wb-g5-')) return 'wb-star-5';
+        if (id.startsWith('wb-g6-')) return 'wb-star-6';
+        return id;
+      };
+      let selIds = [];
+      if (Array.isArray(parsed.selectedWbIds)) {
+        selIds = [...new Set(parsed.selectedWbIds.map(mapLegacyWbId))]
+          .filter(id => mergedWbs.some(w => w.id === id));
+      } else if (parsed.selectedWbId) {
+        const mapped = mapLegacyWbId(parsed.selectedWbId);
+        if (mergedWbs.some(w => w.id === mapped)) selIds = [mapped];
+      }
+      if (!selIds.length) selIds = [mergedWbs[0].id];
+
+      // Migrate saved rosters to v3 (14-student class roster; Zakk hidden as pure Easter egg)
+      const ROSTER_VERSION = 3;
+      const prevVer = Number(parsed.rosterVersion || 0);
+      const hasRoster = Array.isArray(parsed.roster) && parsed.roster.length > 0;
+      const needsRosterUpgrade = prevVer !== ROSTER_VERSION || !hasRoster;
+      const mergedPolicy = Object.assign({}, DEFAULT_POLICY, parsed.policy || {});
+      let nextRoster = hasRoster ? parsed.roster : [...DEFAULT_ROSTER];
+      if (needsRosterUpgrade) {
+        mergedPolicy.rosterEnabled = true;
+        if (prevVer === 2 && hasRoster) {
+          nextRoster = parsed.roster.filter(n => !isZakkName(n));
+          if (!nextRoster.length) nextRoster = [...DEFAULT_ROSTER];
+        } else {
+          nextRoster = [...DEFAULT_ROSTER];
+        }
+      }
+      const nextState = {
+        wordbanks: mergedWbs,
+        selectedWbIds: selIds,
+        policy: mergedPolicy,
+        heroStats: (parsed.heroStats && typeof parsed.heroStats === 'object') ? parsed.heroStats : {},
+        rosterVersion: ROSTER_VERSION,
+        roster: nextRoster,
+        studentStats: (parsed.studentStats && typeof parsed.studentStats === 'object') ? parsed.studentStats : {},
+        weakWords: (parsed.weakWords && typeof parsed.weakWords === 'object') ? parsed.weakWords : {},
+        p1Hero: parsed.p1Hero || 'blaze',
+        p2Hero: parsed.p2Hero || 'frost',
+        p1Gender: parsed.p1Gender === 'f' ? 'f' : 'm',
+        p2Gender: parsed.p2Gender === 'm' ? 'm' : 'f',
+        p1Name: parsed.p1Name || '',
+        p2Name: parsed.p2Name || ''
+      };
+      if (needsRosterUpgrade && hasStorage) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState)); } catch (e) {}
+      }
+      return nextState;
+    }
+  } catch (e) { /* ignore storage errors */ }
+  return {
+    wordbanks: structuredClone(DEFAULT_WORDBANKS),
+    selectedWbIds: [DEFAULT_WORDBANKS[0].id],
+    policy: structuredClone(DEFAULT_POLICY),
+    heroStats: {},
+    rosterVersion: 3,
+    roster: [...DEFAULT_ROSTER],
+    studentStats: {},
+    weakWords: {},
+    p1Hero: 'blaze',
+    p2Hero: 'frost',
+    p1Gender: 'm',
+    p2Gender: 'f',
+    p1Name: '',
+    p2Name: ''
+  };
+}
+
+const initialState = loadState();
+
+export const ctx = {
+  state: initialState,
+  editingWbId: initialState.wordbanks[0].id,
+  setupGradeFilter: '全部',
+  teacherGradeFilter: '全部',
+  battle: null,
+  nextMatchId: 0
+};
+
+export function allocateMatchId() {
+  ctx.nextMatchId += 1;
+  return ctx.nextMatchId;
+}
+
+export function getState() { return ctx.state; }
+export function setState(next) {
+  ctx.state = next;
+  if (!ctx.state.wordbanks.some(w => w.id === ctx.editingWbId)) {
+    ctx.editingWbId = ctx.state.wordbanks[0]?.id || '';
+  }
+}
+export function reloadState() {
+  const fresh = loadState();
+  setState(fresh);
+  return fresh;
+}
+export function getBattle() { return ctx.battle; }
+export function setBattle(next) { ctx.battle = next; }
+
+export function saveState() {
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage !== null) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(ctx.state));
+    }
+  } catch (e) {}
+}
+
+export function getHeroStats(heroId, playerName = '') {
+  const base = DEFAULT_HERO_STATS[heroId] || DEFAULT_HERO_STATS.blaze;
+  const custom = (ctx.state && ctx.state.heroStats && ctx.state.heroStats[heroId]) || {};
+  const zakkBuff = isZakkName(playerName);
+  const bonus = zakkBuff ? 500 : 0;
+  return {
+    role: base.role,
+    aiSpeed: base.aiSpeed,
+    aiHealHp: base.aiHealHp,
+    aiStyle: base.aiStyle,
+    zakkBuff,
+    hp:  Math.max(500, Math.min(5000, Number(custom.hp  ?? base.hp)))  + bonus,
+    atk: Math.max(50,  Math.min(200,  Number(custom.atk ?? base.atk))) + bonus,
+    def: Math.max(0,   Math.min(50,   Number(custom.def ?? base.def))) + bonus,
+    mag: Math.max(100, Math.min(1000, Number(custom.mag ?? base.mag))) + bonus,
+    ult: Math.max(100, Math.min(1000, Number(custom.ult ?? base.ult))) + bonus
+  };
+}
+
+export function getSelectedWb() {
+  const picked = ctx.state.wordbanks.filter(w => ctx.state.selectedWbIds.includes(w.id));
+  const wordMap = new Map();
+  picked.forEach(wb => {
+    if (!Array.isArray(wb.words)) return;
+    wb.words.forEach(w => {
+      if (!w || !w.en) return;
+      const key = w.en.toLowerCase();
+      if (!wordMap.has(key)) {
+        wordMap.set(key, { en: w.en, zh: w.zh, star: !!w.star });
+      } else if (w.star) {
+        wordMap.get(key).star = true;
+      }
+    });
+  });
+  return {
+    count: picked.length,
+    name: picked.length === 1 ? picked[0].name : `已選 ${picked.length} 個題庫`,
+    words: Array.from(wordMap.values())
+  };
+}
+
+export function filterWordbanks(filterVal) {
+  if (filterVal === '全部') return ctx.state.wordbanks;
+  if (filterVal === '自訂') return ctx.state.wordbanks.filter(wb => !wb.builtin);
+  return ctx.state.wordbanks.filter(wb => wb.grade === filterVal);
+}

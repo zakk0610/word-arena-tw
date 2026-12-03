@@ -1,0 +1,464 @@
+/* ================= WORDBANKS MODULE (★3～★6 + ★7 MOE 1,200 / 1,210 WORDS) ================= */
+/* ================= BUILT-IN TRADITIONAL CHINESE WORD BANKS (依臺北市雨農國小115學年度三～六年級版本：每星全冊合輯) ================= */
+export const DEFAULT_WORDBANKS = [
+  // ─── ★3 青銅全集（小三・康軒 Wonder World 3 & 4 全冊合輯：46 字）───
+  {
+    id: 'wb-star-3',
+    name: '★3 青銅・小三 康軒3-4冊（46字）',
+    grade: '小三',
+    builtin: true,
+    words: [
+      // 天候與時刻
+      { en: 'cloudy', zh: '多雲的', star: true },
+      { en: 'rainy', zh: '下雨的', star: false },
+      { en: 'sunny', zh: '晴朗的', star: false },
+      { en: 'windy', zh: '有風的', star: false },
+      { en: 'cold', zh: '冷的', star: false },
+      { en: 'hot', zh: '熱的', star: false },
+      { en: 'fifteen', zh: '十五', star: true },
+      { en: 'twenty', zh: '二十', star: false },
+      { en: 'twenty-five', zh: '二十五', star: true },
+      { en: 'thirty', zh: '三十', star: true },
+      { en: 'forty', zh: '四十', star: true },
+      { en: 'fifty', zh: '五十', star: false },
+      // 文具與方位
+      { en: 'book', zh: '書本', star: false },
+      { en: 'eraser', zh: '橡皮擦', star: true },
+      { en: 'marker', zh: '彩色筆；麥克筆', star: true },
+      { en: 'pen', zh: '原子筆', star: false },
+      { en: 'pencil', zh: '鉛筆', star: false },
+      { en: 'ruler', zh: '尺', star: false },
+      { en: 'in', zh: '在…裡面', star: false },
+      { en: 'on', zh: '在…上面', star: false },
+      { en: 'under', zh: '在…下面', star: true },
+      { en: 'box', zh: '箱子；盒子', star: false },
+      { en: 'chair', zh: '椅子', star: true },
+      { en: 'desk', zh: '書桌', star: false },
+      // 居家與行動
+      { en: 'bathroom', zh: '浴室', star: true },
+      { en: 'bedroom', zh: '臥室', star: false },
+      { en: 'kitchen', zh: '廚房', star: true },
+      { en: 'dining room', zh: '飯廳', star: true },
+      { en: 'living room', zh: '客廳', star: true },
+      { en: 'cooking', zh: '正在煮飯', star: false },
+      { en: 'eating', zh: '正在吃東西', star: false },
+      { en: 'sleeping', zh: '正在睡覺', star: false },
+      { en: 'writing', zh: '正在寫字', star: true },
+      { en: 'running', zh: '正在跑步', star: false },
+      { en: 'reading', zh: '正在閱讀', star: false },
+      // 美食與猛獸
+      { en: 'hamburger', zh: '漢堡', star: true },
+      { en: 'hot dog', zh: '熱狗', star: false },
+      { en: 'milk', zh: '牛奶', star: false },
+      { en: 'juice', zh: '果汁', star: true },
+      { en: 'water', zh: '水', star: false },
+      { en: 'ice cream', zh: '冰淇淋', star: true },
+      { en: 'bears', zh: '熊（複數）', star: false },
+      { en: 'lions', zh: '獅子（複數）', star: false },
+      { en: 'monkeys', zh: '猴子（複數）', star: true },
+      { en: 'tigers', zh: '老虎（複數）', star: false },
+      { en: 'zebras', zh: '斑馬（複數）', star: true }
+    ]
+  },
+
+  // ─── ★4 白銀全集（小四・康軒 Wonder World 5 & 6 全冊合輯：61 字）───
+  {
+    id: 'wb-star-4',
+    name: '★4 白銀・小四 康軒5-6冊（61字）',
+    grade: '小四',
+    builtin: true,
+    words: [
+      // 魔飲與鮮果
+      { en: 'coffee', zh: '咖啡', star: false },
+      { en: 'cola', zh: '可樂', star: false },
+      { en: 'soda', zh: '汽水', star: false },
+      { en: 'tea', zh: '茶', star: false },
+      { en: 'bubble tea', zh: '珍珠奶茶', star: true },
+      { en: 'hot chocolate', zh: '熱巧克力', star: true },
+      { en: 'soy milk', zh: '豆漿', star: true },
+      { en: 'apples', zh: '蘋果', star: false },
+      { en: 'bananas', zh: '香蕉', star: false },
+      { en: 'grapes', zh: '葡萄', star: false },
+      { en: 'guavas', zh: '芭樂', star: true },
+      { en: 'papayas', zh: '木瓜', star: true },
+      { en: 'pineapples', zh: '鳳梨', star: true },
+      { en: 'oranges', zh: '柳橙', star: false },
+      // 七曜與學科
+      { en: 'Sunday', zh: '星期日', star: false },
+      { en: 'Monday', zh: '星期一', star: false },
+      { en: 'Tuesday', zh: '星期二', star: true },
+      { en: 'Wednesday', zh: '星期三', star: true },
+      { en: 'Thursday', zh: '星期四', star: true },
+      { en: 'Friday', zh: '星期五', star: false },
+      { en: 'Saturday', zh: '星期六', star: true },
+      { en: 'art', zh: '美術', star: false },
+      { en: 'Chinese', zh: '國語', star: false },
+      { en: 'English', zh: '英語', star: false },
+      { en: 'math', zh: '數學', star: false },
+      { en: 'music', zh: '音樂', star: false },
+      { en: 'PE', zh: '體育', star: false },
+      { en: 'science', zh: '自然科學', star: true },
+      { en: 'social studies', zh: '社會', star: true },
+      // 城鎮與座騎
+      { en: 'bank', zh: '銀行', star: false },
+      { en: 'bakery', zh: '麵包店', star: true },
+      { en: 'bookstore', zh: '書店', star: false },
+      { en: 'hospital', zh: '醫院', star: true },
+      { en: 'park', zh: '公園', star: false },
+      { en: 'post office', zh: '郵局', star: true },
+      { en: 'restaurant', zh: '餐廳', star: true },
+      { en: 'supermarket', zh: '超市', star: true },
+      { en: 'bike', zh: '腳踏車', star: false },
+      { en: 'bus', zh: '公車', star: false },
+      { en: 'car', zh: '汽車', star: false },
+      { en: 'MRT', zh: '捷運', star: false },
+      { en: 'plane', zh: '飛機', star: false },
+      { en: 'scooter', zh: '機車', star: true },
+      { en: 'taxi', zh: '計程車', star: false },
+      { en: 'train', zh: '火車', star: false },
+      // 戰袍與寶物
+      { en: 'dress', zh: '洋裝', star: false },
+      { en: 'skirt', zh: '裙子', star: false },
+      { en: 'sweater', zh: '毛衣', star: true },
+      { en: 'T-shirt', zh: 'T恤', star: false },
+      { en: 'pants', zh: '長褲', star: false },
+      { en: 'shorts', zh: '短褲', star: false },
+      { en: 'sneakers', zh: '球鞋', star: true },
+      { en: 'socks', zh: '襪子', star: false },
+      { en: 'backpack', zh: '背包', star: true },
+      { en: 'glasses', zh: '眼鏡', star: true },
+      { en: 'jacket', zh: '夾克', star: false },
+      { en: 'keys', zh: '鑰匙', star: false },
+      { en: 'smartphone', zh: '智慧型手機', star: true },
+      { en: 'umbrella', zh: '雨傘', star: true },
+      { en: 'watch', zh: '手錶', star: false },
+      { en: 'water bottle', zh: '水壺', star: true }
+    ]
+  },
+
+  // ─── ★5 黃金全集（小五・康軒 Wonder World 7 & 8 全冊合輯：57 字）───
+  {
+    id: 'wb-star-5',
+    name: '★5 黃金・小五 康軒7-8冊（57字）',
+    grade: '小五',
+    builtin: true,
+    words: [
+      // 列國與疾厄
+      { en: 'Australia', zh: '澳洲', star: true },
+      { en: 'Canada', zh: '加拿大', star: false },
+      { en: 'France', zh: '法國', star: false },
+      { en: 'India', zh: '印度', star: false },
+      { en: 'Japan', zh: '日本', star: false },
+      { en: 'Taiwan', zh: '臺灣', star: false },
+      { en: 'the UK', zh: '英國', star: false },
+      { en: 'the USA', zh: '美國', star: false },
+      { en: 'a cold', zh: '感冒', star: false },
+      { en: 'cough', zh: '咳嗽', star: true },
+      { en: 'fever', zh: '發燒', star: true },
+      { en: 'headache', zh: '頭痛', star: true },
+      { en: 'stomachache', zh: '肚子痛', star: true },
+      { en: 'toothache', zh: '牙痛', star: true },
+      { en: 'runny nose', zh: '流鼻水', star: true },
+      { en: 'sore throat', zh: '喉嚨痛', star: true },
+      // 盛宴與日課
+      { en: 'pizza', zh: '披薩', star: false },
+      { en: 'rice', zh: '米飯', star: false },
+      { en: 'soup', zh: '湯', star: false },
+      { en: 'steak', zh: '牛排', star: true },
+      { en: 'dumplings', zh: '水餃', star: true },
+      { en: 'noodles', zh: '麵條', star: false },
+      { en: 'sandwiches', zh: '三明治', star: true },
+      { en: 'French fries', zh: '薯條', star: true },
+      { en: 'get up', zh: '起床', star: false },
+      { en: 'have breakfast', zh: '吃早餐', star: true },
+      { en: 'go to school', zh: '去上學', star: false },
+      { en: 'have lunch', zh: '吃午餐', star: false },
+      { en: 'go home', zh: '回家', star: false },
+      { en: 'have dinner', zh: '吃晚餐', star: false },
+      { en: 'do my homework', zh: '寫功課', star: true },
+      { en: 'go to bed', zh: '去睡覺', star: false },
+      // 時光與秘境
+      { en: 'two days ago', zh: '兩天前', star: true },
+      { en: 'yesterday', zh: '昨天', star: true },
+      { en: 'last night', zh: '昨晚', star: false },
+      { en: 'two hours ago', zh: '兩小時前', star: true },
+      { en: 'an hour ago', zh: '一小時前', star: true },
+      { en: 'library', zh: '圖書館', star: true },
+      { en: 'museum', zh: '博物館', star: true },
+      { en: 'coffee shop', zh: '咖啡店', star: false },
+      { en: 'movie theater', zh: '電影院', star: true },
+      { en: 'night market', zh: '夜市', star: false },
+      { en: 'sports center', zh: '運動中心', star: true },
+      // 冒險與天職
+      { en: 'listen to music', zh: '聽音樂', star: false },
+      { en: 'play basketball', zh: '打籃球', star: false },
+      { en: 'watch TV', zh: '看電視', star: false },
+      { en: 'go camping', zh: '去露營', star: true },
+      { en: 'go hiking', zh: '去健行', star: true },
+      { en: 'go shopping', zh: '去購物', star: false },
+      { en: 'go swimming', zh: '去游泳', star: false },
+      { en: 'an artist', zh: '藝術家', star: true },
+      { en: 'an engineer', zh: '工程師', star: true },
+      { en: 'a dentist', zh: '牙醫', star: true },
+      { en: 'a singer', zh: '歌手', star: false },
+      { en: 'a writer', zh: '作家', star: false },
+      { en: 'a basketball player', zh: '籃球選手', star: true },
+      { en: 'a police officer', zh: '警察', star: true }
+    ]
+  },
+
+  // ─── ★6 傳說全集（小六・翰林 Here we go! 9 & 10 全冊合輯：66 字）───
+  {
+    id: 'wb-star-6',
+    name: '★6 傳說・小六 翰林9-10冊（66字）',
+    grade: '小六',
+    builtin: true,
+    words: [
+      // 週末與昨日
+      { en: 'department store', zh: '百貨公司', star: true },
+      { en: 'night market', zh: '夜市', star: false },
+      { en: 'amusement park', zh: '遊樂園', star: true },
+      { en: 'riverside park', zh: '河濱公園', star: true },
+      { en: 'ate snacks', zh: '吃了點心', star: true },
+      { en: 'drank juice', zh: '喝了果汁', star: false },
+      { en: 'flew a kite', zh: '放了風箏', star: true },
+      { en: 'rode a bike', zh: '騎了腳踏車', star: true },
+      { en: 'saw a movie', zh: '看了電影', star: false },
+      { en: 'went shopping', zh: '去購物了', star: false },
+      { en: 'drew a picture', zh: '畫了圖', star: true },
+      { en: 'had a picnic', zh: '去野餐了', star: true },
+      { en: 'ran', zh: '跑步（過去式）', star: false },
+      { en: 'sang songs', zh: '唱歌（過去式）', star: false },
+      { en: 'swam', zh: '游泳（過去式）', star: true },
+      { en: 'took a walk', zh: '散步了', star: false },
+      { en: 'wrote a letter', zh: '寫了信', star: true },
+      { en: 'got a haircut', zh: '剪了頭髮', star: true },
+      // 量詞與月曆
+      { en: 'a bag of', zh: '一袋…', star: false },
+      { en: 'a box of', zh: '一盒…', star: false },
+      { en: 'a piece of', zh: '一片／塊…', star: true },
+      { en: 'a bowl of', zh: '一碗…', star: false },
+      { en: 'a plate of', zh: '一盤…', star: true },
+      { en: 'a cup of', zh: '一杯（熱飲）', star: false },
+      { en: 'a glass of', zh: '一杯（冷飲）', star: true },
+      { en: 'a bottle of', zh: '一瓶…', star: true },
+      { en: 'January', zh: '一月', star: true },
+      { en: 'February', zh: '二月', star: true },
+      { en: 'March', zh: '三月', star: false },
+      { en: 'April', zh: '四月', star: false },
+      { en: 'May', zh: '五月', star: false },
+      { en: 'June', zh: '六月', star: false },
+      { en: 'July', zh: '七月', star: false },
+      { en: 'August', zh: '八月', star: true },
+      { en: 'September', zh: '九月', star: true },
+      { en: 'October', zh: '十月', star: false },
+      { en: 'November', zh: '十一月', star: true },
+      { en: 'December', zh: '十二月', star: true },
+      // 街坊與百味
+      { en: 'across from', zh: '在…對面', star: true },
+      { en: 'behind', zh: '在…後面', star: false },
+      { en: 'between', zh: '在兩者之間', star: true },
+      { en: 'in front of', zh: '在…前面', star: true },
+      { en: 'bakery', zh: '麵包店', star: false },
+      { en: 'bus stop', zh: '公車站', star: false },
+      { en: 'clinic', zh: '診所', star: true },
+      { en: 'police station', zh: '警察局', star: true },
+      { en: 'tea shop', zh: '茶飲店', star: false },
+      { en: 'barbecue', zh: '烤肉', star: true },
+      { en: 'grilled corn', zh: '烤玉米', star: true },
+      { en: 'mochi', zh: '麻糬', star: false },
+      { en: 'tea egg', zh: '茶葉蛋', star: false },
+      { en: 'bitter', zh: '苦的', star: true },
+      { en: 'salty', zh: '鹹的', star: false },
+      { en: 'sour', zh: '酸的', star: true },
+      { en: 'spicy', zh: '辣的', star: false },
+      { en: 'sweet', zh: '甜的', star: false },
+      // 壯遊與啟程
+      { en: 'buy souvenirs', zh: '買紀念品', star: true },
+      { en: 'go camping', zh: '去露營', star: false },
+      { en: 'enjoy the hot springs', zh: '泡溫泉', star: true },
+      { en: 'send a postcard', zh: '寄明信片', star: true },
+      { en: 'take pictures', zh: '拍照', star: false },
+      { en: 'clean the classroom', zh: '打掃教室', star: false },
+      { en: 'give flowers', zh: '送花', star: false },
+      { en: 'have a party', zh: '辦派對', star: false },
+      { en: 'sign yearbooks', zh: '簽畢業紀念冊', star: true },
+      { en: 'sing the graduation song', zh: '唱畢業歌', star: true }
+    ]
+  },
+
+  // ─── ★7 霸王（教育部 108 課綱・國民中小學最基本 1,200 字詞完整題庫：1210 字）───
+  {
+    id: 'wb-moe-1200',
+    name: '★7 霸王・國中小最基本1,200字詞（1210字）',
+    grade: '國中',
+    builtin: true,
+    words: (function parseMoe1200(raw) {
+      return raw.trim().split(/[\r\n;]+/).filter(Boolean).map(item => {
+        const idx = item.indexOf('|');
+        const en = item.slice(0, idx).trim();
+        let zh = item.slice(idx + 1).trim();
+        const star = zh.endsWith('*');
+        if (star) zh = zh.slice(0, -1);
+        return { en, zh, star };
+      });
+    })(`
+a/an|一個;a few|一些（可數）;a little|一些（不可數）;a lot|許多;a.m.|上午;able|能夠的*;about|關於；大約;above|在…上方*;abroad|在國外*;across|在…對面；橫越*
+act|表演；行動;action|行動*;actor|男演員;actress|女演員;actually|事實上*;afraid|害怕的*;after|在…之後;afternoon|下午;again|再一次;age|年齡
+ago|以前;agree|同意*;ahead|在前方*;air|空氣;airplane|飛機;airport|機場;all|全部的;allow|允許*;almost|幾乎*;along|沿著*
+already|已經*;also|也;always|總是;America|美國;American|美國人；美國的;and|和;angle|角度;angry|生氣的;animal|動物;another|另一個的*
+answer|回答；答案;ant|螞蟻;any|任何的;anyone|任何人;anything|任何事物;apartment|公寓*;appear|出現*;apple|蘋果;April|四月;area|地區；面積*
+arm|手臂;around|在…四周;arrive|到達*;art|美術;as|與…一樣；當…時;ask|問;at|在;attack|攻擊;August|八月;aunt|伯母；姑姑；阿姨
+autumn|秋天*;away|遠離;baby|嬰兒;back|背部；回來;bad|壞的;badminton|羽毛球*;bag|袋子;bake|烘烤;bakery|麵包店;balcony|陽台*
+banana|香蕉;band|樂團;bank|銀行;baseball|棒球;basket|籃子;basketball|籃球;bat|蝙蝠；球棒;bath|洗澡;bathroom|浴室;be|是
+beach|海灘;bean|豆子;bear|熊;beautiful|美麗的;because|因為;become|變成*;bed|床;bedroom|臥室;bee|蜜蜂;beef|牛肉
+before|在…之前;begin|開始;behind|在…後面;believe|相信*;bell|鈴;belong|屬於*;below|在…下方*;belt|皮帶;bench|長椅;beside|在…旁邊
+between|在…之間*;bicycle|腳踏車;big|大的;bird|鳥;birthday|生日;bite|咬;black|黑色（的）;blackboard|黑板;blank|空白（的）;blanket|毯子*
+blind|瞎的*;block|街區；阻擋;blow|吹;blue|藍色（的）;boat|船;body|身體;boil|煮沸;book|書本;bookstore|書店;bored|感到無聊的*
+boring|無聊的*;born|出生;borrow|借入*;boss|老闆;both|兩者都;bottle|瓶子;bottom|底部*;bow|敬禮；蝴蝶結;bowl|碗;box|盒子
+boy|男孩;brave|勇敢的*;bread|麵包;break|打破；休息;breakfast|早餐;bridge|橋;bright|明亮的*;bring|帶來;brother|兄弟;brown|棕色（的）
+brush|刷；刷子;bug|小蟲;build|建造*;bun|小圓麵包;burn|燃燒;bus|公車;business|生意；事務*;businessman|商人;busy|忙碌的;but|但是
+butter|奶油;butterfly|蝴蝶;button|按鈕；鈕扣;buy|買;by|藉著；在…旁;cake|蛋糕;call|打電話；呼叫;camera|照相機;camp|露營;can|能夠
+could|能夠（過去式）;candle|蠟燭;candy|糖果;cap|鴨舌帽;car|汽車;card|卡片;care|關心；照顧;careful|仔細的*;carry|攜帶*;case|情形；箱子
+castle|城堡;cat|貓;catch|趕上；接住;celebrate|慶祝*;cellphone|手機;cent|一分錢;center|中心;centimeter|公分*;chair|椅子;chalk|粉筆
+chance|機會*;change|改變；零錢;cheap|便宜的;cheat|作弊；欺騙*;check|檢查;cheer|歡呼;cheese|乳酪；起司;chicken|雞肉；雞;child|小孩;China|中國
+Chinese|中文；華人;chocolate|巧克力;choice|選擇（名詞）*;choose|選擇（動詞）*;chopsticks|筷子*;Christmas|聖誕節;church|教堂;circle|圓圈;city|城市;clap|拍手
+class|班級；課程;classmate|同班同學;classroom|教室;clean|乾淨的；打掃;clear|清楚的*;clerk|店員;climb|爬;clock|時鐘;close|關上；靠近的;clothes|衣服
+cloud|雲;cloudy|多雲的;club|社團;coat|大衣;coffee|咖啡;cold|寒冷的；感冒;collect|收集*;color|顏色;comb|梳子;come|來
+comfortable|舒適的*;comic|漫畫;common|共同的；常見的*;computer|電腦;convenient|方便的*;cook|煮飯；廚師;cookie|餅乾;cool|涼爽的；酷的;copy|抄寫；複製;corner|角落
+correct|正確的*;cost|花費；價值*;couch|沙發;count|計算；數數;country|國家；鄉村;course|課程*;cousin|堂表兄弟姊妹;cover|覆蓋；封面;cow|母牛;crazy|瘋狂的
+cross|越過；十字;cry|哭;cup|茶杯;cut|切;cute|可愛的;dance|跳舞;dangerous|危險的*;dark|黑暗的;date|日期；約會;daughter|女兒
+day|日子；白天;dead|死的;deal|處理；交易*;dear|親愛的;death|死亡*;December|十二月;decide|決定*;deep|深的;define|下定義*;delicious|美味的*
+dentist|牙醫;department store|百貨公司;desk|書桌;dictionary|字典*;die|死亡;different|不同的*;difficult|困難的*;dig|挖掘;dining room|飯廳;dinner|晚餐
+dirty|骯髒的;dish|盤子；菜餚;do|做;doctor|醫生;dog|狗;doll|洋娃娃;dollar|元（貨幣）;door|門;dot|點;down|向下
+download|下載*;dozen|一打*;draw|畫;drawer|抽屜;dream|夢；做夢;dress|洋裝；穿著;drink|喝；飲料;drive|駕駛;driver|司機；駕駛人;drop|掉落
+drum|鼓;dry|乾的;duck|鴨子;during|在…期間*;each|每一個;ear|耳朵;early|早的;earth|地球；泥土;earthquake|地震*;east|東方
+Easter|復活節;easy|容易的;eat|吃;egg|蛋;eight|八;eighteen|十八;eighty|八十;either|也不；兩者之一*;elementary school|小學;elephant|大象
+eleven|十一;else|其他的*;e-mail|電子郵件;end|結束；結尾;engineer|工程師*;English|英語;enjoy|喜愛；享受*;enough|足夠的*;enter|進入*;envelope|信封*
+eraser|橡皮擦;error|錯誤*;eve|前夕;even|甚至*;evening|傍晚;ever|曾經*;every|每一個;everyone|每一個人;everything|每件事;example|例子*
+excellent|極好的*;except|除了…之外*;excited|感到興奮的*;exciting|令人興奮的*;excuse|原諒；藉口;exercise|運動；練習;expect|期待*;expensive|昂貴的*;experience|經驗*;explain|解釋*
+eye|眼睛;face|臉孔；面對;fact|事實*;factory|工廠*;fail|失敗*;fall|掉落；秋天;family|家庭;famous|有名的*;fan|扇子；迷;far|遠的
+farm|農場;farmer|農夫;fast|快的;fat|胖的;father|父親;favorite|最喜愛的*;February|二月;feed|餵食;feel|覺得;festival|節慶*
+fever|發燒;few|少數的;fifteen|十五;fifty|五十;fight|打架；戰鬥;file|檔案;fill|裝滿;finally|最後；終於*;find|找到;fine|很好的；晴朗的
+finger|手指;finish|完成*;fire|火焰；開火;first|第一（的）;fish|魚;fisherman|漁夫;five|五;fix|修理;floor|地板；樓層;flower|花朵
+fly|飛；蒼蠅;follow|跟隨；遵循*;food|食物;fool|傻瓜；愚弄;foot|腳;for|為了;foreign|外國的*;foreigner|外國人*;forget|忘記;fork|叉子
+forty|四十;four|四;fourteen|十四;fox|狐狸;free|空閒的；免費的;fresh|新鮮的;Friday|星期五;friend|朋友;friendly|友善的*;French fries|炸薯條
+frog|青蛙;from|從;front|前面;fruit|水果;fry|油炸;full|滿的；飽的;fun|樂趣;funny|好笑的;future|未來*;game|比賽；遊戲
+garden|花園;garbage|垃圾*;gas|瓦斯；汽油;gate|大門;get|得到;ghost|鬼;giant|巨大的；巨人;gift|禮物;girl|女孩;give|給予
+glad|高興的;glass|玻璃；玻璃杯;glasses|眼鏡;glove|手套;glue|膠水;go|去;goat|山羊;god|神;good|好的;goodbye|再見
+goose|鵝;grade|成績；年級;gram|公克;grandfather|祖父;grandmother|祖母;grape|葡萄;grass|草;gray|灰色（的）;great|很棒的;green|綠色（的）
+ground|地面;group|團體;grow|種植；成長;guava|芭樂；番石榴;guess|猜想;guitar|吉他;guy|傢伙;gym|體育館;habit|習慣*;hair|頭髮
+half|一半;Halloween|萬聖節;ham|火腿;hamburger|漢堡;hand|手;handsome|英俊的;hang|懸掛;happen|發生*;happy|快樂的;hard|困難的；硬的
+hard-working|努力的*;hat|帽子;hate|討厭;have|有；吃;he|他;head|頭;headache|頭痛;health|健康*;healthy|健康的*;hear|聽見
+heart|心臟；內心;heat|熱度；加熱;heavy|重的;height|高度*;hello|哈囉；喂;help|幫忙;helpful|有幫助的*;hen|母雞;here|這裡;hey|嘿
+hi|嗨;hide|隱藏;high|高的;hike|健行;hill|小山;history|歷史*;hit|打擊;hobby|嗜好*;hold|拿著；舉辦;holiday|假日
+home|家;homework|家庭作業;honest|誠實的*;honey|蜂蜜;hope|希望;horse|馬;hospital|醫院;hot|熱的;hot dog|熱狗;hotel|旅館
+hour|小時;house|房屋;housewife|家庭主婦;how|如何;however|然而*;hundred|百;hungry|飢餓的;hunt|打獵;hurry|趕忙;hurt|受傷；疼痛
+husband|丈夫;I|我;ice|冰;ice cream|冰淇淋;idea|主意；想法;if|如果;important|重要的*;in|在…裡面;inch|英吋;insect|昆蟲
+inside|在…內部;interest|興趣；使感興趣*;interested|感興趣的*;interesting|有趣的*;Internet|網路;interview|訪問；面試*;into|進入…之內;invite|邀請*;island|島嶼*;it|它
+item|項目*;jacket|夾克;January|一月;jeans|牛仔褲;job|工作;jog|慢跑;join|加入;joke|笑話;joy|歡樂;juice|果汁
+July|七月;jump|跳躍;June|六月;junior high school|國中;just|只是；剛才;keep|保持;key|鑰匙；關鍵;kick|踢;kid|小孩;kill|殺死
+kilogram|公斤*;kind|種類；親切的;king|國王;kiss|吻;kitchen|廚房;kite|風箏;knee|膝蓋;knife|刀子;knock|敲;know|知道
+knowledge|知識*;lake|湖泊;lamp|燈;land|土地；降落;language|語言*;large|大的;last|最後的；上一個;late|晚的；遲到的;later|稍後;laugh|笑
+lawyer|律師*;lazy|懶惰的;lead|引導；帶領*;leader|領導者*;learn|學習;least|最少的*;leave|離開;left|左邊;leg|腿;lemon|檸檬
+lend|借出*;less|較少的*;lesson|課；教訓;let|讓;letter|信；字母;level|程度；等級*;library|圖書館;lie|說謊；躺;life|生活；生命;light|燈光；輕的
+like|喜歡；像;line|隊伍；線條;lion|獅子;lip|嘴唇;list|清單；名單;listen|聽;little|小的；很少;live|居住；現場的;living room|客廳;lonely|寂寞的*
+long|長的;look|看;lose|遺失；輸;loud|大聲的;love|喜愛;lovely|可愛的;low|低的;lucky|幸運的;lunch|午餐;machine|機器*
+mad|瘋狂的；生氣的;magic|魔術；神奇的;mail|郵件;mailman|郵差;main|主要的*;make|製作;man|男人;many|許多的;map|地圖;March|三月
+mark|記號；分數;marker|彩色筆；麥克筆;market|市場;married|已婚的*;mask|面具；口罩;math|數學;matter|事情；要緊*;may / might|可以；可能;May|五月;maybe|也許
+meal|一餐;mean|意指；吝嗇的;meat|肉;medicine|藥*;medium|中號的*;meet|遇見;meeting|會議;member|成員*;menu|菜單；選單;metro|捷運*
+middle|中間（的）;mile|英里;milk|牛奶;million|百萬*;mind|介意；心智*;minute|分鐘;miss|想念；錯過；小姐;mistake|錯誤*;modern|現代化的*;moment|片刻*
+Monday|星期一;money|錢;monkey|猴子;month|月份;moon|月亮;more|更多的;morning|早上;mop|拖地；拖把;most|大部分的;mother|母親
+motorcycle|機車;mountain|山;mouse|老鼠；滑鼠;mouth|嘴巴;move|移動;movie|電影;Mr.|先生;Mrs.|太太;Ms.|女士;much|許多（不可數）
+mud|泥巴;museum|博物館;music|音樂;must|必須;nail|釘子；指甲;name|名字;national|國家的*;nature|自然*;near|在…附近;neck|脖子
+need|需要;neighbor|鄰居*;never|從不;new|新的;news|消息；新聞;newspaper|報紙;next|下一個;nice|好的；親切的;night|晚上;nine|九
+nineteen|十九;ninety|九十;no|沒有；不是;nobody|沒有人;noise|噪音;noisy|吵鬧的;noodle|麵條;noon|中午;north|北方;nose|鼻子
+not|不；不是;note|筆記；紙條;notebook|筆記本;nothing|沒東西；沒事;notice|注意到*;November|十一月;now|現在;number|號碼；數字;nurse|護士;o'clock|…點鐘
+October|十月;of|…的;off|離開；關閉;office|辦公室;officer|官員；警官;often|時常;oil|油;OK|可以；好的;old|老的；舊的;on|在…上面
+once|一次；曾經;one|一;only|只有;open|打開；開放的;or|或者;orange|柳橙；橘色;order|點餐；秩序*;other|其他的;out|在外;outside|在…外部
+over|結束；在…上方;own|自己的；擁有*;p.m.|下午;pack|打包；一包;package|包裹*;page|頁;paint|繪畫；油漆;pair|一雙；一對;pants|長褲;papaya|木瓜
+paper|紙;parent|父（母）親;park|公園；停車;part|部分;party|派對;pass|通過；傳遞;past|經過；過去;paste|黏貼；漿糊;pay|付錢;PE|體育
+peach|桃子;pear|梨子;pen|原子筆;pencil|鉛筆;people|人們；人民;perhaps|或許*;person|人;pet|寵物;photo|相片;piano|鋼琴
+pick|撿拾；挑選;picnic|野餐;picture|圖片；照片;pie|派;piece|片；塊;pig|豬;pin|大頭針;pink|粉紅色（的）;pipe|管子;pizza|披薩
+place|地方;plan|計畫;planet|行星*;plant|植物；種植;plate|盤子;play|玩；演奏;player|球員；玩家;playground|操場;please|請;pleasure|樂趣；榮幸*
+pocket|口袋;point|指著；重點；得分;police|警察;polite|有禮貌的*;pond|池塘;pool|游泳池;poor|貧窮的；可憐的;pop|流行的；爆開;popcorn|爆米花;popular|受歡迎的*
+pork|豬肉;possible|可能的*;post office|郵局;postcard|明信片;pot|鍋子；壺;pound|磅;power|力量；電力*;probably|可能；大概*;practice|練習*;pray|祈禱
+prepare|準備*;present|禮物；現在;pretty|漂亮的；非常;price|價格*;prize|獎品；獎金*;problem|問題;program|節目；程式*;proud|驕傲的*;public|公立的；公眾的*;pull|拉
+pumpkin|南瓜;puppy|小狗;purple|紫色（的）;push|推;put|放;quarter|一刻鐘；四分之一*;queen|皇后;question|問題;quick|迅速的;quiet|安靜的
+quite|相當*;quiz|小考;rabbit|兔子;race|賽跑；種族;radio|收音機;rain|下雨；雨;rainbow|彩虹;rainy|下雨的;raise|舉起；養育*;rat|大老鼠
+reach|到達；伸手拿*;read|閱讀;ready|準備好的;real|真的;really|真的；非常;reason|理由*;red|紅色（的）;refrigerator|冰箱*;relative|親戚*;remember|記得*
+repeat|重複*;report|報告;reporter|記者;rest|休息；其餘;restaurant|餐廳;restroom|洗手間;rice|米飯;rich|有錢的;ride|騎;right|右邊；正確的
+ring|戒指；響鈴;rise|上升*;river|河流;road|道路;robot|機器人;R.O.C.|中華民國;rock|岩石；搖滾;roll|滾動;room|房間；空間;root|根
+rope|繩子;rose|玫瑰;round|圓形的;row|划船；一排;rule|規則;ruler|尺;run|跑;sad|悲傷的;safe|安全的;sail|航行
+salad|沙拉;sale|特價；出售;salesman|推銷員;salt|鹽;same|相同的;sandwich|三明治;Saturday|星期六;save|節省；拯救;say|說;scared|害怕的*
+school|學校;science|科學;scooter|機車;screen|螢幕;sea|海;season|季節;seat|座位;second|第二；秒;secretary|秘書*;see|看見
+seed|種子;seesaw|蹺蹺板;seldom|很少*;sell|賣;send|寄送;senior high school|高中;sentence|句子*;September|九月;serious|嚴重的；認真的*;service|服務*
+set|一套；設定;seven|七;seventeen|十七;seventy|七十;several|幾個的*;shake|搖動;shape|形狀;share|分享;sharp|尖銳的*;she|她
+sheep|綿羊;shine|照耀;ship|船;shirt|襯衫;shoes|鞋子;shop|商店；購物;shopkeeper|店主;short|短的；矮的;shorts|短褲;should|應該
+shoulder|肩膀;shout|喊叫;show|表演；展示;shower|淋浴；陣雨;shy|害羞的;sick|生病的;side|旁邊；側面;sidewalk|人行道*;sight|視力；景象*;sign|標誌；簽名
+simple|簡單的*;since|自從；既然*;sing|唱歌;singer|歌手;sir|先生；長官;sister|姊妹;sit|坐;six|六;sixteen|十六;sixty|六十
+size|尺寸;skirt|裙子;sky|天空;sleep|睡覺;slide|溜滑梯；滑動;slim|苗條的;slow|慢的;small|小的;smart|聰明的;smell|聞起來；氣味
+smile|微笑;smoke|煙霧；抽菸;snack|點心;snake|蛇;snow|下雪；雪;snowy|下雪的;so|所以；如此;soccer|足球;socks|襪子;sofa|沙發
+soldier|軍人;some|一些;someone|某人;something|某事;sometimes|有時候;somewhere|某處;son|兒子;song|歌曲;soon|不久；即將;sore|疼痛的
+sorry|抱歉的;sound|聲音；聽起來;soup|湯;south|南方;space|空間；太空;speak|說;special|特別的*;spell|拼字;spend|花費（錢、時間）*;spider|蜘蛛
+spoon|湯匙;sports|運動;spring|春天；泉水;square|正方形；廣場;stairs|樓梯;stamp|郵票;stand|站立;star|星星;start|開始;station|車站；站
+stay|停留;steak|牛排;still|仍然;stomach|胃；肚子*;stop|停止;store|商店;story|故事;straight|直的*;strange|奇怪的*;stranger|陌生人*
+strawberry|草莓;street|街道;string|細繩;strong|強壯的;student|學生;study|研讀；學習;stupid|笨的;subject|科目；主題*;successful|成功的*;sugar|糖
+summer|夏天;sun|太陽;Sunday|星期日;sunny|晴朗的;supermarket|超級市場;sure|確定的;surf|衝浪;surprise|驚訝；使驚訝*;surprised|感到驚訝的*;sweater|毛衣
+sweet|甜的;swim|游泳;swing|鞦韆；搖擺;table|桌子;tail|尾巴;Taiwan|臺灣;take|拿；帶走;talk|說話;tall|高的;tape|錄音帶；膠帶
+taste|品嚐；味道;taxi|計程車;tea|茶;teach|教導;teacher|教師;team|團隊;teenager|青少年*;telephone|電話;television|電視;tell|告訴
+temple|寺廟;ten|十;tennis|網球;terrible|可怕的；糟糕的*;test|考試；測試;than|比…;thank|謝謝;that|那個;the|這；那;theater|戲院；電影院
+then|那時；然後;there|那裡;these|這些;they|他們;thick|厚的;thin|瘦的；薄的;thing|事情；東西;think|想；思考;third|第三（的）;thirsty|口渴的
+thirteen|十三;thirty|三十;this|這個;those|那些;though|雖然*;thousand|千;three|三;throat|喉嚨*;through|穿過*;throw|丟
+Thursday|星期四;ticket|票券;tidy|整潔的;tie|領帶；綁;tiger|老虎;time|時間；次數;tip|小費；訣竅;tired|疲倦的;to|到；往;toast|土司；乾杯
+today|今天;toe|腳趾;together|一起;tomato|番茄;tomorrow|明天;tonight|今晚;too|也；太…;tool|工具;tooth|牙齒;top|頂端
+topic|主題*;total|總計*;touch|碰觸;towel|毛巾;town|城鎮;toy|玩具;traffic|交通*;train|火車；訓練;trash|垃圾;treat|請客；對待*
+tree|樹;trick|惡作劇；把戲;trip|短程旅行;trouble|麻煩*;truck|卡車;true|真實的;try|嘗試;T-shirt|T恤;Tuesday|星期二;turn|轉動；轉彎
+turtle|烏龜;twelve|十二;twenty|二十;twice|兩次;two|二;type|打字；類型;typhoon|颱風*;ugly|醜的;umbrella|雨傘;uncle|伯父；叔叔；舅舅
+under|在…之下;understand|了解*;unhappy|不快樂的;uniform|制服*;until|直到*;up|向上;upload|上傳*;USA|美國;use|使用;useful|有用的*
+usually|通常*;vacation|假期*;vegetable|蔬菜*;very|非常;video|影片；錄影帶;violin|小提琴;visit|參觀；拜訪;visitor|訪客;voice|聲音*;wait|等待
+waiter|男服務生;waitress|女服務生;wake|醒來;walk|走路;wall|牆壁;wallet|皮夾;want|想要;warm|溫暖的;wash|清洗;watch|看；手錶
+water|水;watermelon|西瓜;wave|波浪；揮手;way|道路；方法;we|我們;weak|弱的;wear|穿戴;weather|天氣;Wednesday|星期三;week|星期
+weekend|週末;welcome|歡迎;well|好地；井;west|西方;wet|濕的;what|什麼;when|何時;where|何處;whether|是否*;which|哪一個
+while|當…的時候*;white|白色（的）;who|誰;whose|誰的;why|為什麼;wide|寬的;wife|妻子;will|將會;win|贏;wind|風
+window|窗戶;windy|多風的;winter|冬天;wise|明智的*;wish|祝福；希望;with|和；用;without|沒有*;woman|女人;wonderful|極好的*;word|字；單字
+work|工作;workbook|作業本;worker|工人;world|世界;worry|擔心;write|寫;writer|作家;wrong|錯誤的;yard|庭院;year|年
+yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;young|年輕的;yummy|好吃的;zebra|斑馬;zero|零;zoo|動物園
+`)
+  }
+];
+
+export const GRADE_LABELS = { '全部': '全部題庫', '小三': '★3 青銅', '小四': '★4 白銀', '小五': '★5 黃金', '小六': '★6 傳說', '國中': '★7 霸王', '自訂': '自訂題庫' };
+export const gradeLabel = (g) => GRADE_LABELS[g] || g;
+
+export function parseWordLines(raw) {
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const out = [];
+  const seen = new Set();
+  for (let line of lines) {
+    let star = false;
+    if (/\*$|⭐$/.test(line)) {
+      star = true;
+      line = line.replace(/[\*⭐]+$/g, '').trim();
+    }
+    let parts = line.split(/\t+/);
+    if (parts.length < 2) parts = line.split(/[,，]+/);
+    if (parts.length < 2) {
+      const m = line.match(/^([A-Za-z][A-Za-z\s'\-]*?)\s+([^\x00-\x7F].*)$/);
+      if (m) parts = [m[1], m[2]];
+      else {
+        const idx = line.indexOf(' ');
+        if (idx > 0) parts = [line.slice(0, idx), line.slice(idx + 1)];
+      }
+    }
+    if (parts.length >= 2) {
+      const en = parts[0].trim();
+      const zh = parts.slice(1).join(' ').trim();
+      if (en && zh && !seen.has(en.toLowerCase())) {
+        seen.add(en.toLowerCase());
+        out.push({ en, zh, star });
+      }
+    }
+  }
+  return out;
+}

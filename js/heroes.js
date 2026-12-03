@@ -1,0 +1,1164 @@
+/* ================= HEROES MODULE (7 HEROES INCLUDING HIDDEN 1.5x ZAKK-Ω) ================= */
+/* ================= ORIGINAL HEROES (SHONEN MANGA VECTOR ART) ================= */
+let _heroSvgUid = 0;
+
+export const HEROES = [
+  {
+    id: 'blaze',
+    name: '焰拳・赤陽',
+    short: '焰拳赤陽',
+    en: 'BLAZE',
+    color: '#f97316',
+    accent: '#fef08a',
+    vfx: 'fire',
+    defaultGender: 'm',
+    superName: '爆炎連擊拳',
+    superSub: '烈焰直擊 · 破盾 300 傷害',
+    svg: (gender = 'm') => {
+      const u = ++_heroSvgUid;
+      const isF = gender === 'f';
+      return `
+      <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg" aria-label="焰拳赤陽">
+        <defs>
+          <radialGradient id="blz_aura_${u}" cx="50%" cy="62%" r="55%">
+            <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95"/>
+            <stop offset="55%" stop-color="#f97316" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#dc2626" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="blz_hair_${u}" x1="0" y1="0" x2="0.9" y2="1">
+            <stop offset="0%" stop-color="#facc15"/>
+            <stop offset="48%" stop-color="#f97316"/>
+            <stop offset="100%" stop-color="#b91c1c"/>
+          </linearGradient>
+          <linearGradient id="blz_gi_${u}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fb923c"/>
+            <stop offset="100%" stop-color="#dc2626"/>
+          </linearGradient>
+          <linearGradient id="blz_fist_${u}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fef08a"/>
+            <stop offset="45%" stop-color="#f97316"/>
+            <stop offset="100%" stop-color="#991b1b"/>
+          </linearGradient>
+        </defs>
+
+        <!-- 爆發氣場 (KI AURA) -->
+        <g class="ki-aura">
+          <path d="M24 166 C14 134, 24 102, 16 74 L38 88 C30 56, 48 26, 62 12 L72 34 C82 14, 98 6, 112 18 L108 38 C128 24, 148 44, 142 74 L162 66 C158 100, 166 134, 152 166 Z" fill="url(#blz_aura_${u})" stroke="#fef08a" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M40 162 L32 112 L48 122 L46 68 L64 84 L86 30 L102 68 L124 44 L120 96 L142 86 L136 162 Z" fill="#fef08a" opacity="0.5"/>
+          <path d="M22 108 L10 92 L26 98 M154 98 L170 80 L158 106 M76 14 L84 2 L92 16" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+        </g>
+
+        <!-- 頭帶尾端（男）或烈焰高馬尾＋蝴蝶結（女） -->
+        ${isF
+          ? `<path d="M62 38 C32 22, 14 48, 12 86 C26 74, 34 86, 28 106 C48 90, 58 68, 66 50 Z" fill="url(#blz_hair_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+             <path d="M60 44 L44 34 L50 52 Z M62 46 L46 58 L58 60 Z" fill="#dc2626" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+             <circle cx="62" cy="45" r="5" fill="#fde047" stroke="#111827" stroke-width="2"/>`
+          : `<path d="M62 46 C40 42, 24 54, 12 66 L26 68 C36 60, 48 56, 64 56 Z" fill="#dc2626" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+             <path d="M60 52 C42 54, 26 70, 18 82 L32 80 C40 70, 50 62, 64 60 Z" fill="#b91c1c" stroke="#111827" stroke-width="2.5" stroke-linejoin="round"/>`}
+
+        <!-- 後臂與左焰拳 -->
+        <g>
+          <path d="M58 84 L38 96 L44 108 L64 98 Z" fill="#fed7aa" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M36 90 C22 92, 18 108, 28 117 C38 124, 52 116, 52 104 C52 94, 46 88, 36 90 Z" fill="url(#blz_fist_${u})" stroke="#111827" stroke-width="2.8"/>
+          <path d="M24 94 C18 84, 26 76, 32 84 C34 74, 44 76, 42 88 Z" fill="#fef08a" stroke="#f97316" stroke-width="1.6"/>
+        </g>
+
+        <!-- 雙腿與武道格鬥靴 -->
+        <g>
+          <path d="M62 122 L48 152 L68 156 L80 128 Z" fill="${isF ? '#fed7aa' : '#1e293b'}" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M90 122 L106 154 L126 150 L108 120 Z" fill="${isF ? '#fed7aa' : '#1e293b'}" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          ${isF ? '' : `<path d="M60 128 L54 148 L62 150 L68 130 Z" fill="#334155"/><path d="M98 126 L108 148 L116 146 L104 124 Z" fill="#334155"/>`}
+          <path d="M44 148 L70 152 L74 164 L38 164 C36 156, 39 150, 44 148 Z" fill="#dc2626" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M46 152 L68 155" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
+          <path d="M104 149 L130 146 C138 150, 142 158, 138 164 L104 164 Z" fill="#dc2626" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M107 153 L129 151" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
+        </g>
+
+        <!-- 格鬥服上身（女：炎紋格鬥百褶戰裙） -->
+        <g>
+          <path d="M60 76 L108 76 L112 122 L56 122 Z" fill="url(#blz_gi_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+          ${isF ? `<path d="M56 116 L112 116 L124 138 L46 138 Z" fill="#1e293b" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+            <path d="M48 131 L122 131 L124 138 L46 138 Z" fill="#facc15" stroke="#111827" stroke-width="2"/>` : ''}
+          <path d="M72 76 L88 102 L100 76 Z" fill="#1e293b" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M62 80 L74 82 L68 118 L59 118 Z" fill="#9a3412" opacity="0.45"/>
+          <path d="M98 84 L106 84 L109 112 L102 112 Z" fill="#fed7aa" opacity="0.35"/>
+          <rect x="55" y="114" width="60" height="11" rx="3" fill="#1e293b" stroke="#111827" stroke-width="2.6"/>
+          ${isF ? '' : `<path d="M84 122 L76 142 L86 140 L92 124 Z" fill="#1e293b" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>`}
+          <circle cx="88" cy="120" r="5" fill="#facc15" stroke="#111827" stroke-width="2.2"/>
+        </g>
+
+        <!-- 頭部（男：烈焰刺蝟頭 / 女：颯爽炎髮＋側鬢＋睫毛） -->
+        <g>
+          ${isF
+            ? `<path d="M56 56 C52 24, 72 14, 94 18 C114 22, 118 42, 112 58 L116 74 L104 68 L62 68 L52 74 Z" fill="url(#blz_hair_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>`
+            : `<path d="M56 54 L30 44 L48 36 L26 20 L58 26 L56 6 L78 22 L92 6 L98 24 L124 14 L112 36 L132 38 L112 52 Z" fill="url(#blz_hair_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+               <path d="M64 18 L74 28 L88 15 L91 28 L108 22 L98 34 L62 32 Z" fill="#fef08a" opacity="0.65"/>`}
+          <path d="M62 46 L108 46 L108 62 C108 72, 97 80, 88 80 C76 80, 62 72, 62 60 Z" fill="${isF ? '#fef3c7' : '#fed7aa'}" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M62 54 C56 54, 56 66, 63 66 Z" fill="#fdba74" stroke="#111827" stroke-width="2.4"/>
+          <path d="M60 44 Q86 38 110 45 L109 52 Q86 45 61 51 Z" fill="#dc2626" stroke="#111827" stroke-width="2.5"/>
+          <path d="M74 44 L80 56 L86 46 L94 55 L100 44 Z" fill="#f97316" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+
+          <g class="face-normal">
+            <path d="M68 55 L82 59 L82 64 L70 63 Z" fill="#ffffff" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M90 59 L105 55 L103 63 L90 64 Z" fill="#ffffff" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="77" cy="60.5" r="${isF ? 2.6 : 2.2}" fill="${isF ? '#b91c1c' : '#111827'}"/>
+            <circle cx="96" cy="60.5" r="${isF ? 2.6 : 2.2}" fill="${isF ? '#b91c1c' : '#111827'}"/>
+            <circle cx="78" cy="59.5" r="0.9" fill="#ffffff"/>
+            <circle cx="97" cy="59.5" r="0.9" fill="#ffffff"/>
+            ${isF ? `<path d="M65 54 L72 57 M107 54 L100 57" stroke="#111827" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="70" cy="67" rx="3.4" ry="1.5" fill="#fb7185" opacity="0.48"/><ellipse cx="102" cy="67" rx="3.4" ry="1.5" fill="#fb7185" opacity="0.48"/>` : ''}
+            <path d="M66 53 L83 58 M107 53 L89 58" stroke="#111827" stroke-width="${isF ? 2.4 : 3}" stroke-linecap="round"/>
+            <path d="M87 65 L89 67 L86 68" fill="none" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M78 72 Q88 76 99 70" fill="none" stroke="#111827" stroke-width="2.4" stroke-linecap="round"/>
+          </g>
+
+          <g class="face-hurt">
+            <path d="M70 55 L81 60 L70 64 M104 55 L92 60 L104 64" fill="none" stroke="#111827" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <ellipse cx="71" cy="67" rx="4.5" ry="2.2" fill="#ef4444" opacity="0.65"/>
+            <ellipse cx="101" cy="67" rx="4.5" ry="2.2" fill="#ef4444" opacity="0.65"/>
+            <path d="M77 70 L99 70 L97 76 L79 76 Z" fill="#ffffff" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+            <line x1="83" y1="70" x2="83" y2="76" stroke="#111827" stroke-width="1.6"/>
+            <line x1="90" y1="70" x2="90" y2="76" stroke="#111827" stroke-width="1.6"/>
+            <path d="M111 49 C114 49, 115 55, 111 57 C108 55, 109 49, 111 49 Z" fill="#38bdf8" stroke="#111827" stroke-width="1.5"/>
+            <path d="M64 68 L70 72 M65 72 L71 68" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round"/>
+          </g>
+
+          <g class="face-cast">
+            <path d="M67 54 L83 59 L82 64 L69 63 Z" fill="#fef08a" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M90 59 L106 54 L104 63 L90 64 Z" fill="#fef08a" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="77" cy="60.5" r="2.1" fill="#dc2626"/>
+            <circle cx="96" cy="60.5" r="2.1" fill="#dc2626"/>
+            <path d="M65 51 L84 58 M108 51 L89 58" stroke="#111827" stroke-width="3.4" stroke-linecap="round"/>
+            <path d="M77 68 Q89 65 100 68 L97 78 Q88 80 79 78 Z" fill="#7f1d1d" stroke="#111827" stroke-width="2.3" stroke-linejoin="round"/>
+            <path d="M79 69 L98 69 L97 72 L80 72 Z" fill="#ffffff"/>
+            <path d="M81 77 L95 77" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+          </g>
+        </g>
+
+        <!-- 前臂與巨大爆炎右拳 -->
+        <g>
+          <path d="M104 86 L124 92 L120 106 L100 100 Z" fill="#fed7aa" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M114 86 L126 89 L121 108 L109 105 Z" fill="#1e293b" stroke="#111827" stroke-width="2.5"/>
+          <path d="M126 84 C132 62, 152 64, 150 78 C164 72, 174 88, 162 102 C170 112, 154 126, 138 118 Z" fill="#fef08a" stroke="#f97316" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M120 88 C126 78, 146 78, 154 88 C160 98, 154 114, 140 116 C126 118, 116 106, 120 88 Z" fill="url(#blz_fist_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M134 86 L146 88 M136 96 L151 97 M135 106 L148 106" stroke="#111827" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M128 86 Q138 82 146 86" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>
+        </g>
+      </svg>`;
+    }
+  },
+  {
+    id: 'frost',
+    name: '冰槍・蒼雪',
+    short: '冰槍蒼雪',
+    en: 'FROST',
+    color: '#0ea5e9',
+    accent: '#bae6fd',
+    vfx: 'ice',
+    defaultGender: 'm',
+    superName: '極冰千槍陣',
+    superSub: '寒霜貫穿 · 破盾 300 傷害',
+    svg: (gender = 'm') => {
+      const u = ++_heroSvgUid;
+      const isF = gender === 'f';
+      return `
+      <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg" aria-label="冰槍蒼雪">
+        <defs>
+          <radialGradient id="frs_aura_${u}" cx="50%" cy="62%" r="55%">
+            <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.95"/>
+            <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="frs_hair_${u}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="55%" stop-color="#bae6fd"/>
+            <stop offset="100%" stop-color="#38bdf8"/>
+          </linearGradient>
+          <linearGradient id="frs_armor_${u}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="55%" stop-color="#0284c7"/>
+            <stop offset="100%" stop-color="#1e3a8a"/>
+          </linearGradient>
+          <linearGradient id="frs_lance_${u}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="50%" stop-color="#7dd3fc"/>
+            <stop offset="100%" stop-color="#0284c7"/>
+          </linearGradient>
+        </defs>
+
+        <!-- 爆發氣場 (KI AURA) -->
+        <g class="ki-aura">
+          <path d="M26 166 L16 112 L34 118 L24 62 L52 74 L68 14 L88 38 L108 10 L118 46 L146 32 L138 86 L162 82 L148 166 Z" fill="url(#frs_aura_${u})" stroke="#bae6fd" stroke-width="2" stroke-linejoin="round"/>
+          <polygon points="34,54 40,36 46,54 40,66" fill="#e0f2fe" opacity="0.85"/>
+          <polygon points="140,42 146,24 152,42 146,54" fill="#e0f2fe" opacity="0.85"/>
+          <polygon points="22,126 28,112 34,126 28,136" fill="#7dd3fc" opacity="0.85"/>
+        </g>
+
+        <!-- 騎士披風 / 女版飄逸銀藍長髮 -->
+        ${isF
+          ? `<path d="M56 42 C34 56, 22 92, 20 132 L54 124 L64 90 Z" fill="url(#frs_hair_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+             <path d="M108 44 C122 64, 126 96, 122 126 L102 118 L102 74 Z" fill="url(#frs_hair_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>`
+          : `<path d="M62 76 C38 84, 20 110, 12 144 L44 134 L52 146 L74 128 Z" fill="#0369a1" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+             <path d="M62 82 C44 92, 30 112, 24 132 L46 124 L66 116 Z" fill="#38bdf8" opacity="0.45"/>`}
+
+        <!-- 雙腿與冰銀騎士靴 -->
+        <g>
+          <path d="M64 122 L52 152 L70 156 L82 126 Z" fill="${isF ? '#e0f2fe' : '#0f172a'}" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M90 122 L104 152 L122 148 L106 120 Z" fill="${isF ? '#e0f2fe' : '#0f172a'}" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M48 146 L72 150 L74 164 L40 164 C40 154, 44 149, 48 146 Z" fill="url(#frs_armor_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M102 146 L126 144 C134 148, 138 156, 134 164 L100 164 Z" fill="url(#frs_armor_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M52 151 L68 153 M106 150 L124 149" stroke="#e0f2fe" stroke-width="2.6" stroke-linecap="round"/>
+        </g>
+
+        <!-- 冰晶戰甲上身（女：銀藍冰霜騎士裙甲） -->
+        <g>
+          <path d="M58 76 L110 76 L106 122 L62 122 Z" fill="url(#frs_armor_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+          ${isF ? `<path d="M58 114 L110 114 L122 138 L46 138 Z" fill="url(#frs_armor_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M48 131 L120 131 L122 138 L46 138 Z" fill="#e0f2fe" stroke="#111827" stroke-width="2"/>` : ''}
+          <path d="M64 74 L84 86 L104 74 L108 66 L84 74 L60 66 Z" fill="#e0f2fe" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M42 74 L68 70 L66 90 L46 88 Z" fill="#e0f2fe" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M100 70 L126 76 L120 92 L98 88 Z" fill="#e0f2fe" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <polygon points="84,84 96,98 84,112 72,98" fill="#e0f2fe" stroke="#111827" stroke-width="2.4"/>
+          <polygon points="84,89 91,98 84,107 77,98" fill="#38bdf8"/>
+          <rect x="60" y="114" width="48" height="10" rx="2" fill="#e0f2fe" stroke="#111827" stroke-width="2.4"/>
+          <polygon points="84,112 91,119 84,126 77,119" fill="#0284c7" stroke="#111827" stroke-width="2"/>
+        </g>
+
+        <!-- 頭部（男：冰銀斜刺髮 / 女：冰晶公主冠＋柔順長鬢） -->
+        <g>
+          ${isF
+            ? `<path d="M56 54 C52 24, 72 16, 94 18 C114 22, 116 42, 110 56 L102 46 L64 46 Z" fill="url(#frs_hair_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+               <polygon points="84,16 90,28 98,22 95,34 73,34 70,22 78,28" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.2" stroke-linejoin="round"/>`
+            : `<path d="M56 54 L36 42 L52 34 L42 18 L66 24 L80 8 L94 24 L118 16 L108 36 L126 42 L106 54 Z" fill="url(#frs_hair_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>`}
+          <path d="M62 46 L106 46 L106 60 C106 71, 96 79, 86 79 C75 79, 62 71, 62 59 Z" fill="#fef3c7" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M64 49 L71 49 L71 73 C66 69, 64 62, 64 56 Z" fill="#93c5fd" opacity="0.28"/>
+          <path d="M58 46 L74 36 L78 52 L88 38 L94 54 L106 42 L112 52 L106 36 L62 36 Z" fill="url(#frs_hair_${u})" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
+
+          <g class="face-normal">
+            <path d="M68 55 L81 58 L81 63 L69 62 Z" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+            <path d="M90 58 L104 55 L103 62 L90 63 Z" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+            <circle cx="77" cy="59.5" r="${isF ? 2.6 : 2.2}" fill="#0369a1"/>
+            <circle cx="96" cy="59.5" r="${isF ? 2.6 : 2.2}" fill="#0369a1"/>
+            <circle cx="78" cy="58.6" r="0.9" fill="#ffffff"/>
+            <circle cx="97" cy="58.6" r="0.9" fill="#ffffff"/>
+            ${isF ? `<path d="M65 54 L72 56 M106 54 L99 56" stroke="#111827" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="70" cy="66" rx="3.2" ry="1.4" fill="#fb7185" opacity="0.45"/><ellipse cx="101" cy="66" rx="3.2" ry="1.4" fill="#fb7185" opacity="0.45"/>` : ''}
+            <path d="M66 52 L82 57 M106 52 L89 57" stroke="#111827" stroke-width="${isF ? 2.3 : 2.8}" stroke-linecap="round"/>
+            <path d="M86 64 L88 66 L85 67" fill="none" stroke="#111827" stroke-width="1.6"/>
+            <path d="${isF ? 'M80 71 Q87 74 94 70' : 'M80 72 L94 70'}" fill="none" stroke="#111827" stroke-width="2.3" stroke-linecap="round"/>
+          </g>
+
+          <g class="face-hurt">
+            <path d="M69 55 L80 60 L69 64 M103 55 L92 60 L103 64" fill="none" stroke="#111827" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <ellipse cx="71" cy="67" rx="4" ry="2" fill="#ef4444" opacity="0.6"/>
+            <ellipse cx="100" cy="67" rx="4" ry="2" fill="#ef4444" opacity="0.6"/>
+            <path d="M77 69 L98 69 L96 75 L79 75 Z" fill="#ffffff" stroke="#111827" stroke-width="2.2"/>
+            <line x1="84" y1="69" x2="84" y2="75" stroke="#111827" stroke-width="1.5"/>
+            <line x1="91" y1="69" x2="91" y2="75" stroke="#111827" stroke-width="1.5"/>
+            <path d="M110 50 C113 50, 114 56, 110 58 C107 56, 108 50, 110 50 Z" fill="#38bdf8" stroke="#111827" stroke-width="1.5"/>
+          </g>
+
+          <g class="face-cast">
+            <path d="M67 54 L82 58 L81 63 L69 62 Z" fill="#7dd3fc" stroke="#111827" stroke-width="2.2"/>
+            <path d="M90 58 L105 54 L103 62 L90 63 Z" fill="#7dd3fc" stroke="#111827" stroke-width="2.2"/>
+            <circle cx="77" cy="59.5" r="2" fill="#ffffff"/>
+            <circle cx="96" cy="59.5" r="2" fill="#ffffff"/>
+            <path d="M65 50 L83 57 M107 50 L89 57" stroke="#111827" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M78 68 Q88 65 98 68 L95 77 Q88 79 81 77 Z" fill="#7f1d1d" stroke="#111827" stroke-width="2.2"/>
+            <path d="M80 69 L96 69 L95 72 L81 72 Z" fill="#ffffff"/>
+          </g>
+        </g>
+
+        <!-- 巨大極冰結晶戰槍與持槍手 -->
+        <g>
+          <line x1="28" y1="138" x2="140" y2="62" stroke="#111827" stroke-width="10" stroke-linecap="round"/>
+          <line x1="28" y1="138" x2="140" y2="62" stroke="#bae6fd" stroke-width="5" stroke-linecap="round"/>
+          <polygon points="16,146 32,131 36,141" fill="#38bdf8" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
+          <polygon points="118,62 128,74 142,60 130,52" fill="#0284c7" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
+          <polygon points="172,40 128,54 136,65 144,76" fill="url(#frs_lance_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+          <line x1="136" y1="65" x2="170" y2="41" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="62" cy="114" r="8" fill="#e0f2fe" stroke="#111827" stroke-width="2.6"/>
+          <circle cx="110" cy="83" r="8.5" fill="#e0f2fe" stroke="#111827" stroke-width="2.6"/>
+        </g>
+      </svg>`;
+    }
+  },
+  {
+    id: 'volt',
+    name: '雷刃・迅影',
+    short: '雷刃迅影',
+    en: 'VOLT',
+    color: '#eab308',
+    accent: '#fef08a',
+    vfx: 'lightning',
+    defaultGender: 'm',
+    superName: '疾雷瞬斬',
+    superSub: '閃電連斬 · 破盾 300 傷害',
+    svg: (gender = 'm') => {
+      const u = ++_heroSvgUid;
+      const isF = gender === 'f';
+      return `
+      <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg" aria-label="雷刃迅影">
+        <defs>
+          <radialGradient id="vlt_aura_${u}" cx="50%" cy="60%" r="55%">
+            <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.95"/>
+            <stop offset="52%" stop-color="#facc15" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#a16207" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="vlt_suit_${u}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#334155"/>
+            <stop offset="55%" stop-color="#0f172a"/>
+            <stop offset="100%" stop-color="#020617"/>
+          </linearGradient>
+          <linearGradient id="vlt_blade_${u}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="45%" stop-color="#fef08a"/>
+            <stop offset="100%" stop-color="#eab308"/>
+          </linearGradient>
+          <linearGradient id="vlt_scarf_${u}" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#fde047"/>
+            <stop offset="100%" stop-color="#f59e0b"/>
+          </linearGradient>
+        </defs>
+
+        <!-- 爆發氣場 (KI AURA + 狂雷電弧) -->
+        <g class="ki-aura">
+          <path d="M22 164 L32 108 L18 96 L46 66 L36 30 L74 36 L88 6 L104 34 L140 20 L128 66 L160 72 L138 110 L154 164 Z" fill="url(#vlt_aura_${u})" stroke="#fef08a" stroke-width="2" stroke-linejoin="round"/>
+          <polyline points="20,66 36,52 28,46 46,24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="154,54 140,42 150,34 134,14" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="16,134 32,124 24,116 40,104" fill="none" stroke="#fef08a" stroke-width="2.2" stroke-linecap="round"/>
+        </g>
+
+        ${isF ? `<!-- 女雷忍閃電雙馬尾 -->
+          <path d="M58 40 C30 22, 16 48, 18 82 L34 72 L24 94 C44 82, 54 62, 62 48 Z" fill="#0f172a" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M54 44 L28 62 L38 66 L26 84" fill="none" stroke="#facc15" stroke-width="3" stroke-linecap="round"/>
+          <path d="M110 40 C134 24, 146 46, 144 76 L130 68 L138 88 C122 76, 114 60, 108 48 Z" fill="#0f172a" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M114 44 L134 60 L126 64 L136 80" fill="none" stroke="#facc15" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="58" cy="41" r="4.5" fill="#facc15" stroke="#111827" stroke-width="2"/>
+          <circle cx="110" cy="41" r="4.5" fill="#facc15" stroke="#111827" stroke-width="2"/>` : ''}
+
+        <!-- 疾風鋸齒閃電長圍巾 -->
+        <path d="M68 74 L32 68 L42 80 L10 86 L28 96 L14 108 L64 90 Z" fill="url(#vlt_scarf_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M60 80 L30 88" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+
+        <!-- 後手反持雷刃 -->
+        <g>
+          <polygon points="58,96 22,126 38,122 24,140 62,108" fill="url(#vlt_blade_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+          <circle cx="56" cy="100" r="7" fill="#1e293b" stroke="#111827" stroke-width="2.4"/>
+        </g>
+
+        <!-- 敏捷忍者雙腿與繃帶靴 -->
+        <g>
+          <path d="M66 122 L46 150 L62 158 L82 128 Z" fill="url(#vlt_suit_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M90 120 L108 152 L126 146 L106 118 Z" fill="url(#vlt_suit_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M44 148 L64 154 L66 164 L36 164 C36 156, 39 150, 44 148 Z" fill="#1e293b" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M106 146 L130 144 C138 148, 140 156, 136 164 L104 164 Z" fill="#1e293b" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M46 154 L62 157 M108 152 L128 150" stroke="#facc15" stroke-width="3" stroke-linecap="round"/>
+        </g>
+
+        <!-- 雷忍裝甲身軀（女：俐落雷忍戰裙） -->
+        <g>
+          <path d="M62 76 L108 76 L102 122 L66 122 Z" fill="url(#vlt_suit_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+          ${isF ? `<path d="M62 114 L106 114 L118 134 L50 134 Z" fill="#0f172a" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M52 128 L116 128 L118 134 L50 134 Z" fill="#facc15" stroke="#111827" stroke-width="2"/>` : ''}
+          <polygon points="88,80 76,98 86,98 78,116 98,94 87,94" fill="#facc15" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M60 72 Q85 84 110 72 L108 84 Q85 94 62 84 Z" fill="url(#vlt_scarf_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+        </g>
+
+        <!-- 頭部與黑金閃電髮型 -->
+        <g>
+          ${isF
+            ? `<path d="M58 54 C54 24, 72 16, 94 18 C112 22, 114 40, 108 54 Z" fill="#0f172a" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+               <path d="M70 22 L82 36 L94 22 L104 38 L66 38 Z" fill="#facc15" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>`
+            : `<path d="M56 54 L34 40 L52 34 L38 16 L66 24 L82 6 L96 22 L124 14 L112 36 L130 42 L108 54 Z" fill="#0f172a" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+               <path d="M74 16 L82 32 L92 14 L96 32 L112 22 L102 38 L70 36 Z" fill="#facc15" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>`}
+          <path d="M64 46 L108 46 L108 60 C108 71, 98 78, 88 78 C77 78, 64 71, 64 59 Z" fill="${isF ? '#fef3c7' : '#fde68a'}" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M64 62 L76 66 L68 74 Z" fill="#1e293b"/>
+
+          <g class="face-normal">
+            <path d="M69 54 L83 58 L82 63 L70 62 Z" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+            <path d="M91 58 L106 54 L104 62 L91 63 Z" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+            <circle cx="78" cy="59.5" r="${isF ? 2.6 : 2.2}" fill="#ca8a04"/>
+            <circle cx="97" cy="59.5" r="${isF ? 2.6 : 2.2}" fill="#ca8a04"/>
+            <circle cx="79" cy="58.6" r="0.9" fill="#ffffff"/>
+            <circle cx="98" cy="58.6" r="0.9" fill="#ffffff"/>
+            ${isF ? `<path d="M66 53 L73 56 M108 53 L101 56" stroke="#111827" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="71" cy="66" rx="3.2" ry="1.4" fill="#fb7185" opacity="0.45"/><ellipse cx="102" cy="66" rx="3.2" ry="1.4" fill="#fb7185" opacity="0.45"/>` : ''}
+            <path d="M67 51 L84 57 M108 51 L90 57" stroke="#111827" stroke-width="${isF ? 2.4 : 3}" stroke-linecap="round"/>
+            <path d="M80 71 Q90 74 100 68" fill="none" stroke="#111827" stroke-width="2.3" stroke-linecap="round"/>
+          </g>
+
+          <g class="face-hurt">
+            <path d="M70 54 L81 59 L70 63 M105 54 L93 59 L105 63" fill="none" stroke="#111827" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <ellipse cx="72" cy="66" rx="4" ry="2" fill="#ef4444" opacity="0.65"/>
+            <ellipse cx="101" cy="66" rx="4" ry="2" fill="#ef4444" opacity="0.65"/>
+            <path d="M78 68 L99 68 L97 74 L80 74 Z" fill="#ffffff" stroke="#111827" stroke-width="2.2"/>
+            <line x1="85" y1="68" x2="85" y2="74" stroke="#111827" stroke-width="1.5"/>
+            <line x1="92" y1="68" x2="92" y2="74" stroke="#111827" stroke-width="1.5"/>
+            <path d="M112 49 C115 49, 116 55, 112 57 C109 55, 110 49, 112 49 Z" fill="#38bdf8" stroke="#111827" stroke-width="1.5"/>
+          </g>
+
+          <g class="face-cast">
+            <path d="M68 53 L83 58 L82 63 L70 62 Z" fill="#fef08a" stroke="#111827" stroke-width="2.2"/>
+            <path d="M91 58 L107 53 L105 62 L91 63 Z" fill="#fef08a" stroke="#111827" stroke-width="2.2"/>
+            <circle cx="78" cy="59.5" r="1.9" fill="#ffffff"/>
+            <circle cx="97" cy="59.5" r="1.9" fill="#ffffff"/>
+            <path d="M66 50 L84 57 M108 50 L90 57" stroke="#111827" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M79 67 Q89 65 99 67 L96 76 Q89 78 82 76 Z" fill="#7f1d1d" stroke="#111827" stroke-width="2.2"/>
+            <path d="M81 68 L97 68 L96 71 L82 71 Z" fill="#ffffff"/>
+          </g>
+        </g>
+
+        <!-- 前手電漿狂雷巨刃 -->
+        <g>
+          <path d="M104 86 L122 92 L118 104 L100 98 Z" fill="#0f172a" stroke="#111827" stroke-width="2.5"/>
+          <polygon points="116,90 166,44 152,74 172,72 122,108" fill="url(#vlt_blade_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+          <polyline points="124,94 156,58 148,74 162,74" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="117" cy="97" r="8" fill="#1e293b" stroke="#facc15" stroke-width="2.4"/>
+        </g>
+      </svg>`;
+    }
+  },
+  {
+    id: 'sylvia',
+    name: '森弓・翡翠',
+    short: '森弓翡翠',
+    en: 'SYLVIA',
+    color: '#22c55e',
+    accent: '#bbf7d0',
+    vfx: 'leaf',
+    defaultGender: 'f',
+    superName: '星辰萬箭雨',
+    superSub: '翡翠箭雨 · 破盾 300 傷害',
+    svg: (gender = 'f') => {
+      const u = ++_heroSvgUid;
+      const isF = gender !== 'm';
+      return `
+      <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg" aria-label="森弓翡翠">
+        <defs>
+          <radialGradient id="syl_aura_${u}" cx="50%" cy="60%" r="55%">
+            <stop offset="0%" stop-color="#dcfce7" stop-opacity="0.95"/>
+            <stop offset="55%" stop-color="#22c55e" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#15803d" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="syl_hair_${u}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#4ade80"/>
+            <stop offset="55%" stop-color="#16a34a"/>
+            <stop offset="100%" stop-color="#14532d"/>
+          </linearGradient>
+          <linearGradient id="syl_cloak_${u}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#22c55e"/>
+            <stop offset="100%" stop-color="#15803d"/>
+          </linearGradient>
+          <linearGradient id="syl_bow_${u}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#bbf7d0"/>
+            <stop offset="50%" stop-color="#22c55e"/>
+            <stop offset="100%" stop-color="#facc15"/>
+          </linearGradient>
+        </defs>
+
+        <!-- 爆發氣場 (KI AURA + 翡翠風紋) -->
+        <g class="ki-aura">
+          <path d="M24 166 C16 128, 28 96, 20 68 L42 82 C38 48, 56 20, 74 10 L84 34 C96 14, 114 14, 124 32 L120 56 C142 46, 156 68, 146 102 L162 104 C156 132, 158 152, 148 166 Z" fill="url(#syl_aura_${u})" stroke="#bbf7d0" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M28 112 Q14 96 30 82 Q44 96 28 112 Z" fill="#bbf7d0" opacity="0.85"/>
+          <path d="M148 56 Q162 42 152 28 Q138 42 148 56 Z" fill="#fef08a" opacity="0.9"/>
+        </g>
+
+        <!-- 馬尾（女）或披風箭筒（男） -->
+        <g>
+          ${isF
+            ? `<path d="M58 46 C34 34, 16 56, 14 88 C26 78, 34 86, 30 102 C46 90, 56 72, 62 56 Z" fill="url(#syl_hair_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+               <circle cx="58" cy="48" r="5" fill="#facc15" stroke="#111827" stroke-width="2"/>`
+            : `<path d="M58 76 C36 88, 24 114, 18 138 L48 130 L64 112 Z" fill="#14532d" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>`}
+          <path d="M48 72 L36 60 L44 54 L56 68 Z" fill="#92400e" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M36 60 L30 50 M42 56 L38 46" stroke="#fde047" stroke-width="2.8" stroke-linecap="round"/>
+        </g>
+
+        <!-- 雙腿與森之遊俠長靴 -->
+        <g>
+          <path d="M66 122 L54 152 L70 156 L80 126 Z" fill="${isF ? '#3f6212' : '#1e293b'}" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M88 122 L102 152 L118 148 L104 120 Z" fill="${isF ? '#3f6212' : '#1e293b'}" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M50 144 L72 148 L74 164 L44 164 C44 154, 46 148, 50 144 Z" fill="#854d0e" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M100 144 L122 142 C130 147, 132 156, 128 164 L98 164 Z" fill="#854d0e" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M52 146 L70 149 M102 145 L120 144" stroke="#4ade80" stroke-width="3" stroke-linecap="round"/>
+        </g>
+
+        <!-- 遊俠戰衣（女：百褶綠裙 / 男：勁裝獵衣） -->
+        <g>
+          ${isF
+            ? `<path d="M58 76 L104 76 L114 130 L48 130 Z" fill="url(#syl_cloak_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+               <path d="M48 124 L114 124 L116 132 L46 132 Z" fill="#facc15" stroke="#111827" stroke-width="2"/>`
+            : `<path d="M56 76 L108 76 L106 124 L58 124 Z" fill="url(#syl_cloak_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>`}
+          <path d="M70 76 L94 76 L90 124 L72 124 Z" fill="#f0fdf4" stroke="#111827" stroke-width="2.2"/>
+          <path d="M54 74 C40 84, 34 98, 42 106 L64 94 L106 94 L112 80 Z" fill="#16a34a" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+          <line x1="66" y1="78" x2="98" y2="116" stroke="#92400e" stroke-width="5"/>
+          <circle cx="82" cy="84" r="5" fill="#facc15" stroke="#111827" stroke-width="2"/>
+          <rect x="60" y="114" width="44" height="9" rx="2" fill="#78350f" stroke="#111827" stroke-width="2.4"/>
+        </g>
+
+        <!-- 頭部（女：柔美羽飾馬尾 / 男：率性疾風刺蝟短髮） -->
+        <g>
+          ${isF
+            ? `<path d="M58 54 C54 26, 72 16, 92 20 C110 24, 114 42, 108 58 L98 46 L66 46 Z" fill="url(#syl_hair_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+               <path d="M62 32 L46 18 L58 22 L66 12 L72 30 Z" fill="#facc15" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>`
+            : `<path d="M56 54 L38 42 L54 34 L42 18 L66 24 L82 8 L96 22 L120 16 L110 36 L126 42 L106 54 Z" fill="url(#syl_hair_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+               <path d="M60 44 Q84 39 108 44 L106 49 Q84 44 62 49 Z" fill="#facc15" stroke="#111827" stroke-width="2"/>`}
+          <path d="M62 46 L104 46 L104 60 C104 71, 95 79, 85 79 C74 79, 62 71, 62 59 Z" fill="#fef3c7" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M60 44 L72 34 L76 52 L84 36 L92 52 L102 38 L108 50 L104 34 L62 34 Z" fill="url(#syl_hair_${u})" stroke="#111827" stroke-width="2.3" stroke-linejoin="round"/>
+
+          <g class="face-normal">
+            <path d="M67 54 L80 57 L80 64 L68 63 Z" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+            <path d="M89 57 L102 54 L101 63 L89 64 Z" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+            <circle cx="75.5" cy="60" r="${isF ? 2.8 : 2.3}" fill="#15803d"/>
+            <circle cx="94.5" cy="60" r="${isF ? 2.8 : 2.3}" fill="#15803d"/>
+            <circle cx="76.5" cy="58.8" r="1" fill="#ffffff"/>
+            <circle cx="95.5" cy="58.8" r="1" fill="#ffffff"/>
+            ${isF ? `<path d="M65 53 L71 55 M104 53 L98 55" stroke="#111827" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="69" cy="66" rx="3.2" ry="1.4" fill="#fb7185" opacity="0.45"/><ellipse cx="100" cy="66" rx="3.2" ry="1.4" fill="#fb7185" opacity="0.45"/>` : ''}
+            <path d="M66 51 L81 55 M103 51 L88 55" stroke="#111827" stroke-width="${isF ? 2.4 : 3}" stroke-linecap="round"/>
+            <path d="M78 70 Q86 75 94 70" fill="none" stroke="#111827" stroke-width="2.3" stroke-linecap="round"/>
+          </g>
+
+          <g class="face-hurt">
+            <path d="M68 55 L79 60 L68 64 M101 55 L90 60 L101 64" fill="none" stroke="#111827" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <ellipse cx="70" cy="67" rx="4.2" ry="2" fill="#ef4444" opacity="0.65"/>
+            <ellipse cx="99" cy="67" rx="4.2" ry="2" fill="#ef4444" opacity="0.65"/>
+            <path d="M77 69 L95 69 L93 75 L79 75 Z" fill="#ffffff" stroke="#111827" stroke-width="2.2"/>
+            <line x1="83" y1="69" x2="83" y2="75" stroke="#111827" stroke-width="1.5"/>
+            <line x1="89" y1="69" x2="89" y2="75" stroke="#111827" stroke-width="1.5"/>
+            <path d="M108 50 C111 50, 112 56, 108 58 C105 56, 106 50, 108 50 Z" fill="#38bdf8" stroke="#111827" stroke-width="1.5"/>
+          </g>
+
+          <g class="face-cast">
+            <path d="M67 54 L80 57 L80 64 L68 63 Z" fill="#bbf7d0" stroke="#111827" stroke-width="2.2"/>
+            <path d="M89 57 L102 54 L101 63 L89 64 Z" fill="#bbf7d0" stroke="#111827" stroke-width="2.2"/>
+            <circle cx="75.5" cy="60" r="2.2" fill="#facc15"/>
+            <circle cx="94.5" cy="60" r="2.2" fill="#facc15"/>
+            <path d="M65 50 L81 55 M104 50 L88 55" stroke="#111827" stroke-width="3" stroke-linecap="round"/>
+            <path d="M77 68 Q86 65 95 68 L93 77 Q86 79 79 77 Z" fill="#7f1d1d" stroke="#111827" stroke-width="2.2"/>
+            <path d="M79 69 L93 69 L92 72 L80 72 Z" fill="#ffffff"/>
+          </g>
+        </g>
+
+        <!-- 翡翠星辰能量長弓與拉弦光箭 -->
+        <g>
+          <polyline points="118,40 88,92 118,144" fill="none" stroke="#dcfce7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M114 36 C152 54, 152 130, 114 148 L122 140 C142 122, 142 62, 122 44 Z" fill="url(#syl_bow_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <polygon points="138,92 148,84 146,92 148,100" fill="#facc15" stroke="#111827" stroke-width="2"/>
+          <circle cx="88" cy="92" r="6.5" fill="#fef3c7" stroke="#111827" stroke-width="2.4"/>
+          <circle cx="132" cy="92" r="7" fill="#fef3c7" stroke="#111827" stroke-width="2.4"/>
+          <line x1="88" y1="92" x2="164" y2="92" stroke="#fef08a" stroke-width="5" stroke-linecap="round"/>
+          <line x1="88" y1="92" x2="164" y2="92" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+          <polygon points="174,92 154,82 158,92 154,102" fill="#facc15" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M164 78 L166 86 L174 88 L166 90 L164 98 L162 90 L154 88 L162 86 Z" fill="#ffffff" opacity="0.9"/>
+        </g>
+      </svg>`;
+    }
+  },
+  {
+    id: 'titan',
+    name: '鋼盾・鐵壁',
+    short: '鋼盾鐵壁',
+    en: 'TITAN',
+    color: '#64748b',
+    accent: '#e2e8f0',
+    vfx: 'steel',
+    defaultGender: 'm',
+    superName: '裂地重擊波',
+    superSub: '震盪重錘 · 破盾 300 傷害',
+    svg: (gender = 'm') => {
+      const u = ++_heroSvgUid;
+      const isF = gender === 'f';
+      return `
+      <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg" aria-label="鋼盾鐵壁">
+        <defs>
+          <radialGradient id="ttn_aura_${u}" cx="50%" cy="62%" r="55%">
+            <stop offset="0%" stop-color="#fef08a" stop-opacity="0.92"/>
+            <stop offset="55%" stop-color="#f59e0b" stop-opacity="0.68"/>
+            <stop offset="100%" stop-color="#475569" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="ttn_steel_${u}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#e2e8f0"/>
+            <stop offset="48%" stop-color="#64748b"/>
+            <stop offset="100%" stop-color="#1e293b"/>
+          </linearGradient>
+          <linearGradient id="ttn_gold_${u}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fef08a"/>
+            <stop offset="50%" stop-color="#f59e0b"/>
+            <stop offset="100%" stop-color="#92400e"/>
+          </linearGradient>
+          <radialGradient id="ttn_core_${u}" cx="45%" cy="40%" r="60%">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="55%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#0369a1"/>
+          </radialGradient>
+        </defs>
+
+        <!-- 爆發氣場 (KI AURA + 震地金波) -->
+        <g class="ki-aura">
+          <path d="M18 166 L14 114 L28 118 L24 60 L50 70 L66 12 L88 32 L108 10 L122 50 L150 40 L144 92 L166 94 L154 166 Z" fill="url(#ttn_aura_${u})" stroke="#fde047" stroke-width="2.2" stroke-linejoin="round"/>
+          <polygon points="24,158 34,140 44,158" fill="#cbd5e1" stroke="#111827" stroke-width="2"/>
+          <polygon points="136,158 148,138 158,158" fill="#cbd5e1" stroke="#111827" stroke-width="2"/>
+        </g>
+
+        ${isF ? `<!-- 女武神高馬尾能量光束髮尾 -->
+          <path d="M62 32 C34 24, 16 48, 16 86 C28 74, 34 86, 30 104 C48 92, 58 68, 66 44 Z" fill="#38bdf8" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M58 36 C40 36, 26 56, 24 78" fill="none" stroke="#e0f2fe" stroke-width="2.8" stroke-linecap="round"/>` : ''}
+
+        <!-- 左手重裝鋼鐵塔盾 -->
+        <g>
+          <path d="M22 72 L54 68 L56 124 L36 138 L18 122 Z" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M28 78 L48 75 L49 118 L36 128 L25 116 Z" fill="#334155" stroke="#cbd5e1" stroke-width="1.8"/>
+          <polygon points="37,88 45,100 37,112 29,100" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2"/>
+        </g>
+
+        <!-- 雙腿（男：重甲巨腿 / 女：修長女武神裝甲靴） -->
+        <g>
+          ${isF
+            ? `<path d="M60 124 L52 152 L70 156 L78 126 Z" fill="#1e293b" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+               <path d="M90 124 L98 152 L116 148 L106 122 Z" fill="#1e293b" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+               <path d="M48 146 L74 148 L76 164 L42 164 Z" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+               <path d="M96 146 L124 146 L128 164 L92 164 Z" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+               <path d="M50 151 L72 152 M98 151 L122 151" stroke="#facc15" stroke-width="2.8" stroke-linecap="round"/>`
+            : `<rect x="52" y="122" width="24" height="34" rx="5" fill="#334155" stroke="#111827" stroke-width="3"/>
+               <rect x="92" y="122" width="24" height="34" rx="5" fill="#334155" stroke="#111827" stroke-width="3"/>
+               <polygon points="50,130 78,130 74,142 54,142" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2.4"/>
+               <polygon points="90,130 118,130 114,142 94,142" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2.4"/>
+               <path d="M44 150 L80 150 L82 164 L40 164 Z" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+               <path d="M90 150 L128 150 L132 164 L88 164 Z" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>`}
+        </g>
+
+        <!-- 胸甲與肩甲（女：女武神裝甲戰裙） -->
+        <g>
+          <path d="${isF ? 'M54 74 L114 74 L108 118 L60 118 Z' : 'M46 72 L122 72 L116 126 L52 126 Z'}" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="3.2" stroke-linejoin="round"/>
+          ${isF ? `<path d="M56 114 L112 114 L122 134 L46 134 Z" fill="#334155" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M48 128 L120 128 L122 134 L46 134 Z" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2"/>` : ''}
+          <path d="${isF ? 'M38 70 L64 68 L62 88 L42 86 Z' : 'M32 66 C32 54, 58 54, 64 68 L62 94 L34 90 Z'}" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+          <path d="${isF ? 'M104 68 L130 70 L126 86 L106 88 Z' : 'M104 68 C110 54, 136 54, 136 66 L134 90 L106 94 Z'}" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="${isF ? 50 : 46}" cy="74" r="3" fill="#facc15" stroke="#111827" stroke-width="1.6"/>
+          <circle cx="${isF ? 118 : 122}" cy="74" r="3" fill="#facc15" stroke="#111827" stroke-width="1.6"/>
+          <circle cx="84" cy="96" r="${isF ? 12 : 14}" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2.8"/>
+          <circle cx="84" cy="96" r="${isF ? 7.5 : 8.5}" fill="url(#ttn_core_${u})" stroke="#111827" stroke-width="2"/>
+          <rect x="${isF ? 58 : 52}" y="112" width="${isF ? 52 : 64}" height="10" rx="3" fill="#1e293b" stroke="#111827" stroke-width="2.4"/>
+          <rect x="74" y="113" width="20" height="8" rx="2" fill="#f59e0b" stroke="#111827" stroke-width="2"/>
+        </g>
+
+        <!-- 頭部（男：重鋼戰盔 / 女：女武神飛翼金冠與露臉精悍雙眸） -->
+        <g>
+          <path d="${isF ? 'M58 36 L34 22 L48 44 Z' : 'M58 32 L36 14 L54 42 Z'}" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="${isF ? 'M110 36 L134 22 L120 44 Z' : 'M110 32 L132 14 L114 42 Z'}" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M56 30 C64 16, 104 16, 112 30 L114 68 L54 68 Z" fill="${isF ? '#38bdf8' : `url(#ttn_steel_${u})`}" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+          ${isF ? `<path d="M56 34 Q84 22 112 34 L110 44 Q84 36 58 44 Z" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="2.4"/>` : ''}
+          <polygon points="84,18 92,38 84,46 76,38" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="2.2"/>
+          <path d="M62 44 L106 44 L104 72 C96 78, 72 78, 64 72 Z" fill="${isF ? '#fef3c7' : '#fed7aa'}" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+          ${isF
+            ? `<path d="M60 44 L72 38 L75 51 L84 40 L93 51 L104 38 L108 48 L60 48 Z" fill="#38bdf8" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>`
+            : `<rect x="61" y="45" width="46" height="15" rx="4" fill="#0f172a" stroke="#111827" stroke-width="2.4"/>`}
+
+          <g class="face-normal">
+            ${isF
+              ? `<path d="M67 52 L80 55 L80 61 L68 60 Z" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+                 <path d="M88 55 L101 52 L100 60 L88 61 Z" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+                 <circle cx="75" cy="57.5" r="2.6" fill="#0284c7"/><circle cx="93" cy="57.5" r="2.6" fill="#0284c7"/>
+                 <circle cx="76" cy="56.5" r="1" fill="#ffffff"/><circle cx="94" cy="56.5" r="1" fill="#ffffff"/>
+                 <path d="M65 51 L71 53 M103 51 L97 53" stroke="#111827" stroke-width="2.6" stroke-linecap="round"/>
+                 <path d="M77 68 Q84 72 91 68" fill="none" stroke="#111827" stroke-width="2.4" stroke-linecap="round"/>`
+              : `<polygon points="66,49 81,52 79,57 67,56" fill="#38bdf8"/>
+                 <polygon points="102,49 87,52 89,57 101,56" fill="#38bdf8"/>
+                 <line x1="69" y1="51" x2="77" y2="53" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+                 <line x1="99" y1="51" x2="91" y2="53" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+                 <path d="M75 68 L93 68" stroke="#111827" stroke-width="3" stroke-linecap="round"/>`}
+          </g>
+
+          <g class="face-hurt">
+            <path d="M68 48 L79 53 L68 57 M100 48 L89 53 L100 57" fill="none" stroke="${isF ? '#111827' : '#f87171'}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M74 64 L94 64 L92 71 L76 71 Z" fill="#ffffff" stroke="#111827" stroke-width="2.2"/>
+            <line x1="81" y1="64" x2="81" y2="71" stroke="#111827" stroke-width="1.6"/>
+            <line x1="87" y1="64" x2="87" y2="71" stroke="#111827" stroke-width="1.6"/>
+            <path d="M114 42 L124 36 M115 48 L126 48" stroke="#facc15" stroke-width="2.4" stroke-linecap="round"/>
+          </g>
+
+          <g class="face-cast">
+            <polygon points="65,48 82,52 80,58 66,57" fill="#fef08a" stroke="#111827" stroke-width="${isF ? 1.8 : 0}"/>
+            <polygon points="103,48 86,52 88,58 102,57" fill="#fef08a" stroke="#111827" stroke-width="${isF ? 1.8 : 0}"/>
+            <path d="M73 63 Q84 60 95 63 L93 73 Q84 76 75 73 Z" fill="#7f1d1d" stroke="#111827" stroke-width="2.2"/>
+            <path d="M76 64 L92 64 L91 67 L77 67 Z" fill="#ffffff"/>
+          </g>
+        </g>
+
+        <!-- 推進式裂地重力巨錘 -->
+        <g>
+          <line x1="112" y1="114" x2="144" y2="58" stroke="#111827" stroke-width="11" stroke-linecap="round"/>
+          <line x1="112" y1="114" x2="144" y2="58" stroke="#cbd5e1" stroke-width="5.5" stroke-linecap="round"/>
+          <g transform="rotate(28 144 58)">
+            <rect x="118" y="34" width="50" height="32" rx="6" fill="url(#ttn_gold_${u})" stroke="#111827" stroke-width="3.2"/>
+            <rect x="122" y="38" width="12" height="24" rx="2" fill="#475569" stroke="#111827" stroke-width="2"/>
+            <rect x="152" y="38" width="12" height="24" rx="2" fill="#475569" stroke="#111827" stroke-width="2"/>
+            <line x1="136" y1="42" x2="150" y2="42" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+          </g>
+          <circle cx="122" cy="96" r="10" fill="url(#ttn_steel_${u})" stroke="#111827" stroke-width="2.8"/>
+        </g>
+      </svg>`;
+    }
+  },
+  {
+    id: 'nova',
+    name: '星法・黎明',
+    short: '星法黎明',
+    en: 'NOVA',
+    color: '#ec4899',
+    accent: '#fbcfe8',
+    vfx: 'star',
+    defaultGender: 'f',
+    superName: '曙光星隕炮',
+    superSub: '星輝衝擊 · 破盾 300 傷害',
+    svg: (gender = 'f') => {
+      const u = ++_heroSvgUid;
+      const isF = gender !== 'm';
+      return `
+      <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg" aria-label="星法黎明">
+        <defs>
+          <radialGradient id="nva_aura_${u}" cx="50%" cy="60%" r="56%">
+            <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95"/>
+            <stop offset="48%" stop-color="#ec4899" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#7e22ce" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="nva_hat_${u}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${isF ? '#f472b6' : '#a855f7'}"/>
+            <stop offset="55%" stop-color="${isF ? '#db2777' : '#7e22ce'}"/>
+            <stop offset="100%" stop-color="${isF ? '#6b21a8' : '#312e81'}"/>
+          </linearGradient>
+          <linearGradient id="nva_robe_${u}" x1="0" y1="0" x2="0.8" y2="1">
+            <stop offset="0%" stop-color="${isF ? '#ec4899' : '#7c3aed'}"/>
+            <stop offset="58%" stop-color="${isF ? '#be185d' : '#4c1d95'}"/>
+            <stop offset="100%" stop-color="${isF ? '#581c87' : '#1e1b4b'}"/>
+          </linearGradient>
+          <linearGradient id="nva_star_${u}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="45%" stop-color="#fef08a"/>
+            <stop offset="100%" stop-color="#f59e0b"/>
+          </linearGradient>
+        </defs>
+
+        <!-- 爆發氣場 (KI AURA + 宇宙星環) -->
+        <g class="ki-aura">
+          <path d="M22 166 C14 128, 28 96, 18 68 L40 82 C38 46, 56 22, 74 12 L84 32 C98 10, 118 18, 124 44 L148 36 C142 74, 162 96, 152 134 L160 166 Z" fill="url(#nva_aura_${u})" stroke="#fbcfe8" stroke-width="2" stroke-linejoin="round"/>
+          <ellipse cx="88" cy="96" rx="68" ry="20" fill="none" stroke="#fef08a" stroke-width="2.2" stroke-dasharray="10 6" transform="rotate(-18 88 96)" opacity="0.85"/>
+          <path d="M28 52 L31 60 L39 63 L31 66 L28 74 L25 66 L17 63 L25 60 Z" fill="#fef08a"/>
+          <path d="M148 112 L150 118 L156 120 L150 122 L148 128 L146 122 L140 120 L146 118 Z" fill="#ffffff"/>
+        </g>
+
+        <!-- 魔導長袍（女：星輝魔導裙 / 男：星際魔導長大衣＋帥氣戰褲） -->
+        <g>
+          <path d="M62 82 C36 92, 22 118, 18 148 L52 142 L68 122 Z" fill="#6b21a8" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          ${isF
+            ? `<path d="M58 80 L106 80 L122 158 L42 158 Z" fill="url(#nva_robe_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+               <path d="M44 148 L120 148 L122 158 L42 158 Z" fill="#facc15" stroke="#111827" stroke-width="2.4"/>
+               <path d="M74 82 L90 82 L94 156 L70 156 Z" fill="#fdf2f8" stroke="#111827" stroke-width="2.2"/>
+               <path d="M54 156 L72 156 L70 165 L48 165 Z" fill="#581c87" stroke="#111827" stroke-width="2.4"/>
+               <path d="M92 156 L112 156 L118 165 L92 165 Z" fill="#581c87" stroke="#111827" stroke-width="2.4"/>`
+            : `<path d="M62 122 L52 154 L70 158 L78 126 Z" fill="#1e1b4b" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+               <path d="M88 122 L98 154 L116 150 L104 122 Z" fill="#1e1b4b" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+               <path d="M48 150 L72 153 L74 165 L42 165 Z" fill="#581c87" stroke="#111827" stroke-width="2.6"/>
+               <path d="M94 150 L118 148 L124 165 L92 165 Z" fill="#581c87" stroke="#111827" stroke-width="2.6"/>
+               <path d="M56 80 L108 80 L114 140 L94 134 L82 118 L70 134 L50 140 Z" fill="url(#nva_robe_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+               <path d="M72 80 L92 80 L88 120 L76 120 Z" fill="#fdf2f8" stroke="#111827" stroke-width="2.2"/>`}
+          <polygon points="82,92 86,102 97,102 88,109 92,120 82,113 72,120 76,109 67,102 78,102" fill="url(#nva_star_${u})" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M52 78 Q82 94 112 78 L116 92 Q82 108 48 92 Z" fill="${isF ? '#9d174d' : '#4c1d95'}" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+        </g>
+
+        <!-- 頭部＋大魔導巫師帽（女：飄逸金髮雙鬢 / 男：俐落金短髮） -->
+        <g>
+          ${isF
+            ? `<path d="M56 54 L42 94 L64 82 Z M106 54 L120 94 L98 82 Z" fill="#fde047" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>`
+            : `<path d="M56 52 L50 66 L64 64 Z M106 52 L112 66 L98 64 Z" fill="#fde047" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>`}
+          <path d="M62 50 L104 50 L104 64 C104 75, 94 82, 84 82 C73 82, 62 75, 62 63 Z" fill="#fef3c7" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M60 50 L72 44 L76 58 L84 46 L92 58 L104 46 L106 56 L60 56 Z" fill="#fde047" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+
+          <g class="face-normal">
+            <path d="M67 59 L79 61 L79 68 L68 67 Z" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+            <path d="M89 61 L101 59 L100 67 L89 68 Z" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+            <circle cx="74.5" cy="64" r="${isF ? 2.8 : 2.3}" fill="${isF ? '#9d174d' : '#6b21a8'}"/>
+            <circle cx="94.5" cy="64" r="${isF ? 2.8 : 2.3}" fill="${isF ? '#9d174d' : '#6b21a8'}"/>
+            <circle cx="75.5" cy="62.8" r="1.1" fill="#ffffff"/>
+            <circle cx="95.5" cy="62.8" r="1.1" fill="#ffffff"/>
+            ${isF ? `<path d="M65 58 L71 60 M103 58 L97 60" stroke="#111827" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="69" cy="70" rx="3.2" ry="1.4" fill="#fb7185" opacity="0.45"/><ellipse cx="99" cy="70" rx="3.2" ry="1.4" fill="#fb7185" opacity="0.45"/>` : ''}
+            <path d="M66 56 L80 59 M102 56 L88 59" stroke="#111827" stroke-width="${isF ? 2.3 : 3}" stroke-linecap="round"/>
+            <path d="M78 74 Q84 78 92 73" fill="none" stroke="#111827" stroke-width="2.2" stroke-linecap="round"/>
+          </g>
+
+          <g class="face-hurt">
+            <path d="M68 59 L78 64 L68 68 M100 59 L90 64 L100 68" fill="none" stroke="#111827" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <ellipse cx="70" cy="71" rx="4.2" ry="2" fill="#ef4444" opacity="0.65"/>
+            <ellipse cx="98" cy="71" rx="4.2" ry="2" fill="#ef4444" opacity="0.65"/>
+            <path d="M77 73 L93 73 L91 79 L79 79 Z" fill="#ffffff" stroke="#111827" stroke-width="2.1"/>
+            <line x1="83" y1="73" x2="83" y2="79" stroke="#111827" stroke-width="1.5"/>
+            <line x1="88" y1="73" x2="88" y2="79" stroke="#111827" stroke-width="1.5"/>
+            <path d="M107 55 C110 55, 111 61, 107 63 C104 61, 105 55, 107 55 Z" fill="#38bdf8" stroke="#111827" stroke-width="1.5"/>
+          </g>
+
+          <g class="face-cast">
+            <path d="M67 58 L79 61 L79 68 L68 67 Z" fill="#fef08a" stroke="#111827" stroke-width="2.2"/>
+            <path d="M89 61 L101 58 L100 67 L89 68 Z" fill="#fef08a" stroke="#111827" stroke-width="2.2"/>
+            <circle cx="74.5" cy="64" r="2.2" fill="#ec4899"/>
+            <circle cx="94.5" cy="64" r="2.2" fill="#ec4899"/>
+            <path d="M65 55 L80 59 M103 55 L88 59" stroke="#111827" stroke-width="3" stroke-linecap="round"/>
+            <path d="M77 72 Q84 70 92 72 L90 80 Q84 82 79 80 Z" fill="#7f1d1d" stroke="#111827" stroke-width="2.1"/>
+            <path d="M79 73 L90 73 L89 76 L80 76 Z" fill="#ffffff"/>
+          </g>
+
+          <!-- 歪尖大魔導巫師帽 -->
+          <path d="M40 50 C52 40, 114 40, 126 50 C112 58, 54 58, 40 50 Z" fill="${isF ? '#f472b6' : '#8b5cf6'}" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M52 48 L72 14 L54 10 L96 8 L112 48 Z" fill="url(#nva_hat_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M54 44 Q82 40 110 44 L112 49 Q82 45 52 49 Z" fill="#facc15" stroke="#111827" stroke-width="2.2"/>
+          <polygon points="82,36 85,42 91,42 86,46 88,52 82,48 76,52 78,46 73,42 79,42" fill="#fef08a" stroke="#111827" stroke-width="1.8"/>
+        </g>
+
+        <!-- 曙光星辰魔導巨杖 -->
+        <g>
+          <line x1="118" y1="158" x2="142" y2="54" stroke="#111827" stroke-width="9.5" stroke-linecap="round"/>
+          <line x1="118" y1="158" x2="142" y2="54" stroke="#fde68a" stroke-width="4.5" stroke-linecap="round"/>
+          <path d="M126 42 C118 58, 134 74, 152 68 C138 66, 132 54, 136 42 Z" fill="${isF ? '#f472b6' : '#a855f7'}" stroke="#111827" stroke-width="2.5" stroke-linejoin="round"/>
+          <polygon points="146,20 151,38 170,38 155,49 161,67 146,56 131,67 137,49 122,38 141,38" fill="url(#nva_star_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <circle cx="146" cy="46" r="5" fill="#ffffff" opacity="0.9"/>
+          <circle cx="128" cy="108" r="7.5" fill="#fef3c7" stroke="#111827" stroke-width="2.5"/>
+        </g>
+      </svg>`;
+    }
+  }
+];
+
+/* ================= 隱藏彩蛋專屬神機：機神・ZAKK-Ω（不列於一般 6 英雄清單） ================= */
+export const ZAKK_MECHA_HERO = {
+  id: 'zakk_mecha',
+  name: '機神・ZAKK-Ω',
+  short: '機神ZAKK',
+  en: 'ZAKK-Ω',
+  color: '#facc15',
+  accent: '#fef08a',
+  vfx: 'zakk',
+  defaultGender: 'm',
+  superName: '終極機神殲滅砲',
+  superSub: '黃金電漿殲滅 · 穿防破盾',
+  svg: () => {
+    const u = ++_heroSvgUid;
+    return `
+    <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg" aria-label="機神 ZAKK-Ω">
+      <defs>
+        <radialGradient id="zk_aura_${u}" cx="50%" cy="56%" r="56%">
+          <stop offset="0%" stop-color="#fef08a" stop-opacity="0.96"/>
+          <stop offset="48%" stop-color="#facc15" stop-opacity="0.68"/>
+          <stop offset="80%" stop-color="#38bdf8" stop-opacity="0.34"/>
+          <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="zk_white_${u}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="55%" stop-color="#e2e8f0"/>
+          <stop offset="100%" stop-color="#94a3b8"/>
+        </linearGradient>
+        <linearGradient id="zk_dark_${u}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#475569"/>
+          <stop offset="52%" stop-color="#1e293b"/>
+          <stop offset="100%" stop-color="#090d16"/>
+        </linearGradient>
+        <linearGradient id="zk_gold_${u}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fef9c3"/>
+          <stop offset="42%" stop-color="#facc15"/>
+          <stop offset="100%" stop-color="#b45309"/>
+        </linearGradient>
+        <linearGradient id="zk_plasma_${u}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="45%" stop-color="#38bdf8"/>
+          <stop offset="100%" stop-color="#0284c7"/>
+        </linearGradient>
+        <radialGradient id="zk_core_${u}" cx="45%" cy="40%" r="60%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="45%" stop-color="#38bdf8"/>
+          <stop offset="85%" stop-color="#0369a1"/>
+          <stop offset="100%" stop-color="#0f172a"/>
+        </radialGradient>
+      </defs>
+
+      <!-- 黃金機神氣場與浮游星環 (.ki-aura) -->
+      <g class="ki-aura">
+        <path d="M12 168 L10 112 L26 116 L18 54 L46 66 L62 8 L86 28 L108 6 L124 46 L154 34 L148 90 L170 96 L156 168 Z" fill="url(#zk_aura_${u})" stroke="#fde047" stroke-width="2.2" stroke-linejoin="round"/>
+        <ellipse cx="86" cy="96" rx="74" ry="20" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="10 6" opacity="0.72" transform="rotate(-14 86 96)"/>
+        <polygon points="22,42 26,34 30,42 26,50" fill="#fef08a" stroke="#111827" stroke-width="1.6"/>
+        <polygon points="146,28 150,20 154,28 150,36" fill="#38bdf8" stroke="#111827" stroke-width="1.6"/>
+      </g>
+
+      <!-- 背後超巨大黃金電漿光翼（左右 4 翼） -->
+      <g>
+        <!-- 左側主副光翼 -->
+        <path d="M62 78 L8 28 L24 62 L6 70 L50 96 Z" fill="url(#zk_plasma_${u})" stroke="#111827" stroke-width="2.4" stroke-linejoin="round" opacity="0.92"/>
+        <path d="M64 82 L14 38 L28 60 L54 88 Z" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M58 98 L16 106 L32 120 L58 110 Z" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+        <!-- 右側主副光翼 -->
+        <path d="M106 78 L162 24 L144 58 L164 68 L116 96 Z" fill="url(#zk_plasma_${u})" stroke="#111827" stroke-width="2.4" stroke-linejoin="round" opacity="0.92"/>
+        <path d="M104 82 L156 34 L140 58 L112 88 Z" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M110 98 L152 104 L138 118 L110 110 Z" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+      </g>
+
+      <!-- 腳底反重力電漿推進焰 -->
+      <path d="M50 166 L58 178 L66 166 Z" fill="#38bdf8" opacity="0.88"/>
+      <path d="M102 166 L110 178 L118 166 Z" fill="#38bdf8" opacity="0.88"/>
+
+      <!-- 重裝機甲雙腿與噴射戰靴 -->
+      <g>
+        <!-- 左腿 -->
+        <path d="M64 118 L50 144 L44 166 L74 166 L78 142 L80 120 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+        <polygon points="56,134 74,130 72,148 52,148" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.2"/>
+        <path d="M42 158 L74 156 L76 168 L40 168 Z" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+        <rect x="48" y="160" width="18" height="4" rx="1.5" fill="#facc15"/>
+        <!-- 右腿 -->
+        <path d="M90 120 L92 142 L96 166 L126 166 L118 144 L106 118 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+        <polygon points="96,130 114,134 118,148 98,148" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.2"/>
+        <path d="M94 156 L126 158 L128 168 L92 168 Z" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+        <rect x="102" y="160" width="18" height="4" rx="1.5" fill="#facc15"/>
+      </g>
+
+      <!-- 腰部裙甲與核心扣 -->
+      <g>
+        <polygon points="62,114 106,114 114,130 96,126 84,134 72,126 54,130" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+        <polygon points="78,113 90,113 93,128 84,135 75,128" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+        <polygon points="84,117 88,123 84,129 80,123" fill="#ef4444" stroke="#111827" stroke-width="1.4"/>
+      </g>
+
+      <!-- 機神重裝軀幹與 Z-CORE 電漿核心 -->
+      <g>
+        <path d="M52 74 L116 74 L108 115 L60 115 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+        <!-- 胸前深藍鋼甲 V 型裝甲板 -->
+        <path d="M56 77 L84 89 L112 77 L106 108 L84 114 L62 108 Z" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
+        <!-- 左右金色散熱排氣口 -->
+        <polygon points="60,84 73,88 71,100 61,97" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2"/>
+        <polygon points="108,84 95,88 97,100 107,97" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2"/>
+        <!-- 中央六角 Z-CORE 電漿爐 -->
+        <polygon points="84,82 95,89 95,102 84,109 73,102 73,89" fill="url(#zk_core_${u})" stroke="#fde047" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M78 90 L90 90 L79 101 L90 101" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+
+      <!-- 左臂重裝護盾拳 -->
+      <g>
+        <path d="M40 86 L24 106 L34 128 L52 122 L54 96 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M22 104 L36 100 L44 126 L26 130 Z" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="34" cy="115" r="4.5" fill="#38bdf8" stroke="#111827" stroke-width="1.6"/>
+      </g>
+
+      <!-- 左右超霸氣帝王黃金肩甲 -->
+      <g>
+        <!-- 左肩甲 -->
+        <path d="M32 68 L62 64 L58 92 L26 88 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M26 62 L58 58 L60 72 L24 76 Z" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.5" stroke-linejoin="round"/>
+        <rect x="34" y="77" width="16" height="5" rx="2" fill="#38bdf8" stroke="#111827" stroke-width="1.4"/>
+        <!-- 右肩甲 -->
+        <path d="M106 64 L138 68 L144 88 L110 92 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M110 58 L144 62 L146 76 L108 72 Z" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.5" stroke-linejoin="round"/>
+        <rect x="118" y="77" width="16" height="5" rx="2" fill="#38bdf8" stroke="#111827" stroke-width="1.4"/>
+      </g>
+
+      <!-- 機神頭部裝甲 + 帝王黃金 V 字天線冠（對齊 3 階段戰損座標 yOff=-3） -->
+      <g>
+        <!-- 頭盔主體 -->
+        <path d="M62 40 L72 28 L96 28 L106 40 L104 64 L84 73 L64 64 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+        <!-- 頭頂感應器冠 -->
+        <path d="M77 22 L91 22 L94 34 L74 34 Z" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+        <rect x="80" y="25" width="8" height="5" rx="1" fill="#38bdf8"/>
+        <!-- 雙側耳部通訊天線 -->
+        <rect x="57" y="42" width="6" height="16" rx="2" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2"/>
+        <rect x="105" y="42" width="6" height="16" rx="2" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2"/>
+        <!-- 深邃機甲眼眶暗槽 -->
+        <path d="M64 44 L104 44 L102 58 L84 62 L66 58 Z" fill="#090d16" stroke="#111827" stroke-width="2"/>
+
+        <!-- 正常表情：雙銳利青光光學機甲眼 (.face-normal) -->
+        <g class="face-normal">
+          <polygon points="67,47 81,51 80,56 68,55" fill="#38bdf8"/>
+          <polygon points="101,47 87,51 88,56 100,55" fill="#38bdf8"/>
+          <polygon points="70,49 78,51 77,53 71,52" fill="#ffffff"/>
+          <polygon points="98,49 90,51 91,53 97,52" fill="#ffffff"/>
+        </g>
+
+        <!-- 受擊表情：紅白過載閃爍裂紋護目鏡 (.face-hurt) -->
+        <g class="face-hurt">
+          <path d="M67 47 L81 55 M81 47 L67 55" stroke="#ef4444" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M87 47 L101 55 M101 47 L87 55" stroke="#ef4444" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M74 63 L94 63" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/>
+        </g>
+
+        <!-- 攻擊／必殺表情：全功率黃金超頻雙眼＋能量橫貫光束 (.face-cast) -->
+        <g class="face-cast">
+          <polygon points="65,46 82,50 81,57 67,56" fill="#fef08a"/>
+          <polygon points="103,46 86,50 87,57 101,56" fill="#fef08a"/>
+          <line x1="60" y1="52" x2="108" y2="52" stroke="#ffffff" stroke-width="2.2" opacity="0.9"/>
+          <circle cx="75" cy="52" r="2.2" fill="#ffffff"/>
+          <circle cx="93" cy="52" r="2.2" fill="#ffffff"/>
+        </g>
+
+        <!-- 裝甲下巴與呼吸口散熱片 -->
+        <path d="M72 59 L96 59 L93 69 L84 73 L75 69 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+        <line x1="78" y1="63" x2="90" y2="63" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="80" y1="67" x2="88" y2="67" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/>
+        <polygon points="81,69 87,69 84,74" fill="#ef4444" stroke="#111827" stroke-width="1.5"/>
+
+        <!-- 超帥帝王雙層黃金 V 字角冠 -->
+        <path d="M84 40 L44 16 L54 34 L84 46 L114 34 L124 16 Z" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M84 36 L60 12 L68 30 L84 40 L100 30 L108 12 Z" fill="#fef08a" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>
+        <polygon points="84,31 90,39 84,47 78,39" fill="#ef4444" stroke="#111827" stroke-width="2"/>
+        <circle cx="84" cy="38" r="2" fill="#ffffff"/>
+      </g>
+
+      <!-- 右手持握：終極黃金電漿超巨刃砲 (ZAKK HYPER CANNON BLADE) -->
+      <g>
+        <!-- 右手裝甲前臂 -->
+        <path d="M114 90 L132 104 L126 124 L108 114 Z" fill="url(#zk_white_${u})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+        <circle cx="126" cy="112" r="7.5" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2.4"/>
+        <!-- 砲身本體與金色砲口 -->
+        <path d="M116 126 L154 66 L168 74 L130 134 Z" fill="url(#zk_dark_${u})" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M126 116 L158 66 L166 71 L134 121 Z" fill="url(#zk_gold_${u})" stroke="#111827" stroke-width="2"/>
+        <!-- 超長爆發電漿光束巨刃 -->
+        <path d="M150 68 L174 16 L176 58 L164 80 Z" fill="url(#zk_plasma_${u})" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M157 62 L173 24 L170 54 Z" fill="#ffffff" opacity="0.92"/>
+        <!-- 砲口電漿光星 -->
+        <path d="M164 46 L167 54 L175 56 L167 58 L164 66 L161 58 L153 56 L161 54 Z" fill="#fef08a"/>
+      </g>
+    </svg>`;
+  }
+};
+
+
+export const DEFAULT_HERO_STATS = {
+  blaze:  { role: '爆裂猛攻型', hp: 1950, atk: 120, def: 5,  mag: 280, ult: 350, aiSpeed: 0.92, aiHealHp: 0.32, aiStyle: '偏快強攻 · 偏好必殺壓制（<32%才補血）' },
+  frost:  { role: '全能騎士型', hp: 2050, atk: 105, def: 12, mag: 340, ult: 320, aiSpeed: 1.00, aiHealHp: 0.50, aiStyle: '冷靜均衡 · 半血穩健補血、殘血必殺收頭' },
+  volt:   { role: '刺客必殺型', hp: 1800, atk: 115, def: 0,  mag: 260, ult: 420, aiSpeed: 0.85, aiHealHp: 0.25, aiStyle: '極速反應 · 極度偏好高傷必殺斬殺（<25%才補）' },
+  sylvia: { role: '聖光治癒型', hp: 2000, atk: 95,  def: 8,  mag: 480, ult: 290, aiSpeed: 1.02, aiHealHp: 0.72, aiStyle: '聖光續航 · 血低於72%即優先補血消耗戰' },
+  titan:  { role: '重裝坦克型', hp: 2450, atk: 90,  def: 22, mag: 360, ult: 280, aiSpeed: 1.12, aiHealHp: 0.62, aiStyle: '沉穩重坦 · 反應略慢但高防高血且愛補血' },
+  nova:   { role: '星辰法爆型', hp: 1850, atk: 95,  def: 4,  mag: 440, ult: 390, aiSpeed: 0.96, aiHealHp: 0.55, aiStyle: '法術雙修 · 殘血大口補血、安全時炸星隕炮' }
+};
+
+export const HERO_WIN_QUOTES = {
+  blaze: [
+    '「熱血還沒燃盡呢！下一場再來堂堂正正分高下！」',
+    '「只要信念還在燃燒，我的烈焰就永遠不會熄滅！」',
+    '「見識到爆炎連擊的真正威力了嗎！」'
+  ],
+  frost: [
+    '「勝負已分。在絕對零度面前，任何破綻都無所遁形。」',
+    '「冷靜與精準，就是貫穿戰場的最強冰槍。」',
+    '「這場對決很精彩，期待下次再與你交手。」'
+  ],
+  volt: [
+    '「眨眼的瞬間，勝負就已經決定了！這就是極速！」',
+    '「跟得上我的雷光嗎？下次記得再快一點！」',
+    '「閃電連斬之下，沒有追不上的言靈！」'
+  ],
+  sylvia: [
+    '「風與星辰指引了箭矢的方向，這場對決真精彩！」',
+    '「精準鎖定、一箭穿心，翡翠之風永不迷航！」',
+    '「溫柔的聖光與銳利的星箭，缺一不可喔！」'
+  ],
+  titan: [
+    '「哈哈哈哈！不動如山，這就是絕對防禦的威力！」',
+    '「想擊碎我的鋼盾？再多練一百個言靈來挑戰吧！」',
+    '「穩紮穩打、一錘定音，這就是鐵壁的勝利！」'
+  ],
+  nova: [
+    '「星辰早已預言了這場勝利！願黎明之光照耀你！」',
+    '「言靈化作星海墜落——這就是星法師的全力！」',
+    '「看清星軌的瞬間，奇蹟就會降臨！」'
+  ],
+  zakk_mecha: [
+    '「機神核心出力 1000%！言靈擂台的最高權限已完全制霸！」',
+    '「隱藏彩蛋解鎖完成——在終極機神殲滅砲面前，一切難題皆化為光！」',
+    '「系統全綠、同步率突破極限！下一位挑戰者，隨時放馬過來！」'
+  ]
+};
+
+export function getHero(id) {
+  if (id === 'zakk_mecha') return ZAKK_MECHA_HERO;
+  return HEROES.find(h => h.id === id) || HEROES[0];
+}
+
+export function buildHeroDamageLayers(hero, gender) {
+  const isMech = hero.id === 'zakk_mecha' || (hero.id === 'titan' && gender !== 'f');
+  const yOff = hero.id === 'nova' ? 4 : ((hero.id === 'titan' || hero.id === 'zakk_mecha') ? -3 : 0);
+  const coreColor = hero.color || '#f97316';
+
+  // 階段 2（31%～60% HP）：激戰輕傷（OK繃/裝甲裂痕/擦傷斜線/冷汗珠）
+  const midLayer = `
+    <g class="dmg-mid">
+      ${isMech
+        ? `<!-- 機甲面罩裂紋與金屬刮痕 -->
+           <path d="M68 ${42 + yOff} L74 ${48 + yOff} L70 ${55 + yOff}" fill="none" stroke="#fef08a" stroke-width="2" stroke-linecap="round"/>
+           <path d="M98 ${34 + yOff} L106 ${40 + yOff} L101 ${46 + yOff}" fill="none" stroke="#111827" stroke-width="2.2" stroke-linecap="round"/>
+           <path d="M114 ${46 + yOff} L123 ${41 + yOff} M116 ${52 + yOff} L125 ${51 + yOff}" stroke="#facc15" stroke-width="2.2" stroke-linecap="round"/>`
+        : `<!-- 臉頰 OK 繃 + 擦傷斜線 + 冷汗珠 -->
+           <g transform="rotate(-16 99 ${67 + yOff})">
+             <rect x="92" y="${64 + yOff}" width="14" height="5.5" rx="2" fill="#fff7ed" stroke="#111827" stroke-width="1.5"/>
+             <rect x="96.5" y="${64.5 + yOff}" width="5" height="4.5" fill="#fed7aa"/>
+           </g>
+           <path d="M66 ${64 + yOff} L71 ${68 + yOff} M69 ${63 + yOff} L74 ${67 + yOff} M65 ${67 + yOff} L69 ${70 + yOff}" stroke="#7f1d1d" stroke-width="1.5" stroke-linecap="round"/>
+           <path d="M110 ${47 + yOff} C113.5 ${47 + yOff}, 114.5 ${53 + yOff}, 110 ${56 + yOff} C106.5 ${53 + yOff}, 107.5 ${47 + yOff}, 110 ${47 + yOff} Z" fill="#38bdf8" stroke="#111827" stroke-width="1.5"/>
+           <circle cx="109.2" cy="${50.5 + yOff}" r="1" fill="#ffffff"/>`}
+      <!-- 胸甲與肩部激戰裂痕刮傷 -->
+      <path d="M66 86 L74 94 L70 101 L79 108" fill="none" stroke="#111827" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M67 87 L74 94 L71 101" fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.65"/>
+      <path d="M96 84 L103 91 M99 82 L106 89" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M64 114 L70 119 M67 112 L73 117" stroke="#111827" stroke-width="1.7" stroke-linecap="round" opacity="0.8"/>
+    </g>
+  `;
+
+  // 階段 3（1%～30% HP）：重傷瀕死・背水覺醒（發光爆甲裂縫 + 額頭戰損繃帶 + 喘氣白蒸氣 + 咬牙燃魂表情）
+  const lowLayer = `
+    <g class="dmg-low">
+      <!-- 胸甲重創爆裂：透出英雄專屬發光能源核心裂縫 -->
+      <path d="M64 82 L82 95 L74 109 L96 102 L106 86" fill="none" stroke="${coreColor}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+      <path d="M64 82 L82 95 L74 109 L96 102 L106 86" fill="none" stroke="#fef08a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M64 82 L82 95 L74 109 L96 102 L106 86" fill="none" stroke="#111827" stroke-width="1.1" stroke-dasharray="6 4"/>
+      <!-- 全身漫畫重傷陰影擦線與戰損火花 -->
+      <path d="M56 128 L66 135 M58 133 L68 140 M96 126 L108 133 M98 132 L109 138" stroke="#111827" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+      <polyline points="36,92 48,86 44,98 54,94" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="122,74 134,68 128,80 140,76" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+      ${isMech
+        ? `<!-- 重裝機甲超載破角＋面罩電流噴發 -->
+           <path d="M56 ${30 + yOff} L44 ${22 + yOff} L54 ${42 + yOff}" fill="#ef4444" opacity="0.65"/>
+           <polyline points="56,${44 + yOff} 68,${52 + yOff} 62,${58 + yOff} 76,${62 + yOff}" fill="none" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+           <polyline points="108,${42 + yOff} 96,${50 + yOff} 102,${56 + yOff}" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>`
+        : `<!-- 熱血戰損額頭白色繃帶＋飄帶尾端 -->
+           <path d="M60 ${44 + yOff} Q85 ${39 + yOff} 108 ${45 + yOff} L107 ${51 + yOff} Q85 ${46 + yOff} 61 ${50 + yOff} Z" fill="#f8fafc" stroke="#111827" stroke-width="2.1" stroke-linejoin="round"/>
+           <path d="M61 ${46 + yOff} L43 ${55 + yOff} L48 ${60 + yOff} L62 ${50 + yOff} Z" fill="#e2e8f0" stroke="#111827" stroke-width="1.8" stroke-linejoin="round"/>
+           <circle cx="96" cy="${47 + yOff}" r="2.2" fill="#ef4444" opacity="0.85"/>`}
+
+      <!-- 雙側動態白色喘氣蒸氣 (💨) -->
+      <g class="dmg-steam">
+        <path d="M36 52 C30 52, 28 44, 34 42 C34 36, 44 35, 47 41 C52 42, 51 50, 45 52 Z" fill="#ffffff" fill-opacity="0.88" stroke="#94a3b8" stroke-width="1.5"/>
+        <path d="M126 56 C121 56, 120 50, 125 48 C126 43, 134 43, 136 48 C141 49, 140 55, 135 56 Z" fill="#ffffff" fill-opacity="0.85" stroke="#94a3b8" stroke-width="1.5"/>
+      </g>
+    </g>
+
+    <!-- 階段 3 專屬「背水一戰・咬牙燃魂表情」(.face-low，受擊與必殺時自動讓位) -->
+    <g class="face-low">
+      ${isMech
+        ? `<polygon points="65,${48 + yOff} 82,${53 + yOff} 80,${58 + yOff} 66,${57 + yOff}" fill="#ef4444"/>
+           <polygon points="103,${48 + yOff} 86,${53 + yOff} 88,${58 + yOff} 102,${57 + yOff}" fill="#ef4444"/>
+           <circle cx="74" cy="${54 + yOff}" r="2.2" fill="#fef08a"/>
+           <circle cx="94" cy="${54 + yOff}" r="2.2" fill="#fef08a"/>
+           <path d="M74 ${64 + yOff} L94 ${64 + yOff} L92 ${71 + yOff} L76 ${71 + yOff} Z" fill="#ffffff" stroke="#111827" stroke-width="2.1"/>
+           <line x1="81" y1="${64 + yOff}" x2="81" y2="${71 + yOff}" stroke="#111827" stroke-width="1.5"/>
+           <line x1="87" y1="${64 + yOff}" x2="87" y2="${71 + yOff}" stroke="#111827" stroke-width="1.5"/>`
+        : `<path d="M67 ${54 + yOff} L82 ${59 + yOff} L81 ${64 + yOff} L69 ${63 + yOff} Z" fill="#fef08a" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+           <path d="M90 ${59 + yOff} L105 ${54 + yOff} L103 ${63 + yOff} L90 ${64 + yOff} Z" fill="#fef08a" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+           <circle cx="76" cy="${60.5 + yOff}" r="2.4" fill="#dc2626"/>
+           <circle cx="96" cy="${60.5 + yOff}" r="2.4" fill="#dc2626"/>
+           <circle cx="77" cy="${59.5 + yOff}" r="0.9" fill="#ffffff"/>
+           <circle cx="97" cy="${59.5 + yOff}" r="0.9" fill="#ffffff"/>
+           <path d="M65 ${51 + yOff} L83 ${58 + yOff} M107 ${51 + yOff} L89 ${58 + yOff}" stroke="#111827" stroke-width="3.3" stroke-linecap="round"/>
+           <path d="M76 ${68 + yOff} L96 ${68 + yOff} L94 ${75 + yOff} L78 ${75 + yOff} Z" fill="#ffffff" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+           <line x1="82" y1="${68 + yOff}" x2="82" y2="${75 + yOff}" stroke="#111827" stroke-width="1.5"/>
+           <line x1="88" y1="${68 + yOff}" x2="88" y2="${75 + yOff}" stroke="#111827" stroke-width="1.5"/>`}
+    </g>
+  `;
+
+  return midLayer + lowLayer;
+}
+
+export function renderBattleHeroSvg(hero, gender) {
+  const raw = hero.svg(gender);
+  const layers = buildHeroDamageLayers(hero, gender);
+  return raw.replace('</svg>', layers + '</svg>');
+}

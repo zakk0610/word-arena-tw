@@ -1,0 +1,650 @@
+/* ================= UI & DOM RENDERING MODULE ================= */
+import { HEROES, ZAKK_MECHA_HERO, getHero } from './heroes.js';
+import { gradeLabel, parseWordLines } from './wordbanks.js';
+import { STAGE_THEMES, getStageSceneSvg } from './stages.js';
+import {
+  ctx,
+  AI_TIERS,
+  isZakkName,
+  saveState,
+  getHeroStats,
+  getSelectedWb,
+  filterWordbanks
+} from './state.js';
+import { SFX, BGM, speakWord } from './audio.js';
+
+export const $ = (id) => document.getElementById(id);
+
+export function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
+}
+
+export function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+let toastTimer = null;
+
+export function showToast(msg) {
+  const el = $('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+
+export function downloadFile(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function exportCsvReport() {
+  const { state } = ctx;
+  const rows = [['決鬥者', '總場次', '勝場', '命中數', '失手數', '命中率', '最高連擊']];
+  Object.entries(state.studentStats).forEach(([name, s]) => {
+    const tot = s.correct + s.wrong;
+    const acc = tot ? Math.round((s.correct / tot) * 100) + '%' : '0%';
+    rows.push([name, s.games, s.wins, s.correct, s.wrong, acc, s.maxCombo]);
+  });
+  rows.push([]);
+  rows.push(['宿敵懸賞言靈 (英文)', '中文釋義', '累計失手次數']);
+  Object.entries(state.weakWords)
+    .sort((a, b) => b[1].count - a[1].count)
+    .forEach(([en, info]) => rows.push([en, info.zh, info.count]));
+
+  const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  downloadFile('言靈決鬥場_公會戰績與宿敵報表.csv', csv, 'text/csv;charset=utf-8;');
+  showToast('📜 已匯出戰績 CSV（Excel 開啟不亂碼）');
+}
+
+export function applyThemeAndSoundUI() {
+  const { policy } = ctx.state;
+  document.body.classList.toggle('daylight', !!policy.daylight);
+  $('btn-theme-toggle').textContent = policy.daylight ? '🌙 暗夜擂台' : '☀️ 白晝場地';
+  $('btn-battle-theme').textContent = policy.daylight ? '🌙' : '☀️';
+  $('btn-bgm-toggle').textContent = policy.bgmOn ? '🎵 戰歌開' : '🎵 戰歌關';
+  $('btn-battle-bgm').textContent = policy.bgmOn ? '🎵' : '🔕';
+  $('btn-sound-toggle').textContent = policy.soundOn ? '🔊 音效開' : '🔇 音效關';
+  $('btn-battle-sound').textContent = policy.soundOn ? '🔊' : '🔇';
+}
+
+let leaveBattleHandler = null;
+
+export function setLeaveBattleHandler(fn) {
+  leaveBattleHandler = typeof fn === 'function' ? fn : null;
+}
+
+export function showView(name) {
+  ['home', 'setup', 'teacher', 'battle'].forEach(v => {
+    const el = $('view-' + v);
+    if (el) el.classList.toggle('hidden', v !== name);
+  });
+  document.body.classList.toggle('battle-lock', name === 'battle');
+  if (name !== 'battle') {
+    BGM.stop();
+    if (leaveBattleHandler) {
+      leaveBattleHandler();
+    } else {
+      $('countdown-overlay')?.classList.add('hidden');
+      $('modal-pause')?.classList.add('hidden');
+      $('modal-result')?.classList.add('hidden');
+    }
+  }
+  if (name === 'setup') renderSetupView();
+  if (name === 'teacher') renderTeacherView();
+}
+
+export function syncPillGroup(groupId, activeVal, onChange) {
+  const group = $(groupId);
+  if (!group) return;
+  group.querySelectorAll('.pill').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.val === activeVal);
+    btn.onclick = () => {
+      group.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      onChange(btn.dataset.val);
+    };
+  });
+}
+
+/* ================= HOME SHOWCASE ================= */
+export function renderHomeShowcase() {
+  const { state } = ctx;
+  const h1 = getHero(state.p1Hero || 'blaze');
+  const h2 = getHero(state.p2Hero || 'frost');
+  const el = $('home-showcase');
+  if (!el) return;
+  el.innerHTML = `
+    <div style="width:140px; height:140px;">${h1.svg(state.p1Gender || 'm')}</div>
+    <div class="home-vs">VS</div>
+    <div style="width:140px; height:140px; transform:scaleX(-1);">${h2.svg(state.p2Gender || 'f')}</div>
+  `;
+}
+
+/* ================= SETUP VIEW ================= */
+export function renderSetupView() {
+  const { state } = ctx;
+  syncPillGroup('setup-grade-filter', ctx.setupGradeFilter, (val) => {
+    ctx.setupGradeFilter = val;
+    renderSetupView();
+  });
+
+  const filtered = filterWordbanks(ctx.setupGradeFilter);
+  const merged = getSelectedWb();
+  $('setup-wb-summary').textContent = merged.count
+    ? `已選 ${merged.count} 個題庫 · 共 ${merged.words.length} 字`
+    : '⚠️ 尚未選擇題庫（請至少勾選 1 個才可開戰）';
+
+  const allFilteredSelected = filtered.length > 0 && filtered.every(wb => state.selectedWbIds.includes(wb.id));
+  const selectAllBtn = $('btn-wb-select-all');
+  selectAllBtn.textContent = allFilteredSelected
+    ? (ctx.setupGradeFilter === '全部' ? '☐ 取消全選' : `☐ 取消「${gradeLabel(ctx.setupGradeFilter)}」`)
+    : (ctx.setupGradeFilter === '全部' ? '☑️ 全選題庫' : `☑️ 全選「${gradeLabel(ctx.setupGradeFilter)}」`);
+
+  selectAllBtn.onclick = () => {
+    if (!filtered.length) return;
+    if (allFilteredSelected) {
+      const removeSet = new Set(filtered.map(w => w.id));
+      state.selectedWbIds = state.selectedWbIds.filter(id => !removeSet.has(id));
+    } else {
+      const set = new Set(state.selectedWbIds);
+      filtered.forEach(w => set.add(w.id));
+      state.selectedWbIds = Array.from(set);
+    }
+    saveState();
+    renderSetupView();
+  };
+
+  $('btn-wb-clear').onclick = () => {
+    state.selectedWbIds = [];
+    saveState();
+    renderSetupView();
+  };
+
+  // Word banks (Multi-select checkboxes)
+  const listEl = $('setup-wb-list');
+  listEl.innerHTML = '';
+  if (!filtered.length) {
+    listEl.innerHTML = '<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:13.5px;">此分類目前沒有題庫，點右上角「＋ 題庫管理 / 匯入」即可新增！</div>';
+  } else {
+    filtered.forEach(wb => {
+      const isSel = state.selectedWbIds.includes(wb.id);
+      const btn = document.createElement('button');
+      btn.className = 'wb-item' + (isSel ? ' selected' : '');
+      const starCount = wb.words.filter(w => w.star).length;
+      btn.innerHTML = `
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <span class="wb-check">${isSel ? '✓' : ''}</span>
+          <div style="min-width:0;">
+            <span class="wb-name">${escapeHtml(wb.name)}</span>
+            <span class="wb-meta">${wb.words.length} 字${starCount ? ` · ⭐ ${starCount} 重點單字` : ''}${wb.builtin ? ' · 內建題庫' : ' · 自訂'}</span>
+          </div>
+        </div>
+        <span class="badge">${escapeHtml(gradeLabel(wb.grade))}</span>
+      `;
+      btn.addEventListener('click', () => {
+        const idx = state.selectedWbIds.indexOf(wb.id);
+        if (idx >= 0) state.selectedWbIds.splice(idx, 1);
+        else state.selectedWbIds.push(wb.id);
+        saveState();
+        renderSetupView();
+      });
+      listEl.appendChild(btn);
+    });
+  }
+
+  // Pills
+  syncPillGroup('setup-playmode', state.policy.playMode, (val) => {
+    state.policy.playMode = val;
+    saveState();
+    renderSetupView();
+  });
+  $('setup-ai-level-wrap').classList.toggle('hidden', state.policy.playMode !== 'ai');
+  syncPillGroup('setup-ai-level', state.policy.aiLevel || 'normal', (val) => {
+    state.policy.aiLevel = val;
+    saveState();
+    renderSetupView();
+  });
+  syncPillGroup('setup-qtype', state.policy.qType, (val) => {
+    state.policy.qType = val;
+    saveState();
+  });
+  syncPillGroup('setup-time', String(state.policy.timeLimit), (val) => {
+    state.policy.timeLimit = Number(val);
+    saveState();
+  });
+  syncPillGroup('setup-hp', String(state.policy.maxHp), (val) => {
+    state.policy.maxHp = Number(val);
+    saveState();
+    renderHeroStatsCard(1);
+    renderHeroStatsCard(2);
+  });
+
+  const aiTier = AI_TIERS[state.policy.aiLevel] || AI_TIERS.normal;
+  const modeNames = { dual: '雙人同屏死鬥', ai: `單挑 ${aiTier.label} AI`, turn: '回合輪流戰' };
+  $('policy-summary-badge').textContent = modeNames[state.policy.playMode] + (state.policy.wrongReview ? ' · 宿敵再臨' : '');
+
+  // Player names & roster quick chips
+  $('input-p1-name').value = state.p1Name;
+  $('input-p2-name').value = state.policy.playMode === 'ai' ? `${aiTier.label}級 AI` : state.p2Name;
+  $('input-p2-name').disabled = state.policy.playMode === 'ai';
+  $('p2-card-label').textContent = state.policy.playMode === 'ai'
+    ? (state.policy.aiLevel === 'hard'
+        ? '👹 AI 魔王降臨（魔王級 · 全程解放黑紅鬥氣）'
+        : `🤖 AI 對手（${aiTier.label}級 · 可指定出戰英雄）`)
+    : '❄️ 決鬥者 2P（右側 · 鍵盤 J K L ;）';
+
+  // Update P2 Setup card theme & mini stage backdrop preview
+  const p2Card = $('p2-player-card');
+  const previewEl = $('ai-stage-preview');
+  p2Card.classList.remove('ai-tier-easy', 'ai-tier-normal', 'ai-tier-hard');
+  if (state.policy.playMode === 'ai') {
+    const lvl = state.policy.aiLevel || 'normal';
+    const themeKey = `ai-${lvl}`;
+    const cfg = STAGE_THEMES[themeKey] || STAGE_THEMES['ai-normal'];
+    p2Card.classList.add(`ai-tier-${lvl}`);
+    previewEl.classList.remove('hidden');
+    previewEl.innerHTML = `
+      <div class="ai-stage-preview-bg">${getStageSceneSvg(themeKey)}</div>
+      <div class="ai-stage-preview-info">
+        <strong>${cfg.title}</strong>
+        <span>${cfg.desc}</span>
+      </div>
+    `;
+  } else {
+    previewEl.classList.add('hidden');
+    previewEl.innerHTML = '';
+  }
+
+  syncPillGroup('setup-gender-p1', state.p1Gender || 'm', (val) => {
+    state.p1Gender = val;
+    saveState();
+    renderHeroGrid('hero-grid-p1', 1);
+    renderHomeShowcase();
+    SFX.uiPop();
+  });
+  syncPillGroup('setup-gender-p2', state.p2Gender || 'f', (val) => {
+    state.p2Gender = val;
+    saveState();
+    renderHeroGrid('hero-grid-p2', 2);
+    renderHomeShowcase();
+    SFX.uiPop();
+  });
+
+  renderRosterQuick('roster-quick-p1', 1);
+  renderRosterQuick('roster-quick-p2', 2);
+  renderHeroGrid('hero-grid-p1', 1);
+  renderHeroGrid('hero-grid-p2', 2);
+}
+
+export function renderRosterQuick(elId, side) {
+  const { state } = ctx;
+  const el = $(elId);
+  if (!el) return;
+  const show = state.policy.rosterEnabled && !(side === 2 && state.policy.playMode === 'ai');
+  el.classList.toggle('hidden', !show);
+  if (!show) return;
+  const current = side === 1 ? state.p1Name : state.p2Name;
+  el.innerHTML = '';
+  state.roster.forEach(name => {
+    const b = document.createElement('button');
+    const isZakk = isZakkName(name);
+    b.className = 'roster-chip' + (isZakk ? ' zakk-chip' : '') + (current === name ? ' active' : '');
+    b.textContent = isZakk ? `👑 ${name}` : name;
+    b.addEventListener('click', () => {
+      if (side === 1) { state.p1Name = name; $('input-p1-name').value = name; }
+      else { state.p2Name = name; $('input-p2-name').value = name; }
+      saveState();
+      renderRosterQuick(elId, side);
+      renderHeroStatsCard(side);
+      if (isZakk) SFX.zakkBuff();
+      else SFX.uiPop();
+    });
+    el.appendChild(b);
+  });
+}
+
+export function renderHeroGrid(elId, side) {
+  const { state } = ctx;
+  const el = $(elId);
+  if (!el) return;
+  el.innerHTML = '';
+  const selectedId = side === 1 ? state.p1Hero : state.p2Hero;
+  const gender = side === 1 ? (state.p1Gender || 'm') : (state.p2Gender || 'f');
+  HEROES.forEach(h => {
+    const st = getHeroStats(h.id);
+    const btn = document.createElement('button');
+    btn.className = 'hero-option' + (h.id === selectedId ? (side === 1 ? ' selected-p1' : ' selected-p2') : '');
+    btn.innerHTML = `
+      <div style="width:52px; height:52px;">${h.svg(gender)}</div>
+      <span>${h.short}</span>
+      <span style="font-size:11px; color:var(--text-muted);">${st.role}</span>
+    `;
+    btn.addEventListener('click', () => {
+      if (side === 1) state.p1Hero = h.id;
+      else state.p2Hero = h.id;
+      saveState();
+      renderHeroGrid(elId, side);
+      renderHomeShowcase();
+    });
+    el.appendChild(btn);
+  });
+  renderHeroStatsCard(side);
+}
+
+export function renderHeroStatsCard(side) {
+  const { state } = ctx;
+  const container = $('hero-stats-p' + side);
+  if (!container) return;
+  const hero = getHero(side === 1 ? state.p1Hero : state.p2Hero);
+  const gender = side === 1 ? (state.p1Gender || 'm') : (state.p2Gender || 'f');
+  const playerName = side === 1 ? state.p1Name : (state.policy.playMode === 'ai' ? '' : state.p2Name);
+  const st = getHeroStats(hero.id, playerName);
+  const hpScale = (state.policy.maxHp || 2000) / 2000;
+  const matchHp = Math.round(st.hp * hpScale);
+  const isZakk = !!st.zakkBuff;
+
+  const bars = [
+    { label: '❤️ 血量', val: `${matchHp}${isZakk ? ' (+500)' : ''}`, pct: Math.min(100, (st.hp / 2600) * 100), color: isZakk ? '#facc15' : '#ef4444' },
+    { label: '⚔️ 攻擊', val: `${st.atk}%`, pct: Math.min(100, (st.atk / 140) * 100), color: isZakk ? '#facc15' : '#f97316' },
+    { label: '🛡️ 防禦', val: `減傷${st.def}%`, pct: Math.min(100, (st.def / 30) * 100), color: isZakk ? '#facc15' : '#38bdf8' },
+    { label: '✨ 法術', val: `+${st.mag}`, pct: Math.min(100, (st.mag / 520) * 100), color: isZakk ? '#facc15' : '#22c55e' },
+    { label: '⚡ 必殺', val: `-${st.ult}`, pct: Math.min(100, (st.ult / 460) * 100), color: isZakk ? '#facc15' : '#eab308' }
+  ];
+
+  const displayHero = isZakk ? ZAKK_MECHA_HERO : hero;
+  const zakkBannerHtml = isZakk ? `
+    <div class="zakk-banner">
+      <div class="zakk-banner-art">${ZAKK_MECHA_HERO.svg()}</div>
+      <div class="zakk-banner-copy">
+        <div>👑 <strong>隱藏彩蛋解鎖：機神 ZAKK-Ω 降臨！</strong></div>
+        <div>專屬巨大機器人 CG（<strong>體型 1.5 倍</strong>）· 血量 / 攻擊 / 防禦 / 法術 / 必殺 全能力各 <strong>+500</strong>！</div>
+      </div>
+    </div>
+  ` : '';
+
+  let aiNoteHtml = '';
+  if (side === 2 && state.policy.playMode === 'ai') {
+    const tier = AI_TIERS[state.policy.aiLevel] || AI_TIERS.normal;
+    const minSec = ((tier.min * st.aiSpeed) / 1000).toFixed(1);
+    const maxSec = ((tier.max * st.aiSpeed) / 1000).toFixed(1);
+    const extra = tier.checkLethal ? ' · 具殘血斬殺算血' : (tier.randomSkill >= 0.4 ? ' · 偶爾隨機亂放招' : '');
+    aiNoteHtml = `
+      <div style="margin-top:9px; padding:7px 10px; border-radius:8px; background:rgba(14,165,233,0.14); border:1px solid rgba(14,165,233,0.35); font-size:12px; line-height:1.45; color:var(--text-sub);">
+        <strong style="color:var(--p2);">🤖 ${tier.label}級 AI 戰術情報</strong>：反應約 <strong>${minSec}～${maxSec} 秒</strong>（命中 ${Math.round(tier.acc * 100)}%）<br />
+        技能偏好：${st.aiStyle}${extra}
+      </div>
+    `;
+  }
+
+  container.innerHTML = `
+    ${zakkBannerHtml}
+    <div class="hero-stats-head">
+      <span>${displayHero.name} <span class="badge" style="margin-left:4px;">${isZakk ? '🤖 1.5× 機神' : (gender === 'f' ? '♀ 女' : '♂ 男')}</span> · <span style="color:${displayHero.color};">${isZakk ? '隱藏神機' : st.role}</span></span>
+      <span class="badge">${displayHero.superName}</span>
+    </div>
+    <div class="stat-bars">
+      ${bars.map(b => `
+        <div class="stat-bar-row">
+          <span>${b.label}</span>
+          <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${Math.max(8, Math.round(b.pct))}%; background:${b.color};"></div></div>
+          <span style="text-align:right; font-variant-numeric:tabular-nums; ${isZakk ? 'color:#fde047; font-weight:900;' : ''}">${b.val}</span>
+        </div>
+      `).join('')}
+    </div>
+    ${aiNoteHtml}
+  `;
+}
+
+export function renderHeroBalanceTab() {
+  const { state } = ctx;
+  const grid = $('hero-edit-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  HEROES.forEach(h => {
+    const st = getHeroStats(h.id);
+    const card = document.createElement('div');
+    card.className = 'hero-edit-card';
+    card.innerHTML = `
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div style="width:52px; height:52px; flex-shrink:0;">${h.svg()}</div>
+        <div style="flex:1; min-width:0;">
+          <div style="font-size:15px; font-weight:900;">${h.name} <span class="badge" style="margin-left:4px;">${st.role}</span></div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">專屬必殺技：${h.superName}</div>
+        </div>
+      </div>
+      <div class="hero-edit-inputs">
+        <label>❤️ 血量
+          <input type="number" min="500" max="5000" step="50" data-hero="${h.id}" data-stat="hp" value="${st.hp}" />
+        </label>
+        <label>⚔️ 攻擊%
+          <input type="number" min="50" max="200" step="5" data-hero="${h.id}" data-stat="atk" value="${st.atk}" />
+        </label>
+        <label>🛡️ 防禦%
+          <input type="number" min="0" max="50" step="1" data-hero="${h.id}" data-stat="def" value="${st.def}" />
+        </label>
+        <label>✨ 法術補血
+          <input type="number" min="100" max="1000" step="10" data-hero="${h.id}" data-stat="mag" value="${st.mag}" />
+        </label>
+        <label>⚡ 必殺傷害
+          <input type="number" min="100" max="1000" step="10" data-hero="${h.id}" data-stat="ult" value="${st.ult}" />
+        </label>
+      </div>
+    `;
+    card.querySelectorAll('input').forEach(inp => {
+      inp.addEventListener('change', () => {
+        const hid = inp.dataset.hero;
+        const stat = inp.dataset.stat;
+        if (!state.heroStats) state.heroStats = {};
+        if (!state.heroStats[hid]) state.heroStats[hid] = {};
+        const min = Number(inp.min), max = Number(inp.max);
+        const val = Math.max(min, Math.min(max, Math.round(Number(inp.value) || min)));
+        inp.value = String(val);
+        state.heroStats[hid][stat] = val;
+        saveState();
+        showToast(`⚔️ 已重新鍛造 ${h.short} 戰鬥數值！`);
+      });
+    });
+    grid.appendChild(card);
+  });
+}
+
+/* ================= TEACHER CONFIG POLICY VIEW ================= */
+export function openTeacherWithPinCheck() {
+  const { state } = ctx;
+  if (state.policy.pinEnabled && state.policy.pinCode) {
+    $('pin-verify-input').value = '';
+    $('modal-pin').classList.remove('hidden');
+    setTimeout(() => $('pin-verify-input').focus(), 60);
+  } else {
+    showView('teacher');
+  }
+}
+
+export function renderTeacherView() {
+  renderTeacherWordbanks();
+  loadWordbankIntoEditor(ctx.editingWbId);
+  renderPolicyControls();
+  renderHeroBalanceTab();
+  renderRosterTab();
+}
+
+export function renderTeacherWordbanks() {
+  syncPillGroup('teacher-grade-filter', ctx.teacherGradeFilter, (val) => {
+    ctx.teacherGradeFilter = val;
+    renderTeacherWordbanks();
+  });
+  const el = $('teacher-wb-list');
+  el.innerHTML = '';
+  const filtered = filterWordbanks(ctx.teacherGradeFilter);
+  if (!filtered.length) {
+    el.innerHTML = '<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:13.5px;">此分類目前沒有題庫，請點右上角「＋ 新增自訂題庫」。</div>';
+    return;
+  }
+  filtered.forEach(wb => {
+    const btn = document.createElement('button');
+    btn.className = 'wb-item' + (wb.id === ctx.editingWbId ? ' selected' : '');
+    btn.innerHTML = `
+      <div>
+        <span class="wb-name">${escapeHtml(wb.name)}</span>
+        <span class="wb-meta">${wb.words.length} 字 · ${wb.builtin ? '內建題庫（唯讀）' : '自訂題庫'}</span>
+      </div>
+      <span class="badge">${escapeHtml(gradeLabel(wb.grade))}</span>
+    `;
+    btn.addEventListener('click', () => {
+      ctx.editingWbId = wb.id;
+      renderTeacherWordbanks();
+      loadWordbankIntoEditor(wb.id);
+    });
+    el.appendChild(btn);
+  });
+}
+
+export function loadWordbankIntoEditor(id) {
+  const { state } = ctx;
+  const wb = state.wordbanks.find(w => w.id === id) || state.wordbanks[0];
+  if (!wb) return;
+  ctx.editingWbId = wb.id;
+  $('editor-heading').textContent = wb.builtin ? '檢視內建題庫（可點右側「複製一份來改」）' : '編輯自訂題庫';
+  $('ed-wb-name').value = wb.name;
+  $('ed-wb-grade').value = wb.grade;
+  $('ed-wb-raw').value = wb.words.map(w => `${w.en}\t${w.zh}${w.star ? ' *' : ''}`).join('\n');
+  $('ed-wb-name').disabled = !!wb.builtin;
+  $('ed-wb-grade').disabled = !!wb.builtin;
+  $('ed-wb-raw').disabled = !!wb.builtin;
+  $('btn-save-wb').classList.toggle('hidden', !!wb.builtin);
+  $('btn-del-wb').classList.toggle('hidden', !!wb.builtin);
+  renderEditorPreview();
+}
+
+export function renderEditorPreview() {
+  const parsed = parseWordLines($('ed-wb-raw').value);
+  const starCount = parsed.filter(w => w.star).length;
+  $('ed-parse-count').textContent = `共 ${parsed.length} 字（⭐ 重點單字 ${starCount} 字）${parsed.length < 4 ? ' — 至少需 4 字才可開戰' : ''}`;
+  const list = $('ed-preview-list');
+  list.innerHTML = '';
+  parsed.slice(0, 40).forEach(w => {
+    const row = document.createElement('div');
+    row.className = 'preview-item';
+    row.innerHTML = `
+      <span>${w.star ? '⭐ ' : ''}<strong>${escapeHtml(w.en)}</strong> · ${escapeHtml(w.zh)}</span>
+      <button class="icon-btn" style="padding:4px 8px; font-size:12px;">🔊 試聽</button>
+    `;
+    row.querySelector('button').addEventListener('click', () => speakWord(w.en));
+    list.appendChild(row);
+  });
+  if (parsed.length > 40) {
+    const more = document.createElement('div');
+    more.style.cssText = 'padding:8px 10px; font-size:12px; color:var(--text-muted); text-align:center;';
+    more.textContent = `…僅預覽前 40 字（完整題庫共 ${parsed.length} 字）`;
+    list.appendChild(more);
+  }
+}
+
+export function bindSwitch(id, val, onToggle) {
+  const el = $(id);
+  if (!el) return;
+  el.classList.toggle('on', !!val);
+  el.onclick = () => {
+    const next = !el.classList.contains('on');
+    el.classList.toggle('on', next);
+    onToggle(next);
+    saveState();
+  };
+}
+
+export function renderPolicyControls() {
+  const p = ctx.state.policy;
+  bindSwitch('pol-review', p.wrongReview, v => p.wrongReview = v);
+  bindSwitch('pol-tts', p.autoTts, v => p.autoTts = v);
+  bindSwitch('pol-shield', p.shieldEnabled, v => p.shieldEnabled = v);
+  bindSwitch('pol-pin-enabled', p.pinEnabled, v => {
+    p.pinEnabled = v;
+    if (v) showToast(`🔒 已啟用設定頁密碼鎖（PIN：${p.pinCode || '1234'}）`);
+  });
+
+  $('pol-star-weight').value = String(p.starWeight);
+  $('pol-star-weight').onchange = (e) => { p.starWeight = Number(e.target.value); saveState(); };
+
+  $('pol-wrong-rule').value = p.wrongRule;
+  $('pol-wrong-rule').onchange = (e) => { p.wrongRule = e.target.value; saveState(); };
+
+  $('pol-ai-level').value = p.aiLevel;
+  $('pol-ai-level').onchange = (e) => { p.aiLevel = e.target.value; saveState(); };
+
+  $('pol-super-req').value = String(p.superReq);
+  $('pol-super-req').onchange = (e) => { p.superReq = Number(e.target.value); saveState(); };
+
+  $('pol-p1-bonus-time').value = String(p.p1BonusTime);
+  $('pol-p1-bonus-time').onchange = (e) => { p.p1BonusTime = Number(e.target.value); saveState(); };
+
+  $('pol-p1-dmg-mult').value = String(p.p1DmgMult);
+  $('pol-p1-dmg-mult').onchange = (e) => { p.p1DmgMult = Number(e.target.value); saveState(); };
+
+  $('pol-p2-bonus-time').value = String(p.p2BonusTime);
+  $('pol-p2-bonus-time').onchange = (e) => { p.p2BonusTime = Number(e.target.value); saveState(); };
+
+  $('pol-p2-dmg-mult').value = String(p.p2DmgMult);
+  $('pol-p2-dmg-mult').onchange = (e) => { p.p2DmgMult = Number(e.target.value); saveState(); };
+
+  $('pol-pin-code').value = p.pinCode || '1234';
+  $('pol-pin-code').oninput = (e) => {
+    p.pinCode = e.target.value.replace(/\D/g, '').slice(0, 4) || '1234';
+    saveState();
+  };
+}
+
+export function renderRosterTab() {
+  const { state } = ctx;
+  bindSwitch('pol-roster-enabled', state.policy.rosterEnabled, v => {
+    state.policy.rosterEnabled = v;
+    showToast(v ? '🏅 已開啟公會名牌快選與賽季戰績紀錄' : '已切換為自由遊客決鬥模式');
+  });
+  $('ed-roster-raw').value = state.roster.join('\n');
+
+  // Weak words
+  const weakEl = $('class-weak-words');
+  const entries = Object.entries(state.weakWords).sort((a, b) => b[1].count - a[1].count).slice(0, 14);
+  if (!entries.length) {
+    weakEl.innerHTML = '<span style="color:var(--text-muted); font-size:13px;">尚無宿敵紀錄，完成決鬥後會自動懸賞最常失手的強敵言靈！</span>';
+  } else {
+    weakEl.innerHTML = entries.map(([en, info]) =>
+      `<span class="wrong-chip">${escapeHtml(en)} (${escapeHtml(info.zh)}) ×${info.count}</span>`
+    ).join('');
+  }
+
+  // Student stats table
+  const tbody = $('roster-stats-body');
+  const statsEntries = Object.entries(state.studentStats).sort((a, b) => b[1].wins - a[1].wins);
+  if (!statsEntries.length) {
+    tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted); text-align:center;">尚無公會戰績，快上場打響第一戰！</td></tr>';
+  } else {
+    tbody.innerHTML = statsEntries.map(([name, s]) => {
+      const total = s.correct + s.wrong;
+      const acc = total ? Math.round((s.correct / total) * 100) + '%' : '-';
+      return `<tr>
+        <td><strong>${escapeHtml(name)}</strong></td>
+        <td>${s.games}</td>
+        <td>${s.wins}</td>
+        <td>${acc}</td>
+        <td>${s.maxCombo}</td>
+      </tr>`;
+    }).join('');
+  }
+}
