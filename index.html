@@ -18,9 +18,9 @@
       </div>
     </div>
     <div class="toolbar">
-      <button class="icon-btn" id="btn-bgm-toggle" title="切換熱血戰歌">🎵 戰歌開</button>
-      <button class="icon-btn" id="btn-sound-toggle" title="切換戰鬥音效">🔊 音效開</button>
-      <button class="icon-btn" id="btn-theme-toggle" title="切換暗夜／白晝高對比競技場（適合明亮大螢幕）">☀️ 白晝場地</button>
+      <button class="icon-btn" id="btn-bgm-toggle" title="開關背景配樂">🎵 配樂：開</button>
+      <button class="icon-btn" id="btn-sound-toggle" title="開關戰鬥音效">🔊 音效：開</button>
+      <button class="icon-btn" id="btn-theme-toggle" title="切換暗夜／白晝高對比背景（適合明亮大螢幕）">🎨 切白晝</button>
       <button class="icon-btn" id="btn-fullscreen" title="全螢幕顯示">⛶ 全螢幕</button>
       <button class="icon-btn" id="btn-open-teacher">⚙️ 題庫與設定</button>
     </div>
@@ -32,7 +32,7 @@
       <div>
         <h1 class="hero-title">雙人同屏決鬥！<br />熱血言靈格鬥擂台</h1>
         <p class="hero-desc">
-          兩位玩家左右同步搶答！答對英語單字立刻發動攻擊，連擊集滿能量可釋放必殺技或法術補血！內建小三～小六課本題庫與國中小最基本 1,200 字詞、原創配樂與六大英雄，支援雙人同屏對戰與單人挑戰 AI！
+          兩位玩家左右同時出題對決！答對英語單字立刻發動攻擊，連擊集滿能量可釋放必殺技或法術補血！內建小三～小六課本題庫與國中小最基本 1,200 字詞、原創配樂與六大英雄，支援雙人同屏對戰與單人挑戰 AI！
         </p>
         <div class="cta-row">
           <button class="btn-primary" id="btn-start-setup">⚔️ 開始設定對戰</button>
@@ -51,8 +51,8 @@
 
     <section class="quick-grid">
       <article class="info-card">
-        <h3>⚡ 連擊集氣・必殺與補血</h3>
-        <p>連續答對傷害提升（100 → 150 → 220），答錯後會出現記憶卡並於稍後再考一次「復仇題」！集滿能量可二選一發動破盾必殺技或法術補血。</p>
+        <h3>⚡ 連擊集能・必殺與補血</h3>
+        <p>連續答對傷害提升（100 → 150 → 220），答錯後會出現記憶卡並於稍後再考一次「錯題再考」！集滿能量可二選一發動破盾必殺技或法術補血。</p>
       </article>
       <article class="info-card">
         <h3>⚙️ 題庫與規則自由設定</h3>
@@ -83,11 +83,11 @@
         </div>
         <div class="pill-group" id="setup-grade-filter" style="margin-bottom:8px;">
           <button class="pill active" data-val="全部">全部題庫</button>
-          <button class="pill" data-val="小三">★3 青銅</button>
-          <button class="pill" data-val="小四">★4 白銀</button>
-          <button class="pill" data-val="小五">★5 黃金</button>
-          <button class="pill" data-val="小六">★6 傳說</button>
-          <button class="pill" data-val="國中">★7 霸王</button>
+          <button class="pill" data-val="小三">小三 ★3</button>
+          <button class="pill" data-val="小四">小四 ★4</button>
+          <button class="pill" data-val="小五">小五 ★5</button>
+          <button class="pill" data-val="小六">小六 ★6</button>
+          <button class="pill" data-val="國中">國中 ★7</button>
           <button class="pill" data-val="自訂">自訂題庫</button>
         </div>
         <div class="wb-select-bar">
@@ -103,13 +103,13 @@
       <div class="panel">
         <div class="panel-title">
           <span>2. 對戰規則設定</span>
-          <span class="badge gold" id="policy-summary-badge">雙人同屏死鬥</span>
+          <span class="badge gold" id="policy-summary-badge">雙人同屏對戰</span>
         </div>
 
         <span class="field-label">對戰模式</span>
         <div class="pill-group" id="setup-playmode">
           <button class="pill" data-val="dual">雙人同屏死鬥（多點觸控 / 雙鍵盤）</button>
-          <button class="pill" data-val="ai">單人挑戰 AI 魔王</button>
+          <button class="pill" data-val="ai">單人挑戰 AI</button>
           <button class="pill" data-val="turn">回合輪流戰（相容單點觸控螢幕）</button>
         </div>
 
@@ -152,10 +152,10 @@
     <div class="fighter-select-grid">
       <div class="player-card p1">
         <div class="panel-title">
-          <span style="color:var(--p1);">🔥 左側玩家（鍵盤 A S D F ｜ ⚡Q 必殺 · 💚W/E 補血）</span>
+          <span style="color:var(--p1);">🔥 1P（左側 · 鍵盤 A S D F ｜ ⚡Q 必殺 · 💚W/E 補血）</span>
           <button class="icon-btn" id="btn-rand-p1">🎲 隨機選角</button>
         </div>
-        <input class="text-input" id="input-p1-name" placeholder="輸入姓名或留空顯示英雄名（亦可點下方座號名單快選）" />
+        <input class="text-input" id="input-p1-name" placeholder="輸入名字或點下方座號快選（留空顯示英雄名）" />
         <div class="roster-quick hidden" id="roster-quick-p1"></div>
         <div class="gender-toggle-row">
           <span class="gender-toggle-label">角色外觀</span>
@@ -170,11 +170,11 @@
 
       <div class="player-card p2" id="p2-player-card">
         <div class="panel-title">
-          <span style="color:var(--p2);" id="p2-card-label">❄️ 右側玩家（鍵盤 J K L ; ｜ ⚡P 必殺 · 💚[ 補血）</span>
+          <span style="color:var(--p2);" id="p2-card-label">❄️ 2P（右側 · 鍵盤 J K L ; ｜ ⚡P 必殺 · 💚[ 補血）</span>
           <button class="icon-btn" id="btn-rand-p2">🎲 隨機選角</button>
         </div>
         <div class="ai-stage-preview hidden" id="ai-stage-preview"></div>
-        <input class="text-input" id="input-p2-name" placeholder="輸入姓名或留空顯示英雄名（亦可點下方座號名單快選）" />
+        <input class="text-input" id="input-p2-name" placeholder="輸入名字或點下方座號快選（留空顯示英雄名）" />
         <div class="roster-quick hidden" id="roster-quick-p2"></div>
         <div class="gender-toggle-row">
           <span class="gender-toggle-label">角色外觀</span>
@@ -197,7 +197,7 @@
         <button class="icon-btn" id="btn-export-bundle">📦 匯出設定備份 (JSON)</button>
         <button class="icon-btn" id="btn-import-bundle">📂 匯入設定備份</button>
         <input type="file" id="file-import-bundle" accept=".json" class="hidden" />
-        <button class="btn-primary" id="btn-teacher-done">✓ 儲存並返回備戰</button>
+        <button class="btn-primary" id="btn-teacher-done">← 返回對戰設定</button>
       </div>
     </div>
 
@@ -218,11 +218,11 @@
           </div>
           <div class="pill-group" id="teacher-grade-filter" style="margin-bottom:10px;">
             <button class="pill active" data-val="全部">全部題庫</button>
-            <button class="pill" data-val="小三">★3 青銅</button>
-            <button class="pill" data-val="小四">★4 白銀</button>
-            <button class="pill" data-val="小五">★5 黃金</button>
-            <button class="pill" data-val="小六">★6 傳說</button>
-            <button class="pill" data-val="國中">★7 霸王</button>
+            <button class="pill" data-val="小三">小三 ★3</button>
+            <button class="pill" data-val="小四">小四 ★4</button>
+            <button class="pill" data-val="小五">小五 ★5</button>
+            <button class="pill" data-val="小六">小六 ★6</button>
+            <button class="pill" data-val="國中">國中 ★7</button>
             <button class="pill" data-val="自訂">自訂題庫</button>
           </div>
           <div class="wordbank-list" id="teacher-wb-list" style="max-height:380px;"></div>
@@ -245,11 +245,11 @@
             <div>
               <label class="field-label">題庫分類</label>
               <select class="select-input" id="ed-wb-grade">
-                <option value="小三">★3 青銅</option>
-                <option value="小四">★4 白銀</option>
-                <option value="小五">★5 黃金</option>
-                <option value="小六">★6 傳說</option>
-                <option value="國中">★7 霸王</option>
+                <option value="小三">小三 ★3</option>
+                <option value="小四">小四 ★4</option>
+                <option value="小五">小五 ★5</option>
+                <option value="小六">小六 ★6</option>
+                <option value="國中">國中 ★7</option>
                 <option value="自訂">自訂題庫</option>
               </select>
             </div>
@@ -276,8 +276,8 @@
 
           <div class="policy-row">
             <div>
-              <strong>🔥 錯題複習機制（答錯再考）</strong>
-              <span class="policy-hint">答錯或超時的單字會在間隔至少 2 題後再次出現，答對可回血補氣</span>
+              <strong>🔥 錯題再考機制</strong>
+              <span class="policy-hint">答錯或超時的單字會在間隔至少 2 題後再次出現，答對可 +2 能量並補血 +80</span>
             </div>
             <button class="switch" id="pol-review"></button>
           </div>
@@ -425,7 +425,7 @@
             <button class="switch" id="pol-roster-enabled"></button>
           </div>
           <p style="font-size:13px; color:var(--text-sub); margin-top:0;">
-            關閉時直接開戰；開啟後備戰頁會顯示班級名單，點一下名字即可自動統計場次、勝場、連擊與常見錯字。
+            關閉時直接開戰；開啟後對戰設定頁會顯示班級名單，點一下名字即可自動統計場次、勝場、連擊與常見錯字。
           </p>
           <label class="field-label">名單列表（每行一位座號姓名）</label>
           <textarea class="textarea-input" id="ed-roster-raw" style="min-height:130px;" placeholder="01 王小明&#10;02 陳小華&#10;03 林小君"></textarea>
@@ -554,20 +554,20 @@
       <div class="quiz-side p1" id="quiz-side-p1">
         <div class="super-dock hidden" id="super-dock-p1">
           <button class="super-trigger p1" id="btn-super-atk-p1">⚡ 攻擊 -300 (Q)</button>
-          <button class="super-trigger heal" id="btn-super-heal-p1">💚 補血 +350 (W/E)</button>
+          <button class="super-trigger heal" id="btn-super-heal-p1">💚 法術補血 +350 (W/E)</button>
         </div>
         <div class="quiz-side-head">
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <span id="qlabel-p1" style="color:var(--p1);">焰拳赤陽</span>
-            <span class="review-pill hidden" id="review-p1">⚔️ 復仇雪恥 +2氣/+80血</span>
-            <span class="golden-pill hidden" id="golden-p1">🌟 黃金懸賞 1.8x/+2氣</span>
+            <span class="review-pill hidden" id="review-p1">⚔️ 錯題復仇 +2能量 +80血</span>
+            <span class="golden-pill hidden" id="golden-p1">🌟 黃金加倍題 1.8倍傷 +2能量</span>
           </div>
           <span id="timer-text-p1" style="font-variant-numeric:tabular-nums;">10.0s</span>
         </div>
         <div class="timer-track"><div class="timer-bar" id="timer-bar-p1"></div></div>
         <div class="prompt-box">
           <span class="prompt-word" id="prompt-p1">apple</span>
-          <button class="speak-btn" id="speak-p1" title="詠唱發音">🔊</button>
+          <button class="speak-btn" id="speak-p1" title="重聽發音">🔊</button>
         </div>
         <div class="options-grid" id="options-p1"></div>
         <div class="memory-card hidden" id="memory-card-p1"></div>
@@ -576,20 +576,20 @@
       <div class="quiz-side p2" id="quiz-side-p2">
         <div class="super-dock hidden" id="super-dock-p2">
           <button class="super-trigger p2" id="btn-super-atk-p2">⚡ 攻擊 -300 (P)</button>
-          <button class="super-trigger heal" id="btn-super-heal-p2">💚 補血 +350 ([)</button>
+          <button class="super-trigger heal" id="btn-super-heal-p2">💚 法術補血 +350 ([)</button>
         </div>
         <div class="quiz-side-head">
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <span id="qlabel-p2" style="color:var(--p2);">冰槍蒼雪</span>
-            <span class="review-pill hidden" id="review-p2">⚔️ 復仇雪恥 +2氣/+80血</span>
-            <span class="golden-pill hidden" id="golden-p2">🌟 黃金懸賞 1.8x/+2氣</span>
+            <span class="review-pill hidden" id="review-p2">⚔️ 錯題復仇 +2能量 +80血</span>
+            <span class="golden-pill hidden" id="golden-p2">🌟 黃金加倍題 1.8倍傷 +2能量</span>
           </div>
           <span id="timer-text-p2" style="font-variant-numeric:tabular-nums;">10.0s</span>
         </div>
         <div class="timer-track"><div class="timer-bar" id="timer-bar-p2"></div></div>
         <div class="prompt-box">
           <span class="prompt-word" id="prompt-p2">banana</span>
-          <button class="speak-btn" id="speak-p2" title="詠唱發音">🔊</button>
+          <button class="speak-btn" id="speak-p2" title="重聽發音">🔊</button>
         </div>
         <div class="options-grid" id="options-p2"></div>
         <div class="memory-card hidden" id="memory-card-p2"></div>
@@ -597,7 +597,7 @@
     </div>
 
     <div class="battle-footer-hint" id="battle-footer-hint">
-      雙人同屏對戰 ｜ 左側：A/S/D/F 答題 · Q必殺 / W·E補血 ｜ 右側：J/K/L/; 答題 · P必殺 / [補血
+      雙人對戰 ｜ 1P（左側）：A/S/D/F 答題 · Q必殺 / W·E補血 ｜ 2P（右側）：J/K/L/; 答題 · P必殺 / [補血
     </div>
   </section>
 
@@ -609,7 +609,7 @@
       <div style="display:grid; gap:10px;">
         <button class="btn-primary" id="btn-resume" style="justify-content:center;">▶ 解除時停・繼續決鬥</button>
         <button class="btn-secondary" id="btn-restart" style="justify-content:center;">🔄 重啟本場對決</button>
-        <button class="btn-secondary" id="btn-quit-battle" style="justify-content:center;">🏠 撤退至備戰大廳</button>
+        <button class="btn-secondary" id="btn-quit-battle" style="justify-content:center;">⚙️ 返回對戰設定</button>
       </div>
     </div>
   </div>
@@ -618,7 +618,7 @@
   <div class="result-dock hidden" id="modal-result">
     <div class="result-dock-inner">
       <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
-        <h3 class="modal-title" id="res-headline" style="text-align:left; margin:0;">🏆 決鬥者 1P 奪得勝利！</h3>
+        <h3 class="modal-title" id="res-headline" style="text-align:left; margin:0;">🏆 1P 奪得勝利！</h3>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="icon-btn" id="btn-res-help" style="padding:10px 13px; font-size:13.5px;" title="查看所有結算欄位與稱號含義">🔍 欄位說明</button>
           <button class="btn-primary" id="btn-rematch" style="padding:10px 18px; font-size:14px;">⚔️ 立刻復仇再戰！</button>
@@ -635,10 +635,10 @@
         <div class="res-glossary-grid">
           <div><strong>👑 榮譽稱號</strong>：依本局表現自動頒發的亮點稱號（勝敗雙方都會獲得肯定）。</div>
           <div><strong>⚡ 閃電暴擊</strong>：1.8 秒內快速答對，該次攻擊傷害變為 1.4 倍。</div>
-          <div><strong>🌟 黃金賞金</strong>：答對金色懸賞題，傷害變為 1.8 倍並直接 +2 能量。</div>
-          <div><strong>⚔️ 復仇雪恥</strong>：本局答錯的單字稍後再考答對，額外 +2 能量並補血 +80。</div>
+          <div><strong>🌟 黃金加倍題</strong>：答對金色懸賞題，傷害變為 1.8 倍並直接 +2 能量。</div>
+          <div><strong>⚔️ 錯題復仇</strong>：本局答錯的單字稍後再考答對，額外 +2 能量並補血 +80。</div>
           <div><strong>✨ 暴擊回血</strong>：補血時 10% 機率觸發奇蹟暴擊，補血量變成 1.5 倍。</div>
-          <div><strong>🛡️ 1HP 爆盾奇蹟</strong>：保命護盾擋下致命一擊，鎖血 1 HP 並瞬間滿氣反攻。</div>
+          <div><strong>🛡️ 1HP 爆盾奇蹟</strong>：保命護盾擋下致命一擊，保留 1 HP 並瞬間集滿能量反攻。</div>
           <div><strong>答對題數 / 最速反應</strong>：本局答對總題數，以及單題最快答對的秒數。</div>
           <div><strong>最高連擊稱號</strong>：本局連續答對不斷線的最高次數（依連擊數分 6 階稱號）。</div>
           <div><strong>📝 本局答錯單字</strong>：點擊任一錯字卡片可直接播放標準英語發音，方便複習！</div>

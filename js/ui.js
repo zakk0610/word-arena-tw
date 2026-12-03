@@ -56,31 +56,31 @@ export function downloadFile(filename, content, mime) {
 
 export function exportCsvReport() {
   const { state } = ctx;
-  const rows = [['決鬥者', '總場次', '勝場', '命中數', '失手數', '命中率', '最高連擊']];
+  const rows = [['學生姓名', '總場次', '勝場', '答對題數', '答錯題數', '正確率', '最高連擊']];
   Object.entries(state.studentStats).forEach(([name, s]) => {
     const tot = s.correct + s.wrong;
     const acc = tot ? Math.round((s.correct / tot) * 100) + '%' : '0%';
     rows.push([name, s.games, s.wins, s.correct, s.wrong, acc, s.maxCombo]);
   });
   rows.push([]);
-  rows.push(['宿敵懸賞言靈 (英文)', '中文釋義', '累計失手次數']);
+  rows.push(['常見錯字 (英文)', '中文解釋', '累計答錯次數']);
   Object.entries(state.weakWords)
     .sort((a, b) => b[1].count - a[1].count)
     .forEach(([en, info]) => rows.push([en, info.zh, info.count]));
 
   const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
-  downloadFile('言靈決鬥場_公會戰績與宿敵報表.csv', csv, 'text/csv;charset=utf-8;');
-  showToast('📜 已匯出戰績 CSV（Excel 開啟不亂碼）');
+  downloadFile('言靈決鬥場_班級學習統計.csv', csv, 'text/csv;charset=utf-8;');
+  showToast('📊 已匯出班級學習統計 CSV（Excel 開啟不亂碼）');
 }
 
 export function applyThemeAndSoundUI() {
   const { policy } = ctx.state;
   document.body.classList.toggle('daylight', !!policy.daylight);
-  $('btn-theme-toggle').textContent = policy.daylight ? '🌙 暗夜擂台' : '☀️ 白晝場地';
+  $('btn-theme-toggle').textContent = policy.daylight ? '🎨 切暗夜' : '🎨 切白晝';
   $('btn-battle-theme').textContent = policy.daylight ? '🌙' : '☀️';
-  $('btn-bgm-toggle').textContent = policy.bgmOn ? '🎵 戰歌開' : '🎵 戰歌關';
+  $('btn-bgm-toggle').textContent = policy.bgmOn ? '🎵 配樂：開' : '🎵 配樂：關';
   $('btn-battle-bgm').textContent = policy.bgmOn ? '🎵' : '🔕';
-  $('btn-sound-toggle').textContent = policy.soundOn ? '🔊 音效開' : '🔇 音效關';
+  $('btn-sound-toggle').textContent = policy.soundOn ? '🔊 音效：開' : '🔇 音效：關';
   $('btn-battle-sound').textContent = policy.soundOn ? '🔊' : '🔇';
 }
 
@@ -343,18 +343,23 @@ export function renderSetupView() {
   });
 
   const aiTier = AI_TIERS[state.policy.aiLevel] || AI_TIERS.normal;
-  const modeNames = { dual: '雙人同屏死鬥', ai: `單挑 ${aiTier.label} AI`, turn: '回合輪流戰' };
-  $('policy-summary-badge').textContent = modeNames[state.policy.playMode] + (state.policy.wrongReview ? ' · 宿敵再臨' : '');
+  const modeNames = { dual: '雙人同屏對戰', ai: `單人對戰 ${aiTier.label} AI`, turn: '回合輪流戰' };
+  $('policy-summary-badge').textContent = modeNames[state.policy.playMode] + (state.policy.wrongReview ? ' · 錯題再考' : '');
 
   // Player names & roster quick chips
+  const namePh = state.policy.rosterEnabled
+    ? '輸入名字或點下方座號快選（留空顯示英雄名）'
+    : '輸入名字（留空顯示英雄名）';
   $('input-p1-name').value = state.p1Name;
+  $('input-p1-name').placeholder = namePh;
   $('input-p2-name').value = state.policy.playMode === 'ai' ? `${aiTier.label}級 AI` : state.p2Name;
+  $('input-p2-name').placeholder = namePh;
   $('input-p2-name').disabled = state.policy.playMode === 'ai';
   $('p2-card-label').textContent = state.policy.playMode === 'ai'
     ? (state.policy.aiLevel === 'hard'
         ? '👹 AI 對手（魔王級 · 可指定出戰英雄）'
         : `🤖 AI 對手（${aiTier.label}級 · 可指定出戰英雄）`)
-    : '❄️ 右側玩家（鍵盤 J K L ; ｜ ⚡P 必殺 · 💚[ 補血）';
+    : '❄️ 2P（右側 · 鍵盤 J K L ; ｜ ⚡P 必殺 · 💚[ 補血）';
 
   // Update P2 Setup card theme & mini stage backdrop preview
   const p2Card = $('p2-player-card');
@@ -474,8 +479,8 @@ export function renderHeroStatsCard(side) {
     { label: '❤️ 血量', val: `${matchHp}${isZakk ? ' (+500)' : ''}`, pct: Math.min(100, (st.hp / 2600) * 100), color: isZakk ? '#facc15' : '#ef4444' },
     { label: '⚔️ 攻擊', val: `${st.atk}%`, pct: Math.min(100, (st.atk / 140) * 100), color: isZakk ? '#facc15' : '#f97316' },
     { label: '🛡️ 防禦', val: `減傷${st.def}%`, pct: Math.min(100, (st.def / 30) * 100), color: isZakk ? '#facc15' : '#38bdf8' },
-    { label: '✨ 法術', val: `+${st.mag}`, pct: Math.min(100, (st.mag / 520) * 100), color: isZakk ? '#facc15' : '#22c55e' },
-    { label: '⚡ 必殺', val: `-${st.ult}`, pct: Math.min(100, (st.ult / 460) * 100), color: isZakk ? '#facc15' : '#eab308' }
+    { label: '💚 補血', val: `+${st.mag} 血`, pct: Math.min(100, (st.mag / 520) * 100), color: isZakk ? '#facc15' : '#22c55e' },
+    { label: '⚡ 必殺', val: `${st.ult} 傷`, pct: Math.min(100, (st.ult / 460) * 100), color: isZakk ? '#facc15' : '#eab308' }
   ];
 
   const displayHero = isZakk ? ZAKK_MECHA_HERO : hero;
@@ -484,7 +489,7 @@ export function renderHeroStatsCard(side) {
     <div class="zakk-banner">
       <div class="zakk-banner-copy">
         <div>👑 <strong>隱藏彩蛋解鎖：機神 ZAKK-Ω 降臨！</strong></div>
-        <div>血量 / 攻擊 / 防禦 / 法術 / 必殺 全能力各 <strong>+500</strong>！</div>
+        <div>血量 / 攻擊 / 防禦 / 補血 / 必殺 全能力各 <strong>+500</strong>！</div>
       </div>
     </div>
   ` : '';
@@ -570,7 +575,7 @@ export function renderHeroBalanceTab() {
         <label>🛡️ 防禦%
           <input type="number" min="0" max="50" step="1" data-hero="${h.id}" data-stat="def" value="${st.def}" />
         </label>
-        <label>✨ 法術補血
+        <label>💚 法術補血
           <input type="number" min="100" max="1000" step="10" data-hero="${h.id}" data-stat="mag" value="${st.mag}" />
         </label>
         <label>⚡ 必殺傷害
@@ -745,7 +750,7 @@ export function renderRosterTab() {
   const { state } = ctx;
   bindSwitch('pol-roster-enabled', state.policy.rosterEnabled, v => {
     state.policy.rosterEnabled = v;
-    showToast(v ? '🏅 已開啟公會名牌快選與賽季戰績紀錄' : '已切換為自由遊客決鬥模式');
+    showToast(v ? '🏅 已開啟班級名單快選與統計' : '已關閉班級名單（直接開戰不記名）');
   });
   $('ed-roster-raw').value = state.roster.join('\n');
 
@@ -753,7 +758,7 @@ export function renderRosterTab() {
   const weakEl = $('class-weak-words');
   const entries = Object.entries(state.weakWords).sort((a, b) => b[1].count - a[1].count).slice(0, 14);
   if (!entries.length) {
-    weakEl.innerHTML = '<span style="color:var(--text-muted); font-size:13px;">尚無宿敵紀錄，完成決鬥後會自動懸賞最常失手的強敵言靈！</span>';
+    weakEl.innerHTML = '<span style="color:var(--text-muted); font-size:13px;">尚無錯字紀錄，完成對戰後會自動統計常錯單字。</span>';
   } else {
     weakEl.innerHTML = entries.map(([en, info]) =>
       `<span class="wrong-chip">${escapeHtml(en)} (${escapeHtml(info.zh)}) ×${info.count}</span>`
@@ -764,7 +769,7 @@ export function renderRosterTab() {
   const tbody = $('roster-stats-body');
   const statsEntries = Object.entries(state.studentStats).sort((a, b) => b[1].wins - a[1].wins);
   if (!statsEntries.length) {
-    tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted); text-align:center;">尚無公會戰績，快上場打響第一戰！</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted); text-align:center;">尚無對戰紀錄，快開始第一局吧！</td></tr>';
   } else {
     tbody.innerHTML = statsEntries.map(([name, s]) => {
       const total = s.correct + s.wrong;

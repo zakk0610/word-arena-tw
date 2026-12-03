@@ -40,12 +40,12 @@ export const DEFAULT_WORDBANKS = [
       { en: 'kitchen', zh: '廚房', star: true },
       { en: 'dining room', zh: '飯廳', star: true },
       { en: 'living room', zh: '客廳', star: true },
-      { en: 'cooking', zh: '正在煮飯', star: false },
-      { en: 'eating', zh: '正在吃東西', star: false },
-      { en: 'sleeping', zh: '正在睡覺', star: false },
-      { en: 'writing', zh: '正在寫字', star: true },
-      { en: 'running', zh: '正在跑步', star: false },
-      { en: 'reading', zh: '正在閱讀', star: false },
+      { en: 'cook', zh: '煮飯', star: false },
+      { en: 'eat', zh: '吃東西', star: false },
+      { en: 'sleep', zh: '睡覺', star: false },
+      { en: 'write', zh: '寫字', star: true },
+      { en: 'run', zh: '跑步', star: false },
+      { en: 'read', zh: '閱讀', star: false },
       // 美食與猛獸
       { en: 'hamburger', zh: '漢堡', star: true },
       { en: 'hot dog', zh: '熱狗', star: false },
@@ -428,7 +428,7 @@ yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;you
   }
 ];
 
-export const GRADE_LABELS = { '全部': '全部題庫', '小三': '★3 青銅', '小四': '★4 白銀', '小五': '★5 黃金', '小六': '★6 傳說', '國中': '★7 霸王', '自訂': '自訂題庫' };
+export const GRADE_LABELS = { '全部': '全部題庫', '小三': '小三 ★3', '小四': '小四 ★4', '小五': '小五 ★5', '小六': '小六 ★6', '國中': '國中 ★7', '自訂': '自訂題庫' };
 export const gradeLabel = (g) => GRADE_LABELS[g] || g;
 
 export function parseWordLines(raw) {

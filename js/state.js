@@ -42,7 +42,7 @@ export const DEFAULT_ROSTER = [
   '07 白懷天',
   '08 林千雨',
   '09 鄧脖瑞',
-  '11 李東驗',
+  '10 李東驗',
   '11 陳雞豪',
   '12 陳勝勳',
   '13 宋臣羊',
@@ -119,19 +119,21 @@ export function loadState() {
       }
       if (!selIds.length) selIds = [mergedWbs[0].id];
 
-      // Migrate saved rosters to v3 (14-student class roster; Zakk hidden as pure Easter egg)
-      const ROSTER_VERSION = 3;
+      // Migrate saved rosters to v4 (fix 10 李東驗; Zakk hidden as pure Easter egg)
+      const ROSTER_VERSION = 4;
       const prevVer = Number(parsed.rosterVersion || 0);
       const hasRoster = Array.isArray(parsed.roster) && parsed.roster.length > 0;
       const needsRosterUpgrade = prevVer !== ROSTER_VERSION || !hasRoster;
       const mergedPolicy = Object.assign({}, DEFAULT_POLICY, parsed.policy || {});
       let nextRoster = hasRoster ? parsed.roster : [...DEFAULT_ROSTER];
       if (needsRosterUpgrade) {
-        mergedPolicy.rosterEnabled = true;
-        if (prevVer === 2 && hasRoster) {
-          nextRoster = parsed.roster.filter(n => !isZakkName(n));
+        if ((prevVer === 2 || prevVer === 3) && hasRoster) {
+          nextRoster = parsed.roster
+            .filter(n => !isZakkName(n))
+            .map(n => (n === '11 李東驗' ? '10 李東驗' : n));
           if (!nextRoster.length) nextRoster = [...DEFAULT_ROSTER];
         } else {
+          mergedPolicy.rosterEnabled = true;
           nextRoster = [...DEFAULT_ROSTER];
         }
       }
@@ -165,7 +167,7 @@ export function loadState() {
     selectedWbIds: [DEFAULT_WORDBANKS[0].id],
     policy: structuredClone(DEFAULT_POLICY),
     heroStats: {},
-    rosterVersion: 3,
+    rosterVersion: 4,
     roster: [...DEFAULT_ROSTER],
     studentStats: {},
     weakWords: {},

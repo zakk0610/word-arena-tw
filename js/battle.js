@@ -352,10 +352,10 @@ export function startBattle(overrideAi = false) {
   $('hud-mode-badge').textContent = `${themeCfg.badge} · ${qLabels[p.qType]}`;
   $('battle-footer-hint').textContent =
     p.playMode === 'turn'
-      ? '回合輪流戰：輪到亮起的一方作答！滿氣可二選一發動「⚡必殺技」或「💚法術補血」！'
+      ? '回合輪流戰：輪到亮起的一方作答！集滿能量可二選一發動「⚡必殺技」或「💚法術補血」！'
       : (p.playMode === 'ai'
-          ? '單挑 AI：A/S/D/F 或 1/2/3/4 答題 ｜ 滿氣按 Q/空白鍵 放必殺技，按 W/E 補血！'
-          : '雙人同屏對戰 ｜ 左側：A/S/D/F 答題 · Q必殺 / W·E補血 ｜ 右側：J/K/L/; 答題 · P必殺 / [補血');
+          ? '單人對戰 AI：A/S/D/F 或 1/2/3/4 答題 ｜ 滿能量按 Q/空白鍵 放必殺技，按 W/E 補血！'
+          : '雙人對戰 ｜ 1P（左側）：A/S/D/F 答題 · Q必殺 / W·E補血 ｜ 2P（右側）：J/K/L/; 答題 · P必殺 / [補血');
 
   updateAllHud();
   nextQuestion(1);
@@ -685,7 +685,7 @@ export function renderQuestion(side) {
     pEl.textContent = q.word.zh;
     spEl.classList.add('hidden');
   } else {
-    pEl.textContent = '🎧 傾聽言靈';
+    pEl.textContent = '🎧 聽發音選答案';
     spEl.classList.remove('hidden');
     if (battle.active && !battle.paused && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
       speakWord(q.word.en);
@@ -861,8 +861,8 @@ export function handleAnswer(side, choiceIdx, btnEl = null) {
       spawnFloatText(
         side,
         healed > 0
-          ? (revHealCrit ? `✨⚔️ 復仇暴擊回血！+2氣 +${healed}血!!` : `⚔️ 復仇雪恥！+2氣 +${healed}血`)
-          : '⚔️ 復仇雪恥！+2能量！',
+          ? (revHealCrit ? `✨⚔️ 錯題復仇暴擊！+2能量 +${healed}血!!` : `⚔️ 錯題復仇！+2能量 +${healed}血`)
+          : '⚔️ 錯題復仇！+2能量！',
         revHealCrit ? '#fde047' : '#4ade80',
         -28
       );
@@ -956,8 +956,11 @@ function onWrongOrTimeout(pl, opp, word) {
     pl.lockUntil = performance.now() + 980;
     const memEl = $('memory-card-p' + pl.side);
     if (memEl) {
+      const memTag = state.policy.wrongReview
+        ? '📖 記住單字！2 題後再考（+2 能量 +80 血）'
+        : '📖 正確答案';
       memEl.innerHTML = `
-        <div class="memory-card-tag">📖 記住言靈 · 2 題後復仇雪恥（+2 能量 / +80 血）</div>
+        <div class="memory-card-tag">${memTag}</div>
         <div class="memory-card-pair"><strong>${escapeHtml(word.en)}</strong> ＝ <span>${escapeHtml(word.zh)}</span></div>
       `;
       memEl.classList.remove('hidden');
@@ -974,7 +977,7 @@ function onWrongOrTimeout(pl, opp, word) {
   } else if (state.policy.wrongRule === 'hurt_self') {
     applyDamage(pl, 80, false, 1);
   } else {
-    spawnFloatText(pl.side, '記憶重整', '#fbbf24');
+    spawnFloatText(pl.side, '連擊中斷', '#fbbf24');
   }
 }
 
@@ -1007,7 +1010,7 @@ export function triggerSuperMove(side, mode = 'attack') {
 
     if (banner) {
       banner.className = 'cutin-banner heal';
-      $('cutin-title').textContent = isHealCrit ? '✨💚 奇蹟聖光暴擊！！' : '💚 聖光回春！';
+      $('cutin-title').textContent = isHealCrit ? '✨💚 奇蹟聖光暴擊！！' : '💚 聖光補血！';
       $('cutin-sub').textContent = isHealCrit
         ? `回血暴擊 1.5 倍！狂補 +${actualHeal > 0 ? actualHeal : healAmt} HP！！`
         : `法術治癒 · 回復 +${actualHeal > 0 ? actualHeal : healAmt} HP`;
@@ -1107,7 +1110,7 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '') {
       scheduleBattleTimer(() => fInv.classList.remove('invuln'), 1220, { key: `invuln-${target.side}` });
     }
 
-    spawnFloatText(target.side, '🛡️ 爆盾 1 HP！滿氣無敵反殺！！', '#fde047', -16);
+    spawnFloatText(target.side, '🛡️ 爆盾 1 HP！滿能量無敵反殺！！', '#fde047', -16);
   } else {
     if (isSuper && target.shield) {
       target.shield = false;
@@ -1128,7 +1131,7 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '') {
     spawnFloatText(target.side, dmgText, dmgColor);
   }
 
-  // #2 血量跌破 30% 自動進入「不屈覺醒」（攻+25%、2題滿氣、身上燃火！）
+  // #2 血量跌破 30% 自動進入「不屈覺醒」（攻+25%、2題滿能量、身上燃火！）
   if (target.hp > 0 && (target.hp / target.maxHp) <= 0.30 && !target.awakened) {
     target.awakened = true;
     target.hadLowHp = true;
@@ -1141,7 +1144,7 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '') {
         maxR: 98, lineW: 8,
         color: '#f97316', life: 1.0, decay: 0.045
       });
-      spawnFloatText(target.side, '🔥 不屈覺醒！攻+25%・2題滿氣！', '#fb923c', -36);
+      spawnFloatText(target.side, '🔥 不屈覺醒！攻+25%・2題滿能量！', '#fb923c', -36);
     }
   }
 
@@ -1339,7 +1342,6 @@ export function updateAllHud() {
     const nextStage = pct <= 30 ? 3 : (pct <= 60 ? 2 : 1);
     const prevStage = pl.hpStage || 1;
     if (pl.hp > 0 && nextStage === 2 && prevStage === 1) {
-      spawnFloatText(side, '🩹 裝備受損！', '#fbbf24', -34);
       const pt = getFighterAnchor(side);
       for (let k = 0; k < 10; k++) {
         const a = Math.random() * Math.PI * 2;
@@ -1677,9 +1679,9 @@ export function finishBattle(winnerSide) {
     const subMedals = [];
     if (pl.speedCrits > 0) subMedals.push({ text: `⚡ 閃電暴擊 ×${pl.speedCrits}`, tip: '1.8 秒內快速答對的次數，每次傷害提升 1.4 倍。' });
     if (pl.goldenHits > 0) subMedals.push({ text: `🌟 黃金賞金 ×${pl.goldenHits}`, tip: '答對金色懸賞題的次數，傷害 1.8 倍並直接 +2 能量。' });
-    if (pl.revengeHits > 0) subMedals.push({ text: `⚔️ 復仇雪恥 ×${pl.revengeHits}`, tip: '答錯單字稍後再考成功答對的次數，每次 +2 能量並補血 +80。' });
+    if (pl.revengeHits > 0) subMedals.push({ text: `⚔️ 錯題復仇 ×${pl.revengeHits}`, tip: '答錯單字稍後再考成功答對的次數，每次 +2 能量並補血 +80。' });
     if (pl.healCrits > 0) subMedals.push({ text: `✨ 暴擊回血 ×${pl.healCrits}`, tip: '補血時觸發 10% 奇蹟暴擊（補血量 1.5 倍）的次數。' });
-    if (pl.shieldClutched) subMedals.push({ text: '🛡️ 1HP爆盾奇蹟', tip: '保命護盾擋下致命傷害，保留 1 HP 並瞬間滿氣反攻！' });
+    if (pl.shieldClutched) subMedals.push({ text: '🛡️ 1HP爆盾奇蹟', tip: '保命護盾擋下致命傷害，保留 1 HP 並瞬間滿能量反攻！' });
     return { mainMedal, subMedals: subMedals.slice(0, 3) };
   }
 
