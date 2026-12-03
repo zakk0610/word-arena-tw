@@ -436,9 +436,12 @@ export function renderHeroGrid(elId, side) {
   HEROES.forEach(h => {
     const st = getHeroStats(h.id);
     const btn = document.createElement('button');
-    btn.className = 'hero-option' + (h.id === selectedId ? (side === 1 ? ' selected-p1' : ' selected-p2') : '');
+    const isSel = h.id === selectedId;
+    btn.className = 'hero-option' + (isSel ? (side === 1 ? ' selected-p1' : ' selected-p2') : '');
+    btn.dataset.hero = h.id;
+    btn.style.setProperty('--hero-col', h.color);
     btn.innerHTML = `
-      <div style="width:52px; height:52px;">${h.svg(gender)}</div>
+      <div class="hero-opt-art hero-anim-${h.id}">${h.svg(gender)}</div>
       <span>${h.short}</span>
       <span style="font-size:11px; color:var(--text-muted);">${st.role}</span>
     `;
@@ -446,6 +449,7 @@ export function renderHeroGrid(elId, side) {
       if (side === 1) state.p1Hero = h.id;
       else state.p2Hero = h.id;
       saveState();
+      SFX.uiPop();
       renderHeroGrid(elId, side);
       renderHomeShowcase();
     });
@@ -475,9 +479,9 @@ export function renderHeroStatsCard(side) {
   ];
 
   const displayHero = isZakk ? ZAKK_MECHA_HERO : hero;
+  const animKey = displayHero.id;
   const zakkBannerHtml = isZakk ? `
     <div class="zakk-banner">
-      <div class="zakk-banner-art">${ZAKK_MECHA_HERO.svg()}</div>
       <div class="zakk-banner-copy">
         <div>👑 <strong>隱藏彩蛋解鎖：機神 ZAKK-Ω 降臨！</strong></div>
         <div>血量 / 攻擊 / 防禦 / 法術 / 必殺 全能力各 <strong>+500</strong>！</div>
@@ -505,17 +509,38 @@ export function renderHeroStatsCard(side) {
       <span>${displayHero.name} <span class="badge" style="margin-left:4px;">${isZakk ? '🤖 隱藏機神' : (gender === 'f' ? '♀ 女' : '♂ 男')}</span> · <span style="color:${displayHero.color};">${isZakk ? '隱藏神機' : st.role}</span></span>
       <span class="badge">${displayHero.superName}</span>
     </div>
-    <div class="stat-bars">
-      ${bars.map(b => `
-        <div class="stat-bar-row">
-          <span>${b.label}</span>
-          <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${Math.max(8, Math.round(b.pct))}%; background:${b.color};"></div></div>
-          <span style="text-align:right; font-variant-numeric:tabular-nums; ${isZakk ? 'color:#fde047; font-weight:900;' : ''}">${b.val}</span>
-        </div>
-      `).join('')}
+    <div class="hero-stats-body">
+      <button type="button" class="hero-live-stage side-p${side} hero-anim-${animKey}${isZakk ? ' is-zakk' : ''}" style="--hero-col:${displayHero.color}; --hero-acc:${displayHero.accent};" title="點擊展示招牌氣勢動作！">
+        <span class="hero-live-bg"></span>
+        <span class="hero-live-sparks"><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="hero-live-ring"></span>
+        <span class="hero-live-art">${displayHero.svg(gender)}</span>
+        <span class="hero-live-tag">▶ 點擊擺姿勢</span>
+      </button>
+      <div class="stat-bars">
+        ${bars.map(b => `
+          <div class="stat-bar-row">
+            <span>${b.label}</span>
+            <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${Math.max(8, Math.round(b.pct))}%; background:${b.color};"></div></div>
+            <span style="text-align:right; font-variant-numeric:tabular-nums; ${isZakk ? 'color:#fde047; font-weight:900;' : ''}">${b.val}</span>
+          </div>
+        `).join('')}
+      </div>
     </div>
     ${aiNoteHtml}
   `;
+
+  const liveStage = container.querySelector('.hero-live-stage');
+  if (liveStage) {
+    liveStage.addEventListener('click', () => {
+      if (isZakk) SFX.zakkBuff();
+      else SFX.uiPop();
+      liveStage.classList.remove('is-posing');
+      void liveStage.offsetWidth;
+      liveStage.classList.add('is-posing');
+      setTimeout(() => liveStage.classList.remove('is-posing'), 620);
+    });
+  }
 }
 
 export function renderHeroBalanceTab() {
