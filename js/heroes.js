@@ -1022,12 +1022,12 @@ export const ZAKK_MECHA_HERO = {
 
 
 export const DEFAULT_HERO_STATS = {
-  blaze:  { role: '爆裂猛攻型', hp: 1950, atk: 120, def: 5,  mag: 280, ult: 350, aiSpeed: 0.92, aiHealHp: 0.32, aiStyle: '偏快強攻 · 偏好必殺壓制（<32%才補血）' },
-  frost:  { role: '全能騎士型', hp: 2050, atk: 105, def: 12, mag: 340, ult: 320, aiSpeed: 1.00, aiHealHp: 0.50, aiStyle: '冷靜均衡 · 半血穩健補血、殘血必殺收頭' },
-  volt:   { role: '刺客必殺型', hp: 1800, atk: 115, def: 0,  mag: 260, ult: 420, aiSpeed: 0.85, aiHealHp: 0.25, aiStyle: '極速反應 · 極度偏好高傷必殺斬殺（<25%才補）' },
-  sylvia: { role: '聖光治癒型', hp: 2000, atk: 95,  def: 8,  mag: 480, ult: 290, aiSpeed: 1.02, aiHealHp: 0.72, aiStyle: '聖光續航 · 血低於72%即優先補血消耗戰' },
-  titan:  { role: '重裝坦克型', hp: 2450, atk: 90,  def: 22, mag: 360, ult: 280, aiSpeed: 1.12, aiHealHp: 0.62, aiStyle: '沉穩重坦 · 反應略慢但高防高血且愛補血' },
-  nova:   { role: '星辰法爆型', hp: 1850, atk: 95,  def: 4,  mag: 440, ult: 390, aiSpeed: 0.96, aiHealHp: 0.55, aiStyle: '法術雙修 · 殘血大口補血、安全時炸星隕炮' }
+  blaze:  { role: '爆裂猛攻型', hp: 1950, atk: 120, def: 5,  mag: 280, ult: 350, aiSpeed: 0.92, aiHealHp: 0.32, aiStyle: '偏快強攻 · 愛用必殺技壓制（血量低於 32% 才補血）' },
+  frost:  { role: '全能騎士型', hp: 2050, atk: 105, def: 12, mag: 340, ult: 320, aiSpeed: 1.00, aiHealHp: 0.50, aiStyle: '冷靜均衡 · 半血會先補血、平常穩健進攻' },
+  volt:   { role: '刺客必殺型', hp: 1800, atk: 115, def: 0,  mag: 260, ult: 420, aiSpeed: 0.85, aiHealHp: 0.25, aiStyle: '反應極快 · 愛用高傷必殺技（血量低於 25% 才補血）' },
+  sylvia: { role: '聖光治癒型', hp: 2000, atk: 95,  def: 8,  mag: 480, ult: 290, aiSpeed: 1.02, aiHealHp: 0.72, aiStyle: '擅長補血 · 血量低於 72% 就會優先補血' },
+  titan:  { role: '重裝坦克型', hp: 2450, atk: 90,  def: 22, mag: 360, ult: 280, aiSpeed: 1.12, aiHealHp: 0.62, aiStyle: '高防高血 · 反應稍慢但耐打，血量低於 62% 會補血' },
+  nova:   { role: '星辰法爆型', hp: 1850, atk: 95,  def: 4,  mag: 440, ult: 390, aiSpeed: 0.96, aiHealHp: 0.55, aiStyle: '攻守兼備 · 受傷會大口補血，血量安全時放高傷必殺' }
 };
 
 export const HERO_WIN_QUOTES = {

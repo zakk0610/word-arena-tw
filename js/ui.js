@@ -494,7 +494,7 @@ export function renderHeroStatsCard(side) {
     const tier = AI_TIERS[state.policy.aiLevel] || AI_TIERS.normal;
     const minSec = ((tier.min * st.aiSpeed) / 1000).toFixed(1);
     const maxSec = ((tier.max * st.aiSpeed) / 1000).toFixed(1);
-    const extra = tier.checkLethal ? ' · 具殘血斬殺算血' : (tier.randomSkill >= 0.4 ? ' · 偶爾隨機亂放招' : '');
+    const extra = tier.checkLethal ? ' · 對手快沒血時會立刻放必殺分勝負' : (tier.randomSkill >= 0.4 ? ' · 偶爾會隨機出招' : '');
     aiNoteHtml = `
       <div style="margin-top:9px; padding:7px 10px; border-radius:8px; background:rgba(14,165,233,0.14); border:1px solid rgba(14,165,233,0.35); font-size:12px; line-height:1.45; color:var(--text-sub);">
         <strong style="color:var(--p2);">🤖 ${tier.label}級 AI 戰術情報</strong>：反應約 <strong>${minSec}～${maxSec} 秒</strong>（命中 ${Math.round(tier.acc * 100)}%）<br />
