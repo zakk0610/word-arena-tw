@@ -14,7 +14,7 @@ export const atkActiveUntil = { 1: 0, 2: 0 };
 export const atkIsDashing = { 1: false, 2: false };
 
 /* ================= UNIFIED MATCH-ID & PAUSABLE TIMER MANAGER ================= */
-function cancelTimerEntry(battle, entry) {
+export function cancelTimerEntry(battle, entry) {
   if (!entry) return;
   if (entry.id !== null) {
     clearTimeout(entry.id);
@@ -101,7 +101,7 @@ export function clearCountdownTimers() {
   }
 }
 
-function clearGameplayTimers() {
+export function clearGameplayTimers() {
   const battle = ctx.battle;
   if (!battle || !battle.timers) return;
   for (const entry of [...battle.timers]) {

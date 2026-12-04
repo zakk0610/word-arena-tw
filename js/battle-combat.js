@@ -11,9 +11,7 @@ import {
   spawnHurtVfx,
   spawnAttackVfx,
   spawnHealVfx,
-  spawnFloatText,
-  vfxEffects,
-  vfxFloats
+  spawnFloatText
 } from './vfx.js';
 import { $, escapeHtml } from './ui.js';
 import {
@@ -22,10 +20,11 @@ import {
   atkActiveUntil,
   atkIsDashing,
   scheduleBattleTimer,
+  cancelTimerEntry,
   resetAttackAnims
 } from './battle-timers.js';
 import { nextQuestion } from './battle-questions.js';
-import { updateAllHud, updateTurnVisual, scheduleAiMove, finishBattle } from './battle-hud.js';
+import { updateAllHud, updateTurnVisual, scheduleAiMove, maybeScheduleAiSuper, finishBattle } from './battle-hud.js';
 
 /* ================= COMBO, ANSWER & COMBAT RESOLUTION ================= */
 export function getComboMeta(combo) {
@@ -248,7 +247,7 @@ export function handleAnswer(side, choiceIdx, btnEl = null) {
   }
 }
 
-function onWrongOrTimeout(pl, opp, word) {
+export function onWrongOrTimeout(pl, opp, word) {
   const { state } = ctx;
   pl.wrong++;
   pl.combo = 0;

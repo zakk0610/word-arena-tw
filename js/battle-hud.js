@@ -5,9 +5,9 @@ import { ctx, AI_TIERS, saveState } from './state.js';
 import { SFX, BGM } from './audio.js';
 import { stopVfxLoop, getFighterAnchor, vfxParticles } from './vfx.js';
 import { $, escapeHtml, showToast } from './ui.js';
-import { scheduleBattleTimer, clearAllBattleTimers, cleanupBattleResources } from './battle-timers.js';
+import { scheduleBattleTimer, clearAllBattleTimers, clearGameplayTimers, cleanupBattleResources } from './battle-timers.js';
 import { nextQuestion } from './battle-questions.js';
-import { getComboMeta, getSuperReq, handleAnswer, triggerSuperMove } from './battle-combat.js';
+import { getComboMeta, getSuperReq, handleAnswer, triggerSuperMove, onWrongOrTimeout } from './battle-combat.js';
 
 export function updateAllHud() {
   const battle = ctx.battle;
@@ -186,7 +186,7 @@ function chooseAiSuperMode(ai, p1, tier) {
   return preferred;
 }
 
-function maybeScheduleAiSuper(isClutch = false) {
+export function maybeScheduleAiSuper(isClutch = false) {
   const battle = ctx.battle;
   if (!battle || battle.ended || battle.paused || !battle.active || ctx.state.policy.playMode !== 'ai') return;
   if (battle.superFreeze) return;
