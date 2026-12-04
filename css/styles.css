@@ -4024,11 +4024,33 @@ body.style-cyber .player-card.p2 {
   box-shadow: 5px 5px 0 #00f0ff;
 }
 
-/* Ink-Manga Hero Crisp Comic Outline Drop-Shadow */
+/* Ink-Manga Hero Crisp Comic Outline Drop-Shadow & Hi-Res Sprite Polish */
 body.style-cyber .fighter-svg-box .hero-manga-svg,
 body.style-cyber .hero-live-art .hero-manga-svg,
 body.style-cyber .hero-opt-art .hero-manga-svg {
   filter: drop-shadow(2px 2px 0 #05070c);
+}
+
+body.style-cyber .hero-live-art {
+  width: 148px;
+  height: 148px;
+  margin-bottom: 6px;
+}
+
+body.style-cyber .fighter-wrap.hurt .cyber-hires-svg {
+  filter: brightness(1.45) sepia(0.55) hue-rotate(-32deg) saturate(2.6) drop-shadow(0 0 12px #ff2a85);
+}
+
+body.style-cyber .fighter-wrap.super-attacking .cyber-hires-svg {
+  filter: brightness(1.18) contrast(1.1) drop-shadow(0 0 16px #00f0ff) drop-shadow(0 0 28px #ff5a1f);
+}
+
+body.style-cyber .cutin-portrait {
+  width: clamp(196px, min(33vw, 43dvh), 336px);
+  height: clamp(134px, min(21vw, 28dvh), 214px);
+  border-radius: 10px;
+  border: 4px solid #00f0ff;
+  box-shadow: 0 0 36px rgba(0, 240, 255, 0.72), 6px 6px 0 #ff2a85;
 }
 
 body.style-cyber .hero-live-stage {

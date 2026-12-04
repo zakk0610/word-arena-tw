@@ -75,12 +75,21 @@ function bundle() {
     return transformModule(relId, src);
   });
 
-  const bundledJs = `(function () {
+  let bundledJs = `(function () {
   'use strict';
   const __mod = Object.create(null);
 
 ${moduleBlocks.join('\n\n')}
 })();`;
+
+  // Inline local WebP/PNG sprites so the single-file offline HTML works 100% standalone over file://
+  bundledJs = bundledJs.replace(/(['"])(assets\/cyber\/[a-z0-9_-]+\.(?:webp|png))\1/gi, (full, q, relPath) => {
+    const abs = path.join(ROOT, relPath);
+    if (!fs.existsSync(abs)) return full;
+    const ext = path.extname(relPath).toLowerCase() === '.png' ? 'png' : 'webp';
+    const b64 = fs.readFileSync(abs).toString('base64');
+    return `${q}data:image/${ext};base64,${b64}${q}`;
+  });
 
   // Syntax-check the bundled JS immediately before writing!
   new Function(bundledJs);
