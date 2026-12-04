@@ -37,7 +37,7 @@ import {
   cleanupBattleResources
 } from './battle.js';
 
-function wireEvents() {
+function wireWindowGuards() {
   setLeaveBattleHandler(cleanupBattleResources);
 
   // Prevent classroom blackboard context menu / drag accidents during battle
@@ -78,7 +78,9 @@ function wireEvents() {
   };
   window.addEventListener('blur', resetActivePointers);
   window.addEventListener('pointercancel', resetActivePointers);
+}
 
+function wireKeyboardControls() {
   // Keyboard controls for both players (uses physical e.code so 注音/中文輸入法 works seamlessly!)
   document.addEventListener('keydown', (e) => {
     if (e.code === 'Escape') {
@@ -130,7 +132,9 @@ function wireEvents() {
       e.preventDefault(); handleAnswer(2, p2Keys[k]);
     }
   }, true);
+}
 
+function wireTopbarAndToggles() {
   // Topbar & Home buttons
   $('btn-go-home').onclick = () => showView('home');
   $('btn-start-setup').onclick = () => showView('setup');
@@ -210,7 +214,9 @@ function wireEvents() {
       document.exitFullscreen?.().catch(() => {});
     }
   };
+}
 
+function wireSetupInputs() {
   // Setup inputs (live Zakk +500 buff preview & roster sync)
   $('input-p1-name').oninput = (e) => {
     const { state } = ctx;
@@ -245,7 +251,9 @@ function wireEvents() {
     renderHomeShowcase();
   };
   $('btn-launch-battle').onclick = () => startBattle(false);
+}
 
+function wireBattleControls() {
   // Battle controls
   const speakSidePrompt = (side) => {
     const q = ctx.battle?.players?.[side]?.currentQ;
@@ -297,7 +305,9 @@ function wireEvents() {
     cleanupBattleResources();
     showView('setup');
   };
+}
 
+function wireResultModal() {
   // Result modal buttons
   $('btn-rematch').onclick = () => startBattle(false);
   $('btn-res-setup').onclick = () => { $('modal-result').classList.add('hidden'); showView('setup'); };
@@ -342,7 +352,9 @@ function wireEvents() {
       }
     });
   }
+}
 
+function wireTeacherTabs() {
   // Teacher tabs
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.onclick = () => {
@@ -358,7 +370,9 @@ function wireEvents() {
     renderHeroBalanceTab();
     showToast('↺ 已恢復全部英雄預設數值');
   };
+}
 
+function wireWordbankEditor() {
   // Word bank editor actions
   $('ed-wb-raw').addEventListener('input', renderEditorPreview);
 
@@ -435,7 +449,9 @@ function wireEvents() {
     renderTeacherView();
     showToast('🗑️ 已刪除該題庫');
   };
+}
 
+function wireRosterActions() {
   // Roster actions
   $('btn-save-roster').onclick = () => {
     const names = $('ed-roster-raw').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
@@ -455,7 +471,9 @@ function wireEvents() {
     renderRosterTab();
     showToast('🗑️ 已重置所有學習統計與錯字紀錄');
   };
+}
 
+function wireBackupImportExport() {
   // Bundle export / import
   $('btn-export-bundle').onclick = () => {
     const { state } = ctx;
@@ -511,7 +529,9 @@ function wireEvents() {
     reader.readAsText(file);
     e.target.value = '';
   };
+}
 
+function wirePinModal() {
   // PIN verify modal
   $('btn-pin-cancel').onclick = () => $('modal-pin').classList.add('hidden');
   $('btn-pin-ok').onclick = () => {
@@ -526,6 +546,20 @@ function wireEvents() {
   $('pin-verify-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') $('btn-pin-ok').click();
   });
+}
+
+function wireEvents() {
+  wireWindowGuards();
+  wireKeyboardControls();
+  wireTopbarAndToggles();
+  wireSetupInputs();
+  wireBattleControls();
+  wireResultModal();
+  wireTeacherTabs();
+  wireWordbankEditor();
+  wireRosterActions();
+  wireBackupImportExport();
+  wirePinModal();
 }
 
 export function init() {
