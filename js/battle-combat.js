@@ -5,6 +5,8 @@ import { STYLE_COPY } from './stages.js';
 import { ctx, saveState } from './state.js';
 import { SFX, speakWord, speakZh } from './audio.js';
 import {
+  vfxEffects,
+  vfxFloats,
   getFighterAnchor,
   spawnHurtVfx,
   spawnAttackVfx,

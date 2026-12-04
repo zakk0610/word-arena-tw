@@ -8,9 +8,9 @@ import { $, escapeHtml, showToast, showView } from './ui.js';
 import {
   SHAKE_CLASSES,
   atkActiveUntil,
-  resetAttackAnims,
   scheduleBattleTimer,
   clearCountdownTimers,
+  resetAttackAnims,
   cleanupBattleResources
 } from './battle-timers.js';
 import { nextQuestion } from './battle-questions.js';
