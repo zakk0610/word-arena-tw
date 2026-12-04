@@ -11,9 +11,7 @@ import {
   spawnHurtVfx,
   spawnAttackVfx,
   spawnHealVfx,
-  spawnFloatText,
-  vfxEffects,
-  vfxFloats
+  spawnFloatText
 } from './vfx.js';
 import { $, escapeHtml } from './ui.js';
 import {
