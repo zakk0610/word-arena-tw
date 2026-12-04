@@ -65,7 +65,6 @@ export function createPlayerState(side, name, hero, stats, maxHp, timeLimit, dmg
 
 export function startBattle(overrideAi = false) {
   unlockAudio();
-  cleanupBattleResources();
 
   const { state } = ctx;
   const wb1 = getSelectedWb(state.selectedWbIds);
@@ -89,6 +88,8 @@ export function startBattle(overrideAi = false) {
     showToast('⚠️ 2P（右側）所選題庫至少需要 4 個不同單字才能開戰！');
     return;
   }
+  // Tear down the previous match only after validation, so a failed Restart/Rematch doesn't leave a dead arena
+  cleanupBattleResources();
   const wb = wb1;
   if (overrideAi) {
     state.policy.playMode = 'ai';
