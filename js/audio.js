@@ -360,51 +360,127 @@ export const SFX = {
   }
 };
 
-/* ---- Synthesized Battle BGM (Style 1: 132 BPM Anime Arcade / Style 2: 126 BPM Modern Cyber Electronic) ---- */
+/* ---- Synthesized Battle BGM (6 Tracks: Style 1 [1A/1B/1C] & Style 2 [2A/2B/2C] + Pinch Mode) ---- */
 export const BGM = (() => {
   let timer = null;
   let running = false;
   let step = 0;
   let nextNoteTime = 0;
   let noiseBuf = null;
+  let activeRandomTrack = null;
 
-  // Style 1: Energetic 32-step anime/arcade arena groove (A minor -> F -> G -> E)
-  const LEAD = [
-    440, 0, 523.25, 0, 659.25, 0, 587.33, 523.25,
-    440, 0, 392.00, 440, 523.25, 0, 0, 0,
-    349.23, 0, 440, 0, 523.25, 0, 659.25, 587.33,
-    523.25, 0, 587.33, 659.25, 783.99, 0, 659.25, 0
-  ];
-  const BASS = [
-    110, 0, 110, 0, 110, 0, 130.81, 0,
-    110, 0, 110, 0, 98.00, 0, 110, 0,
-    87.31, 0, 87.31, 0, 87.31, 0, 98.00, 0,
-    98.00, 0, 98.00, 0, 123.47, 0, 110, 0
-  ];
+  const N = {
+    C2:65.41, D2:73.42, Eb2:77.78, E2:82.41, F2:87.31, G2:98.00, Ab2:103.83, A2:110.00, Bb2:116.54, B2:123.47,
+    C3:130.81, D3:146.83, Eb3:155.56, E3:164.81, F3:174.61, G3:196.00, Ab3:207.65, A3:220.00, Bb3:233.08, B3:246.94,
+    C4:261.63, D4:293.66, Eb4:311.13, E4:329.63, F4:349.23, G4:392.00, Ab4:415.30, A4:440.00, Bb4:466.16, B4:493.88,
+    C5:523.25, D5:587.33, Eb5:622.25, E5:659.25, F5:698.46, G5:783.99, Ab5:830.61, A5:880.00, Bb5:932.33, B5:987.77,
+    C6:1046.50
+  };
 
-  // Style 2: Sleek modern cyber-tactical electronic battle groove (D minor -> Bb -> C -> A, 126 BPM)
-  const CYBER_BASS = [
-    73.42, 0, 73.42, 73.42, 0, 73.42, 87.31, 0,
-    73.42, 0, 73.42, 0, 65.41, 0, 73.42, 0,
-    58.27, 0, 58.27, 58.27, 0, 58.27, 65.41, 0,
-    65.41, 0, 65.41, 0, 55.00, 0, 65.41, 0
-  ];
-  const CYBER_ARP = [
-    293.66, 349.23, 440.00, 587.33, 440.00, 349.23, 523.25, 440.00,
-    293.66, 349.23, 440.00, 523.25, 440.00, 349.23, 329.63, 293.66,
-    233.08, 293.66, 349.23, 466.16, 349.23, 293.66, 440.00, 349.23,
-    261.63, 329.63, 392.00, 523.25, 440.00, 392.00, 329.63, 261.63
-  ];
-  const CYBER_LEAD = [
-    587.33, 0, 0, 523.25, 440.00, 0, 523.25, 0,
-    587.33, 0, 659.25, 0, 587.33, 0, 0, 0,
-    466.16, 0, 0, 440.00, 349.23, 0, 440.00, 0,
-    523.25, 0, 587.33, 0, 659.25, 0, 587.33, 0
-  ];
+  const TRACK_BPM = { '1A': 138, '1B': 128, '1C': 134, '2A': 126, '2B': 140, '2C': 130 };
+
+  const PATTERNS = {
+    '1A': {
+      lead: [
+        N.A4,0,N.C5,0, N.E5,0,N.D5,N.C5, N.A4,0,N.G4,N.A4, N.C5,0,0,0,
+        N.F4,0,N.A4,0, N.C5,0,N.E5,N.D5, N.C5,0,N.D5,N.E5, N.G5,0,N.E5,0,
+        N.A5,0,N.G5,N.E5, N.D5,0,N.C5,N.D5, N.E5,0,N.C5,0, N.A4,0,0,0,
+        N.F5,0,N.E5,N.D5, N.C5,0,N.D5,N.E5, N.G5,0,N.A5,0, N.E5,0,0,0
+      ],
+      bass: [
+        N.A2,0,N.A2,0, N.A2,0,N.C3,0, N.A2,0,N.A2,0, N.G2,0,N.A2,0,
+        N.F2,0,N.F2,0, N.F2,0,N.G2,0, N.G2,0,N.G2,0, N.E2,0,N.G2,0,
+        N.A2,0,N.A2,N.A2, N.C3,0,N.A2,0, N.G2,0,N.G2,0, N.A2,0,N.E2,0,
+        N.F2,0,N.F2,0, N.G2,0,N.G2,0, N.E2,0,N.G2,0, N.A2,0,N.E2,0
+      ]
+    },
+    '1B': {
+      lead: [
+        N.D4,0,0,0, N.F4,0,N.A4,0, N.G4,0,0,N.F4, N.E4,0,0,0,
+        N.Bb4,0,0,0, N.A4,0,N.G4,0, N.A4,0,0,0, N.E4,0,0,0,
+        N.D5,0,0,N.C5, N.Bb4,0,N.A4,0, N.G4,0,N.A4,N.Bb4, N.A4,0,0,0,
+        N.F4,0,N.G4,0, N.A4,0,N.C5,0, N.D5,0,0,0, N.A4,0,0,0
+      ],
+      pad: [
+        N.D3,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,
+        N.Bb2,0,0,0, 0,0,0,0, N.C3,0,0,0, N.A2,0,0,0,
+        N.D3,0,0,0, 0,0,0,0, N.G2,0,0,0, 0,0,0,0,
+        N.Bb2,0,0,0, N.C3,0,0,0, N.A2,0,0,0, 0,0,0,0
+      ],
+      bass: [
+        N.D2,0,0,N.D2, N.D2,0,0,0, N.D2,0,0,N.D2, N.D2,0,N.F2,0,
+        N.Bb2,0,0,N.Bb2, N.Bb2,0,0,0, N.C2,0,0,N.C2, N.A2,0,0,0,
+        N.D2,0,0,N.D2, N.D2,0,N.F2,0, N.G2,0,0,N.G2, N.G2,0,N.A2,0,
+        N.Bb2,0,0,N.Bb2, N.C2,0,0,N.C2, N.A2,0,0,N.A2, N.A2,0,N.C3,0
+      ]
+    },
+    '1C': {
+      lead: [
+        N.E5,0,N.G5,0, N.C6,0,N.G5,0, N.A5,0,N.G5,N.E5, N.D5,0,0,0,
+        N.D5,0,N.F5,0, N.A5,0,N.G5,0, N.F5,0,N.E5,N.D5, N.E5,0,0,0,
+        N.C5,0,N.E5,0, N.G5,0,N.C6,0, N.B5,0,N.A5,N.G5, N.A5,0,0,0,
+        N.F5,0,N.A5,0, N.G5,0,N.E5,0, N.D5,0,N.G5,0, N.C5,0,0,0
+      ],
+      bass: [
+        N.C3,0,N.G2,0, N.C3,0,N.E3,0, N.G2,0,N.D3,0, N.G2,0,N.B2,0,
+        N.A2,0,N.E3,0, N.A2,0,N.C3,0, N.F2,0,N.C3,0, N.G2,0,N.D3,0,
+        N.C3,0,N.G2,0, N.E2,0,N.G2,0, N.A2,0,N.E3,0, N.A2,0,N.G2,0,
+        N.F2,0,N.C3,0, N.G2,0,N.D3,0, N.G2,0,N.B2,0, N.C3,0,N.G2,0
+      ]
+    },
+    '2A': {
+      lead: [
+        N.D5,0,0,N.C5, N.A4,0,N.C5,0, N.D5,0,N.E5,0, N.D5,0,0,0,
+        N.Bb4,0,0,N.A4, N.F4,0,N.A4,0, N.C5,0,N.D5,0, N.E5,0,N.D5,0,
+        N.F5,0,0,N.E5, N.D5,0,N.C5,0, N.D5,0,N.A4,0, N.C5,0,0,0,
+        N.Bb4,0,N.C5,0, N.D5,0,N.E5,0, N.A4,0,N.C5,0, N.D5,0,0,0
+      ],
+      arp: [
+        N.D4,N.F4,N.A4,N.D5, N.A4,N.F4,N.C5,N.A4, N.D4,N.F4,N.A4,N.C5, N.A4,N.F4,N.E4,N.D4,
+        N.Bb3,N.D4,N.F4,N.Bb4, N.F4,N.D4,N.A4,N.F4, N.C4,N.E4,N.G4,N.C5, N.A4,N.G4,N.E4,N.C4,
+        N.D4,N.F4,N.A4,N.D5, N.A4,N.F4,N.C5,N.A4, N.G3,N.Bb3,N.D4,N.G4, N.D4,N.Bb3,N.G3,N.D4,
+        N.Bb3,N.D4,N.F4,N.Bb4, N.C4,N.E4,N.G4,N.C5, N.A3,N.C4,N.E4,N.A4, N.E4,N.C4,N.A3,N.E4
+      ],
+      bass: [
+        N.D2,0,N.D2,N.D2, 0,N.D2,N.F2,0, N.D2,0,N.D2,0, N.C2,0,N.D2,0,
+        N.Bb2,0,N.Bb2,N.Bb2, 0,N.Bb2,N.C2,0, N.C2,0,N.C2,0, N.A2,0,N.C2,0,
+        N.D2,0,N.D2,N.D2, 0,N.D2,N.F2,0, N.G2,0,N.G2,0, N.G2,0,N.A2,0,
+        N.Bb2,0,N.Bb2,0, N.C2,0,N.C2,0, N.A2,0,N.A2,0, N.A2,0,N.C3,0
+      ]
+    },
+    '2B': {
+      lead: [
+        N.E5,0,0,N.G5, N.B5,0,N.A5,0, N.G5,0,N.F4*2,0, N.E5,0,0,0,
+        N.C5,0,0,N.E5, N.G5,0,N.F4*2,0, N.D5,0,N.E5,0, N.B4,0,0,0,
+        N.E5,0,N.G5,0, N.B5,0,N.C6,0, N.B5,0,N.G5,0, N.E5,0,0,0,
+        N.C5,0,N.D5,0, N.E5,0,N.G5,0, N.F4*2,0,N.E5,0, N.D5,0,0,0
+      ],
+      bass: [
+        N.E2,N.E2,N.E2,N.E2, N.E2,N.E2,N.E2,N.E2, N.E2,N.E2,N.E2,N.E2, N.E2,N.E2,N.G2,N.E2,
+        N.C2,N.C2,N.C2,N.C2, N.C2,N.C2,N.C2,N.C2, N.D2,N.D2,N.D2,N.D2, N.B2,N.B2,N.B2,N.B2,
+        N.E2,N.E2,N.E2,N.E2, N.E2,N.E2,N.E2,N.E2, N.E2,N.E2,N.E2,N.E2, N.G2,N.G2,N.E2,N.E2,
+        N.C2,N.C2,N.C2,N.C2, N.D2,N.D2,N.D2,N.D2, N.B2,N.B2,N.B2,N.B2, N.E2,N.E2,N.D2,N.B2
+      ]
+    },
+    '2C': {
+      lead: [
+        N.C5,0,0,N.Eb5, 0,0,N.G5,0, N.F5,0,N.Eb5,0, N.C5,0,0,0,
+        N.Ab4,0,0,N.C5, 0,0,N.Eb5,0, N.D5,0,N.C5,0, N.G4,0,0,0,
+        N.C5,0,N.Eb5,0, N.G5,0,0,N.Bb5, N.Ab5,0,N.G5,0, N.F5,0,0,0,
+        N.Eb5,0,N.F5,0, N.G5,0,N.C6,0, N.B5,0,N.G5,0, N.C5,0,0,0
+      ],
+      bass: [
+        N.C2,0,0,N.C2, 0,0,N.C3,0, 0,0,N.C2,0, N.Eb2,0,N.G2,0,
+        N.Ab2,0,0,N.Ab2, 0,0,N.Ab2,0, N.F2,0,0,N.F2, N.G2,0,N.B2,0,
+        N.C2,0,0,N.C2, 0,0,N.C3,0, N.Eb2,0,0,N.Eb2, N.F2,0,N.G2,0,
+        N.Ab2,0,0,N.Ab2, N.F2,0,0,N.F2, N.G2,0,N.G2,0, N.G2,0,N.B2,0
+      ]
+    }
+  };
 
   function getNoiseBuffer(ctx) {
     if (noiseBuf && noiseBuf.sampleRate === ctx.sampleRate) return noiseBuf;
-    const len = Math.floor(ctx.sampleRate * 0.14);
+    const len = Math.floor(ctx.sampleRate * 0.2);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const data = buf.getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
@@ -412,199 +488,171 @@ export const BGM = (() => {
     return buf;
   }
 
-  function scheduleCyberStep(s, t, dur) {
-    const ctx = audioCtx;
-
-    // 1. Deep punchy electronic sub-kick (4-on-the-floor + syncopation)
-    if (s % 4 === 0 || s === 14 || s === 30) {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(148, t);
-      osc.frequency.exponentialRampToValueAtTime(38, t + 0.11);
-      g.gain.setValueAtTime(s % 4 === 0 ? 0.44 : 0.24, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-      osc.connect(g);
-      g.connect(bgmGain);
-      osc.start(t);
-      osc.stop(t + 0.15);
-    }
-
-    // 2. Snappy cyber snare/clap on beats 2 & 4 (steps 4, 12, 20, 28)
-    if (s % 8 === 4) {
-      const src = ctx.createBufferSource();
-      src.buffer = getNoiseBuffer(ctx);
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(1850, t);
-      bp.Q.setValueAtTime(1.1, t);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.22, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
-      src.connect(bp);
-      bp.connect(g);
-      g.connect(bgmGain);
-      src.start(t);
-      src.stop(t + 0.12);
-    }
-
-    // 3. Sleek 16th-note electronic hi-hat pulse
-    if (s % 2 === 1 || s % 4 === 2) {
-      const src = ctx.createBufferSource();
-      src.buffer = getNoiseBuffer(ctx);
-      const hp = ctx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.setValueAtTime(7200, t);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(s % 4 === 2 ? 0.11 : 0.055, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + (s % 4 === 2 ? 0.055 : 0.025));
-      src.connect(hp);
-      hp.connect(g);
-      g.connect(bgmGain);
-      src.start(t);
-      src.stop(t + 0.06);
-    }
-
-    // 4. Driving resonant sawtooth cyber bassline
-    const bassF = CYBER_BASS[s];
-    if (bassF) {
-      const osc = ctx.createOscillator();
-      const flt = ctx.createBiquadFilter();
-      const g = ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(bassF, t);
-      flt.type = 'lowpass';
-      flt.frequency.setValueAtTime(520, t);
-      flt.frequency.exponentialRampToValueAtTime(150, t + dur * 1.4);
-      flt.Q.setValueAtTime(3.2, t);
-      g.gain.setValueAtTime(0.28, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + dur * 1.5);
-      osc.connect(flt);
-      flt.connect(g);
-      g.connect(bgmGain);
-      osc.start(t);
-      osc.stop(t + dur * 1.6);
-    }
-
-    // 5. Crisp plucky synth arpeggio (Arknights / Neon Tactical atmosphere)
-    const arpF = CYBER_ARP[s];
-    if (arpF) {
-      const osc = ctx.createOscillator();
-      const flt = ctx.createBiquadFilter();
-      const g = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(arpF, t);
-      flt.type = 'lowpass';
-      flt.frequency.setValueAtTime(2400, t);
-      flt.frequency.exponentialRampToValueAtTime(680, t + dur * 0.9);
-      g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(0.095, t + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.92);
-      osc.connect(flt);
-      flt.connect(g);
-      g.connect(bgmGain);
-      osc.start(t);
-      osc.stop(t + dur);
-    }
-
-    // 6. Modern detuned supersaw cyber lead melody
-    const leadF = CYBER_LEAD[s];
-    if (leadF) {
-      [-5, 5].forEach(detune => {
-        const osc = ctx.createOscillator();
-        const flt = ctx.createBiquadFilter();
-        const g = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(leadF, t);
-        osc.detune.setValueAtTime(detune, t);
-        flt.type = 'lowpass';
-        flt.frequency.setValueAtTime(2200, t);
-        flt.frequency.exponentialRampToValueAtTime(920, t + dur * 2.1);
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(0.075, t + 0.018);
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur * 2.2);
-        osc.connect(flt);
-        flt.connect(g);
-        g.connect(bgmGain);
-        osc.start(t);
-        osc.stop(t + dur * 2.3);
-      });
-    }
+  function isPinchMode() {
+    const b = appCtx.battle;
+    if (!b || !b.active || b.ended) return false;
+    const p1Low = b.p1?.maxHp > 0 && (b.p1.hp / b.p1.maxHp) <= 0.3;
+    const p2Low = b.p2?.maxHp > 0 && (b.p2.hp / b.p2.maxHp) <= 0.3;
+    return p1Low || p2Low;
   }
 
-  function scheduleStep(s, t, dur) {
+  function resolveTrackId() {
+    const policy = appCtx.state?.policy || {};
+    const pref = policy.bgmTrack || 'auto';
+    if (PATTERNS[pref]) return pref;
+
+    const isCyber = policy.artStyle === 'style2';
+    if (pref === 'random') {
+      const pool = isCyber ? ['2A', '2B', '2C'] : ['1A', '1B', '1C'];
+      if (!activeRandomTrack || !pool.includes(activeRandomTrack)) {
+        activeRandomTrack = pool[Math.floor(Math.random() * pool.length)];
+      }
+      return activeRandomTrack;
+    }
+
+    // Auto-map by style + stage/difficulty
+    const isAi = policy.playMode === 'ai';
+    const diff = policy.aiLevel || 'normal';
+    if (isCyber) {
+      if (isAi && diff === 'easy') return '2C';
+      if (isAi && diff === 'normal') return '2B';
+      return '2A';
+    }
+    if (isAi && diff === 'easy') return '1C';
+    if (isAi && diff === 'normal') return '1B';
+    return '1A';
+  }
+
+  function playKick(ctx, t, freqStart = 145, freqEnd = 40, gainVal = 0.44, dur = 0.12) {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freqStart, t);
+    osc.frequency.exponentialRampToValueAtTime(freqEnd, t + dur * 0.85);
+    g.gain.setValueAtTime(gainVal, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(g);
+    g.connect(bgmGain);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  function playSnare(ctx, t, bpFreq = 1800, gainVal = 0.21, dur = 0.11) {
+    const src = ctx.createBufferSource();
+    src.buffer = getNoiseBuffer(ctx);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(bpFreq, t);
+    bp.Q.setValueAtTime(1.1, t);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(gainVal, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(bgmGain);
+    src.start(t);
+    src.stop(t + dur + 0.02);
+  }
+
+  function playHat(ctx, t, hpFreq = 6800, gainVal = 0.085, dur = 0.04) {
+    const src = ctx.createBufferSource();
+    src.buffer = getNoiseBuffer(ctx);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(hpFreq, t);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(gainVal, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(bgmGain);
+    src.start(t);
+    src.stop(t + dur + 0.01);
+  }
+
+  function playOsc(ctx, t, freq, dur, type, gainVal, cutoffStart = 2400, cutoffEnd = 900, detune = 0, Q = 1.2) {
+    const osc = ctx.createOscillator();
+    const flt = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (detune) osc.detune.setValueAtTime(detune, t);
+    flt.type = 'lowpass';
+    flt.frequency.setValueAtTime(cutoffStart, t);
+    if (cutoffEnd && cutoffEnd !== cutoffStart) {
+      flt.frequency.exponentialRampToValueAtTime(Math.max(80, cutoffEnd), t + dur);
+    }
+    flt.Q.setValueAtTime(Q, t);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(gainVal, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(flt);
+    flt.connect(g);
+    g.connect(bgmGain);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  function scheduleStep(trackId, s, t, dur) {
     if (!audioCtx || !bgmGain) return;
-    if (appCtx.state?.policy?.artStyle === 'style2') {
-      scheduleCyberStep(s, t, dur);
-      return;
-    }
     const ctx = audioCtx;
+    const p = PATTERNS[trackId] || PATTERNS['1A'];
+    const brightBoost = isPinchMode() ? 1.22 : 1.0;
 
-    // Lead melody (warm filtered square/triangle blend)
-    const leadF = LEAD[s];
-    if (leadF) {
-      const osc = ctx.createOscillator();
-      const flt = ctx.createBiquadFilter();
-      const g = ctx.createGain();
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(leadF, t);
-      flt.type = 'lowpass';
-      flt.frequency.setValueAtTime(1700, t);
-      g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(0.16, t + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.001, t + dur * 1.7);
-      osc.connect(flt);
-      flt.connect(g);
-      g.connect(bgmGain);
-      osc.start(t);
-      osc.stop(t + dur * 1.8);
-    }
-
-    // Bassline
-    const bassF = BASS[s];
-    if (bassF) {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(bassF, t);
-      g.gain.setValueAtTime(0.32, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + dur * 1.75);
-      osc.connect(g);
-      g.connect(bgmGain);
-      osc.start(t);
-      osc.stop(t + dur * 1.85);
-    }
-
-    // Kick drum on 0, 4, 8, 12...
-    if (s % 4 === 0) {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(135, t);
-      osc.frequency.exponentialRampToValueAtTime(42, t + 0.09);
-      g.gain.setValueAtTime(0.38, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
-      osc.connect(g);
-      g.connect(bgmGain);
-      osc.start(t);
-      osc.stop(t + 0.11);
-    }
-
-    // Crisp off-beat hi-hat on 2, 6, 10, 14...
-    if (s % 4 === 2) {
-      const src = ctx.createBufferSource();
-      src.buffer = getNoiseBuffer(ctx);
-      const hp = ctx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.setValueAtTime(5500, t);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.09, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
-      src.connect(hp);
-      hp.connect(g);
-      g.connect(bgmGain);
-      src.start(t);
-      src.stop(t + 0.045);
+    if (trackId === '1A') {
+      if (s % 4 === 0 || s === 30 || s === 62) playKick(ctx, t, 145, 42, 0.42, 0.11);
+      if (s % 8 === 4 || (s >= 60 && s % 2 === 0)) playSnare(ctx, t, 1650, s >= 60 ? 0.17 : 0.21, 0.1);
+      if (s % 2 === 1 || s % 4 === 2) playHat(ctx, t, 6000, s % 4 === 2 ? 0.095 : 0.04, 0.035);
+      if (p.bass[s]) playOsc(ctx, t, p.bass[s], dur * 1.6, 'triangle', 0.32, 1400, 900);
+      if (p.lead[s]) {
+        playOsc(ctx, t, p.lead[s], dur * 1.8, 'square', 0.13, 2000 * brightBoost, 1050);
+        playOsc(ctx, t, p.lead[s], dur * 1.8, 'sawtooth', 0.075, 2300 * brightBoost, 1150, 6);
+      }
+    } else if (trackId === '1B') {
+      if (s % 8 === 0 || s === 12 || s === 44) playKick(ctx, t, 110, 48, 0.44, 0.17);
+      if (s % 8 === 4 || s === 61 || s === 62 || s === 63) playSnare(ctx, t, 1300, s >= 60 ? 0.13 : 0.16, 0.11);
+      if (s % 4 === 2) playHat(ctx, t, 5200, 0.055, 0.05);
+      if (p.pad[s]) {
+        [1, 1.5].forEach(m => playOsc(ctx, t, p.pad[s] * m, dur * 15, 'triangle', 0.1, 1200 * brightBoost, 700, m === 1 ? -4 : 4));
+      }
+      if (p.bass[s]) playOsc(ctx, t, p.bass[s], dur * 2.1, 'triangle', 0.32, 900, 500);
+      if (p.lead[s]) playOsc(ctx, t, p.lead[s], dur * 2.8, 'sawtooth', 0.13, 1500 * brightBoost, 780, 0, 1.5);
+    } else if (trackId === '1C') {
+      if (s % 4 === 0) playKick(ctx, t, 135, 46, 0.37, 0.1);
+      if (s % 8 === 4) playSnare(ctx, t, 2200, 0.16, 0.08);
+      if (s % 2 === 1) playHat(ctx, t, 7500, 0.07, 0.03);
+      if (p.bass[s]) playOsc(ctx, t, p.bass[s], dur * 1.4, 'triangle', 0.31, 1600, 1000);
+      if (p.lead[s]) {
+        playOsc(ctx, t, p.lead[s], dur * 1.6, 'triangle', 0.21, 3000 * brightBoost, 2000);
+        playOsc(ctx, t, p.lead[s] * 2, dur * 0.9, 'sine', 0.055, 3800, 1900);
+      }
+    } else if (trackId === '2A') {
+      if (s % 4 === 0 || s === 14 || s === 46) playKick(ctx, t, 150, 38, 0.44, 0.14);
+      if (s % 8 === 4) playSnare(ctx, t, 1950, 0.21, 0.11);
+      if (s % 2 === 1 || s % 4 === 2) playHat(ctx, t, 7400, s % 4 === 2 ? 0.105 : 0.05, 0.04);
+      if (p.bass[s]) playOsc(ctx, t, p.bass[s], dur * 1.5, 'sawtooth', 0.27, 540 * brightBoost, 150, 0, 3.2);
+      if (p.arp[s]) playOsc(ctx, t, p.arp[s], dur * 0.9, 'triangle', 0.095, 2500 * brightBoost, 680);
+      if (p.lead[s]) {
+        [-5, 5].forEach(d => playOsc(ctx, t, p.lead[s], dur * 2.2, 'sawtooth', 0.072, 2200 * brightBoost, 900, d));
+      }
+    } else if (trackId === '2B') {
+      if (s % 4 === 0) playKick(ctx, t, 155, 42, 0.43, 0.12);
+      if (s % 8 === 4) playSnare(ctx, t, 1700, 0.24, 0.15);
+      if (s % 4 === 2) playHat(ctx, t, 8200, 0.1, 0.055);
+      if (p.bass[s]) playOsc(ctx, t, p.bass[s], dur * 0.85, 'sawtooth', 0.21, 720 * brightBoost, 220, 0, 2.2);
+      if (p.lead[s]) {
+        [-6, 6].forEach(d => playOsc(ctx, t, p.lead[s], dur * 2.1, 'sawtooth', 0.075, 2700 * brightBoost, 1150, d));
+        playOsc(ctx, t, p.lead[s] * 2, dur * 0.7, 'sine', 0.075, 4600, 1900);
+      }
+    } else if (trackId === '2C') {
+      if (s % 16 === 0 || s % 16 === 6 || s % 16 === 10) playKick(ctx, t, 150, 38, 0.46, 0.13);
+      if (s % 16 === 4 || s % 16 === 12 || s === 31 || s === 63) playSnare(ctx, t, 1850, (s === 31 || s === 63) ? 0.13 : 0.23, 0.11);
+      if (s % 2 === 0 || s === 29 || s === 61) playHat(ctx, t, 7000, s % 4 === 2 ? 0.095 : 0.045, 0.035);
+      if (p.bass[s]) playOsc(ctx, t, p.bass[s], dur * 1.7, 'sawtooth', 0.26, 950 * brightBoost, 180, 0, 5.2);
+      if (p.lead[s]) {
+        playOsc(ctx, t, p.lead[s], dur * 1.5, 'square', 0.105, 2300 * brightBoost, 880, -4);
+        playOsc(ctx, t, p.lead[s] * 1.5, dur * 0.8, 'triangle', 0.055, 2500, 1150);
+      }
     }
   }
 
@@ -614,16 +662,18 @@ export const BGM = (() => {
       audioCtx.resume().catch(() => {});
       return;
     }
-    const bpm = appCtx.state?.policy?.artStyle === 'style2' ? 126 : 132;
+    const trackId = resolveTrackId();
+    const baseBpm = TRACK_BPM[trackId] || 132;
+    const bpm = Math.round(baseBpm * (isPinchMode() ? 1.07 : 1.0));
     const stepDur = 60 / bpm / 4;
     const lookAhead = 0.14;
     if (nextNoteTime < audioCtx.currentTime - 0.2) {
       nextNoteTime = audioCtx.currentTime + 0.02;
     }
     while (nextNoteTime < audioCtx.currentTime + lookAhead) {
-      scheduleStep(step, nextNoteTime, stepDur);
+      scheduleStep(trackId, step, nextNoteTime, stepDur);
       nextNoteTime += stepDur;
-      step = (step + 1) % LEAD.length;
+      step = (step + 1) % 64;
     }
   }
 
@@ -633,6 +683,7 @@ export const BGM = (() => {
       const ctx = ensureAudio();
       if (!ctx) return;
       if (running) return;
+      activeRandomTrack = null;
       running = true;
       step = 0;
       nextNoteTime = ctx.currentTime + 0.04;
@@ -642,10 +693,16 @@ export const BGM = (() => {
     },
     stop() {
       running = false;
+      activeRandomTrack = null;
       clearInterval(timer);
       timer = null;
       clearTimeout(duckTimer);
       duckTimer = null;
+    },
+    restart() {
+      if (!running) return;
+      this.stop();
+      this.start();
     },
     previewChime() {
       const ctx = ensureAudio();

@@ -23,6 +23,7 @@ export const DEFAULT_POLICY = {
   rosterEnabled: true,
   splitWb: false,
   artStyle: 'style1',    // style1 (熱血王道) | style2 (賽博漫畫)
+  bgmTrack: 'auto',      // auto | random | 1A | 1B | 1C | 2A | 2B | 2C
   bgmOn: true,
   soundOn: true,
   daylight: false

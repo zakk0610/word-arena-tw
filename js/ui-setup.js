@@ -3,7 +3,7 @@ import { HEROES, ZAKK_MECHA_HERO, getHero, getHeroes, renderHeroPortraitSvg } fr
 import { gradeLabel } from './wordbanks.js';
 import { STAGE_THEMES, getStageTheme, getStageSceneSvg } from './stages.js';
 import { ctx, AI_TIERS, isZakkName, saveState, getHeroStats, getSelectedWb } from './state.js';
-import { SFX } from './audio.js';
+import { SFX, BGM } from './audio.js';
 import { $, escapeHtml, showToast, syncPillGroup, applyThemeAndSoundUI } from './ui-core.js';
 import { renderHomeShowcase } from './ui-home.js';
 
@@ -143,10 +143,18 @@ export function renderSetupView() {
     applyThemeAndSoundUI();
     renderHomeShowcase();
     renderSetupView();
+    if (state.policy.bgmOn) BGM.restart();
     SFX.uiPop();
     showToast(state.policy.artStyle === 'style2'
       ? '⚡ 已切換至【霓虹賽博漫畫】！'
       : '⚔️ 已切換至【熱血王道動漫】！');
+  });
+  syncPillGroup('setup-bgm-track', state.policy.bgmTrack || 'auto', (val) => {
+    state.policy.bgmTrack = val || 'auto';
+    saveState();
+    renderSetupView();
+    if (state.policy.bgmOn) BGM.restart();
+    SFX.uiPop();
   });
   const isAiMode = state.policy.playMode === 'ai';
   syncPillGroup('setup-playmode', isAiMode ? 'ai' : 'pvp', (val) => {
