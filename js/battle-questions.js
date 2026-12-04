@@ -186,7 +186,24 @@ function buildAndRenderWordQuestion(pl, wb, side, word, isReview, isGolden) {
     if (iconPool.length >= 3) distractorPool = iconPool;
   }
   shuffle(distractorPool);
-  const choices = [word, ...distractorPool.slice(0, 3)];
+  // Skip synonyms / duplicate meanings (e.g. big & large = 大的) so no other button is also a valid answer
+  const norm = (s) => String(s || '').trim().toLowerCase();
+  const seenEn = new Set([norm(word.en)]);
+  const seenZh = new Set([norm(word.zh)]);
+  const picked = [];
+  for (const w of distractorPool) {
+    if (picked.length >= 3) break;
+    if (seenEn.has(norm(w.en)) || seenZh.has(norm(w.zh))) continue;
+    seenEn.add(norm(w.en));
+    seenZh.add(norm(w.zh));
+    picked.push(w);
+  }
+  // Tiny custom banks may lack 4 distinct meanings: top up so there are always 4 buttons
+  for (const w of distractorPool) {
+    if (picked.length >= 3) break;
+    if (!picked.includes(w)) picked.push(w);
+  }
+  const choices = [word, ...picked];
   shuffle(choices);
   const isPicture = !!word.icon && choices.every(c => !!c.icon);
 
