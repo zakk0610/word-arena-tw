@@ -305,7 +305,8 @@ export function onWrongOrTimeout(pl, opp, word) {
     opp.hp = Math.min(opp.maxHp, opp.hp + 100);
     spawnFloatText(opp.side, '+100 回血', '#4ade80');
   } else if (state.policy.wrongRule === 'hurt_self') {
-    applyDamage(pl, 80, false, 1);
+    // Self-inflicted penalty never triggers the 1-HP shield clutch (no free energy/invuln for wrong answers)
+    applyDamage(pl, 80, false, 1, '', true);
   } else {
     spawnFloatText(pl.side, '連擊中斷', '#fbbf24');
   }
@@ -484,7 +485,7 @@ export function triggerSuperMove(side, mode = 'attack') {
   updateAllHud();
 }
 
-export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '') {
+export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfInflicted = false) {
   const battle = ctx.battle;
   if (!battle || battle.ended) return;
   const now = performance.now();
@@ -502,7 +503,7 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '') {
     : (defPct > 0 ? Math.max(10, Math.round(dmg * (1 - defPct / 100))) : dmg);
 
   let justClutched = false;
-  if (target.hp - actual <= 0 && target.shield && !isSuper) {
+  if (target.hp - actual <= 0 && target.shield && !isSuper && !selfInflicted) {
     // #2 真・1 HP 爆盾反殺：鎖血 1 HP ＋ 瞬間補滿必殺能量 ＋ 1.2 秒無敵反攻 ＋ 進入不屈覺醒！
     target.shield = false;
     target.hp = 1;
