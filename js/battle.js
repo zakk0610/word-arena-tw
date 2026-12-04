@@ -350,6 +350,27 @@ export function startBattle(overrideAi = false) {
   $('fighter-svg-p2').innerHTML = renderBattleHeroSvg(h2, g2);
   $('fighter-p1').className = 'fighter-wrap p1 hp-full' + (s1.zakkBuff ? ' zakk-giant zakk-aura' : '');
   $('fighter-p2').className = 'fighter-wrap p2 hp-full' + (stageTheme === 'ai-hard' ? ' boss-aura' : '') + (s2.zakkBuff ? ' zakk-giant zakk-aura' : '');
+
+  const renderStagePlate = (elId, hero) => {
+    const el = $(elId);
+    if (!el) return;
+    if (artStyle === 'style2' && hero.titleEn) {
+      const parts = String(hero.short || hero.name).split(/\s+/);
+      const cnPart = parts[0] || '';
+      const enPart = parts.slice(1).join(' ');
+      el.innerHTML = `
+        <span class="stage-plate-sub" style="background:${hero.color || '#ff5a1f'};">${escapeHtml(hero.titleEn)}</span>
+        <span class="stage-plate-main"><strong>${escapeHtml(cnPart)}</strong>${enPart ? `<span class="stage-plate-en">${escapeHtml(enPart)}</span>` : ''}</span>
+      `;
+      el.classList.remove('hidden');
+    } else {
+      el.innerHTML = '';
+      el.classList.add('hidden');
+    }
+  };
+  renderStagePlate('stage-plate-p1', h1);
+  renderStagePlate('stage-plate-p2', h2);
+
   $('hud-p1-name').textContent = rawName1
     ? `${s1.zakkBuff ? '👑 ' : ''}${rawName1} · ${h1.short}`
     : h1.short;

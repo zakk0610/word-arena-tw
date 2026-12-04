@@ -4074,9 +4074,94 @@ body.style-cyber .hero-live-stage .hero-live-art {
   animation: cyberHeroIdle 2.2s ease-in-out infinite !important;
 }
 
+.hero-head-namewrap {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hero-title-en {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(255, 90, 31, 0.22);
+  border: 1px solid rgba(255, 90, 31, 0.65);
+  color: #fde047;
+  line-height: 1.3;
+}
+
+/* WORD CLASH 風格：頂天立地 85% 舞台高挑站姿＋左右編輯風英文副標銘牌 */
+body.style-cyber .fighters-layer {
+  padding-bottom: 4px;
+}
+
 body.style-cyber .fighter-wrap:not(.zakk-giant) {
-  width: clamp(134px, 19.5vw, 208px);
-  height: clamp(134px, 19.5vw, 208px);
+  width: clamp(128px, 22dvh, 212px);
+  height: clamp(164px, 29.5dvh, 272px);
+}
+
+.cyber-stage-plate {
+  position: absolute;
+  bottom: 14px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.92);
+}
+
+.cyber-stage-plate.p1 {
+  left: clamp(10px, 2.2vw, 28px);
+  align-items: flex-start;
+}
+
+.cyber-stage-plate.p2 {
+  right: clamp(10px, 2.2vw, 28px);
+  align-items: flex-end;
+}
+
+.stage-plate-sub {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: clamp(9px, 1vw, 11px);
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  color: #05070c;
+  text-shadow: none;
+  border-radius: 2px;
+  box-shadow: 2px 2px 0 #05070c;
+}
+
+.stage-plate-main {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  color: #ffffff;
+  line-height: 1;
+}
+
+.stage-plate-main strong {
+  font-size: clamp(22px, 3vw, 32px);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.stage-plate-en {
+  font-size: clamp(13px, 1.7vw, 19px);
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  color: #e2e8f0;
+  opacity: 0.92;
+}
+
+@media (max-width: 700px) {
+  .cyber-stage-plate { display: none; }
 }
 
 body.style-cyber .fighter-wrap:not(.hurt):not(.attacking):not(.super-attacking):not(.healing):not(.ko) .fighter-svg-box:has(.cyber-hires-svg) {

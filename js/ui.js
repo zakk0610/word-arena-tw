@@ -684,10 +684,14 @@ export function renderHeroStatsCard(side) {
     `;
   }
 
+  const titleSubHtml = displayHero.titleEn
+    ? `<span class="hero-title-en">${displayHero.titleEn}</span>`
+    : '';
+
   container.innerHTML = `
     ${zakkBannerHtml}
     <div class="hero-stats-head">
-      <span>${displayHero.name} · <span style="color:${displayHero.color};">${isZakk ? '終極戰神機甲' : st.role}</span></span>
+      <span class="hero-head-namewrap">${titleSubHtml}<span>${displayHero.name} · <span style="color:${displayHero.color};">${isZakk ? '終極戰神機甲' : st.role}</span></span></span>
       <span class="badge">${displayHero.superName}</span>
     </div>
     <div class="hero-stats-body">

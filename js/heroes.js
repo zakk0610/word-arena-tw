@@ -1139,9 +1139,10 @@ export const HERO_WIN_QUOTES_CYBER = {
 
 export const CYBER_HERO_META = {
   blaze: {
-    name: '霓拳・熾刃',
-    short: '霓拳熾刃',
-    en: 'KAI-01',
+    name: '熾 BLAZE',
+    short: '熾 BLAZE',
+    en: 'BLAZE',
+    titleEn: 'THE NEON BRAWLER',
     color: '#ff5a1f',
     accent: '#00f0ff',
     superName: '街頭爆炎超載',
