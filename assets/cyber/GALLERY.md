@@ -6,7 +6,7 @@
 
 ## 1. 全陣容 7 大英雄家族（52 張 4 狀態完整版：滿血站姿 → 半血戰損 → KO 跪地 → 16:9 必殺特寫）
 
-### 01 · `熾 BLAZE`（`THE NEON BRAWLER` · 烈焰紅髮・緊湊鈦炎機械臂・狗牌＆腰鏈）
+### 01 · `熾 BLAZE`（`THE NEON BRAWLER` · Skill v2.0 烈焰紅髮×赤紅／冷岩灰高對比撞色夾克×水銀機械臂×無標誌機能球鞋）
 
 | 戰鬥狀態 | 👦 男版 | 👧 女版 |
 |---|---|---|
@@ -33,7 +33,7 @@
 | **KO 單膝跪地戰敗** | ![霆 VOLT 男版 KO](volt_ko_m.webp) | ![霆 VOLT 女版 KO](volt_ko_f.webp) |
 | **16:9 必殺大特寫 Cut-In** | ![霆 VOLT 男版必殺](volt_cutin.webp) | ![霆 VOLT 女版必殺](volt_cutin_f.webp) |
 
-### 04 · `翠 SYLVIA`（`THE NEON ARCHER` · 香檳金髮・原生水平精靈耳＆翠金耳飾・複合光能長弓）
+### 04 · `翠 SYLVIA`（`THE NEON ARCHER` · Skill v2.0 香檳金髮×骨白／翡翠綠／暖沙卡其三段撞色・男版 Option A 胡桃木斜背箭袋帶・V 字物理滿弓複合長弓）
 
 | 戰鬥狀態 | 👦 男版 | 👧 女版 |
 |---|---|---|
@@ -42,7 +42,7 @@
 | **KO 單膝跪地戰敗** | ![翠 SYLVIA 男版 KO](sylvia_ko_m.webp) | ![翠 SYLVIA 女版 KO](sylvia_ko_f.webp) |
 | **16:9 必殺大特寫 Cut-In** | ![翠 SYLVIA 男版必殺](sylvia_cutin.webp) | ![翠 SYLVIA 女版必殺](sylvia_cutin_f.webp) |
 
-### 05 · `鎧 TITAN`（`THE IRON BREAKER` · 曜石黑髮・重型黃銅獅紋肩扣＆戰士辮環・陶瓷白金堡壘塔盾）
+### 05 · `鎧 TITAN`（`THE IRON BREAKER` · Skill v2.0 陶瓷骨白護領＆重裝撞色・黃銅獅紋肩扣・陶瓷堡壘塔盾〔半血純碎裂冒煙零噴火〕）
 
 | 戰鬥狀態 | 👦 男版 | 👧 女版 |
 |---|---|---|
@@ -51,7 +51,7 @@
 | **KO 單膝跪地戰敗** | ![鎧 TITAN 男版 KO](titan_ko_m.webp) | ![鎧 TITAN 女版 KO](titan_ko_f.webp) |
 | **16:9 必殺大特寫 Cut-In** | ![鎧 TITAN 男版必殺](titan_cutin.webp) | ![鎧 TITAN 女版必殺](titan_cutin_f.webp) |
 
-### 06 · `星 NOVA`（`THE CODE ORACLE` · 雙性兔族毛絨臉・星冠小禮帽＆腰間星辰流蘇・軌道星環權杖）
+### 06 · `星 NOVA`（`THE CODE ORACLE` · Skill v2.0 雙性兔族毛絨臉×薰衣草銀白羽織×星金瞳×皇家靛藍星象袴・軌道星環權杖）
 
 | 戰鬥狀態 | 👦 男版 | 👧 女版 |
 |---|---|---|
