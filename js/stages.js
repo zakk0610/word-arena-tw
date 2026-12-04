@@ -32,28 +32,35 @@ export const STAGE_THEMES = {
 export const STAGE_THEMES_CYBER = {
   pvp: {
     stageClass: 'stage-pvp stage-cyber',
-    badge: 'ALLEY // VS',
-    title: '🌆 霓虹暗巷・言靈街頭對決',
-    desc: '黑白墨線後巷與青粉霓虹招牌，街頭極速搶答交鋒'
+    badge: 'MANGA // VS',
+    title: '🌆 黑白墨線・新東京街頭對決',
+    desc: '黑白漫畫暗巷與中央高反差網點留白，雙人街頭正面交鋒'
   },
   'ai-easy': {
     stageClass: 'stage-ai-easy stage-cyber',
-    badge: '🟢 街區 01',
-    title: '⚡ 霓虹後街・街頭新兵試煉',
-    desc: '青光霓虹巷口與警示路障，適合暖身暖手'
+    badge: '🟢 ARENA 01',
+    title: '⚡ 未來全息武道館・新兵試煉',
+    desc: '左橘右青對稱競技光軸，適合暖身暖手熟悉節奏'
   },
   'ai-normal': {
     stageClass: 'stage-ai-normal stage-cyber',
-    badge: '🟡 街區 07',
-    title: '🚧 霓虹天橋・治安執行官防線',
-    desc: '高架電纜與橘青霓虹商街，節奏緊湊的街頭硬仗'
+    badge: '🟡 ROOFTOP 07',
+    title: '🌧️ 雨夜高樓天台・宿敵決戰',
+    desc: '新東京雨夜霓虹天際線與積水反光，節奏緊湊的硬仗'
   },
   'ai-hard': {
     stageClass: 'stage-ai-hard stage-cyber',
-    badge: '👹 核心 00',
-    title: '💥 霓虹核心塔・零號魔王主機',
-    desc: '桃紅警戒雷暴與黑墨巨塔，最高難度超載決戰'
+    badge: '👹 CRIMSON 00',
+    title: '💥 紅幕地下競技場・魔王最終戰',
+    desc: '黑紅金屬電競殿堂與高壓聚光燈，最高難度終極決戰'
   }
+};
+
+export const CYBER_STAGE_ASSETS = {
+  pvp: 'assets/cyber/stage_d_manga.webp',
+  'ai-easy': 'assets/cyber/stage_c_colosseum.webp',
+  'ai-normal': 'assets/cyber/stage_b_rooftop.webp',
+  'ai-hard': 'assets/cyber/stage_a_crimson.webp'
 };
 
 export const STYLE_COPY = {
@@ -123,71 +130,10 @@ export function getStageTheme(themeKey, artStyle = 'style1') {
 }
 
 function getCyberStageSceneSvg(themeKey, u) {
-  const isHard = themeKey === 'ai-hard';
-  const isNormal = themeKey === 'ai-normal';
-  const isEasy = themeKey === 'ai-easy';
-  // Clean editorial sash palette inspired by WORD CLASH: bold single crimson/neon band over matte charcoal
-  const bandColA = isHard ? '#be123c' : (isNormal ? '#dc2626' : (isEasy ? '#0284c7' : '#d92638'));
-  const bandColB = isHard ? '#881337' : (isNormal ? '#991b1b' : (isEasy ? '#0369a1' : '#9f1239'));
-  const accentLine = isHard ? '#ff2a85' : (isEasy ? '#38bdf8' : '#00f0ff');
-  const stageCode = isHard ? 'SECTOR // OMEGA-04' : (isNormal ? 'SECTOR // KNIGHT-02' : (isEasy ? 'SECTOR // DRILL-01' : 'SECTOR // DUEL-00'));
-
+  const src = CYBER_STAGE_ASSETS[themeKey] || CYBER_STAGE_ASSETS.pvp;
   return `
-    <svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" aria-hidden="true">
-      <defs>
-        <linearGradient id="cb_bg_${u}" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#0a0d14"/>
-          <stop offset="55%" stop-color="#111622"/>
-          <stop offset="100%" stop-color="#07090f"/>
-        </linearGradient>
-        <linearGradient id="cb_band_${u}" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="${bandColB}"/>
-          <stop offset="22%" stop-color="${bandColA}"/>
-          <stop offset="78%" stop-color="${bandColA}"/>
-          <stop offset="100%" stop-color="${bandColB}"/>
-        </linearGradient>
-        <radialGradient id="cb_spot_${u}" cx="50%" cy="48%" r="48%">
-          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16"/>
-          <stop offset="65%" stop-color="${bandColA}" stop-opacity="0.06"/>
-          <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
-        </radialGradient>
-        <pattern id="cb_grid_${u}" width="40" height="40" patternUnits="userSpaceOnUse">
-          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-width="0.7" opacity="0.045"/>
-        </pattern>
-      </defs>
-
-      <!-- Matte Obsidian Editorial Backdrop -->
-      <rect width="1200" height="420" fill="url(#cb_bg_${u})"/>
-      <rect width="1200" height="420" fill="url(#cb_grid_${u})"/>
-
-      <!-- Iconic Clean Horizontal Bold Color Band (Maximizes Character Silhouette Pop!) -->
-      <rect x="0" y="96" width="1200" height="196" fill="url(#cb_band_${u})" opacity="0.92"/>
-      <rect x="0" y="96" width="1200" height="196" fill="url(#cb_spot_${u})"/>
-      <line x1="0" y1="96" x2="1200" y2="96" stroke="#ffffff" stroke-width="1.5" opacity="0.28"/>
-      <line x1="0" y1="292" x2="1200" y2="292" stroke="#05070c" stroke-width="3" opacity="0.65"/>
-
-      <!-- Giant Subtle Translucent Watermark Typography Behind Fighters -->
-      <g text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-style="italic" fill="#05070c" opacity="0.16">
-        <text x="600" y="186" font-size="112" letter-spacing="14">WORD</text>
-        <text x="600" y="276" font-size="112" letter-spacing="14">ARENA</text>
-      </g>
-
-      <!-- Minimal Crisp Editorial Tech Reticles & Margin Rules (Zero Visual Clutter) -->
-      <g stroke="#ffffff" stroke-width="1.2" opacity="0.22" fill="none">
-        <line x1="28" y1="96" x2="28" y2="292"/>
-        <line x1="1172" y1="96" x2="1172" y2="292"/>
-        <line x1="600" y1="84" x2="600" y2="108"/>
-        <line x1="600" y1="280" x2="600" y2="304"/>
-        <path d="M44 114 H62 M44 114 V132"/>
-        <path d="M1156 114 H1138 M1156 114 V132"/>
-      </g>
-      <text x="52" y="316" fill="#94a3b8" opacity="0.45" font-size="10.5" font-weight="800" letter-spacing="3.5" font-family="ui-monospace, monospace">${stageCode}</text>
-      <text x="1148" y="316" text-anchor="end" fill="${accentLine}" opacity="0.55" font-size="10.5" font-weight="800" letter-spacing="3.5" font-family="ui-monospace, monospace">NEON LEXICON // 02</text>
-
-      <!-- Clean Matte Obsidian Arena Floor Horizon -->
-      <rect x="0" y="330" width="1200" height="90" fill="#07090f" opacity="0.92"/>
-      <line x1="0" y1="330" x2="1200" y2="330" stroke="#ffffff" stroke-width="1" opacity="0.14"/>
-      <line x1="380" y1="330" x2="820" y2="330" stroke="${accentLine}" stroke-width="2" opacity="0.55"/>
+    <svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice" width="100%" height="100%" aria-hidden="true">
+      <image href="${src}" x="0" y="0" width="1280" height="720" preserveAspectRatio="xMidYMax slice"/>
     </svg>`;
 }
 

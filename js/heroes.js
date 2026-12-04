@@ -1219,8 +1219,8 @@ export const CYBER_SPRITE_ASSETS = {
     koF: 'assets/cyber/blaze_ko_f.webp',
     cutinM: 'assets/cyber/blaze_cutin.webp',
     cutinF: 'assets/cyber/blaze_cutin_f.webp',
-    portraitVbM: '78 3 38 38',
-    portraitVbF: '77 8 38 38'
+    portraitVbM: '70 2 48 36',
+    portraitVbF: '68 6 48 36'
   }
 };
 
@@ -1965,7 +1965,8 @@ export function renderHeroPortraitSvg(hero, gender = 'm') {
   const vb = hiRes
     ? (gender === 'f' ? hiRes.portraitVbF : hiRes.portraitVbM)
     : (HERO_PORTRAIT_VIEWBOX[hero.id] || '42 12 88 88');
-  return hero.svg(gender).replace('viewBox="0 0 180 180"', `viewBox="${vb}"`);
+  const sliceAttr = hero.isCyber ? ' preserveAspectRatio="xMidYMin slice"' : '';
+  return hero.svg(gender).replace('viewBox="0 0 180 180"', `viewBox="${vb}"${sliceAttr}`);
 }
 
 /* ================= 專屬必殺特寫動作插畫（每位英雄獨立大招變身／武器爆發構圖！） ================= */
