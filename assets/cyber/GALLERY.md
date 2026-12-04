@@ -24,7 +24,16 @@
 | **KO 單膝跪地戰敗** | ![霜 FROST 男版 KO](frost_ko_m.webp) | ![霜 FROST 女版 KO](frost_ko_f.webp) |
 | **16:9 必殺大特寫 Cut-In** | ![霜 FROST 男版必殺](frost_cutin.webp) | ![霜 FROST 女版必殺](frost_cutin_f.webp) |
 
-*(其餘 5 位角色 `霆 VOLT`、`翠 SYLVIA`、`鎧 TITAN`、`星 NOVA`、`機神` 將逐位討論定型後陸續收錄於此！)*
+### 03 · `霆 VOLT`（`THE ARC PHANTOM` · 電黃極速雙刀流）
+
+| 戰鬥狀態 | 👦 男版 | 👧 女版 |
+|---|---|---|
+| **滿血站姿（7.5 頭身）** | ![霆 VOLT 男版站姿](volt_m.webp) | ![霆 VOLT 女版站姿](volt_f.webp) |
+| **半血戰損（≤ 60% HP）** | ![霆 VOLT 男版半血戰損](volt_dmg_m.webp) | ![霆 VOLT 女版半血戰損](volt_dmg_f.webp) |
+| **KO 單膝跪地戰敗** | ![霆 VOLT 男版 KO](volt_ko_m.webp) | ![霆 VOLT 女版 KO](volt_ko_f.webp) |
+| **16:9 必殺大特寫 Cut-In** | ![霆 VOLT 男版必殺](volt_cutin.webp) | ![霆 VOLT 女版必殺](volt_cutin_f.webp) |
+
+*(其餘 4 位角色 `翠 SYLVIA`、`鎧 TITAN`、`星 NOVA`、`機神` 將逐位討論定型後陸續收錄於此！)*
 
 ---
 
