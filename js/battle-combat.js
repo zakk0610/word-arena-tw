@@ -94,6 +94,135 @@ function triggerHitStop(flashColor = '#ffffff', x = null, y = null) {
   });
 }
 
+// #1 閃電暴擊（雙邊同規則：1.8 秒內 1.25x）＋ 幸運暴擊（15% 機率 1.5x）＋ 黃金加倍題（1.8x 傷＋+2 能量）
+function rollCritBonus(pl, q, elapsedMs) {
+  const speedCrit = elapsedMs <= 1800;
+  const luckyCrit = Math.random() < 0.15;
+  let bonusMult = 1.0;
+  let critTag = '';
+
+  if (q.isGolden) {
+    pl.goldenHits++;
+    bonusMult *= 1.8;
+    critTag = '🌟 黃金暴擊';
+  }
+  if (speedCrit) {
+    pl.speedCrits++;
+    bonusMult *= 1.25;
+    critTag = q.isGolden ? '🌟⚡ 黃金閃電暴擊' : (luckyCrit ? '⚡💥 閃電神暴擊' : '⚡ 閃電暴擊');
+  }
+  if (luckyCrit) {
+    pl.luckyCrits++;
+    bonusMult *= 1.5;
+    if (!critTag) critTag = '💥 幸運暴擊';
+  }
+  // #2 殘血覺醒：攻擊 +25%！
+  if (pl.awakened) {
+    bonusMult *= 1.25;
+  }
+  // 總乘區上限封頂 2.5x，杜絕極端連乘單題秒殺（雙人與 AI 雙邊適用）
+  bonusMult = Math.min(2.5, bonusMult);
+  return { speedCrit, luckyCrit, bonusMult, critTag };
+}
+
+// #6 宿敵復仇雪恥成功：+2 能量 ＋ +80 回血（10% 暴擊 +120）＋ 討伐成功移出本局未破清單！
+function applyRevengeReward(pl, q, side) {
+  pl.revengeHits++;
+  const revHealCrit = Math.random() < 0.10;
+  const revHealAmt = revHealCrit ? 120 : 80;
+  const beforeHp = pl.hp;
+  pl.hp = Math.min(pl.maxHp, pl.hp + revHealAmt);
+  const healed = pl.hp - beforeHp;
+  if (revHealCrit) pl.healCrits = (pl.healCrits || 0) + 1;
+  const prevWrong = pl.wrongList.find(w => w.en === q.word.en);
+  if (prevWrong) prevWrong.fixed = true;
+  else pl.wrongList.push({ en: q.word.en, zh: q.word.zh, fixed: true });
+  if (revHealCrit) SFX.healCrit();
+  else SFX.revenge();
+  spawnFloatText(
+    side,
+    healed > 0
+      ? (revHealCrit ? `✨⚔️ 錯題復仇暴擊！+2能量 +${healed}血!!` : `⚔️ 錯題復仇！+2能量 +${healed}血`)
+      : '⚔️ 錯題復仇！+2能量！',
+    revHealCrit ? '#fde047' : '#4ade80',
+    -28
+  );
+}
+
+function speakCorrectAnswer(q, side) {
+  const { policy } = ctx.state;
+  const humanSide = side === 1 || policy.playMode !== 'ai';
+  if (policy.autoTts && !q.isMath && !q.isClock && q.dir !== 'listen' && humanSide) {
+    speakWord(q.word.en);
+  } else if (policy.autoTts && q.isClock && q.clockDir === 'clock2time' && q.word?.zhFull && humanSide) {
+    speakZh(q.word.zhFull);
+  }
+}
+
+function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl) {
+  if (btnEl) btnEl.classList.add('correct');
+  pl.correct++;
+  pl.combo++;
+  pl.maxCombo = Math.max(pl.maxCombo, pl.combo);
+
+  const elapsedMs = Math.max(0, now - (pl.qStartTime || now));
+  if (!isAiSide && elapsedMs > 0) {
+    pl.fastestMs = Math.min(pl.fastestMs, elapsedMs);
+  }
+  const { speedCrit, luckyCrit, bonusMult, critTag } = rollCritBonus(pl, q, elapsedMs);
+
+  // #1 黃金題 / #6 錯題復仇 均直接給予 +2 能量！
+  const energyGain = (q.isGolden || q.isReview) ? 2 : 1;
+  pl.energy = Math.min(getSuperReq(pl), pl.energy + energyGain);
+  if (isAiSide && pl.energy >= getSuperReq(pl)) {
+    maybeScheduleAiSuper(false);
+  }
+
+  if (q.isReview) applyRevengeReward(pl, q, side);
+
+  if (q.isGolden) {
+    SFX.goldenHit();
+    spawnFloatText(side, '🌟 黃金加倍題！+2 能量！', '#fde047', -28);
+  } else if (speedCrit || luckyCrit) {
+    SFX.crit();
+  }
+
+  const baseDmg = pl.combo >= 3 ? 220 : (pl.combo === 2 ? 150 : 100);
+  const dmg = Math.round(baseDmg * (pl.stats.atk / 100) * pl.dmgMult * bonusMult);
+
+  SFX.correct(pl.combo);
+  speakCorrectAnswer(q, side);
+
+  const isCritHit = !!(speedCrit || luckyCrit || q.isGolden);
+  showComboCallout(side, pl.combo);
+  const impactDelay = triggerAttackAnimation(side, dmg, false, pl.combo, isCritHit);
+  const curCombo = pl.combo;
+  const runImpact = () => {
+    if (!ctx.battle || ctx.battle.ended) return;
+    // #1 暴擊／黃金題 55ms 頓幀 Hit-Stop 與白閃（與飛衝命中點精準對拍）
+    if (isCritHit) {
+      const oppPt = getFighterAnchor(opp.side);
+      triggerHitStop(q.isGolden ? '#fde047' : '#ffffff', oppPt.x, oppPt.y - 8);
+    }
+    applyDamage(opp, dmg, false, curCombo, critTag);
+    updateAllHud();
+  };
+  if (impactDelay > 0) {
+    scheduleBattleTimer(runImpact, impactDelay);
+  } else {
+    runImpact();
+  }
+}
+
+function resolveWrongAnswer(side, pl, opp, q, btnEl) {
+  if (btnEl) btnEl.classList.add('wrong');
+  const grid = $('options-p' + side);
+  const correctBtn = grid ? grid.querySelectorAll('.opt-btn')[q.correctIdx] : null;
+  if (correctBtn) correctBtn.classList.add('correct');
+
+  onWrongOrTimeout(pl, opp, q.word);
+}
+
 export function handleAnswer(side, choiceIdx, btnEl = null) {
   const battle = ctx.battle;
   if (!battle || !battle.active || battle.paused || battle.superFreeze || battle.ended) return;
@@ -120,118 +249,9 @@ export function handleAnswer(side, choiceIdx, btnEl = null) {
   }
 
   if (isCorrect) {
-    if (btnEl) btnEl.classList.add('correct');
-    pl.correct++;
-    pl.combo++;
-    pl.maxCombo = Math.max(pl.maxCombo, pl.combo);
-
-    const elapsedMs = Math.max(0, now - (pl.qStartTime || now));
-    if (!isAiSide && elapsedMs > 0) {
-      pl.fastestMs = Math.min(pl.fastestMs, elapsedMs);
-    }
-
-    // #1 閃電暴擊（雙邊同規則：1.8 秒內 1.25x）＋ 幸運暴擊（15% 機率 1.5x）＋ 黃金加倍題（1.8x 傷＋+2 能量）
-    const speedCrit = elapsedMs <= 1800;
-    const luckyCrit = Math.random() < 0.15;
-    let bonusMult = 1.0;
-    let critTag = '';
-
-    if (q.isGolden) {
-      pl.goldenHits++;
-      bonusMult *= 1.8;
-      critTag = '🌟 黃金暴擊';
-    }
-    if (speedCrit) {
-      pl.speedCrits++;
-      bonusMult *= 1.25;
-      critTag = q.isGolden ? '🌟⚡ 黃金閃電暴擊' : (luckyCrit ? '⚡💥 閃電神暴擊' : '⚡ 閃電暴擊');
-    }
-    if (luckyCrit) {
-      pl.luckyCrits++;
-      bonusMult *= 1.5;
-      if (!critTag) critTag = '💥 幸運暴擊';
-    }
-    // #2 殘血覺醒：攻擊 +25%！
-    if (pl.awakened) {
-      bonusMult *= 1.25;
-    }
-    // 總乘區上限封頂 2.5x，杜絕極端連乘單題秒殺（雙人與 AI 雙邊適用）
-    bonusMult = Math.min(2.5, bonusMult);
-
-    // #1 黃金題 / #6 錯題復仇 均直接給予 +2 能量！
-    const energyGain = (q.isGolden || q.isReview) ? 2 : 1;
-    pl.energy = Math.min(getSuperReq(pl), pl.energy + energyGain);
-    if (isAiSide && pl.energy >= getSuperReq(pl)) {
-      maybeScheduleAiSuper(false);
-    }
-
-    // #6 宿敵復仇雪恥成功：+2 能量 ＋ +80 回血（10% 暴擊 +120）＋ 討伐成功移出本局未破清單！
-    if (q.isReview) {
-      pl.revengeHits++;
-      const revHealCrit = Math.random() < 0.10;
-      const revHealAmt = revHealCrit ? 120 : 80;
-      const beforeHp = pl.hp;
-      pl.hp = Math.min(pl.maxHp, pl.hp + revHealAmt);
-      const healed = pl.hp - beforeHp;
-      if (revHealCrit) pl.healCrits = (pl.healCrits || 0) + 1;
-      const prevWrong = pl.wrongList.find(w => w.en === q.word.en);
-      if (prevWrong) prevWrong.fixed = true;
-      else pl.wrongList.push({ en: q.word.en, zh: q.word.zh, fixed: true });
-      if (revHealCrit) SFX.healCrit();
-      else SFX.revenge();
-      spawnFloatText(
-        side,
-        healed > 0
-          ? (revHealCrit ? `✨⚔️ 錯題復仇暴擊！+2能量 +${healed}血!!` : `⚔️ 錯題復仇！+2能量 +${healed}血`)
-          : '⚔️ 錯題復仇！+2能量！',
-        revHealCrit ? '#fde047' : '#4ade80',
-        -28
-      );
-    }
-
-    if (q.isGolden) {
-      SFX.goldenHit();
-      spawnFloatText(side, '🌟 黃金加倍題！+2 能量！', '#fde047', -28);
-    } else if (speedCrit || luckyCrit) {
-      SFX.crit();
-    }
-
-    const baseDmg = pl.combo >= 3 ? 220 : (pl.combo === 2 ? 150 : 100);
-    const dmg = Math.round(baseDmg * (pl.stats.atk / 100) * pl.dmgMult * bonusMult);
-
-    SFX.correct(pl.combo);
-    if (ctx.state.policy.autoTts && !q.isMath && !q.isClock && q.dir !== 'listen' && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
-      speakWord(q.word.en);
-    } else if (ctx.state.policy.autoTts && q.isClock && q.clockDir === 'clock2time' && q.word?.zhFull && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
-      speakZh(q.word.zhFull);
-    }
-
-    const isCritHit = !!(speedCrit || luckyCrit || q.isGolden);
-    showComboCallout(side, pl.combo);
-    const impactDelay = triggerAttackAnimation(side, dmg, false, pl.combo, isCritHit);
-    const curCombo = pl.combo;
-    const runImpact = () => {
-      if (!ctx.battle || ctx.battle.ended) return;
-      // #1 暴擊／黃金題 55ms 頓幀 Hit-Stop 與白閃（與飛衝命中點精準對拍）
-      if (isCritHit) {
-        const oppPt = getFighterAnchor(opp.side);
-        triggerHitStop(q.isGolden ? '#fde047' : '#ffffff', oppPt.x, oppPt.y - 8);
-      }
-      applyDamage(opp, dmg, false, curCombo, critTag);
-      updateAllHud();
-    };
-    if (impactDelay > 0) {
-      scheduleBattleTimer(runImpact, impactDelay);
-    } else {
-      runImpact();
-    }
+    resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl);
   } else {
-    if (btnEl) btnEl.classList.add('wrong');
-    const grid = $('options-p' + side);
-    const correctBtn = grid ? grid.querySelectorAll('.opt-btn')[q.correctIdx] : null;
-    if (correctBtn) correctBtn.classList.add('correct');
-
-    onWrongOrTimeout(pl, opp, q.word);
+    resolveWrongAnswer(side, pl, opp, q, btnEl);
   }
 
   updateAllHud();
