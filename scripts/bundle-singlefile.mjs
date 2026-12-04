@@ -142,18 +142,23 @@ ${moduleBlocks.join('\n\n')}
   // Syntax-check the bundled JS immediately before writing!
   new Function(bundledJs);
 
-  const cssLinkRe = /<link\s+rel="stylesheet"\s+href="css\/styles\.css"\s*\/?>/;
+  const cssLinksRe = /(?:\s*<link\s+rel="stylesheet"\s+href="css\/[^"]+\.css"\s*\/?>)+/;
   const moduleScriptRe = /<script\s+type="module"\s+src="js\/app\.js"><\/script>/;
 
-  if (!cssLinkRe.test(html)) {
-    throw new Error('Could not find <link rel="stylesheet" href="css/styles.css" /> in index.html');
+  const cssMatch = html.match(cssLinksRe);
+  if (!cssMatch) {
+    throw new Error('Could not find <link rel="stylesheet" href="css/*.css" /> in index.html');
   }
   if (!moduleScriptRe.test(html)) {
     throw new Error('Could not find <script type="module" src="js/app.js"></script> in index.html');
   }
 
+  const linkedCss = [...cssMatch[0].matchAll(/href="(css\/[^"]+\.css)"/g)]
+    .map(m => `/* === ${m[1]} === */\n${resolveCssImports(path.join(ROOT, m[1]))}`)
+    .join('\n');
+
   const outHtml = html
-    .replace(cssLinkRe, () => `<style>\n${css}\n  </style>`)
+    .replace(cssLinksRe, () => `\n  <style>\n${linkedCss || css}\n  </style>`)
     .replace(moduleScriptRe, () => `<script>\n${bundledJs}\n  </script>`);
 
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
