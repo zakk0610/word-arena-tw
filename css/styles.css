@@ -1,5 +1,7 @@
 /* Word Arena TW — Modular Stylesheet Entry */
 @import url('./base.css');
-@import url('./battle.css');
+@import url('./battle-arena.css');
+@import url('./battle-animations.css');
+@import url('./battle-ui.css');
 @import url('./responsive.css');
 @import url('./theme-cyber.css');

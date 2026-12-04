@@ -1,0 +1,989 @@
+/* ===== 熱血少年漫角色 SVG 表情與爆發氣場控制（適用全站卡片與擂台） ===== */
+.hero-manga-svg .face-hurt,
+.hero-manga-svg .face-cast {
+  display: none;
+}
+.hero-manga-svg .face-normal {
+  display: inline;
+}
+.hero-manga-svg .ki-aura {
+  opacity: 0;
+  transform-origin: 90px 156px;
+  transition: opacity 0.22s ease;
+  pointer-events: none;
+}
+
+/* ===== 集滿能量待機氣焰（爆發蓄氣光環） ===== */
+.fighter-wrap.super-ready .hero-manga-svg .ki-aura {
+  opacity: 0.72;
+  animation: kiReadyFlicker 0.42s ease-in-out infinite alternate;
+}
+.fighter-wrap.super-ready .fighter-aura {
+  transform: scale(1.22);
+  border-color: #fef08a;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.85), inset 0 0 12px rgba(254, 240, 138, 0.75);
+  animation: auraRingPulse 0.75s ease-in-out infinite alternate;
+}
+.fighter-wrap.super-ready .fighter-svg-box {
+  filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.65));
+}
+
+@keyframes kiReadyFlicker {
+  0% { transform: scale(0.95, 0.94) translateY(2px); opacity: 0.56; }
+  50% { transform: scale(1.03, 1.06) translateY(-3px); opacity: 0.82; }
+  100% { transform: scale(0.99, 1.02) translateY(-1px); opacity: 0.7; }
+}
+
+@keyframes auraRingPulse {
+  0% { transform: scale(1.12); opacity: 0.82; }
+  100% { transform: scale(1.3); opacity: 1; }
+}
+
+/* ===== 方案 A：7 英雄職業分流飛衝／瞬步／跳砸／滑刺／騰空／懸浮動畫 ===== */
+.fighter-wrap.attacking {
+  z-index: 14;
+}
+.fighter-wrap.attacking .hero-manga-svg .face-normal,
+.fighter-wrap.attacking .hero-manga-svg .face-low {
+  display: none;
+}
+.fighter-wrap.attacking .hero-manga-svg .face-cast {
+  display: inline;
+}
+
+.fighter-wrap.anim-dash {
+  animation: dashStrike var(--dash-dur, 320ms) cubic-bezier(0.16, 0.9, 0.25, 1) forwards;
+}
+.fighter-wrap.anim-blink {
+  animation: blinkStrike var(--dash-dur, 320ms) linear forwards;
+}
+.fighter-wrap.anim-slam {
+  animation: leapSlam var(--dash-dur, 320ms) cubic-bezier(0.22, 0.88, 0.3, 1) forwards;
+}
+.fighter-wrap.anim-slide {
+  animation: slideThrust var(--dash-dur, 320ms) cubic-bezier(0.12, 0.92, 0.22, 1) forwards;
+}
+.fighter-wrap.anim-aerial {
+  animation: aerialCast var(--dash-dur, 320ms) cubic-bezier(0.2, 0.85, 0.32, 1) forwards;
+}
+.fighter-wrap.anim-hover {
+  animation: hoverCast var(--dash-dur, 320ms) ease-out forwards;
+}
+
+@keyframes dashStrike {
+  0%   { transform: translate(0, 0) scale(1); }
+  12%  { transform: translate(calc(var(--dash-dir, 1) * -14px), 3px) scale(1.06, 0.91); }
+  36%  { transform: translate(var(--dash-x, 80px), var(--dash-y, -6px)) scale(var(--dash-scale, 1.12)) skewX(calc(var(--dash-dir, 1) * -10deg)); }
+  58%  { transform: translate(var(--dash-x, 80px), var(--dash-y, -6px)) scale(calc(var(--dash-scale, 1.12) + 0.04)) skewX(calc(var(--dash-dir, 1) * -6deg)); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+@keyframes blinkStrike {
+  0%   { transform: translate(0, 0) scale(1); opacity: 1; }
+  14%  { transform: translate(calc(var(--dash-dir, 1) * -12px), 0) scale(1.12, 0.88); opacity: 0.32; }
+  24%  { transform: translate(var(--dash-x, 120px), var(--dash-y, -8px)) scale(var(--dash-scale, 1.14)) skewX(calc(var(--dash-dir, 1) * -14deg)); opacity: 0.55; }
+  42%  { transform: translate(var(--dash-x, 120px), var(--dash-y, -8px)) scale(calc(var(--dash-scale, 1.14) + 0.05)) skewX(calc(var(--dash-dir, 1) * -8deg)); opacity: 1; }
+  66%  { transform: translate(var(--dash-x, 120px), var(--dash-y, -8px)) scale(var(--dash-scale, 1.14)); opacity: 0.92; }
+  82%  { transform: translate(calc(var(--dash-x, 120px) * 0.38), 0) scale(1.04); opacity: 0.45; }
+  100% { transform: translate(0, 0) scale(1); opacity: 1; }
+}
+
+@keyframes leapSlam {
+  0%   { transform: translate(0, 0) scale(1); }
+  12%  { transform: translate(calc(var(--dash-dir, 1) * -10px), 5px) scale(1.08, 0.88); }
+  32%  { transform: translate(calc(var(--dash-x, 100px) * 0.62), var(--dash-y, -44px)) scale(var(--dash-scale, 1.14)) rotate(calc(var(--dash-dir, 1) * -10deg)); }
+  48%  { transform: translate(var(--dash-x, 100px), 4px) scale(calc(var(--dash-scale, 1.14) + 0.05), 0.94) rotate(calc(var(--dash-dir, 1) * 8deg)); }
+  66%  { transform: translate(var(--dash-x, 100px), 0px) scale(var(--dash-scale, 1.14)); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+@keyframes slideThrust {
+  0%   { transform: translate(0, 0) scale(1); }
+  12%  { transform: translate(calc(var(--dash-dir, 1) * -12px), 2px) scale(1.04, 0.94); }
+  36%  { transform: translate(var(--dash-x, 90px), var(--dash-y, -4px)) scale(var(--dash-scale, 1.12)) skewX(calc(var(--dash-dir, 1) * -13deg)); }
+  60%  { transform: translate(var(--dash-x, 90px), var(--dash-y, -4px)) scale(var(--dash-scale, 1.12)) skewX(calc(var(--dash-dir, 1) * -10deg)); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+@keyframes aerialCast {
+  0%   { transform: translate(0, 0) scale(1); }
+  34%  { transform: translate(var(--dash-x, -18px), var(--dash-y, -26px)) scale(var(--dash-scale, 1.1)) rotate(calc(var(--dash-dir, 1) * -7deg)); }
+  64%  { transform: translate(calc(var(--dash-x, -18px) * 1.15), calc(var(--dash-y, -26px) * 0.9)) scale(var(--dash-scale, 1.1)) rotate(calc(var(--dash-dir, 1) * -4deg)); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+@keyframes hoverCast {
+  0%   { transform: translate(0, 0) scale(1); }
+  35%  { transform: translate(var(--dash-x, 12px), var(--dash-y, -26px)) scale(var(--dash-scale, 1.1)); }
+  68%  { transform: translate(var(--dash-x, 12px), calc(var(--dash-y, -26px) - 5px)) scale(calc(var(--dash-scale, 1.1) + 0.03)); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+/* ===== 絕招必殺技爆發（全力爆氣＋怒吼發光眼） ===== */
+.fighter-wrap.p1.super-attacking {
+  filter: brightness(1.16) contrast(1.08) drop-shadow(0 0 22px rgba(250, 204, 21, 0.95));
+  z-index: 16;
+}
+.fighter-wrap.p2.super-attacking {
+  filter: brightness(1.16) contrast(1.08) drop-shadow(0 0 22px rgba(56, 189, 248, 0.95));
+  z-index: 16;
+}
+.fighter-wrap.super-attacking .fighter-svg-box {
+  animation: superChargeShake 0.1s linear infinite;
+}
+.fighter-wrap.super-attacking .hero-manga-svg .face-normal,
+.fighter-wrap.super-attacking .hero-manga-svg .face-low,
+.fighter-wrap.super-attacking .hero-manga-svg .face-hurt {
+  display: none;
+}
+.fighter-wrap.super-attacking .hero-manga-svg .face-cast {
+  display: inline;
+}
+.fighter-wrap.super-attacking .hero-manga-svg .ki-aura {
+  opacity: 1;
+  animation: kiSuperBlaze 0.14s ease-in-out infinite alternate;
+}
+.hero-manga-svg .super-overdrive {
+  display: none;
+}
+.fighter-wrap.super-attacking .hero-manga-svg .super-overdrive {
+  display: inline;
+  animation: kiSuperBlaze 0.12s ease-in-out infinite alternate;
+}
+
+/* ===== 3 階段血量戰損圖案系統（完好 >60% / 輕傷 31~60% / 重傷瀕死 <=30%） ===== */
+.hero-manga-svg .dmg-mid,
+.hero-manga-svg .dmg-low,
+.hero-manga-svg .face-low {
+  display: none;
+}
+.fighter-wrap.hp-mid .hero-manga-svg .dmg-mid {
+  display: inline;
+}
+.fighter-wrap.hp-mid:not(.hurt):not(.attacking):not(.super-attacking):not(.healing):not(.ko) .fighter-svg-box {
+  animation: midBreath 1.45s ease-in-out infinite;
+}
+.fighter-wrap.hp-low .hero-manga-svg .dmg-mid,
+.fighter-wrap.hp-low .hero-manga-svg .dmg-low {
+  display: inline;
+}
+.fighter-wrap.hp-low:not(.hurt):not(.super-attacking):not(.healing) .hero-manga-svg .face-normal {
+  display: none;
+}
+.fighter-wrap.hp-low:not(.hurt):not(.super-attacking):not(.healing) .hero-manga-svg .face-low {
+  display: inline;
+}
+.fighter-wrap.hp-low .hero-manga-svg .dmg-steam {
+  animation: steamRise 1.15s ease-in-out infinite alternate;
+  transform-origin: center;
+}
+.fighter-wrap.hp-low:not(.hurt):not(.attacking):not(.super-attacking):not(.healing):not(.ko) .fighter-svg-box {
+  animation: lowPant 0.72s ease-in-out infinite;
+}
+
+@keyframes midBreath {
+  0%, 100% { transform: translateY(1px) rotate(-1.2deg); }
+  50% { transform: translateY(-4px) rotate(0.6deg); }
+}
+@keyframes lowPant {
+  0%, 100% { transform: translateY(4px) scaleX(1.03) scaleY(0.96) rotate(-2.4deg); }
+  50% { transform: translateY(-2px) scaleX(0.98) scaleY(1.02) rotate(-0.8deg); }
+}
+@keyframes steamRise {
+  0% { transform: translateY(2px) scale(0.92); opacity: 0.55; }
+  100% { transform: translateY(-8px) scale(1.08); opacity: 0.95; }
+}
+
+@keyframes superChargeShake {
+  0% { transform: translate(0, 0) scale(1.02); }
+  25% { transform: translate(-2px, -3px) scale(1.04); }
+  50% { transform: translate(2px, -1px) scale(1.01); }
+  75% { transform: translate(-1px, -4px) scale(1.05); }
+  100% { transform: translate(1px, 0) scale(1.02); }
+}
+
+@keyframes kiSuperBlaze {
+  0% { transform: scale(1.04, 1.06) translateY(-2px); filter: brightness(1.15); }
+  100% { transform: scale(1.16, 1.22) translateY(-8px); filter: brightness(1.45); }
+}
+
+/* ===== 受擊受傷演出（緊閉眼表情 + Hit-Stop 擠壓擊退 + 漫畫衝擊集中線） ===== */
+.fighter-wrap.hurt .hero-manga-svg .face-normal,
+.fighter-wrap.hurt .hero-manga-svg .face-low,
+.fighter-wrap.hurt .hero-manga-svg .face-cast {
+  display: none;
+}
+.fighter-wrap.hurt .hero-manga-svg .face-hurt {
+  display: inline;
+}
+.fighter-wrap.hurt .fighter-svg-box {
+  animation: none;
+}
+.fighter-wrap.p1.hurt {
+  animation: hurtKnockbackP1 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fighter-wrap.p2.hurt {
+  animation: hurtKnockbackP2 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fighter-wrap.hurt::after {
+  content: '';
+  position: absolute;
+  inset: -14%;
+  z-index: 6;
+  pointer-events: none;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.92) 0%, rgba(254, 240, 138, 0.72) 22%, rgba(239, 68, 68, 0.38) 48%, transparent 72%),
+    repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.85) 0deg 4deg, transparent 4deg 20deg);
+  -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 72%);
+  mask-image: radial-gradient(circle, #000 18%, transparent 72%);
+  animation: hurtMangaBurst 0.34s ease-out forwards;
+}
+
+@keyframes hurtKnockbackP1 {
+  0% { transform: translateX(0) scaleX(0.84) scaleY(1.14); filter: brightness(2.35) saturate(0.4) drop-shadow(0 0 18px #fff); }
+  14% { transform: translateX(-6px) scaleX(0.84) scaleY(1.14); filter: brightness(2.1) sepia(0.45) hue-rotate(-45deg) saturate(3.2) drop-shadow(0 0 16px #ef4444); }
+  34% { transform: translateX(-28px) rotate(-11deg) scaleX(1.12) scaleY(0.88); filter: brightness(1.55) sepia(0.35) hue-rotate(-35deg) saturate(2.2); }
+  62% { transform: translateX(9px) rotate(4deg) scaleX(0.95) scaleY(1.04); filter: brightness(1.15); }
+  82% { transform: translateX(-5px) rotate(-2deg); filter: brightness(1.05); }
+  100% { transform: translateX(0) rotate(0) scale(1); filter: none; }
+}
+
+@keyframes hurtKnockbackP2 {
+  0% { transform: translateX(0) scaleX(0.84) scaleY(1.14); filter: brightness(2.35) saturate(0.4) drop-shadow(0 0 18px #fff); }
+  14% { transform: translateX(6px) scaleX(0.84) scaleY(1.14); filter: brightness(2.1) sepia(0.45) hue-rotate(-45deg) saturate(3.2) drop-shadow(0 0 16px #ef4444); }
+  34% { transform: translateX(28px) rotate(11deg) scaleX(1.12) scaleY(0.88); filter: brightness(1.55) sepia(0.35) hue-rotate(-35deg) saturate(2.2); }
+  62% { transform: translateX(-9px) rotate(-4deg) scaleX(0.95) scaleY(1.04); filter: brightness(1.15); }
+  82% { transform: translateX(5px) rotate(2deg); filter: brightness(1.05); }
+  100% { transform: translateX(0) rotate(0) scale(1); filter: none; }
+}
+
+@keyframes hurtMangaBurst {
+  0% { transform: scale(0.35) rotate(0deg); opacity: 1; }
+  45% { transform: scale(1.15) rotate(16deg); opacity: 0.92; }
+  100% { transform: scale(1.42) rotate(32deg); opacity: 0; }
+}
+
+/* ===== 法術補血演出（浮空詠唱 + 旋轉聖光魔法陣 + 翡翠氣柱） ===== */
+.fighter-wrap.healing {
+  filter: brightness(1.24) drop-shadow(0 0 20px rgba(74, 222, 128, 0.95));
+  z-index: 15;
+}
+.fighter-wrap.healing .hero-manga-svg .face-normal,
+.fighter-wrap.healing .hero-manga-svg .face-low,
+.fighter-wrap.healing .hero-manga-svg .face-hurt {
+  display: none;
+}
+.fighter-wrap.healing .hero-manga-svg .face-cast {
+  display: inline;
+}
+.fighter-wrap.healing .hero-manga-svg .ki-aura {
+  opacity: 0.95;
+  filter: hue-rotate(85deg) saturate(1.55) brightness(1.28);
+  animation: kiReadyFlicker 0.24s ease-in-out infinite alternate;
+}
+.fighter-wrap.healing .fighter-svg-box {
+  animation: healLevitate 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.fighter-wrap.healing .fighter-aura {
+  width: 112%;
+  height: 34px;
+  border: 3px dashed #bbf7d0;
+  background:
+    radial-gradient(circle, rgba(74, 222, 128, 0.78) 0%, rgba(250, 204, 21, 0.45) 55%, transparent 78%);
+  box-shadow: 0 0 24px #4ade80, 0 0 42px rgba(253, 224, 71, 0.75);
+  filter: none;
+  animation: healCircleSpin 0.85s linear infinite;
+}
+.fighter-wrap.healing::before {
+  content: '';
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  width: 82%;
+  height: 155%;
+  transform: translateX(-50%);
+  background: linear-gradient(to top, rgba(74, 222, 128, 0.62), rgba(254, 240, 138, 0.34) 55%, transparent 100%);
+  border-radius: 50% 50% 24% 24%;
+  filter: blur(4px);
+  z-index: 1;
+  pointer-events: none;
+  animation: healBeamRise 0.95s ease-out forwards;
+}
+
+@keyframes healLevitate {
+  0% { transform: translateY(0) scale(1); }
+  28% { transform: translateY(-20px) scale(1.06); }
+  72% { transform: translateY(-24px) scale(1.08); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes healCircleSpin {
+  0% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.16) rotate(180deg); }
+  100% { transform: scale(1) rotate(360deg); }
+}
+
+@keyframes healBeamRise {
+  0% { opacity: 0; transform: translateX(-50%) scaleY(0.2); transform-origin: bottom center; }
+  25% { opacity: 0.95; transform: translateX(-50%) scaleY(1.05); transform-origin: bottom center; }
+  80% { opacity: 0.78; transform: translateX(-50%) scaleY(1.12); transform-origin: bottom center; }
+  100% { opacity: 0; transform: translateX(-50%) scaleY(1.25); transform-origin: bottom center; }
+}
+
+/* ===== K.O. 與勝利演出 ===== */
+.fighter-wrap.ko {
+  transform: translateX(-18px) rotate(-84deg) translateY(24px);
+  opacity: 0.62;
+  filter: grayscale(0.85) contrast(0.9);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease, filter 0.65s ease;
+}
+.fighter-wrap.ko .hero-manga-svg .face-normal,
+.fighter-wrap.ko .hero-manga-svg .face-cast { display: none; }
+.fighter-wrap.ko .hero-manga-svg .face-hurt { display: inline; }
+.fighter-wrap.ko .hero-manga-svg .ki-aura { opacity: 0; animation: none; }
+.fighter-wrap.p2.ko {
+  transform: translateX(18px) rotate(84deg) translateY(24px);
+}
+.fighter-wrap.ko .fighter-svg-box { animation: none; }
+.fighter-wrap.winner-dance .fighter-svg-box {
+  animation: winnerHop 0.62s ease-in-out infinite;
+}
+
+@keyframes winnerHop {
+  0%, 100% { transform: translateY(0) scale(1.04); }
+  45% { transform: translateY(-18px) scale(1.1); }
+}
+
+/* ===== 擂台 6 階遞增震動與全場漫畫速度線 (.speed-lines) ===== */
+.arena-stage.shake,
+.arena-stage.shake-1 {
+  animation: stageShake1 0.20s ease-out;
+}
+.arena-stage.shake-2 {
+  animation: stageShake2 0.25s ease-out;
+}
+.arena-stage.shake-3 {
+  animation: stageShake3 0.31s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.arena-stage.shake-4 {
+  animation: stageShake4 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.arena-stage.shake-5 {
+  animation: stageShake5 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.arena-stage.shake-6 {
+  animation: stageShake6 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.arena-stage.shake-heavy {
+  animation: stageShakeHeavy 0.50s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes stageShake1 {
+  0%, 100% { transform: translate(0, 0); }
+  30% { transform: translate(-3px, 2px); }
+  65% { transform: translate(3px, -2px); }
+}
+
+@keyframes stageShake2 {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-6px, 3px); }
+  55% { transform: translate(6px, -3px); }
+  80% { transform: translate(-3px, 2px); }
+}
+
+@keyframes stageShake3 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  20% { transform: translate(-10px, 5px) scale(1.008); }
+  45% { transform: translate(9px, -6px) scale(1.005); }
+  72% { transform: translate(-6px, 3px) scale(1.003); }
+}
+
+@keyframes stageShake4 {
+  0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+  18% { transform: translate(-14px, 7px) scale(1.015) rotate(-0.55deg); }
+  38% { transform: translate(13px, -8px) scale(1.011) rotate(0.5deg); }
+  60% { transform: translate(-9px, -5px) scale(1.008) rotate(-0.3deg); }
+  82% { transform: translate(6px, 4px) scale(1.003) rotate(0.2deg); }
+}
+
+@keyframes stageShake5 {
+  0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); filter: brightness(1); }
+  14% { transform: translate(-19px, 10px) scale(1.022) rotate(-0.95deg); filter: brightness(1.18); }
+  30% { transform: translate(18px, -11px) scale(1.018) rotate(0.9deg); filter: brightness(1.08); }
+  48% { transform: translate(-14px, -7px) scale(1.014) rotate(-0.6deg); filter: brightness(1.04); }
+  68% { transform: translate(11px, 7px) scale(1.008) rotate(0.45deg); }
+  85% { transform: translate(-6px, -3px) scale(1.003) rotate(-0.2deg); }
+}
+
+@keyframes stageShake6 {
+  0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); filter: brightness(1) saturate(1); }
+  10% { transform: translate(-24px, 13px) scale(1.032) rotate(-1.45deg); filter: brightness(1.32) saturate(1.35); }
+  24% { transform: translate(23px, -14px) scale(1.026) rotate(1.35deg); filter: brightness(1.18) saturate(1.25); }
+  38% { transform: translate(-19px, -10px) scale(1.022) rotate(-1.05deg); filter: brightness(1.12) saturate(1.18); }
+  54% { transform: translate(16px, 10px) scale(1.016) rotate(0.85deg); filter: brightness(1.08); }
+  70% { transform: translate(-11px, 6px) scale(1.01) rotate(-0.5deg); }
+  85% { transform: translate(7px, -4px) scale(1.004) rotate(0.25deg); }
+}
+
+@keyframes stageShakeHeavy {
+  0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+  14% { transform: translate(-16px, 9px) scale(1.022) rotate(-0.8deg); }
+  30% { transform: translate(15px, -10px) scale(1.016) rotate(0.75deg); }
+  48% { transform: translate(-11px, -6px) scale(1.014) rotate(-0.45deg); }
+  68% { transform: translate(9px, 6px) scale(1.008) rotate(0.3deg); }
+  84% { transform: translate(-5px, -3px) scale(1); }
+}
+
+/* ===== 舞台浮動連擊稱號橫幅 (.combo-callout) ===== */
+.combo-callout {
+  position: absolute;
+  top: 23%;
+  z-index: 22;
+  pointer-events: none;
+  opacity: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 14px 7px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.86), rgba(30, 41, 59, 0.78));
+  border: 1.5px solid rgba(250, 204, 21, 0.55);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
+  transform: scale(0.72) translateY(10px);
+  transition: opacity 0.2s ease;
+}
+.combo-callout.p1 { left: 4.5%; align-items: flex-start; text-align: left; }
+.combo-callout.p2 { right: 4.5%; align-items: flex-end; text-align: right; }
+
+.combo-callout.show {
+  opacity: 1;
+  animation: comboCalloutPop 0.36s cubic-bezier(0.175, 0.885, 0.32, 1.32) forwards;
+}
+
+.combo-callout-stars {
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: #fde047;
+  text-shadow: 0 0 8px rgba(250, 204, 21, 0.85), 0 2px 4px rgba(0, 0, 0, 0.8);
+  line-height: 1.1;
+}
+
+.combo-callout-title {
+  font-size: clamp(16px, 2.3vw, 22px);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.88), 0 4px 12px rgba(0, 0, 0, 0.65);
+  line-height: 1.12;
+  white-space: nowrap;
+}
+
+.combo-callout-count {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #fef08a;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.combo-callout.tier-1 {
+  border-color: rgba(148, 163, 184, 0.55);
+}
+.combo-callout.tier-2 {
+  border-color: rgba(56, 189, 248, 0.72);
+  box-shadow: 0 6px 18px rgba(14, 165, 233, 0.35);
+}
+.combo-callout.tier-2 .combo-callout-title { color: #bae6fd; }
+
+.combo-callout.tier-3 {
+  border-color: rgba(250, 204, 21, 0.88);
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(146, 64, 14, 0.82));
+  box-shadow: 0 6px 24px rgba(245, 158, 11, 0.45);
+}
+.combo-callout.tier-3 .combo-callout-title {
+  color: #fde047;
+  font-size: clamp(18px, 2.5vw, 25px);
+}
+
+.combo-callout.tier-4 {
+  border-color: rgba(251, 146, 60, 0.95);
+  background: linear-gradient(135deg, rgba(67, 20, 7, 0.92), rgba(194, 65, 12, 0.84));
+  box-shadow: 0 8px 28px rgba(249, 115, 22, 0.55);
+}
+.combo-callout.tier-4 .combo-callout-stars { font-size: 15px; color: #fed7aa; }
+.combo-callout.tier-4 .combo-callout-title {
+  color: #ffedd5;
+  font-size: clamp(20px, 2.7vw, 27px);
+  text-shadow: 0 3px 0 #9a3412, 0 0 14px rgba(251, 146, 60, 0.85);
+}
+
+.combo-callout.tier-5 {
+  border: 2px solid #f87171;
+  background: linear-gradient(135deg, rgba(127, 29, 29, 0.94), rgba(147, 51, 234, 0.86));
+  box-shadow: 0 0 26px rgba(239, 68, 68, 0.72), 0 0 14px rgba(192, 132, 252, 0.6);
+}
+.combo-callout.tier-5 .combo-callout-stars { font-size: 16px; color: #fde047; }
+.combo-callout.tier-5 .combo-callout-title {
+  color: #fef08a;
+  font-size: clamp(22px, 3vw, 30px);
+  text-shadow: 0 3px 0 #7f1d1d, 0 0 18px rgba(250, 204, 21, 0.92);
+}
+
+.combo-callout.tier-6 {
+  border: 2px solid #fde047;
+  background: linear-gradient(135deg, rgba(185, 28, 28, 0.95), rgba(217, 119, 6, 0.92), rgba(126, 34, 206, 0.95));
+  box-shadow: 0 0 34px rgba(250, 204, 21, 0.92), 0 0 18px rgba(239, 68, 68, 0.85);
+}
+.combo-callout.tier-6 .combo-callout-stars {
+  font-size: 18px;
+  color: #fff;
+  text-shadow: 0 0 14px #fde047, 0 0 24px #f97316;
+}
+.combo-callout.tier-6 .combo-callout-title {
+  color: #fff;
+  font-size: clamp(24px, 3.3vw, 34px);
+  text-shadow: 0 3px 0 #991b1b, 0 0 22px #fde047, 0 0 36px rgba(249, 115, 22, 0.95);
+}
+.combo-callout.tier-6 .combo-callout-count {
+  font-size: 14px;
+  color: #fff;
+}
+
+@keyframes comboCalloutPop {
+  0% { transform: scale(1.45) translateY(-10px) skewX(-6deg); opacity: 0; }
+  55% { transform: scale(0.96) translateY(2px) skewX(-3deg); opacity: 1; }
+  100% { transform: scale(1) translateY(0) skewX(-2deg); opacity: 1; }
+}
+
+/* 支援獨立 <div class="speed-lines"> 或直接加在 #arena-stage.super-active */
+.speed-lines,
+.arena-stage.super-active::after {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  z-index: 18;
+  pointer-events: none;
+  opacity: 0;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 52%,
+    rgba(255, 255, 255, 0.42) 0deg 1.4deg,
+    transparent 1.4deg 6.8deg,
+    rgba(254, 240, 138, 0.32) 6.8deg 7.8deg,
+    transparent 7.8deg 13.5deg
+  );
+  -webkit-mask-image: radial-gradient(ellipse at 50% 52%, transparent 26%, rgba(0, 0, 0, 0.55) 54%, #000 84%);
+  mask-image: radial-gradient(ellipse at 50% 52%, transparent 26%, rgba(0, 0, 0, 0.55) 54%, #000 84%);
+}
+
+.speed-lines.active,
+.arena-stage.super-active::after {
+  opacity: 1;
+  animation: mangaSpeedLines 0.16s steps(3) infinite;
+}
+
+@keyframes mangaSpeedLines {
+  0% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.05) rotate(2.4deg); }
+  100% { transform: scale(1.02) rotate(-2.2deg); }
+}
+
+/* Super Move Cut-In Banner (Full Top-Half-Screen Anime Close-Up Takeover) */
+.cutin-banner {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  padding: 18px clamp(20px, 5vw, 56px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(18px, 3.6vw, 44px);
+  color: #fff;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.85);
+  border-top: 4px solid rgba(254, 240, 138, 0.96);
+  border-bottom: 4px solid rgba(254, 240, 138, 0.96);
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.45), 0 14px 44px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+  transform: translateX(-110%);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.cutin-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      -20deg,
+      rgba(255, 255, 255, 0.14) 0 14px,
+      transparent 14px 36px
+    ),
+    radial-gradient(circle at 32% 50%, rgba(254, 240, 138, 0.34), transparent 58%);
+  pointer-events: none;
+}
+
+.cutin-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, transparent 24%, transparent 76%, rgba(0, 0, 0, 0.36) 100%);
+  pointer-events: none;
+}
+
+.cutin-banner.p1 {
+  background: linear-gradient(100deg, rgba(15, 23, 42, 0.98) 0%, rgba(185, 28, 28, 0.97) 34%, rgba(249, 115, 22, 0.96) 76%, rgba(245, 158, 11, 0.95) 100%);
+}
+.cutin-banner.p2 {
+  flex-direction: row-reverse;
+  transform: translateX(110%);
+  background: linear-gradient(260deg, rgba(15, 23, 42, 0.98) 0%, rgba(29, 78, 216, 0.97) 34%, rgba(14, 165, 233, 0.96) 76%, rgba(34, 211, 238, 0.95) 100%);
+}
+.cutin-banner.heal {
+  background: linear-gradient(100deg, rgba(6, 78, 59, 0.98) 0%, rgba(16, 185, 129, 0.97) 55%, rgba(52, 211, 153, 0.95) 100%);
+}
+.cutin-banner.heal.from-p2 {
+  flex-direction: row-reverse;
+  transform: translateX(110%);
+}
+.cutin-banner.show { transform: translateX(0); }
+
+.cutin-portrait {
+  position: relative;
+  z-index: 2;
+  width: clamp(166px, min(27vw, 35dvh), 268px);
+  height: clamp(134px, min(21vw, 28dvh), 214px);
+  flex-shrink: 0;
+  border-radius: 22px;
+  border: 4px solid #fef08a;
+  background: radial-gradient(circle at 50% 42%, rgba(254, 240, 138, 0.45), rgba(9, 14, 26, 0.9) 76%);
+  box-shadow: 0 0 38px rgba(250, 204, 21, 0.72), inset 0 0 24px rgba(0, 0, 0, 0.48);
+  overflow: hidden;
+  transform: skewX(-8deg) scale(1.03);
+}
+
+.cutin-portrait svg.cutin-action-svg {
+  width: 108%;
+  height: 108%;
+  margin: -4%;
+  transform: skewX(8deg);
+}
+
+.cutin-banner.p2 .cutin-portrait svg.cutin-action-svg,
+.cutin-banner.from-p2 .cutin-portrait svg.cutin-action-svg {
+  transform: skewX(8deg) scaleX(-1);
+}
+
+.cutin-portrait .hero-manga-svg .face-normal { display: none; }
+.cutin-portrait .hero-manga-svg .face-cast { display: inline; }
+.cutin-portrait .hero-manga-svg .ki-aura { opacity: 1; }
+
+.cutin-copy {
+  position: relative;
+  z-index: 2;
+  text-align: left;
+  max-width: min(58%, 540px);
+}
+.cutin-banner.p2 .cutin-copy,
+.cutin-banner.from-p2 .cutin-copy {
+  text-align: right;
+}
+
+.cutin-en {
+  display: block;
+  font-size: clamp(12px, 1.5vw, 17px);
+  font-weight: 900;
+  letter-spacing: 0.24em;
+  color: #fef08a;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.cutin-title {
+  font-size: clamp(28px, 5vw, 54px);
+  font-style: italic;
+  display: block;
+  line-height: 1.06;
+  text-shadow: 0 4px 0 rgba(15, 23, 42, 0.85), 0 8px 24px rgba(0, 0, 0, 0.8);
+}
+.cutin-sub {
+  font-size: clamp(13px, 1.8vw, 19px);
+  opacity: 0.98;
+  display: inline-block;
+  font-style: normal;
+  margin-top: 8px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1.5px solid rgba(254, 240, 138, 0.55);
+}
+
+@media (max-width: 640px) {
+  .cutin-banner {
+    padding: 12px 14px;
+    gap: 12px;
+  }
+  .cutin-portrait {
+    width: clamp(114px, 32vw, 156px);
+    height: clamp(92px, 26vw, 126px);
+  }
+  .cutin-title {
+    font-size: clamp(20px, 5.8vw, 30px);
+  }
+  .cutin-sub {
+    font-size: 11.5px;
+    padding: 3px 10px;
+  }
+}
+
+/* Dramatic K.O. Banner on Stage */
+.ko-banner {
+  position: absolute;
+  inset: 0;
+  z-index: 26;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  animation: koPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.ko-banner-main {
+  font-size: clamp(54px, 9vw, 96px);
+  font-weight: 900;
+  font-style: italic;
+  color: #fde047;
+  letter-spacing: 0.08em;
+  text-shadow: 0 6px 0 #b91c1c, 0 12px 32px rgba(0, 0, 0, 0.85);
+  line-height: 1;
+}
+
+.ko-banner-sub {
+  margin-top: 6px;
+  padding: 4px 16px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1.5px solid rgba(253, 224, 71, 0.7);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.ko-banner-quote {
+  margin-top: 8px;
+  max-width: min(86%, 540px);
+  padding: 6px 18px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.88), rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.88));
+  border: 1.5px solid rgba(251, 191, 36, 0.65);
+  color: #fef08a;
+  font-size: clamp(13px, 1.8vw, 16px);
+  font-weight: 800;
+  text-align: center;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.res-quote {
+  margin: 4px 0 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.14), rgba(249, 115, 22, 0.1));
+  border-left: 3px solid #facc15;
+  color: #fef08a;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+body.daylight .res-quote {
+  background: rgba(254, 243, 199, 0.9);
+  color: #92400e;
+  border-left-color: #d97706;
+}
+
+.res-combo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  background: rgba(250, 204, 21, 0.18);
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  color: #fde047;
+}
+.res-combo-badge.tier-3 { color: #fb923c; border-color: rgba(251, 146, 60, 0.6); background: rgba(249, 115, 22, 0.18); }
+.res-combo-badge.tier-4 { color: #f472b6; border-color: rgba(244, 114, 182, 0.65); background: rgba(236, 72, 153, 0.2); }
+.res-combo-badge.tier-5 { color: #fca5a5; border-color: rgba(239, 68, 68, 0.75); background: linear-gradient(90deg, rgba(220, 38, 38, 0.35), rgba(147, 51, 234, 0.35)); }
+.res-combo-badge.tier-6 { color: #fff; border-color: #fde047; background: linear-gradient(90deg, #dc2626, #f59e0b, #a855f7); box-shadow: 0 0 12px rgba(250, 204, 21, 0.65); }
+
+@keyframes koPop {
+  0% { transform: scale(2.2); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Arcade READY -> GO!! Intro Overlay */
+.countdown-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 52%, rgba(15, 23, 42, 0.42), rgba(9, 14, 26, 0.72) 80%);
+}
+
+.countdown-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.countdown-ribbon {
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  height: clamp(84px, 16vw, 132px);
+  transform: skewY(-2.5deg);
+  animation: ribbonSlice 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.countdown-stage.phase-ready .countdown-ribbon {
+  background: linear-gradient(90deg, transparent 0%, rgba(14, 165, 233, 0.28) 18%, rgba(15, 23, 42, 0.86) 50%, rgba(250, 204, 21, 0.28) 82%, transparent 100%);
+  border-top: 2.5px solid rgba(56, 189, 248, 0.9);
+  border-bottom: 2.5px solid rgba(250, 204, 21, 0.9);
+  box-shadow: 0 0 32px rgba(56, 189, 248, 0.45);
+}
+
+.countdown-stage.phase-go .countdown-ribbon {
+  background: linear-gradient(90deg, transparent 0%, rgba(249, 115, 22, 0.45) 15%, rgba(234, 179, 8, 0.42) 50%, rgba(239, 68, 68, 0.45) 85%, transparent 100%);
+  border-top: 3px solid #fef08a;
+  border-bottom: 3px solid #f97316;
+  box-shadow: 0 0 46px rgba(249, 115, 22, 0.68);
+  animation: ribbonSlice 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards, goFadeOut 0.68s ease-out forwards;
+}
+
+.countdown-ring {
+  position: absolute;
+  width: clamp(110px, 18vw, 170px);
+  height: clamp(110px, 18vw, 170px);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.countdown-stage.phase-ready .countdown-ring {
+  border: 4px solid rgba(56, 189, 248, 0.88);
+  box-shadow: 0 0 26px rgba(56, 189, 248, 0.72), inset 0 0 20px rgba(250, 204, 21, 0.45);
+  animation: ringExpand 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.countdown-stage.phase-go .countdown-ring {
+  border: 6px solid #fef08a;
+  box-shadow: 0 0 42px rgba(250, 204, 21, 0.95), 0 0 70px rgba(249, 115, 22, 0.75);
+  animation: ringExpand 0.65s cubic-bezier(0.12, 1, 0.25, 1) forwards;
+}
+
+.countdown-word {
+  position: relative;
+  z-index: 2;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  user-select: none;
+}
+
+.countdown-stage.phase-ready .countdown-word {
+  font-size: clamp(54px, 11vw, 108px);
+  background: linear-gradient(180deg, #ffffff 0%, #bae6fd 45%, #38bdf8 82%, #facc15 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 2.5px #0f172a;
+  filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.95)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.72));
+  animation: readySlam 0.88s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.countdown-stage.phase-go .countdown-word {
+  font-size: clamp(68px, 14vw, 136px);
+  background: linear-gradient(180deg, #ffffff 0%, #fef08a 38%, #f59e0b 75%, #ef4444 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 3px #111827;
+  filter: drop-shadow(0 0 26px rgba(250, 204, 21, 0.98)) drop-shadow(0 0 54px rgba(249, 115, 22, 0.85));
+  animation: goBurst 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.countdown-sub {
+  position: relative;
+  z-index: 2;
+  margin-top: 2px;
+  padding: 3px 14px;
+  border-radius: 999px;
+  font-size: clamp(12px, 1.9vw, 16px);
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+  animation: subSlideIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.countdown-stage.phase-go .countdown-sub {
+  color: #fef08a;
+  border-color: rgba(250, 204, 21, 0.85);
+  box-shadow: 0 0 18px rgba(249, 115, 22, 0.6);
+  animation: subSlideIn 0.24s ease-out forwards, goFadeOut 0.68s ease-out forwards;
+}
+
+@keyframes ribbonSlice {
+  0% { transform: skewY(-2.5deg) scaleX(0.08) scaleY(0.2); opacity: 0; }
+  60% { transform: skewY(-2.5deg) scaleX(1.04) scaleY(1.08); opacity: 1; }
+  100% { transform: skewY(-2.5deg) scaleX(1) scaleY(1); opacity: 1; }
+}
+
+@keyframes ringExpand {
+  0% { transform: scale(0.3); opacity: 0.95; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+
+@keyframes readySlam {
+  0% { transform: scale(2.5) skewX(-14deg); opacity: 0; letter-spacing: 0.38em; }
+  38% { transform: scale(0.94) skewX(-8deg); opacity: 1; letter-spacing: 0.06em; }
+  55% { transform: scale(1.04) skewX(-8deg); opacity: 1; letter-spacing: 0.09em; }
+  82% { transform: scale(1.0) skewX(-8deg); opacity: 1; }
+  100% { transform: scale(0.92) skewX(-8deg); opacity: 0.88; }
+}
+
+@keyframes goBurst {
+  0% { transform: scale(0.28) rotate(-6deg); opacity: 0; }
+  28% { transform: scale(1.24) rotate(2deg); opacity: 1; }
+  46% { transform: scale(1.0) rotate(0deg); opacity: 1; }
+  72% { transform: scale(1.06) rotate(0deg); opacity: 1; }
+  100% { transform: scale(1.52) rotate(0deg); opacity: 0; }
+}
+
+@keyframes goFadeOut {
+  0%, 66% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes subSlideIn {
+  0% { transform: translateY(14px) scale(0.85); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
