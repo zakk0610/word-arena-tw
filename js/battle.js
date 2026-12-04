@@ -63,48 +63,43 @@ export function createPlayerState(side, name, hero, stats, maxHp, timeLimit, dmg
   };
 }
 
-export function startBattle(overrideAi = false) {
-  unlockAudio();
+const isValidWb = (w) => w && w.count > 0 && (w.mathModes.length > 0 || (w.clockModes && w.clockModes.length > 0) || w.words.length >= 4);
 
-  const { state } = ctx;
+// Returns { wb1, wb2 } or null (after showing the reason) when the selected banks can't start a match
+function validateSelectedWordbanks(state) {
   const wb1 = getSelectedWb(state.selectedWbIds);
   const wb2 = state.policy.splitWb ? getSelectedWb(state.selectedWbIdsP2) : wb1;
-  const isValidWb = (w) => w && w.count > 0 && (w.mathModes.length > 0 || (w.clockModes && w.clockModes.length > 0) || w.words.length >= 4);
   if (!wb1 || wb1.count === 0) {
     showToast(state.policy.splitWb ? '⚠️ 請先幫 1P（左側）勾選至少 1 個題庫再開戰！' : '⚠️ 請先勾選至少 1 個題庫再開戰！');
     showView('setup');
-    return;
+    return null;
   }
   if (!isValidWb(wb1)) {
     showToast('⚠️ 所選題庫至少需要 4 個不同單字才能開戰！');
-    return;
+    return null;
   }
   if (state.policy.splitWb && (!wb2 || wb2.count === 0)) {
     showToast('⚠️ 請先幫 2P（右側）勾選至少 1 個題庫再開戰！');
     showView('setup');
-    return;
+    return null;
   }
   if (state.policy.splitWb && !isValidWb(wb2)) {
     showToast('⚠️ 2P（右側）所選題庫至少需要 4 個不同單字才能開戰！');
-    return;
+    return null;
   }
-  // Tear down the previous match only after validation, so a failed Restart/Rematch doesn't leave a dead arena
-  cleanupBattleResources();
-  const wb = wb1;
-  if (overrideAi) {
-    state.policy.playMode = 'ai';
-    saveState();
-  }
+  return { wb1, wb2 };
+}
+
+// Resolve heroes, genders, stats (incl. ZAKK mecha easter egg), names and stage theme for this match
+function resolveMatchSetup(state) {
   const p = state.policy;
   const artStyle = p.artStyle === 'style2' ? 'style2' : 'style1';
   const baseH1 = getHero(state.p1Hero, artStyle);
   const baseH2 = getHero(state.p2Hero, artStyle);
   const g1 = state.p1Gender || baseH1.defaultGender || 'm';
   const g2 = state.p2Gender || baseH2.defaultGender || 'f';
-  const hpScale = (p.maxHp || 2000) / 2000;
   const aiTier = AI_TIERS[p.aiLevel] || AI_TIERS.normal;
   const stageTheme = p.playMode === 'ai' ? `ai-${p.aiLevel || 'normal'}` : 'pvp';
-  const themeCfg = getStageTheme(stageTheme, artStyle);
   const rawName1 = (state.p1Name || '').trim();
   const rawName2 = (state.p2Name || '').trim();
   const s1 = getHeroStats(baseH1.id, rawName1);
@@ -112,16 +107,29 @@ export function startBattle(overrideAi = false) {
   const mechaHero = getHero('zakk_mecha', artStyle);
   const h1 = s1.zakkBuff ? mechaHero : baseH1;
   const h2 = (p.playMode !== 'ai' && s2.zakkBuff) ? mechaHero : baseH2;
-  const name1 = rawName1 || h1.short;
-  const name2 = p.playMode === 'ai' ? `${aiTier.label}級 AI` : (rawName2 || h2.short);
-
-  const matchId = allocateMatchId();
-  ctx.battle = {
-    matchId,
-    wb,
-    wbs: { 1: wb1, 2: wb2 },
-    stageTheme,
+  return {
+    p,
     artStyle,
+    aiTier,
+    stageTheme,
+    themeCfg: getStageTheme(stageTheme, artStyle),
+    h1, h2, g1, g2, s1, s2,
+    rawName1,
+    rawName2,
+    name1: rawName1 || h1.short,
+    name2: p.playMode === 'ai' ? `${aiTier.label}級 AI` : (rawName2 || h2.short)
+  };
+}
+
+function createBattleState(setup, wb1, wb2) {
+  const { p, h1, h2, g1, g2, s1, s2 } = setup;
+  const hpScale = (p.maxHp || 2000) / 2000;
+  return {
+    matchId: allocateMatchId(),
+    wb: wb1,
+    wbs: { 1: wb1, 2: wb2 },
+    stageTheme: setup.stageTheme,
+    artStyle: setup.artStyle,
     active: false,
     paused: false,
     pausedAt: 0,
@@ -134,12 +142,13 @@ export function startBattle(overrideAi = false) {
     aiTimer: null,
     timers: new Set(),
     players: {
-      1: createPlayerState(1, name1, h1, s1, Math.round(s1.hp * hpScale), p.timeLimit ? p.timeLimit + p.p1BonusTime : 0, p.p1DmgMult, g1),
-      2: createPlayerState(2, name2, h2, s2, Math.round(s2.hp * hpScale), p.timeLimit ? p.timeLimit + p.p2BonusTime : 0, p.p2DmgMult, g2)
+      1: createPlayerState(1, setup.name1, h1, s1, Math.round(s1.hp * hpScale), p.timeLimit ? p.timeLimit + p.p1BonusTime : 0, p.p1DmgMult, g1),
+      2: createPlayerState(2, setup.name2, h2, s2, Math.round(s2.hp * hpScale), p.timeLimit ? p.timeLimit + p.p2BonusTime : 0, p.p2DmgMult, g2)
     }
   };
+}
 
-  showView('battle');
+function resetBattleOverlays() {
   if (document.activeElement && typeof document.activeElement.blur === 'function') {
     document.activeElement.blur();
   }
@@ -149,39 +158,45 @@ export function startBattle(overrideAi = false) {
   $('ko-banner').classList.add('hidden');
   $('combo-callout-p1').classList.remove('show');
   $('combo-callout-p2').classList.remove('show');
+}
 
-  // Apply stage background theme & panoramic vector scene
+function renderStagePlate(elId, hero, artStyle) {
+  const el = $(elId);
+  if (!el) return;
+  if (artStyle === 'style2' && hero.titleEn) {
+    const parts = String(hero.short || hero.name).split(/\s+/);
+    const cnPart = parts[0] || '';
+    const enPart = parts.slice(1).join(' ');
+    el.innerHTML = `
+        <span class="stage-plate-sub" style="background:${hero.color || '#ff5a1f'};">${escapeHtml(hero.titleEn)}</span>
+        <span class="stage-plate-main"><strong>${escapeHtml(cnPart)}</strong>${enPart ? `<span class="stage-plate-en">${escapeHtml(enPart)}</span>` : ''}</span>
+      `;
+    el.classList.remove('hidden');
+  } else {
+    el.innerHTML = '';
+    el.classList.add('hidden');
+  }
+}
+
+// Apply stage background theme, panoramic vector scene and gendered fighters with battle-damage layers
+function renderArena(setup) {
+  const { artStyle, stageTheme, themeCfg, h1, h2, g1, g2, s1, s2 } = setup;
   const stageEl = $('arena-stage');
   stageEl.className = `arena-stage ${themeCfg.stageClass}`;
   $('arena-scene').innerHTML = getStageSceneSvg(stageTheme, artStyle);
 
-  // Render gendered fighters WITH 3-stage battle-damage artwork layers (full / mid / low)
   resetAttackAnims();
   $('fighter-svg-p1').innerHTML = renderBattleHeroSvg(h1, g1);
   $('fighter-svg-p2').innerHTML = renderBattleHeroSvg(h2, g2);
   $('fighter-p1').className = 'fighter-wrap p1 hp-full' + (s1.zakkBuff ? ' zakk-giant zakk-aura' : '');
   $('fighter-p2').className = 'fighter-wrap p2 hp-full' + (stageTheme === 'ai-hard' ? ' boss-aura' : '') + (s2.zakkBuff ? ' zakk-giant zakk-aura' : '');
 
-  const renderStagePlate = (elId, hero) => {
-    const el = $(elId);
-    if (!el) return;
-    if (artStyle === 'style2' && hero.titleEn) {
-      const parts = String(hero.short || hero.name).split(/\s+/);
-      const cnPart = parts[0] || '';
-      const enPart = parts.slice(1).join(' ');
-      el.innerHTML = `
-        <span class="stage-plate-sub" style="background:${hero.color || '#ff5a1f'};">${escapeHtml(hero.titleEn)}</span>
-        <span class="stage-plate-main"><strong>${escapeHtml(cnPart)}</strong>${enPart ? `<span class="stage-plate-en">${escapeHtml(enPart)}</span>` : ''}</span>
-      `;
-      el.classList.remove('hidden');
-    } else {
-      el.innerHTML = '';
-      el.classList.add('hidden');
-    }
-  };
-  renderStagePlate('stage-plate-p1', h1);
-  renderStagePlate('stage-plate-p2', h2);
+  renderStagePlate('stage-plate-p1', h1, artStyle);
+  renderStagePlate('stage-plate-p2', h2, artStyle);
+}
 
+function renderBattleLabels(setup) {
+  const { p, aiTier, stageTheme, themeCfg, h1, h2, s1, s2, rawName1, rawName2, name2 } = setup;
   $('hud-p1-name').textContent = rawName1
     ? `${s1.zakkBuff ? '👑 ' : ''}${rawName1} · ${h1.short}`
     : h1.short;
@@ -210,6 +225,28 @@ export function startBattle(overrideAi = false) {
       : (p.playMode === 'ai'
           ? '單人對戰 AI：A/S/D/F 或 1/2/3/4 答題 ｜ 滿能量按 Q/空白鍵 放必殺技，按 W/E 補血！'
           : '雙人對戰 ｜ 1P：A/S/D/F，滿能量 Q 必殺 / W·E 補血 ｜ 2P：J/K/L/;，滿能量 P 必殺 / [ 鍵補血');
+}
+
+export function startBattle(overrideAi = false) {
+  unlockAudio();
+
+  const { state } = ctx;
+  const banks = validateSelectedWordbanks(state);
+  if (!banks) return;
+  // Tear down the previous match only after validation, so a failed Restart/Rematch doesn't leave a dead arena
+  cleanupBattleResources();
+  if (overrideAi) {
+    state.policy.playMode = 'ai';
+    saveState();
+  }
+
+  const setup = resolveMatchSetup(state);
+  ctx.battle = createBattleState(setup, banks.wb1, banks.wb2);
+
+  showView('battle');
+  resetBattleOverlays();
+  renderArena(setup);
+  renderBattleLabels(setup);
 
   updateAllHud();
   nextQuestion(1);
