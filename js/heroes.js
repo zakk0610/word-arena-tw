@@ -1217,7 +1217,8 @@ export const CYBER_SPRITE_ASSETS = {
     f: 'assets/cyber/blaze_f.webp',
     koM: 'assets/cyber/blaze_ko_m.webp',
     koF: 'assets/cyber/blaze_ko_f.webp',
-    cutin: 'assets/cyber/blaze_cutin.webp',
+    cutinM: 'assets/cyber/blaze_cutin.webp',
+    cutinF: 'assets/cyber/blaze_cutin_f.webp',
     portraitVbM: '78 3 38 38',
     portraitVbF: '77 8 38 38'
   }
@@ -1971,10 +1972,13 @@ export function renderHeroPortraitSvg(hero, gender = 'm') {
 export function renderSuperCutinSvg(hero, gender = 'm', mode = 'attack') {
   const u = ++_heroSvgUid;
   const hiRes = hero.isCyber ? CYBER_SPRITE_ASSETS[hero.id] : null;
-  if (hiRes && hiRes.cutin && mode !== 'heal') {
+  const cutinSrc = hiRes
+    ? (gender === 'f' ? (hiRes.cutinF || hiRes.cutinM || hiRes.cutin) : (hiRes.cutinM || hiRes.cutin))
+    : null;
+  if (cutinSrc && mode !== 'heal') {
     return `
     <svg viewBox="0 0 220 180" width="100%" height="100%" class="hero-manga-svg cutin-action-svg cyber-hires-cutin" aria-label="${hero.short} 必殺特寫">
-      <image href="${hiRes.cutin}" x="0" y="0" width="220" height="180" preserveAspectRatio="xMidYMid slice"/>
+      <image href="${cutinSrc}" x="0" y="0" width="220" height="180" preserveAspectRatio="xMidYMid slice"/>
       <rect x="2" y="2" width="216" height="176" fill="none" stroke="${hero.accent || '#00f0ff'}" stroke-width="3" opacity="0.72"/>
     </svg>`;
   }
