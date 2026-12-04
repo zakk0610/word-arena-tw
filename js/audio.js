@@ -491,9 +491,7 @@ export const BGM = (() => {
   function isPinchMode() {
     const b = appCtx.battle;
     if (!b || !b.active || b.ended) return false;
-    const p1Low = b.p1?.maxHp > 0 && (b.p1.hp / b.p1.maxHp) <= 0.3;
-    const p2Low = b.p2?.maxHp > 0 && (b.p2.hp / b.p2.maxHp) <= 0.3;
-    return p1Low || p2Low;
+    return [b.players?.[1], b.players?.[2]].some(p => p && p.maxHp > 0 && (p.hp / p.maxHp) <= 0.3);
   }
 
   function resolveTrackId() {
