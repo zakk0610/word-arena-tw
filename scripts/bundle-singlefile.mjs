@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Zero-dependency single-file offline HTML bundler for Word Arena TW.
- * Bundles index.html + css/styles.css + js/*.js ES modules into a single
+ * Bundles index.html + modular css/*.css (@import) + modular js/*.js ES modules
+ * (including cyclic live function bindings & barrel re-exports) into a single
  * self-contained HTML file that runs directly over file:// without a server.
  */
 import fs from 'node:fs';
@@ -15,7 +16,7 @@ const ROOT = path.resolve(__dirname, '..');
 const DEFAULT_OUT = '/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/4f5dae52-1d7d-4539-9347-399ca3dea44d/word_arena_tw.html';
 const outPath = process.argv[2] ? path.resolve(process.argv[2]) : DEFAULT_OUT;
 
-// Topological order (guaranteed zero circular dependencies)
+// Load order for all modular JS files
 const MODULE_ORDER = [
   './heroes.js',
   './wordbanks.js',
@@ -23,32 +24,72 @@ const MODULE_ORDER = [
   './state.js',
   './audio.js',
   './vfx.js',
+  './ui-core.js',
+  './ui-home.js',
+  './ui-setup.js',
+  './ui-teacher.js',
   './ui.js',
+  './battle-timers.js',
+  './battle-questions.js',
+  './battle-combat.js',
+  './battle-hud.js',
   './battle.js',
   './app.js'
 ];
 
+const ORDER_INDEX = new Map(MODULE_ORDER.map((id, i) => [id, i]));
+
+function resolveCssImports(entryFile) {
+  const dir = path.dirname(entryFile);
+  const raw = fs.readFileSync(entryFile, 'utf8');
+  return raw.replace(/@import\s+(?:url\()?['"]([^'"]+)['"]\)?;\s*/g, (_, relPath) => {
+    const abs = path.resolve(dir, relPath);
+    return `/* === ${relPath} === */\n${resolveCssImports(abs)}\n`;
+  });
+}
+
 function transformModule(relId, code) {
+  const myIdx = ORDER_INDEX.get(relId);
   const exportedNames = [];
+  const reExportFrom = [];
 
   // 1. Rewrite static ESM imports: import { a, b as c } from './foo.js';
+  //    If the target module loads AFTER relId (cyclic function import), emit a
+  //    lazy forwarding wrapper so calling the function after init always resolves!
   let body = code.replace(
     /^import\s*\{([\s\S]*?)\}\s*from\s*['"](\.\/[^'"]+)['"];?\s*$/gm,
     (_, specifiers, fromMod) => {
-      const mapped = specifiers
+      const targetIdx = ORDER_INDEX.get(fromMod);
+      const isForward = targetIdx !== undefined && targetIdx >= myIdx;
+      const parts = specifiers
         .split(',')
         .map(s => s.trim())
         .filter(Boolean)
         .map(part => {
           const m = part.match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
-          return m ? `${m[1]}: ${m[2]}` : part;
-        })
-        .join(', ');
+          return m ? { orig: m[1], local: m[2] } : { orig: part, local: part };
+        });
+
+      if (isForward) {
+        return parts
+          .map(p => `const ${p.local} = (...__a) => __mod[${JSON.stringify(fromMod)}][${JSON.stringify(p.orig)}](...__a);`)
+          .join('\n');
+      }
+      const mapped = parts.map(p => (p.orig === p.local ? p.orig : `${p.orig}: ${p.local}`)).join(', ');
       return `const { ${mapped} } = __mod[${JSON.stringify(fromMod)}];`;
     }
   );
 
-  // 2. Strip `export ` prefixes and record exported identifiers
+  // 2. Rewrite barrel re-exports: export * from './sub.js';
+  body = body.replace(
+    /^export\s*\*\s*from\s*['"](\.\/[^'"]+)['"];?\s*$/gm,
+    (_, fromMod) => {
+      reExportFrom.push(fromMod);
+      return `Object.assign(__exp, __mod[${JSON.stringify(fromMod)}]);`;
+    }
+  );
+
+  // 3. Strip `export ` prefixes and record exported identifiers
   body = body.replace(
     /^export\s+(const|let|var|function)\s+([A-Za-z_$][\w$]*)/gm,
     (_, kind, name) => {
@@ -57,17 +98,23 @@ function transformModule(relId, code) {
     }
   );
 
-  const exportObj = exportedNames.join(', ');
+  const exportAssign = exportedNames.length
+    ? `    Object.assign(__exp, { ${exportedNames.join(', ')} });`
+    : '';
   return `  /* ---- MODULE: ${relId} ---- */
-  __mod[${JSON.stringify(relId)}] = (function () {
+  (function (__exp) {
 ${body}
-    return { ${exportObj} };
-  })();`;
+${exportAssign}
+  })(__mod[${JSON.stringify(relId)}]);`;
 }
 
 function bundle() {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const css = fs.readFileSync(path.join(ROOT, 'css', 'styles.css'), 'utf8');
+  const css = resolveCssImports(path.join(ROOT, 'css', 'styles.css'));
+
+  const preInit = MODULE_ORDER
+    .map(id => `  __mod[${JSON.stringify(id)}] = Object.create(null);`)
+    .join('\n');
 
   const moduleBlocks = MODULE_ORDER.map(relId => {
     const filePath = path.join(ROOT, 'js', relId.slice(2));
@@ -78,6 +125,7 @@ function bundle() {
   let bundledJs = `(function () {
   'use strict';
   const __mod = Object.create(null);
+${preInit}
 
 ${moduleBlocks.join('\n\n')}
 })();`;

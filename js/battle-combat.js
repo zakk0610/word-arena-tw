@@ -446,12 +446,16 @@ export function triggerSuperMove(side, mode = 'attack') {
     return;
   }
 
+  const isCyberCutin = battle.artStyle === 'style2';
+  const cutinMs = isCyberCutin ? 920 : 720;
+  const phase2Ms = isCyberCutin ? 960 : 760;
+  const hitMs = isCyberCutin ? 1240 : 1040;
   const dmg = Math.round(pl.stats.ult * pl.dmgMult);
-  const freezeMs = 1420;
+  const freezeMs = isCyberCutin ? 1580 : 1420;
   beginSuperFreeze(battle, freezeMs, copy.freezeAtk(pl.hero.superName));
   SFX.superCast(pl.hero.id);
 
-  // Phase 1 (0~720ms): Full top-half-screen anime Cut-In close-up!
+  // Phase 1: Full top-half-screen anime Cut-In close-up!
   if (banner) {
     banner.className = `cutin-banner p${side}`;
     if (enEl) enEl.textContent = pl.hero.superEn || 'ULTIMATE STRIKE';
@@ -464,18 +468,18 @@ export function triggerSuperMove(side, mode = 'attack') {
     requestAnimationFrame(() => {
       if (ctx.battle && ctx.battle.matchId === battle.matchId) banner.classList.add('show');
     });
-    scheduleBattleTimer(() => banner.classList.remove('show'), 720, { key: 'cutin' });
+    scheduleBattleTimer(() => banner.classList.remove('show'), cutinMs, { key: 'cutin' });
   }
 
-  // Phase 2 (760ms~1420ms): Cut-In clears -> unobstructed full-stage Ultimate beam/slash & impact!
+  // Phase 2: Cut-In clears -> unobstructed full-stage Ultimate beam/slash & impact!
   const superCombo = Math.max(1, pl.combo);
   scheduleBattleTimer(() => {
     triggerAttackAnimation(side, dmg, true, superCombo);
-  }, 760, { key: `super-anim-${side}` });
+  }, phase2Ms, { key: `super-anim-${side}` });
   scheduleBattleTimer(() => {
     applyDamage(opp, dmg, true, superCombo);
     updateAllHud();
-  }, 1040, { key: `super-hit-${side}` });
+  }, hitMs, { key: `super-hit-${side}` });
   updateAllHud();
 }
 

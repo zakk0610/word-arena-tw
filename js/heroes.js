@@ -2039,9 +2039,8 @@ export function renderSuperCutinSvg(hero, gender = 'm', mode = 'attack') {
     : null;
   if (cutinSrc && mode !== 'heal') {
     return `
-    <svg viewBox="0 0 220 180" width="100%" height="100%" class="hero-manga-svg cutin-action-svg cyber-hires-cutin" aria-label="${hero.short} 必殺特寫">
-      <image href="${cutinSrc}" x="0" y="0" width="220" height="180" preserveAspectRatio="xMidYMid slice"/>
-      <rect x="2" y="2" width="216" height="176" fill="none" stroke="${hero.accent || '#00f0ff'}" stroke-width="3" opacity="0.72"/>
+    <svg viewBox="0 0 320 180" width="100%" height="100%" class="hero-manga-svg cutin-action-svg cyber-hires-cutin" aria-label="${hero.short} 必殺特寫">
+      <image href="${cutinSrc}" x="0" y="0" width="320" height="180" preserveAspectRatio="xMidYMid slice"/>
     </svg>`;
   }
 
