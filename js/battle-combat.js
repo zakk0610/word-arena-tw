@@ -1,0 +1,742 @@
+/* ================= BATTLE COMBO, ANSWER & COMBAT RESOLUTION ================= */
+import { renderSuperCutinSvg } from './heroes.js';
+import { STYLE_COPY } from './stages.js';
+import { ctx, saveState } from './state.js';
+import { SFX, speakWord, speakZh } from './audio.js';
+import {
+  getFighterAnchor,
+  spawnHurtVfx,
+  spawnAttackVfx,
+  spawnHealVfx,
+  spawnFloatText
+} from './vfx.js';
+import { $ } from './ui.js';
+import {
+  ATK_ANIM_CLASSES,
+  SHAKE_CLASSES,
+  atkActiveUntil,
+  atkIsDashing,
+  scheduleBattleTimer,
+  resetAttackAnims
+} from './battle-timers.js';
+import { nextQuestion } from './battle-questions.js';
+import { updateAllHud, finishBattle } from './battle-hud.js';
+
+/* ================= COMBO, ANSWER & COMBAT RESOLUTION ================= */
+export function getComboMeta(combo) {
+  const c = Math.max(1, Number(combo) || 1);
+  const isCyber = ctx.state?.policy?.artStyle === 'style2';
+  if (isCyber) {
+    if (c >= 10) return { tier: 6, stars: '✦★★★★★✦', title: '零號超載・ガガァン!!', shortTitle: '零號超載', shakeCls: 'shake-6', marks: '!!!' };
+    if (c >= 6)  return { tier: 5, stars: '★★★★★', title: '賽博破界！！！！', shortTitle: '賽博破界', shakeCls: 'shake-5', marks: '!!!' };
+    if (c >= 4)  return { tier: 4, stars: '★★★★', title: '墨影狂襲！！！', shortTitle: '墨影狂襲', shakeCls: 'shake-4', marks: '!!' };
+    if (c === 3) return { tier: 3, stars: '★★★', title: '電光突刺！！', shortTitle: '電光突刺', shakeCls: 'shake-3', marks: '!!' };
+    if (c === 2) return { tier: 2, stars: '★★', title: '霓虹二連！', shortTitle: '霓虹二連', shakeCls: 'shake-2', marks: '!' };
+    return { tier: 1, stars: '★', title: '街頭初擊！', shortTitle: '街頭初擊', shakeCls: 'shake-1', marks: '!' };
+  }
+  if (c >= 10) {
+    return { tier: 6, stars: '✦★★★★★✦', title: '言靈覺醒！！！！！', shortTitle: '言靈覺醒', shakeCls: 'shake-6', marks: '!!!' };
+  }
+  if (c >= 6) {
+    return { tier: 5, stars: '★★★★★', title: '破界神斬！！！！', shortTitle: '破界神斬', shakeCls: 'shake-5', marks: '!!!' };
+  }
+  if (c >= 4) {
+    return { tier: 4, stars: '★★★★', title: '狂嵐連斬！！！', shortTitle: '狂嵐連斬', shakeCls: 'shake-4', marks: '!!' };
+  }
+  if (c === 3) {
+    return { tier: 3, stars: '★★★', title: '神速連斬！！', shortTitle: '神速連斬', shakeCls: 'shake-3', marks: '!!' };
+  }
+  if (c === 2) {
+    return { tier: 2, stars: '★★', title: '疾風連斬！', shortTitle: '疾風連斬', shakeCls: 'shake-2', marks: '!' };
+  }
+  return { tier: 1, stars: '★', title: '連斬！', shortTitle: '初擊連斬', shakeCls: 'shake-1', marks: '!' };
+}
+
+function showComboCallout(side, combo) {
+  const el = $('combo-callout-p' + side);
+  if (!el) return;
+  const meta = getComboMeta(combo);
+  el.innerHTML = `
+    <div class="combo-callout-stars">${meta.stars}</div>
+    <div class="combo-callout-title">${meta.title}</div>
+    <div class="combo-callout-count">${combo} COMBO${meta.marks}</div>
+  `;
+  el.className = `combo-callout p${side} tier-${meta.tier}`;
+  void el.offsetWidth;
+  el.classList.add('show');
+  scheduleBattleTimer(() => {
+    el.classList.remove('show');
+  }, combo >= 6 ? 1350 : 1050, { key: `combo-${side}` });
+}
+
+export function getSuperReq(pl) {
+  const baseReq = Math.max(2, Number(ctx.state.policy.superReq) || 3);
+  return (pl && pl.awakened) ? Math.max(2, baseReq - 1) : baseReq;
+}
+
+function triggerHitStop(flashColor = '#ffffff', x = null, y = null) {
+  const stage = $('arena-stage');
+  if (stage) {
+    stage.classList.add('hit-stop');
+    scheduleBattleTimer(() => stage.classList.remove('hit-stop'), 55, { key: 'hit-stop' });
+  }
+  vfxEffects.push({
+    type: 'screenFlash',
+    x, y,
+    color: flashColor,
+    maxAlpha: 0.38,
+    life: 1.0,
+    decay: 0.16
+  });
+}
+
+export function handleAnswer(side, choiceIdx, btnEl = null) {
+  const battle = ctx.battle;
+  if (!battle || !battle.active || battle.paused || battle.superFreeze || battle.ended) return;
+  if (ctx.state.policy.playMode === 'turn' && battle.turnSide !== side) return;
+
+  const now = performance.now();
+  const pl = battle.players[side];
+  const opp = battle.players[side === 1 ? 2 : 1];
+  if (!pl || !pl.currentQ) return;
+  if (choiceIdx < 0 || choiceIdx >= pl.currentQ.choices.length) return;
+  if (now < pl.lockUntil) return; // Anti-double-tap protection (340ms)
+  pl.lockUntil = now + 340;
+
+  const q = pl.currentQ;
+  const isCorrect = choiceIdx === q.correctIdx;
+  const isAiSide = ctx.state.policy.playMode === 'ai' && side === 2;
+
+  if (!btnEl) {
+    const grid = $('options-p' + side);
+    const btns = grid ? grid.querySelectorAll('.opt-btn') : [];
+    btnEl = btns[choiceIdx];
+  }
+
+  if (isCorrect) {
+    if (btnEl) btnEl.classList.add('correct');
+    pl.correct++;
+    pl.combo++;
+    pl.maxCombo = Math.max(pl.maxCombo, pl.combo);
+
+    const elapsedMs = Math.max(0, now - (pl.qStartTime || now));
+    if (!isAiSide && elapsedMs > 0) {
+      pl.fastestMs = Math.min(pl.fastestMs, elapsedMs);
+    }
+
+    // #1 閃電暴擊（雙邊同規則：1.8 秒內 1.25x）＋ 幸運暴擊（15% 機率 1.5x）＋ 黃金加倍題（1.8x 傷＋+2 能量）
+    const speedCrit = elapsedMs <= 1800;
+    const luckyCrit = Math.random() < 0.15;
+    let bonusMult = 1.0;
+    let critTag = '';
+
+    if (q.isGolden) {
+      pl.goldenHits++;
+      bonusMult *= 1.8;
+      critTag = '🌟 黃金暴擊';
+    }
+    if (speedCrit) {
+      pl.speedCrits++;
+      bonusMult *= 1.25;
+      critTag = q.isGolden ? '🌟⚡ 黃金閃電暴擊' : (luckyCrit ? '⚡💥 閃電神暴擊' : '⚡ 閃電暴擊');
+    }
+    if (luckyCrit) {
+      pl.luckyCrits++;
+      bonusMult *= 1.5;
+      if (!critTag) critTag = '💥 幸運暴擊';
+    }
+    // #2 殘血覺醒：攻擊 +25%！
+    if (pl.awakened) {
+      bonusMult *= 1.25;
+    }
+    // 總乘區上限封頂 2.5x，杜絕極端連乘單題秒殺（雙人與 AI 雙邊適用）
+    bonusMult = Math.min(2.5, bonusMult);
+
+    // #1 黃金題 / #6 錯題復仇 均直接給予 +2 能量！
+    const energyGain = (q.isGolden || q.isReview) ? 2 : 1;
+    pl.energy = Math.min(getSuperReq(pl), pl.energy + energyGain);
+    if (isAiSide && pl.energy >= getSuperReq(pl)) {
+      maybeScheduleAiSuper(false);
+    }
+
+    // #6 宿敵復仇雪恥成功：+2 能量 ＋ +80 回血（10% 暴擊 +120）＋ 討伐成功移出本局未破清單！
+    if (q.isReview) {
+      pl.revengeHits++;
+      const revHealCrit = Math.random() < 0.10;
+      const revHealAmt = revHealCrit ? 120 : 80;
+      const beforeHp = pl.hp;
+      pl.hp = Math.min(pl.maxHp, pl.hp + revHealAmt);
+      const healed = pl.hp - beforeHp;
+      if (revHealCrit) pl.healCrits = (pl.healCrits || 0) + 1;
+      const prevWrong = pl.wrongList.find(w => w.en === q.word.en);
+      if (prevWrong) prevWrong.fixed = true;
+      else pl.wrongList.push({ en: q.word.en, zh: q.word.zh, fixed: true });
+      if (revHealCrit) SFX.healCrit();
+      else SFX.revenge();
+      spawnFloatText(
+        side,
+        healed > 0
+          ? (revHealCrit ? `✨⚔️ 錯題復仇暴擊！+2能量 +${healed}血!!` : `⚔️ 錯題復仇！+2能量 +${healed}血`)
+          : '⚔️ 錯題復仇！+2能量！',
+        revHealCrit ? '#fde047' : '#4ade80',
+        -28
+      );
+    }
+
+    if (q.isGolden) {
+      SFX.goldenHit();
+      spawnFloatText(side, '🌟 黃金加倍題！+2 能量！', '#fde047', -28);
+    } else if (speedCrit || luckyCrit) {
+      SFX.crit();
+    }
+
+    const baseDmg = pl.combo >= 3 ? 220 : (pl.combo === 2 ? 150 : 100);
+    const dmg = Math.round(baseDmg * (pl.stats.atk / 100) * pl.dmgMult * bonusMult);
+
+    SFX.correct(pl.combo);
+    if (ctx.state.policy.autoTts && !q.isMath && !q.isClock && q.dir !== 'listen' && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
+      speakWord(q.word.en);
+    } else if (ctx.state.policy.autoTts && q.isClock && q.clockDir === 'clock2time' && q.word?.zhFull && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
+      speakZh(q.word.zhFull);
+    }
+
+    const isCritHit = !!(speedCrit || luckyCrit || q.isGolden);
+    showComboCallout(side, pl.combo);
+    const impactDelay = triggerAttackAnimation(side, dmg, false, pl.combo, isCritHit);
+    const curCombo = pl.combo;
+    const runImpact = () => {
+      if (!ctx.battle || ctx.battle.ended) return;
+      // #1 暴擊／黃金題 55ms 頓幀 Hit-Stop 與白閃（與飛衝命中點精準對拍）
+      if (isCritHit) {
+        const oppPt = getFighterAnchor(opp.side);
+        triggerHitStop(q.isGolden ? '#fde047' : '#ffffff', oppPt.x, oppPt.y - 8);
+      }
+      applyDamage(opp, dmg, false, curCombo, critTag);
+      updateAllHud();
+    };
+    if (impactDelay > 0) {
+      scheduleBattleTimer(runImpact, impactDelay);
+    } else {
+      runImpact();
+    }
+  } else {
+    if (btnEl) btnEl.classList.add('wrong');
+    const grid = $('options-p' + side);
+    const correctBtn = grid ? grid.querySelectorAll('.opt-btn')[q.correctIdx] : null;
+    if (correctBtn) correctBtn.classList.add('correct');
+
+    onWrongOrTimeout(pl, opp, q.word);
+  }
+
+  updateAllHud();
+
+  if (!battle.ended) {
+    if (ctx.state.policy.playMode === 'turn') {
+      battle.turnSide = side === 1 ? 2 : 1;
+      updateTurnVisual();
+    }
+    // #6 答錯停留 1000ms 正解記憶卡（AI 側維持快速節奏 420ms）
+    const delayMs = isCorrect ? 220 : (isAiSide ? 420 : 1000);
+    scheduleBattleTimer(() => {
+      nextQuestion(side);
+    }, delayMs, { key: `nextq-${side}` });
+  }
+}
+
+function onWrongOrTimeout(pl, opp, word) {
+  const { state } = ctx;
+  pl.wrong++;
+  pl.combo = 0;
+  const battle = ctx.battle;
+  if (battle && battle.timers) {
+    for (const entry of [...battle.timers]) {
+      if (entry.key === `combo-${pl.side}`) cancelTimerEntry(battle, entry);
+    }
+  }
+  const calloutEl = $('combo-callout-p' + pl.side);
+  if (calloutEl) calloutEl.classList.remove('show');
+  const existingWrong = pl.wrongList.find(w => w.en === word.en);
+  if (existingWrong) {
+    existingWrong.fixed = false;
+  } else {
+    pl.wrongList.push({ en: word.en, zh: word.zh, fixed: false, isMath: !!word.isMath, isClock: !!word.isClock });
+  }
+  // #6 錯題復仇隊列：強制間隔 ≥2 題再以「錯題復仇（+2能量/+80血）」回歸！
+  if (state.policy.wrongReview && !pl.reviewQueue.some(item => item.word.en === word.en)) {
+    pl.reviewQueue.push({ word, readyAtQ: pl.qCount + 2 });
+  }
+  // Track class weak words (English vocabulary only so math/clock items don't clutter English CSV)
+  if (!word.isMath && !word.isClock) {
+    if (!state.weakWords[word.en]) state.weakWords[word.en] = { zh: word.zh, count: 0 };
+    state.weakWords[word.en].count++;
+    saveState();
+  }
+
+  // #6 1000ms 正解記憶卡（人機模式下只顯示於玩家 1P 側）
+  const isAiSide = state.policy.playMode === 'ai' && pl.side === 2;
+  if (!isAiSide) {
+    pl.lockUntil = performance.now() + 980;
+    const memEl = $('memory-card-p' + pl.side);
+    if (memEl) {
+      const noun = word.isClock ? '時間' : (word.isMath ? '答案' : '單字');
+      const memTag = state.policy.wrongReview
+        ? `📖 記住${noun}！2 題後再考（+2 能量 +80 血）`
+        : '📖 正確答案';
+      memEl.innerHTML = word.isClock
+        ? `<div class="memory-card-tag">${memTag}</div>
+           <div class="memory-card-pair memory-clock-pair">${renderClockSvg(word.hour, word.minute)}<span>＝</span><strong>${escapeHtml(word.timeStr)}</strong></div>`
+        : `<div class="memory-card-tag">${memTag}</div>
+           <div class="memory-card-pair"><strong>${escapeHtml(word.en)}</strong> ＝ <span>${escapeHtml(word.zh)}</span></div>`;
+      memEl.classList.remove('hidden');
+    }
+  } else {
+    pl.lockUntil = performance.now() + 340;
+  }
+
+  SFX.wrong();
+
+  if (state.policy.wrongRule === 'heal_opp') {
+    opp.hp = Math.min(opp.maxHp, opp.hp + 100);
+    spawnFloatText(opp.side, '+100 回血', '#4ade80');
+  } else if (state.policy.wrongRule === 'hurt_self') {
+    applyDamage(pl, 80, false, 1);
+  } else {
+    spawnFloatText(pl.side, '連擊中斷', '#fbbf24');
+  }
+}
+
+function beginSuperFreeze(battle, durationMs, labelText) {
+  if (!battle || battle.ended) return;
+  battle.superFreeze = true;
+  battle.superFreezeAt = performance.now();
+  if (battle.aiTimer) {
+    clearTimeout(battle.aiTimer);
+    battle.aiTimer = null;
+  }
+  if (battle.timers) {
+    for (const entry of [...battle.timers]) {
+      if (entry.key === 'ai-super') cancelTimerEntry(battle, entry);
+    }
+  }
+  $('quiz-deck')?.classList.add('super-frozen');
+  const pill = $('quiz-freeze-pill');
+  if (pill) {
+    pill.textContent = labelText || '⚡ 必殺演出中 · 計時暫停';
+    pill.classList.remove('hidden');
+  }
+  scheduleBattleTimer(() => {
+    endSuperFreeze();
+  }, durationMs, { key: 'super-freeze' });
+}
+
+function endSuperFreeze() {
+  const battle = ctx.battle;
+  if (!battle) return;
+  const wasFrozen = battle.superFreeze;
+  const frozenMs = (wasFrozen && battle.superFreezeAt)
+    ? Math.max(0, performance.now() - battle.superFreezeAt)
+    : 0;
+  battle.superFreeze = false;
+  battle.superFreezeAt = 0;
+  $('quiz-deck')?.classList.remove('super-frozen');
+  $('quiz-freeze-pill')?.classList.add('hidden');
+  $('cutin-banner')?.classList.remove('show');
+  if (!battle.ended && frozenMs > 0) {
+    battle.lastTick = performance.now();
+    [1, 2].forEach(s => {
+      const p = battle.players[s];
+      if (!p) return;
+      if (p.qStartTime) p.qStartTime += frozenMs;
+      if (p.lockUntil && p.lockUntil > 0) p.lockUntil += frozenMs;
+      if (p.invulnUntil && p.invulnUntil > 0) p.invulnUntil += frozenMs;
+    });
+  }
+  if (!battle.ended && !battle.paused && battle.active && ctx.state.policy.playMode === 'ai') {
+    scheduleAiMove();
+    const ai = battle.players[2];
+    if (ai && ai.energy >= getSuperReq(ai)) {
+      maybeScheduleAiSuper(false);
+    }
+  }
+}
+
+export function triggerSuperMove(side, mode = 'attack') {
+  const battle = ctx.battle;
+  if (!battle || !battle.active || battle.paused || battle.superFreeze || battle.ended) return;
+  const pl = battle.players[side];
+  const opp = battle.players[side === 1 ? 2 : 1];
+  const req = getSuperReq(pl);
+  if (pl.energy < req) return;
+
+  pl.energy = 0;
+  const copy = STYLE_COPY[battle.artStyle === 'style2' ? 'style2' : 'style1'] || STYLE_COPY.style1;
+  const banner = $('cutin-banner');
+  const portraitEl = $('cutin-portrait');
+  const enEl = $('cutin-en');
+  const sfxEl = $('cutin-sfx');
+  if (portraitEl) {
+    portraitEl.innerHTML = renderSuperCutinSvg(pl.hero, pl.gender || 'm', mode);
+  }
+
+  if (mode === 'heal') {
+    const isHealCrit = Math.random() < 0.10;
+    const healAmt = isHealCrit ? Math.round(pl.stats.mag * 1.5) : pl.stats.mag;
+    const before = pl.hp;
+    pl.hp = Math.min(pl.maxHp, pl.hp + healAmt);
+    const actualHeal = pl.hp - before;
+    if (isHealCrit) pl.healCrits = (pl.healCrits || 0) + 1;
+
+    const freezeMs = isHealCrit ? 1420 : 1280;
+    beginSuperFreeze(battle, freezeMs, copy.freezeHeal(isHealCrit));
+
+    if (isHealCrit) {
+      SFX.healCrit();
+    } else {
+      SFX.healSuper();
+    }
+
+    // Phase 1 (0~720ms): Full top-half-screen anime Cut-In close-up!
+    if (banner) {
+      banner.className = `cutin-banner heal${side === 2 ? ' from-p2' : ''}`;
+      if (enEl) enEl.textContent = isHealCrit ? 'MIRACLE SANCTUARY' : 'HOLY HEAL';
+      $('cutin-title').textContent = isHealCrit ? '✨💚 奇蹟聖光暴擊！！' : '💚 聖光補血！';
+      $('cutin-sub').textContent = isHealCrit
+        ? `回血暴擊 1.5 倍！狂補 +${actualHeal > 0 ? actualHeal : healAmt} HP！！`
+        : `法術治癒 · 回復 +${actualHeal > 0 ? actualHeal : healAmt} HP`;
+      if (sfxEl) {
+        sfxEl.textContent = copy.cutinSfxHeal || '';
+        sfxEl.classList.toggle('hidden', !copy.cutinSfxHeal);
+      }
+      requestAnimationFrame(() => {
+        if (ctx.battle && ctx.battle.matchId === battle.matchId) banner.classList.add('show');
+      });
+      scheduleBattleTimer(() => banner.classList.remove('show'), 720, { key: 'cutin' });
+    }
+
+    // Phase 2 (740ms~): Cut-In clears -> unobstructed Sanctuary Heal VFX & rising +HP showcase!
+    scheduleBattleTimer(() => {
+      if (isHealCrit) {
+        const pt = getFighterAnchor(side);
+        triggerHitStop('#fde047', pt.x, pt.y - 8);
+      }
+      const fEl = $('fighter-p' + side);
+      if (fEl) {
+        fEl.classList.remove('healing');
+        void fEl.offsetWidth;
+        fEl.classList.add('healing');
+        scheduleBattleTimer(() => fEl.classList.remove('healing'), 850, { key: `heal-${side}` });
+      }
+      spawnHealVfx(side, isHealCrit);
+      spawnFloatText(
+        side,
+        isHealCrit
+          ? (actualHeal > 0 ? `✨💚 暴擊回血 +${actualHeal} HP!!` : '✨💚 奇蹟滿血聖光!!')
+          : (actualHeal > 0 ? `💚 +${actualHeal} HP!` : '💚 滿血聖光!'),
+        isHealCrit ? '#fde047' : '#4ade80'
+      );
+      updateAllHud();
+    }, 740, { key: `heal-vfx-${side}` });
+
+    updateAllHud();
+    return;
+  }
+
+  const dmg = Math.round(pl.stats.ult * pl.dmgMult);
+  const freezeMs = 1420;
+  beginSuperFreeze(battle, freezeMs, copy.freezeAtk(pl.hero.superName));
+  SFX.superCast(pl.hero.id);
+
+  // Phase 1 (0~720ms): Full top-half-screen anime Cut-In close-up!
+  if (banner) {
+    banner.className = `cutin-banner p${side}`;
+    if (enEl) enEl.textContent = pl.hero.superEn || 'ULTIMATE STRIKE';
+    $('cutin-title').textContent = `⚡ ${pl.hero.superName}！`;
+    $('cutin-sub').textContent = `${pl.hero.superSub || '無視防禦破盾'} · ${dmg} 傷害`;
+    if (sfxEl) {
+      sfxEl.textContent = copy.cutinSfxAtk || '';
+      sfxEl.classList.toggle('hidden', !copy.cutinSfxAtk);
+    }
+    requestAnimationFrame(() => {
+      if (ctx.battle && ctx.battle.matchId === battle.matchId) banner.classList.add('show');
+    });
+    scheduleBattleTimer(() => banner.classList.remove('show'), 720, { key: 'cutin' });
+  }
+
+  // Phase 2 (760ms~1420ms): Cut-In clears -> unobstructed full-stage Ultimate beam/slash & impact!
+  const superCombo = Math.max(1, pl.combo);
+  scheduleBattleTimer(() => {
+    triggerAttackAnimation(side, dmg, true, superCombo);
+  }, 760, { key: `super-anim-${side}` });
+  scheduleBattleTimer(() => {
+    applyDamage(opp, dmg, true, superCombo);
+    updateAllHud();
+  }, 1040, { key: `super-hit-${side}` });
+  updateAllHud();
+}
+
+export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '') {
+  const battle = ctx.battle;
+  if (!battle || battle.ended) return;
+  const now = performance.now();
+  // #2 真・爆盾 1.2 秒無敵反攻視窗保護
+  if (target.invulnUntil && now < target.invulnUntil) {
+    SFX.shield();
+    spawnFloatText(target.side, '✨ 無敵反攻中！', '#fde047');
+    return;
+  }
+
+  const c = Math.max(1, combo || 1);
+  const defPct = (!isSuper && target.stats && target.stats.def > 0) ? target.stats.def : 0;
+  const actual = defPct >= 100
+    ? 1
+    : (defPct > 0 ? Math.max(10, Math.round(dmg * (1 - defPct / 100))) : dmg);
+
+  let justClutched = false;
+  if (target.hp - actual <= 0 && target.shield && !isSuper) {
+    // #2 真・1 HP 爆盾反殺：鎖血 1 HP ＋ 瞬間補滿必殺能量 ＋ 1.2 秒無敵反攻 ＋ 進入不屈覺醒！
+    target.shield = false;
+    target.hp = 1;
+    target.shieldClutched = true;
+    target.hadLowHp = true;
+    target.awakened = true;
+    target.energy = getSuperReq(target);
+    target.invulnUntil = now + 1200;
+    justClutched = true;
+
+    SFX.shieldClutch();
+    const tPt = getFighterAnchor(target.side);
+    triggerHitStop('#fde047', tPt.x, tPt.y - 10);
+    for (let r = 0; r < 3; r++) {
+      vfxEffects.push({
+        type: 'shockring',
+        x: tPt.x, y: tPt.y - 6,
+        maxR: 85 + r * 38, lineW: 9 - r * 2,
+        color: r === 0 ? '#ffffff' : '#fde047',
+        delay: r * 0.05, life: 1.0, decay: 0.04
+      });
+    }
+    const fInv = $('fighter-p' + target.side);
+    if (fInv) {
+      fInv.classList.add('invuln');
+      scheduleBattleTimer(() => fInv.classList.remove('invuln'), 1220, { key: `invuln-${target.side}` });
+    }
+
+    spawnFloatText(target.side, '🛡️ 護盾保命 1 HP！滿能量反擊！', '#fde047', -16);
+    if (ctx.state.policy.playMode === 'ai' && target.side === 2) {
+      maybeScheduleAiSuper(true);
+    }
+  } else {
+    if (isSuper && target.shield) {
+      target.shield = false;
+      spawnFloatText(target.side, '💥 破盾！', '#fb923c', -32);
+    }
+    target.hp = Math.max(0, target.hp - actual);
+    SFX.hit(isSuper ? 10 : c);
+    const dmgText = isSuper
+      ? `⚡ -${actual}!!!`
+      : (critTag
+        ? `${critTag} -${actual}!!`
+        : (defPct >= 100 ? `👑 -${actual}（神盾減傷）`
+          : (c >= 10 ? `🌟 -${actual}!!!`
+            : (c >= 6 ? `🔥 -${actual}!!`
+              : (c >= 3 ? `⚔️ -${actual}!`
+                : (defPct >= 10 ? `-${actual} 減傷` : `-${actual}`))))));
+    const dmgColor = (isSuper || critTag || c >= 10 || defPct >= 100) ? '#fde047' : (c >= 6 ? '#fb923c' : '#f87171');
+    spawnFloatText(target.side, dmgText, dmgColor);
+  }
+
+  // #2 血量跌破 30% 自動進入「殘血覺醒」（傷害+25%、2題滿能量、身上燃火！）
+  if (target.hp > 0 && (target.hp / target.maxHp) <= 0.30 && !target.awakened) {
+    target.awakened = true;
+    target.hadLowHp = true;
+    if (!justClutched) {
+      SFX.awakening();
+      const aPt = getFighterAnchor(target.side);
+      vfxEffects.push({
+        type: 'shockring',
+        x: aPt.x, y: aPt.y - 4,
+        maxR: 98, lineW: 8,
+        color: '#f97316', life: 1.0, decay: 0.045
+      });
+      spawnFloatText(target.side, '🔥 殘血覺醒！傷害+25%・2題滿能量！', '#fb923c', -36);
+      if (ctx.state.policy.playMode === 'ai' && target.side === 2 && target.energy >= getSuperReq(target)) {
+        maybeScheduleAiSuper(false);
+      }
+    }
+  }
+
+  // Recoil, Combo-Scaled Manga Hurt VFX & Progressive Stage Shake
+  spawnHurtVfx(target.side, isSuper || !!critTag, c);
+
+  const fEl = $('fighter-p' + target.side);
+  if (fEl) {
+    fEl.classList.remove('hurt');
+    void fEl.offsetWidth;
+    fEl.classList.add('hurt');
+    scheduleBattleTimer(() => fEl.classList.remove('hurt'), 450, { key: `hurt-${target.side}` });
+  }
+
+  const stage = $('arena-stage');
+  if (stage) {
+    const shakeCls = (isSuper || justClutched) ? 'shake-heavy' : getComboMeta(critTag ? Math.max(c, 5) : c).shakeCls;
+    stage.classList.remove(...SHAKE_CLASSES);
+    void stage.offsetWidth;
+    stage.classList.add(shakeCls);
+  }
+
+  if (target.hp <= 0) {
+    finishBattle(target.side === 1 ? 2 : 1);
+  }
+}
+
+export function getAttackChoreography(heroId, maxDash, isSuper, isHeavy) {
+  if (heroId === 'blaze') {
+    if (isSuper) return { anim: 'anim-dash', dist: maxDash * 0.28, y: -4, scale: 1.22, dur: 580, dash: false, impactMs: 0 };
+    if (isHeavy) return { anim: 'anim-dash', dist: maxDash * 1.00, y: -10, scale: 1.14, dur: 320, dash: true, impactMs: 85 };
+    return { anim: 'anim-dash', dist: maxDash * 0.38, y: -4, scale: 1.09, dur: 280, dash: true, impactMs: 65 };
+  }
+  if (heroId === 'volt') {
+    if (isSuper) return { anim: 'anim-blink', dist: maxDash * 1.08, y: -8, scale: 1.16, dur: 580, dash: true, impactMs: 0 };
+    if (isHeavy) return { anim: 'anim-blink', dist: maxDash * 1.05, y: -8, scale: 1.14, dur: 320, dash: true, impactMs: 80 };
+    return { anim: 'anim-blink', dist: maxDash * 0.48, y: -4, scale: 1.10, dur: 280, dash: true, impactMs: 60 };
+  }
+  if (heroId === 'titan') {
+    if (isSuper) return { anim: 'anim-slam', dist: maxDash * 0.62, y: -52, scale: 1.18, dur: 600, dash: true, impactMs: 0 };
+    if (isHeavy) return { anim: 'anim-slam', dist: maxDash * 0.78, y: -44, scale: 1.14, dur: 320, dash: true, impactMs: 90 };
+    return { anim: 'anim-dash', dist: maxDash * 0.34, y: -6, scale: 1.09, dur: 280, dash: true, impactMs: 65 };
+  }
+  if (heroId === 'frost') {
+    if (isSuper) return { anim: 'anim-slide', dist: maxDash * 0.46, y: -6, scale: 1.16, dur: 580, dash: true, impactMs: 0 };
+    if (isHeavy) return { anim: 'anim-slide', dist: maxDash * 0.66, y: -4, scale: 1.12, dur: 320, dash: true, impactMs: 80 };
+    return { anim: 'anim-slide', dist: maxDash * 0.34, y: -2, scale: 1.08, dur: 280, dash: true, impactMs: 60 };
+  }
+  if (heroId === 'sylvia') {
+    if (isSuper) return { anim: 'anim-aerial', dist: -18, y: -32, scale: 1.14, dur: 600, dash: false, impactMs: 0 };
+    if (isHeavy) return { anim: 'anim-aerial', dist: -22, y: -26, scale: 1.10, dur: 320, dash: false, impactMs: 35 };
+    return { anim: 'anim-aerial', dist: -14, y: -12, scale: 1.06, dur: 280, dash: false, impactMs: 25 };
+  }
+  if (heroId === 'nova') {
+    if (isSuper) return { anim: 'anim-hover', dist: 12, y: -34, scale: 1.18, dur: 600, dash: false, impactMs: 0 };
+    if (isHeavy) return { anim: 'anim-hover', dist: 18, y: -26, scale: 1.10, dur: 320, dash: false, impactMs: 35 };
+    return { anim: 'anim-hover', dist: 0, y: -14, scale: 1.07, dur: 280, dash: false, impactMs: 25 };
+  }
+  if (heroId === 'zakk_mecha') {
+    if (isSuper) return { anim: 'anim-aerial', dist: -18, y: -20, scale: 1.12, dur: 600, dash: false, impactMs: 0 };
+    if (isHeavy) return { anim: 'anim-dash', dist: maxDash * 0.46, y: -16, scale: 1.09, dur: 320, dash: true, impactMs: 80 };
+    return { anim: 'anim-dash', dist: maxDash * 0.22, y: -8, scale: 1.05, dur: 280, dash: true, impactMs: 60 };
+  }
+  return { anim: 'anim-dash', dist: maxDash * 0.4, y: -4, scale: 1.09, dur: 280, dash: true, impactMs: 60 };
+}
+
+export function triggerAttackAnimation(attackerSide, dmg, isSuper, combo = 1, isCrit = false) {
+  const battle = ctx.battle;
+  if (!battle) return 0;
+  const c = Math.max(1, combo || 1);
+  const oppSide = attackerSide === 1 ? 2 : 1;
+  const dir = attackerSide === 1 ? 1 : -1;
+  const el = $('fighter-p' + attackerSide);
+  const oppEl = $('fighter-p' + oppSide);
+  const stage = $('arena-stage');
+  const hero = battle.players[attackerSide].hero;
+
+  // 動態計算安全最大衝刺距離（煞在對手臉前 0.75 個身位，絕不遮住受擊表情）
+  const stageW = (stage && stage.clientWidth) ? stage.clientWidth : 900;
+  const selfW = (el && el.offsetWidth) ? el.offsetWidth : 150;
+  const oppW = (oppEl && oppEl.offsetWidth) ? oppEl.offsetWidth : 150;
+  const maxDash = Math.max(72, stageW * 0.62 - selfW * 0.65 - oppW * 0.55);
+
+  const isHeavy = c >= 3 || !!isCrit;
+  const spec = getAttackChoreography(hero.id, maxDash, isSuper, isHeavy);
+  let dist = spec.dist;
+
+  // 雙人同時飛衝防重疊：自動觸發「⚔️ 空中交鋒（Clash）」在正中央煞停炸火花！
+  const now = performance.now();
+  let isClash = false;
+  if (spec.dash && dist > stageW * 0.25 && atkIsDashing[oppSide] && now < atkActiveUntil[oppSide]) {
+    dist = Math.min(dist, stageW * 0.24);
+    isClash = true;
+  }
+
+  // 清除該側舊動作 class，徹底杜絕高速連打抽搐
+  if (el) {
+    el.classList.remove(...ATK_ANIM_CLASSES);
+    el.style.setProperty('--dash-x', `${Math.round(dist * dir)}px`);
+    el.style.setProperty('--dash-y', `${Math.round(spec.y)}px`);
+    el.style.setProperty('--dash-dir', String(dir));
+    el.style.setProperty('--dash-scale', String(spec.scale));
+    el.style.setProperty('--dash-dur', `${spec.dur}ms`);
+    void el.offsetWidth;
+
+    const baseCls = isSuper ? 'super-attacking' : 'attacking';
+    el.classList.add(baseCls, spec.anim);
+  }
+
+  atkIsDashing[attackerSide] = spec.dash && dist > stageW * 0.18;
+  atkActiveUntil[attackerSide] = now + spec.dur;
+  scheduleBattleTimer(() => {
+    if (el) el.classList.remove(...ATK_ANIM_CLASSES);
+    atkIsDashing[attackerSide] = false;
+    atkActiveUntil[attackerSide] = 0;
+  }, spec.dur + 20, { key: `atk-${attackerSide}` });
+
+  // 飛衝殘影 Canvas dashTrail（零 DOM 複製，60fps 流暢）
+  if (dist >= 36) {
+    const start = getFighterAnchor(attackerSide);
+    const canvas = $('vfx-canvas');
+    const ratio = canvas && stageW ? (canvas.width / stageW) : 1;
+    const trailDx = dist * ratio * dir;
+    vfxEffects.push({
+      type: 'dashTrail',
+      x1: start.x,
+      y1: start.y,
+      x2: start.x + trailDx * 0.92,
+      y2: start.y + spec.y * ratio * 0.45,
+      color: hero.color,
+      accent: hero.accent,
+      count: (isHeavy || isSuper) ? 4 : 3,
+      isMecha: hero.id === 'zakk_mecha',
+      life: 1.0,
+      decay: isSuper ? 0.055 : 0.085
+    });
+  }
+
+  // 空中交鋒中央炸裂特效！
+  if (isClash) {
+    const canvas = $('vfx-canvas');
+    if (canvas && canvas.width) {
+      const cx = canvas.width * 0.5;
+      const cy = canvas.height * 0.58;
+      vfxEffects.push({
+        type: 'starburst',
+        x: cx, y: cy,
+        maxR: 96, spikes: 12,
+        color: '#ffffff', edge: '#facc15',
+        rot: Math.random() * Math.PI,
+        life: 1.0, decay: 0.075
+      });
+      vfxEffects.push({
+        type: 'shockring',
+        x: cx, y: cy,
+        maxR: 112, lineW: 7,
+        color: '#fef08a',
+        life: 1.0, decay: 0.07
+      });
+      vfxFloats.push({
+        x: cx, y: cy - 36,
+        text: '⚔️ 空中交鋒！',
+        color: '#fef08a',
+        life: 1.05
+      });
+    }
+  }
+
+  if (stage && (isSuper || c >= 6)) {
+    stage.classList.add('super-active');
+    scheduleBattleTimer(() => stage.classList.remove('super-active'), isSuper ? 680 : (c >= 10 ? 520 : 340), { key: 'super-active' });
+  }
+
+  spawnAttackVfx(attackerSide, hero.color, hero.accent, isSuper, hero.vfx, c);
+  return spec.impactMs || 0;
+}
+
+/* ================= HUD & GAME LOOP ================= */

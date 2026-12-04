@@ -136,7 +136,6 @@ function wireEvents() {
   $('btn-start-setup').onclick = () => showView('setup');
   $('btn-setup-back').onclick = () => showView('home');
   $('btn-quick-ai').onclick = () => startBattle(true);
-  $('btn-home-teacher').onclick = openTeacherWithPinCheck;
   $('btn-open-teacher').onclick = openTeacherWithPinCheck;
   $('btn-setup-manage-wb').onclick = openTeacherWithPinCheck;
   $('btn-teacher-done').onclick = () => showView('setup');
@@ -194,8 +193,8 @@ function wireEvents() {
     }
     SFX.uiPop();
     showToast(next === 'style2'
-      ? '⚡ 已切換至【風格 2・霓虹賽博漫畫】！'
-      : '⚔️ 已切換至【風格 1・熱血王道動漫】！');
+      ? '⚡ 已切換至【霓虹賽博漫畫】！'
+      : '⚔️ 已切換至【熱血王道動漫】！');
   };
 
   $('btn-theme-toggle').onclick = $('btn-battle-theme').onclick = () => {

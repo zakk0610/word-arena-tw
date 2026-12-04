@@ -1,0 +1,241 @@
+/* ================= TEACHER & SETTINGS VIEW UI ================= */
+import { getHeroes } from './heroes.js';
+import { parseWordLines } from './wordbanks.js';
+import { ctx, saveState, getHeroStats } from './state.js';
+import { SFX } from './audio.js';
+import { $, escapeHtml, showToast, showView } from './ui-core.js';
+
+
+export function renderHeroBalanceTab() {
+  const { state } = ctx;
+  const grid = $('hero-edit-grid');
+  if (!grid) return;
+  const artStyle = state.policy.artStyle === 'style2' ? 'style2' : 'style1';
+  grid.innerHTML = '';
+  getHeroes(artStyle).forEach(h => {
+    const st = getHeroStats(h.id);
+    const card = document.createElement('div');
+    card.className = 'hero-edit-card';
+    card.innerHTML = `
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div style="width:52px; height:52px; flex-shrink:0;">${h.svg()}</div>
+        <div style="flex:1; min-width:0;">
+          <div style="font-size:15px; font-weight:900;">${h.name} <span class="badge" style="margin-left:4px;">${st.role}</span></div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">專屬必殺技：${h.superName}</div>
+        </div>
+      </div>
+      <div class="hero-edit-inputs">
+        <label>❤️ 血量
+          <input type="number" min="500" max="5000" step="50" data-hero="${h.id}" data-stat="hp" value="${st.hp}" />
+        </label>
+        <label>⚔️ 攻擊%
+          <input type="number" min="50" max="200" step="5" data-hero="${h.id}" data-stat="atk" value="${st.atk}" />
+        </label>
+        <label>🛡️ 防禦%
+          <input type="number" min="0" max="50" step="1" data-hero="${h.id}" data-stat="def" value="${st.def}" />
+        </label>
+        <label>💚 法術補血
+          <input type="number" min="100" max="1000" step="10" data-hero="${h.id}" data-stat="mag" value="${st.mag}" />
+        </label>
+        <label>⚡ 必殺傷害
+          <input type="number" min="100" max="1000" step="10" data-hero="${h.id}" data-stat="ult" value="${st.ult}" />
+        </label>
+      </div>
+    `;
+    card.querySelectorAll('input').forEach(inp => {
+      inp.addEventListener('change', () => {
+        const hid = inp.dataset.hero;
+        const stat = inp.dataset.stat;
+        if (!state.heroStats) state.heroStats = {};
+        if (!state.heroStats[hid]) state.heroStats[hid] = {};
+        const min = Number(inp.min), max = Number(inp.max);
+        const val = Math.max(min, Math.min(max, Math.round(Number(inp.value) || min)));
+        inp.value = String(val);
+        state.heroStats[hid][stat] = val;
+        saveState();
+        showToast(`✅ 已更新 ${h.short} 的數值`);
+      });
+    });
+    grid.appendChild(card);
+  });
+}
+
+/* ================= TEACHER CONFIG POLICY VIEW ================= */
+export function openTeacherWithPinCheck() {
+  const { state } = ctx;
+  if (state.policy.pinEnabled && state.policy.pinCode) {
+    $('pin-verify-input').value = '';
+    $('modal-pin').classList.remove('hidden');
+    setTimeout(() => $('pin-verify-input').focus(), 60);
+  } else {
+    showView('teacher');
+  }
+}
+
+export function renderTeacherView() {
+  renderTeacherWordbanks();
+  loadWordbankIntoEditor(ctx.editingWbId);
+  renderPolicyControls();
+  renderHeroBalanceTab();
+  renderRosterTab();
+}
+
+export function renderTeacherWordbanks() {
+  const el = $('teacher-wb-list');
+  el.innerHTML = '';
+  const allWbs = ctx.state.wordbanks;
+  if (!allWbs.length) {
+    el.innerHTML = '<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:13.5px;">目前沒有題庫，請點右上角「＋ 新增自訂題庫」。</div>';
+    return;
+  }
+  allWbs.forEach(wb => {
+    const btn = document.createElement('button');
+    btn.className = 'wb-item' + (wb.id === ctx.editingWbId ? ' selected' : '');
+    btn.innerHTML = `
+      <div>
+        <span class="wb-name">${escapeHtml(wb.name)}</span>
+        <span class="wb-meta">${wb.words.length} 字 · ${wb.builtin ? '內建題庫（不可修改）' : '自訂題庫'}</span>
+      </div>
+      <span class="badge">${escapeHtml(gradeLabel(wb.grade))}</span>
+    `;
+    btn.addEventListener('click', () => {
+      ctx.editingWbId = wb.id;
+      renderTeacherWordbanks();
+      loadWordbankIntoEditor(wb.id);
+    });
+    el.appendChild(btn);
+  });
+}
+
+export function loadWordbankIntoEditor(id) {
+  const { state } = ctx;
+  const wb = state.wordbanks.find(w => w.id === id) || state.wordbanks[0];
+  if (!wb) return;
+  ctx.editingWbId = wb.id;
+  $('editor-heading').textContent = wb.builtin ? '檢視內建題庫（想修改請點右側「複製一份來改」）' : '編輯自訂題庫';
+  $('ed-wb-name').value = wb.name;
+  $('ed-wb-grade').value = wb.grade;
+  $('ed-wb-raw').value = wb.words.map(w => `${w.en}\t${w.zh}${w.star ? ' *' : ''}`).join('\n');
+  $('ed-wb-name').disabled = !!wb.builtin;
+  $('ed-wb-grade').disabled = !!wb.builtin;
+  $('ed-wb-raw').disabled = !!wb.builtin;
+  $('btn-save-wb').classList.toggle('hidden', !!wb.builtin);
+  $('btn-del-wb').classList.toggle('hidden', !!wb.builtin);
+  renderEditorPreview();
+}
+
+export function renderEditorPreview() {
+  const parsed = parseWordLines($('ed-wb-raw').value);
+  const starCount = parsed.filter(w => w.star).length;
+  $('ed-parse-count').textContent = `共 ${parsed.length} 字（⭐ 重點單字 ${starCount} 字）${parsed.length < 4 ? ' — 至少需 4 字才可開戰' : ''}`;
+  const list = $('ed-preview-list');
+  list.innerHTML = '';
+  parsed.slice(0, 40).forEach(w => {
+    const row = document.createElement('div');
+    row.className = 'preview-item';
+    row.innerHTML = `
+      <span>${w.star ? '⭐ ' : ''}<strong>${escapeHtml(w.en)}</strong> · ${escapeHtml(w.zh)}</span>
+      <button class="icon-btn" style="padding:4px 8px; font-size:12px;">🔊 試聽</button>
+    `;
+    row.querySelector('button').addEventListener('click', () => speakWord(w.en));
+    list.appendChild(row);
+  });
+  if (parsed.length > 40) {
+    const more = document.createElement('div');
+    more.style.cssText = 'padding:8px 10px; font-size:12px; color:var(--text-muted); text-align:center;';
+    more.textContent = `…僅預覽前 40 字（完整題庫共 ${parsed.length} 字）`;
+    list.appendChild(more);
+  }
+}
+
+export function bindSwitch(id, val, onToggle) {
+  const el = $(id);
+  if (!el) return;
+  el.classList.toggle('on', !!val);
+  el.onclick = () => {
+    const next = !el.classList.contains('on');
+    el.classList.toggle('on', next);
+    onToggle(next);
+    saveState();
+  };
+}
+
+export function renderPolicyControls() {
+  const p = ctx.state.policy;
+  bindSwitch('pol-review', p.wrongReview, v => p.wrongReview = v);
+  bindSwitch('pol-tts', p.autoTts, v => p.autoTts = v);
+  bindSwitch('pol-shield', p.shieldEnabled, v => p.shieldEnabled = v);
+  bindSwitch('pol-pin-enabled', p.pinEnabled, v => {
+    p.pinEnabled = v;
+    if (v) showToast(`🔒 已啟用設定頁密碼鎖（密碼：${p.pinCode || '1234'}）`);
+  });
+
+  $('pol-star-weight').value = String(p.starWeight);
+  $('pol-star-weight').onchange = (e) => { p.starWeight = Number(e.target.value); saveState(); };
+
+  $('pol-wrong-rule').value = p.wrongRule;
+  $('pol-wrong-rule').onchange = (e) => { p.wrongRule = e.target.value; saveState(); };
+
+  $('pol-ai-level').value = p.aiLevel;
+  $('pol-ai-level').onchange = (e) => { p.aiLevel = e.target.value; saveState(); };
+
+  $('pol-super-req').value = String(p.superReq);
+  $('pol-super-req').onchange = (e) => { p.superReq = Number(e.target.value); saveState(); };
+
+  $('pol-p1-bonus-time').value = String(p.p1BonusTime);
+  $('pol-p1-bonus-time').onchange = (e) => { p.p1BonusTime = Number(e.target.value); saveState(); };
+
+  $('pol-p1-dmg-mult').value = String(p.p1DmgMult);
+  $('pol-p1-dmg-mult').onchange = (e) => { p.p1DmgMult = Number(e.target.value); saveState(); };
+
+  $('pol-p2-bonus-time').value = String(p.p2BonusTime);
+  $('pol-p2-bonus-time').onchange = (e) => { p.p2BonusTime = Number(e.target.value); saveState(); };
+
+  $('pol-p2-dmg-mult').value = String(p.p2DmgMult);
+  $('pol-p2-dmg-mult').onchange = (e) => { p.p2DmgMult = Number(e.target.value); saveState(); };
+
+  $('pol-pin-code').value = p.pinCode || '1234';
+  $('pol-pin-code').oninput = (e) => {
+    p.pinCode = e.target.value.replace(/\D/g, '').slice(0, 4) || '1234';
+    saveState();
+  };
+}
+
+export function renderRosterTab() {
+  const { state } = ctx;
+  bindSwitch('pol-roster-enabled', state.policy.rosterEnabled, v => {
+    state.policy.rosterEnabled = v;
+    showToast(v ? '🏅 已開啟班級名單快選與統計' : '已關閉班級名單（直接開戰不記名）');
+  });
+  $('ed-roster-raw').value = state.roster.join('\n');
+
+  // Weak words
+  const weakEl = $('class-weak-words');
+  const entries = Object.entries(state.weakWords).sort((a, b) => b[1].count - a[1].count).slice(0, 14);
+  if (!entries.length) {
+    weakEl.innerHTML = '<span style="color:var(--text-muted); font-size:13px;">尚無錯字紀錄，完成對戰後會自動統計常錯單字。</span>';
+  } else {
+    weakEl.innerHTML = entries.map(([en, info]) =>
+      `<span class="wrong-chip">${escapeHtml(en)} (${escapeHtml(info.zh)}) ×${info.count}</span>`
+    ).join('');
+  }
+
+  // Student stats table
+  const tbody = $('roster-stats-body');
+  const statsEntries = Object.entries(state.studentStats).sort((a, b) => b[1].wins - a[1].wins);
+  if (!statsEntries.length) {
+    tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted); text-align:center;">尚無對戰紀錄，快開始第一局吧！</td></tr>';
+  } else {
+    tbody.innerHTML = statsEntries.map(([name, s]) => {
+      const total = s.correct + s.wrong;
+      const acc = total ? Math.round((s.correct / total) * 100) + '%' : '-';
+      return `<tr>
+        <td><strong>${escapeHtml(name)}</strong></td>
+        <td>${s.games}</td>
+        <td>${s.wins}</td>
+        <td>${acc}</td>
+        <td>${s.maxCombo}</td>
+      </tr>`;
+    }).join('');
+  }
+}

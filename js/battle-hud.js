@@ -1,0 +1,509 @@
+/* ================= BATTLE HUD, GAME LOOP, AI & FINISH ================= */
+import { HERO_WIN_QUOTES, HERO_WIN_QUOTES_CYBER, renderHeroPortraitSvg } from './heroes.js';
+import { STYLE_COPY } from './stages.js';
+import { ctx, AI_TIERS, saveState } from './state.js';
+import { SFX, BGM } from './audio.js';
+import { stopVfxLoop } from './vfx.js';
+import { $, escapeHtml, showToast } from './ui.js';
+import { scheduleBattleTimer, clearAllBattleTimers, cleanupBattleResources } from './battle-timers.js';
+import { nextQuestion } from './battle-questions.js';
+import { getComboMeta, getSuperReq, handleAnswer, triggerSuperMove } from './battle-combat.js';
+
+export function updateAllHud() {
+  const battle = ctx.battle;
+  if (!battle) return;
+  const { state } = ctx;
+  [1, 2].forEach(side => {
+    const pl = battle.players[side];
+    const pct = Math.max(0, (pl.hp / pl.maxHp) * 100);
+    // 補血回到 38% 以上時解除殘血覺醒火焰（保留 hadLowHp 紀錄以便結算頒發逆轉戰神稱號）
+    if (pl.awakened && pct > 38) {
+      pl.awakened = false;
+    } else if (!pl.awakened && pl.hp > 0 && pct <= 30) {
+      pl.awakened = true;
+      pl.hadLowHp = true;
+    }
+
+    // 3 階段血量戰損圖案切換：1=完好(>60%) / 2=輕傷(31%~60%) / 3=重傷瀕死(<=30%)
+    const nextStage = pct <= 30 ? 3 : (pct <= 60 ? 2 : 1);
+    const prevStage = pl.hpStage || 1;
+    if (pl.hp > 0 && nextStage === 2 && prevStage === 1) {
+      const pt = getFighterAnchor(side);
+      for (let k = 0; k < 10; k++) {
+        const a = Math.random() * Math.PI * 2;
+        vfxParticles.push({
+          x: pt.x + (Math.random() - 0.5) * 32,
+          y: pt.y - 8 + (Math.random() - 0.5) * 24,
+          vx: Math.cos(a) * (2.2 + Math.random() * 2.8),
+          vy: Math.sin(a) * (2.2 + Math.random() * 2.8) - 1.5,
+          r: 3 + Math.random() * 2.5,
+          color: k % 2 === 0 ? '#fde047' : '#cbd5e1',
+          shape: 'diamond',
+          gravity: 0.16,
+          life: 0.75
+        });
+      }
+    }
+    pl.hpStage = nextStage;
+
+    const fillEl = $('hp-fill-p' + side);
+    if (fillEl) {
+      fillEl.style.width = pct + '%';
+      fillEl.classList.toggle('awakened', pl.awakened && !battle.ended);
+    }
+    const trailEl = $('hp-trail-p' + side);
+    if (trailEl) trailEl.style.width = pct + '%';
+    const hpTextEl = $('hp-text-p' + side);
+    if (hpTextEl) hpTextEl.textContent = `${pl.hp} / ${pl.maxHp}`;
+
+    const comboEl = $('hud-p' + side + '-combo');
+    if (comboEl) {
+      if (pl.combo >= 1) {
+        const meta = getComboMeta(pl.combo);
+        comboEl.textContent = `${meta.stars} ${meta.shortTitle} ×${pl.combo}`;
+        comboEl.className = `combo-badge tier-${meta.tier}`;
+      } else {
+        comboEl.textContent = '';
+        comboEl.className = 'combo-badge';
+      }
+    }
+
+    const sh = $('shield-p' + side);
+    if (sh) {
+      sh.classList.toggle('hidden', !state.policy.shieldEnabled);
+      sh.classList.toggle('broken', !pl.shield);
+    }
+
+    const req = getSuperReq(pl);
+    const eEl = $('energy-p' + side);
+    if (eEl) {
+      eEl.innerHTML = '';
+      for (let i = 0; i < req; i++) {
+        const gem = document.createElement('span');
+        gem.className = 'energy-gem' + (i < pl.energy ? ` filled-p${side}` : '') + (pl.awakened ? ' awakened' : '');
+        eEl.appendChild(gem);
+      }
+    }
+
+    const hasFullEnergy = pl.energy >= req;
+    const ready = hasFullEnergy && !(state.policy.playMode === 'ai' && side === 2);
+    $('super-dock-p' + side)?.classList.toggle('hidden', !ready);
+    const fighterEl = $('fighter-p' + side);
+    if (fighterEl) {
+      fighterEl.classList.toggle('super-ready', hasFullEnergy && !battle.ended);
+      fighterEl.classList.toggle('awakened', pl.awakened && !battle.ended);
+      fighterEl.classList.toggle('hp-full', nextStage === 1);
+      fighterEl.classList.toggle('hp-mid', nextStage === 2);
+      fighterEl.classList.toggle('hp-low', nextStage === 3);
+    }
+  });
+}
+
+function updateTurnVisual() {
+  const battle = ctx.battle;
+  if (!battle) return;
+  const isTurn = ctx.state.policy.playMode === 'turn';
+  $('quiz-side-p1')?.classList.toggle('turn-wait', isTurn && battle.turnSide !== 1);
+  $('quiz-side-p2')?.classList.toggle('turn-wait', isTurn && battle.turnSide !== 2);
+}
+
+export function battleTick() {
+  const battle = ctx.battle;
+  if (!battle || battle.ended) return;
+  const now = performance.now();
+  // Clamp dt to max 0.1s so tab resume or OS hiccup can never drain full timer in 1 frame
+  const dt = Math.min(0.1, Math.max(0, (now - battle.lastTick) / 1000));
+  battle.lastTick = now;
+
+  if (battle.active && !battle.paused && !battle.superFreeze) {
+    [1, 2].forEach(side => {
+      if (battle.ended) return;
+      if (ctx.state.policy.playMode === 'turn' && battle.turnSide !== side) return;
+      const pl = battle.players[side];
+      if (pl.timeLimit > 0) {
+        if (now < pl.lockUntil) return;
+        pl.timeLeft -= dt;
+        const ratio = Math.max(0, pl.timeLeft / pl.timeLimit);
+        const bar = $('timer-bar-p' + side);
+        if (bar) {
+          bar.style.width = (ratio * 100) + '%';
+          bar.className = 'timer-bar' + (ratio < 0.28 ? ' danger' : (ratio < 0.55 ? ' warn' : ''));
+        }
+        const tText = $('timer-text-p' + side);
+        if (tText) tText.textContent = Math.max(0, pl.timeLeft).toFixed(1) + 's';
+
+        if (pl.timeLeft <= 0 && pl.currentQ) {
+          const opp = battle.players[side === 1 ? 2 : 1];
+          const isAiSide = ctx.state.policy.playMode === 'ai' && side === 2;
+          pl.timeLeft = pl.timeLimit;
+          onWrongOrTimeout(pl, opp, pl.currentQ.word);
+          updateAllHud();
+          if (!battle.ended) {
+            if (ctx.state.policy.playMode === 'turn') {
+              battle.turnSide = side === 1 ? 2 : 1;
+              updateTurnVisual();
+            }
+            scheduleBattleTimer(() => {
+              nextQuestion(side);
+            }, isAiSide ? 300 : 1000, { key: `nextq-${side}` });
+          }
+        }
+      } else {
+        const bar = $('timer-bar-p' + side);
+        if (bar) bar.style.width = '100%';
+        const tText = $('timer-text-p' + side);
+        if (tText) tText.textContent = '不限時';
+      }
+    });
+  }
+
+  if (!battle.ended && ctx.battle && ctx.battle.matchId === battle.matchId) {
+    battle.rafId = requestAnimationFrame(battleTick);
+  }
+}
+
+/* ================= AI OPPONENT ================= */
+function chooseAiSuperMode(ai, p1, tier) {
+  const ultDmg = Math.round(ai.stats.ult * ai.dmgMult);
+  // Hard AI calculates lethal finish: if P1 can be K.O.'d right now, fire Attack Super!
+  if (tier.checkLethal && p1.hp <= ultDmg) {
+    return 'attack';
+  }
+  const hpRatio = ai.hp / ai.maxHp;
+  const missingHp = ai.maxHp - ai.hp;
+  const canBenefitHeal = missingHp >= Math.min(120, ai.stats.mag * 0.35);
+
+  let preferred = (canBenefitHeal && hpRatio <= ai.stats.aiHealHp) ? 'heal' : 'attack';
+
+  // Easy / Normal AI may occasionally deviate from optimal hero preference
+  if (tier.randomSkill > 0 && Math.random() < tier.randomSkill) {
+    if (preferred === 'heal') {
+      preferred = 'attack';
+    } else if (hpRatio < 0.88) {
+      preferred = 'heal';
+    }
+  }
+  return preferred;
+}
+
+function maybeScheduleAiSuper(isClutch = false) {
+  const battle = ctx.battle;
+  if (!battle || battle.ended || battle.paused || !battle.active || ctx.state.policy.playMode !== 'ai') return;
+  if (battle.superFreeze) return;
+  const ai = battle.players[2];
+  if (!ai || ai.energy < getSuperReq(ai)) return;
+
+  const lvl = ctx.state.policy.aiLevel || 'normal';
+  const tier = AI_TIERS[lvl] || AI_TIERS.normal;
+  if (!isClutch && tier.superHesitate > 0 && Math.random() < tier.superHesitate) return;
+
+  const delayMs = isClutch ? 220 : (lvl === 'hard' ? 280 : (lvl === 'normal' ? 400 : 620));
+  scheduleBattleTimer(() => {
+    const curBattle = ctx.battle;
+    if (!curBattle || curBattle.ended || curBattle.paused || !curBattle.active || curBattle.superFreeze) return;
+    const curAi = curBattle.players[2];
+    const curP1 = curBattle.players[1];
+    if (!curAi || curAi.energy < getSuperReq(curAi)) return;
+
+    const curLvl = ctx.state.policy.aiLevel || 'normal';
+    const curTier = AI_TIERS[curLvl] || AI_TIERS.normal;
+    let mode = chooseAiSuperMode(curAi, curP1, curTier);
+
+    // Hard AI respects P1's 1.2s shield invulnerability window instead of wasting Attack Super
+    const now = performance.now();
+    if (curTier.checkLethal && mode === 'attack' && curP1.invulnUntil && now < curP1.invulnUntil) {
+      const missingHp = curAi.maxHp - curAi.hp;
+      if (missingHp >= Math.min(120, curAi.stats.mag * 0.35)) {
+        mode = 'heal';
+      } else {
+        const waitMs = Math.max(80, (curP1.invulnUntil - now) + 60);
+        scheduleBattleTimer(() => maybeScheduleAiSuper(true), waitMs, { key: 'ai-super' });
+        return;
+      }
+    }
+    triggerSuperMove(2, mode);
+  }, delayMs, { key: 'ai-super' });
+}
+
+export function scheduleAiMove() {
+  const battle = ctx.battle;
+  if (!battle || battle.ended || battle.paused || battle.superFreeze || ctx.state.policy.playMode !== 'ai') return;
+  if (battle.aiTimer) {
+    clearTimeout(battle.aiTimer);
+    battle.aiTimer = null;
+  }
+
+  const matchId = battle.matchId;
+  const ai = battle.players[2];
+  const p1 = battle.players[1];
+  const lvl = ctx.state.policy.aiLevel || 'normal';
+  const tier = AI_TIERS[lvl] || AI_TIERS.normal;
+  // Compress aiSpeed variance so all 6 heroes stay competitively consistent (Hard: alpha=0.35, Easy/Normal: 0.50)
+  const alpha = lvl === 'hard' ? 0.35 : 0.50;
+  const rawSpeed = (ai && ai.stats && ai.stats.aiSpeed) ? ai.stats.aiSpeed : 1.0;
+  const speedMult = 1 + alpha * (rawSpeed - 1);
+
+  // #6 隱形動態心流 AI：簡單／標準 AI 在玩家大幅落後時微幅放慢節奏維持拉鋸（魔王級不放水）
+  let flowDelayMult = 1.0;
+  let flowAccDelta = 0;
+  if (lvl !== 'hard' && p1 && ai && p1.maxHp > 0 && ai.maxHp > 0) {
+    const hpLead = (ai.hp / ai.maxHp) - (p1.hp / p1.maxHp);
+    if (hpLead >= 0.40) {
+      flowDelayMult = 1.35;
+      flowAccDelta = -0.09;
+    } else if (hpLead >= 0.25) {
+      flowDelayMult = 1.18;
+      flowAccDelta = -0.05;
+    }
+  }
+
+  const minMs = tier.min * speedMult * flowDelayMult;
+  const maxMs = tier.max * speedMult * flowDelayMult;
+  const delay = minMs + Math.random() * (maxMs - minMs);
+
+  battle.aiTimer = setTimeout(() => {
+    if (!ctx.battle || ctx.battle.matchId !== matchId) return;
+    const curBattle = ctx.battle;
+    curBattle.aiTimer = null;
+    if (curBattle.ended || curBattle.paused || curBattle.superFreeze || !curBattle.active) return;
+    const curAi = curBattle.players[2];
+
+    if (curAi && curAi.currentQ) {
+      const q = curAi.currentQ;
+      let pick = q.correctIdx;
+      const effAcc = Math.max(0.42, tier.acc + flowAccDelta);
+      if (Math.random() > effAcc) {
+        const wrongs = [0, 1, 2, 3].filter(i => i !== q.correctIdx);
+        pick = wrongs[Math.floor(Math.random() * wrongs.length)];
+      }
+      handleAnswer(2, pick);
+    }
+    if (!curBattle.ended && !curBattle.paused && !curBattle.superFreeze) {
+      scheduleAiMove();
+    }
+  }, delay);
+}
+
+/* ================= MATCH FINISH (IDEMPOTENT DOUBLE-KO SAFE) ================= */
+export function finishBattle(winnerSide) {
+  const battle = ctx.battle;
+  if (!battle || battle.ended) return; // Idempotency guard against simultaneous Double-KO!
+  battle.ended = true;
+  battle.active = false;
+  battle.paused = false;
+
+  BGM.stop();
+  clearGameplayTimers();
+  if (battle.aiTimer) {
+    clearTimeout(battle.aiTimer);
+    battle.aiTimer = null;
+  }
+  if (battle.rafId) {
+    cancelAnimationFrame(battle.rafId);
+    battle.rafId = null;
+  }
+
+  const { state } = ctx;
+  const artStyle = battle.artStyle === 'style2' ? 'style2' : 'style1';
+  const copy = STYLE_COPY[artStyle] || STYLE_COPY.style1;
+  const loserSide = winnerSide === 1 ? 2 : 1;
+  const winP = battle.players[winnerSide];
+  const loseP = battle.players[loserSide];
+  const quoteBank = artStyle === 'style2' ? HERO_WIN_QUOTES_CYBER : HERO_WIN_QUOTES;
+  const quotes = quoteBank[winP.hero.id] || quoteBank.blaze;
+  const winQuote = quotes[Math.floor(Math.random() * quotes.length)];
+
+  $('fighter-p' + loserSide)?.classList.add('ko');
+  $('fighter-p' + winnerSide)?.classList.add('winner-dance');
+
+  // Hide floating super docks, pause modal & active combo callouts on K.O.
+  $('modal-pause')?.classList.add('hidden');
+  $('quiz-deck')?.classList.remove('super-frozen');
+  $('quiz-freeze-pill')?.classList.add('hidden');
+  battle.superFreeze = false;
+  $('super-dock-p1')?.classList.add('hidden');
+  $('super-dock-p2')?.classList.add('hidden');
+  $('combo-callout-p1')?.classList.remove('show');
+  $('combo-callout-p2')?.classList.remove('show');
+
+  // Record persistent AI win/loss tally per difficulty tier
+  let aiRecText = '';
+  if (state.policy.playMode === 'ai') {
+    const lvl = state.policy.aiLevel || 'normal';
+    if (!state.aiRecord) state.aiRecord = { easy: { w: 0, l: 0 }, normal: { w: 0, l: 0 }, hard: { w: 0, l: 0 } };
+    if (!state.aiRecord[lvl]) state.aiRecord[lvl] = { w: 0, l: 0 };
+    if (winnerSide === 1) state.aiRecord[lvl].w++;
+    else state.aiRecord[lvl].l++;
+    saveState();
+    const tierLbl = (AI_TIERS[lvl] || AI_TIERS.normal).label;
+    aiRecText = `（對${tierLbl} AI：${state.aiRecord[lvl].w} 勝 ${state.aiRecord[lvl].l} 負）`;
+  }
+
+  // Show dramatic K.O. banner + Hero Victory Declaration Quote on stage
+  const fmtDisp = (pl) => pl.name === pl.hero.short ? pl.hero.short : `${pl.name}（${pl.hero.short}）`;
+  const koSub = $('ko-banner-sub');
+  const koQuote = $('ko-banner-quote');
+  if (koSub) koSub.textContent = copy.koSub(fmtDisp(winP), loseP.name);
+  if (koQuote) koQuote.textContent = `${winP.hero.short}：${winQuote}`;
+  $('ko-banner')?.classList.remove('hidden');
+
+  const winAnchor = getFighterAnchor(winnerSide);
+  for (let i = 0; i < 42; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 2.5 + Math.random() * 5.0;
+    vfxParticles.push({
+      x: winAnchor.x + (Math.random() - 0.5) * 40,
+      y: winAnchor.y - 20 + (Math.random() - 0.5) * 30,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 2.2,
+      r: 4 + Math.random() * 4.5,
+      color: i % 2 === 0 ? '#fde047' : winP.hero.color,
+      shape: i % 3 === 0 ? 'star5' : 'circle',
+      life: 1.4
+    });
+  }
+
+  SFX.win();
+
+  // Compute personal record breakthroughs BEFORE updating career stats
+  const newRecords = { 1: [], 2: [] };
+  if (state.policy.rosterEnabled) {
+    [1, 2].forEach(side => {
+      if (state.policy.playMode === 'ai' && side === 2) return;
+      const pl = battle.players[side];
+      if (pl.name && pl.name !== pl.hero.short && pl.name !== 'P1' && pl.name !== 'P2') {
+        const prev = state.studentStats[pl.name];
+        if (!prev) {
+          state.studentStats[pl.name] = { games: 0, wins: 0, correct: 0, wrong: 0, maxCombo: 0, bestMs: 0 };
+        }
+        const st = state.studentStats[pl.name];
+        if (pl.maxCombo >= 3 && pl.maxCombo > (st.maxCombo || 0)) {
+          newRecords[side].push(`🔥 連擊新紀錄 ×${pl.maxCombo}`);
+        }
+        if (Number.isFinite(pl.fastestMs) && pl.fastestMs > 0 && (!st.bestMs || pl.fastestMs < st.bestMs)) {
+          newRecords[side].push(`⚡ 最快答題 ${(pl.fastestMs / 1000).toFixed(2)}s`);
+          st.bestMs = Math.round(pl.fastestMs);
+        }
+        if (side === winnerSide && st.wins === 0) {
+          newRecords[side].push('🏆 生涯首勝達成！');
+        }
+        st.games++;
+        if (side === winnerSide) st.wins++;
+        st.correct += pl.correct;
+        st.wrong += pl.wrong;
+        st.maxCombo = Math.max(st.maxCombo || 0, pl.maxCombo);
+      }
+    });
+    saveState();
+  }
+
+  function computeMatchMedals(pl, isWinner) {
+    let mainMedal;
+    if (isWinner) {
+      if (pl.shieldClutched || pl.hadLowHp) mainMedal = { icon: '👑', label: '殘血逆轉戰神', cls: 'gold', tip: '血量曾低於 30% 或觸發保命護盾後成功逆轉獲勝！' };
+      else if (pl.wrong === 0 && pl.correct >= 4) mainMedal = { icon: '🌟', label: '全對零失誤大師', cls: 'gold', tip: '本局答對 4 題以上且完全零失誤獲勝！' };
+      else if (pl.speedCrits >= 3) mainMedal = { icon: '⚡', label: '閃電手速王', cls: 'cyan', tip: '本局達成 3 次以上「1.8 秒內閃電暴擊」答對！' };
+      else if (pl.maxCombo >= 5) mainMedal = { icon: '🔥', label: '連斬霸主', cls: 'orange', tip: '本局連續答對達 5 題以上且拿下勝利！' };
+      else if (pl.revengeHits >= 2) mainMedal = { icon: '⚔️', label: '錯題復仇王者', cls: 'purple', tip: '本局成功訂正答對 2 次以上錯題復仇並贏得勝利！' };
+      else mainMedal = { icon: '🏆', label: '單字制霸勇者', cls: 'gold', tip: '憑穩定作答實力贏得本局勝利！' };
+    } else {
+      // 敗者保底高光稱號（保護自尊，肯定本局亮點！）
+      if (pl.shieldClutched || pl.awakened) mainMedal = { icon: '🛡️', label: '鋼鐵不屈鬥士', cls: 'orange', tip: '殘血覺醒或護盾保命撐到最後一刻，展現永不放棄的精神！' };
+      else if (pl.revengeHits >= 1) mainMedal = { icon: '⚔️', label: '錯題復仇者', cls: 'purple', tip: '本局成功把先前答錯的單字重新答對！' };
+      else if (pl.speedCrits >= 2) mainMedal = { icon: '⚡', label: '疾風閃電快手', cls: 'cyan', tip: '本局達成 2 次以上 1.8 秒極速閃電作答！' };
+      else if (pl.goldenHits >= 1) mainMedal = { icon: '🌟', label: '黃金加倍獵手', cls: 'gold', tip: '本局成功拿下高傷害黃金加倍題！' };
+      else if (pl.maxCombo >= 3) mainMedal = { icon: '🔥', label: '連擊挑戰者', cls: 'orange', tip: '本局達成連續答對 3 題以上的精彩連擊！' };
+      else mainMedal = { icon: '💪', label: '熱血單字戰士', cls: 'cyan', tip: '勇敢完成整場英文單字對決，每次練習都在變強！' };
+    }
+    const subMedals = [];
+    if (pl.speedCrits > 0) subMedals.push({ text: `⚡ 閃電暴擊 ×${pl.speedCrits}`, tip: '1.8 秒內快速答對的次數，每次傷害提升 1.25 倍。' });
+    if (pl.goldenHits > 0) subMedals.push({ text: `🌟 黃金加倍題 ×${pl.goldenHits}`, tip: '答對黃金加倍題的次數，傷害 1.8 倍並直接 +2 能量。' });
+    if (pl.revengeHits > 0) subMedals.push({ text: `⚔️ 錯題復仇 ×${pl.revengeHits}`, tip: '答錯單字稍後再考成功答對的次數，每次 +2 能量並補血 +80。' });
+    if (pl.healCrits > 0) subMedals.push({ text: `✨ 暴擊回血 ×${pl.healCrits}`, tip: '補血時觸發 10% 奇蹟暴擊（補血量 1.5 倍）的次數。' });
+    if (pl.shieldClutched) subMedals.push({ text: '🛡️ 1HP護盾保命', tip: '保命護盾擋下致命傷害，保留 1 HP 並瞬間集滿能量反攻！' });
+    return { mainMedal, subMedals: subMedals.slice(0, 3) };
+  }
+
+  const headline = $('res-headline');
+  if (headline) headline.textContent = copy.resHeadline(fmtDisp(winP), aiRecText);
+
+  const glossaryEl = $('res-glossary');
+  if (glossaryEl) glossaryEl.classList.add('hidden');
+  const tipBarEl = $('res-tip-bar');
+  if (tipBarEl) {
+    tipBarEl.textContent = '🔍 點擊或把滑鼠移到下方任一稱號／欄位可看說明，或按右上角「🔍 欄位說明」查看完整圖鑑。';
+    tipBarEl.classList.remove('active');
+  }
+
+  const grid = $('res-grid');
+  if (grid) {
+    grid.innerHTML = [1, 2].map(side => {
+      const pl = battle.players[side];
+      const isWin = side === winnerSide;
+      const { mainMedal, subMedals } = computeMatchMedals(pl, isWin);
+      const bestMeta = pl.maxCombo >= 1 ? getComboMeta(pl.maxCombo) : null;
+      const comboBadge = bestMeta
+        ? `<span class="res-combo-badge tier-${bestMeta.tier}">${bestMeta.stars} ${bestMeta.shortTitle} ×${pl.maxCombo}</span>`
+        : '<span>無連擊 (×0)</span>';
+      const quoteHtml = isWin
+        ? `<div class="res-quote">💬 ${escapeHtml(winQuote)}</div>`
+        : '';
+      const recordHtml = newRecords[side].length
+        ? `<div class="res-record-ribbon res-tip-target" data-tip="🎉 個人紀錄：與自己過去的歷史成績相比，本局創下全新個人新高！" title="與過去歷史成績相比創下個人新高">🎉 突破個人紀錄：${newRecords[side].join(' · ')}</div>`
+        : '';
+      const subMedalHtml = subMedals.length
+        ? `<div class="res-sub-medals">${subMedals.map(m => `<button type="button" class="res-sub-medal res-tip-target" data-tip="${escapeHtml(m.text)}：${escapeHtml(m.tip)}" title="${escapeHtml(m.tip)}">${escapeHtml(m.text)}</button>`).join('')}</div>`
+        : '';
+      const fastStr = Number.isFinite(pl.fastestMs) && pl.fastestMs < 60000
+        ? `${(pl.fastestMs / 1000).toFixed(2)}秒`
+        : '-';
+      const sortedWrong = [...pl.wrongList].sort((a, b) => Number(!!a.fixed) - Number(!!b.fixed));
+      const wrongHtml = sortedWrong.length
+        ? sortedWrong.slice(0, 8).map(w => {
+            const fixedCls = w.fixed ? ' fixed' : '';
+            const prefix = w.fixed ? '✓ 已學會 🔊 ' : '● 🔊 ';
+            if (w.isClock) {
+              const tipAttr = w.fixed
+                ? `原本看錯時間，後來在錯題復仇答對學會了！點擊唸出時間`
+                : `本局看錯時間，點擊唸出正確時間`;
+              return `<button type="button" class="wrong-chip speakable${fixedCls}" data-speech-zh="${escapeHtml(w.zh)}" title="${tipAttr}">${prefix}${escapeHtml(w.en)}（${escapeHtml(w.zh)}）</button>`;
+            }
+            if (w.isMath) {
+              const zhSpoken = `${w.en.replace(/\+/g, '加').replace(/-/g, '減')} 等於 ${w.zh}`;
+              const tipAttr = w.fixed
+                ? `原本算錯，後來在錯題復仇答對學會了！點擊唸出算式`
+                : `本局算錯題目，點擊唸出正確答案`;
+              return `<button type="button" class="wrong-chip speakable${fixedCls}" data-speech-zh="${escapeHtml(zhSpoken)}" title="${tipAttr}">${prefix}${escapeHtml(w.en)} = ${escapeHtml(w.zh)}</button>`;
+            }
+            const tipAttr = w.fixed
+              ? `原本答錯，後來在錯題復仇答對學會了！點擊重聽：${escapeHtml(w.en)}`
+              : `本局答錯單字，點擊聽英語發音再記一次：${escapeHtml(w.en)}`;
+            return `<button type="button" class="wrong-chip speakable${fixedCls}" data-word="${escapeHtml(w.en)}" title="${tipAttr}">${prefix}${escapeHtml(w.en)} · ${escapeHtml(w.zh)}</button>`;
+          }).join('')
+        : '<span style="color:var(--ok); font-size:13px; font-weight:700;">🌟 本局全對・零失誤！</span>';
+      const titleLabel = pl.name === pl.hero.short ? pl.hero.short : `${escapeHtml(pl.name)} · ${pl.hero.short}`;
+      return `
+        <div class="result-box ${isWin ? 'winner' : ''}">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+            <span style="font-size:16px; font-weight:900;">${isWin ? '👑 ' : '💫 '}${titleLabel}</span>
+            <button type="button" class="res-medal ${mainMedal.cls} res-tip-target" data-tip="${mainMedal.icon} ${escapeHtml(mainMedal.label)}：${escapeHtml(mainMedal.tip)}" title="${escapeHtml(mainMedal.tip)}">${mainMedal.icon} ${mainMedal.label} <span class="tip-dot">ⓘ</span></button>
+          </div>
+          ${recordHtml}
+          ${quoteHtml}
+          ${subMedalHtml}
+          <div class="stat-line res-tip-target" data-tip="❤️ 剩餘血量：對戰結束時剩餘的 HP 與最大血量上限。" title="對戰結束時剩餘的 HP 與最大血量上限"><span class="stat-lbl">剩餘血量 <span class="tip-dot">ⓘ</span></span><strong>${pl.hp} / ${pl.maxHp}</strong></div>
+          <div class="stat-line res-tip-target" data-tip="⚡ 答對題數 / 最快答題：本局答對的單字總數，以及單題最快答對秒數（1.8 秒內會觸發閃電暴擊）。" title="本局答對總題數與最快單題作答秒數"><span class="stat-lbl">答對題數 / 最快答題 <span class="tip-dot">ⓘ</span></span><strong>${pl.correct} 題 · ⚡ ${fastStr}</strong></div>
+          <div class="stat-line res-tip-target" data-tip="🔥 最高連擊稱號：本局連續答對不斷線的最高次數（依連擊數分為 6 階稱號，連擊越高傷害與特效越強）。" title="本局連續答對不斷線的最高次數"><span class="stat-lbl">最高連擊稱號 <span class="tip-dot">ⓘ</span></span>${comboBadge}</div>
+          <div style="margin-top:8px; font-size:12.5px; font-weight:800; color:var(--text-muted);">📝 本局答錯單字（點擊可聽英語發音）：</div>
+          <div class="wrong-chip-list">${wrongHtml}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Give everyone 1.75 seconds to enjoy the K.O. knockout & victory dance,
+  // then slide the result panel into the LOWER half while keeping the top stage visible!
+  scheduleBattleTimer(() => {
+    $('modal-result')?.classList.remove('hidden');
+  }, 1750, { key: 'result', pauseable: false, allowAfterEnd: true });
+}

@@ -1,0 +1,409 @@
+/* ================= SETUP & HERO SELECT UI ================= */
+import { HEROES, ZAKK_MECHA_HERO, getHero, getHeroes, renderHeroPortraitSvg } from './heroes.js';
+import { gradeLabel } from './wordbanks.js';
+import { STAGE_THEMES, getStageTheme, getStageSceneSvg } from './stages.js';
+import { ctx, AI_TIERS, isZakkName, saveState, getHeroStats, getSelectedWb } from './state.js';
+import { SFX } from './audio.js';
+import { $, escapeHtml, showToast, syncPillGroup, applyThemeAndSoundUI } from './ui-core.js';
+import { renderHomeShowcase } from './ui-home.js';
+
+/* ================= SETUP VIEW ================= */
+export function renderSetupView() {
+  const { state } = ctx;
+  const allWbs = state.wordbanks;
+  const isSplit = !!state.policy.splitWb;
+  if (!Array.isArray(state.selectedWbIdsP2) || !state.selectedWbIdsP2.length) {
+    state.selectedWbIdsP2 = allWbs.some(w => w.id === 'wb-math-k') ? ['wb-math-k'] : [allWbs[0].id];
+  }
+
+  const splitBtn = $('btn-split-wb');
+  if (splitBtn) {
+    splitBtn.classList.toggle('btn-split-active', isSplit);
+    splitBtn.textContent = isSplit ? '👨‍👩‍👧‍👦 左右分開：開' : '👨‍👩‍👧‍👦 左右分開選題';
+    splitBtn.onclick = () => {
+      state.policy.splitWb = !state.policy.splitWb;
+      ctx.editingSplitSide = 1;
+      saveState();
+      SFX.uiPop();
+      renderSetupView();
+      showToast(state.policy.splitWb
+        ? '👨‍👩‍👧‍👦 已開啟左右分開選題！可讓 1P 與 2P 考不同難度或數學／英文混搭'
+        : '已切回雙方共用同一組題庫');
+    };
+  }
+
+  const splitTabs = $('split-wb-tabs');
+  const wb1 = getSelectedWb(state.selectedWbIds);
+  const wb2 = getSelectedWb(state.selectedWbIdsP2);
+  const fmtWbShort = (m) => {
+    if (!m.count) return '未選';
+    if (m.count === 1) return m.name.replace(/（.*?）/g, '');
+    return `${m.count} 個題庫`;
+  };
+  if (splitTabs) {
+    splitTabs.classList.toggle('hidden', !isSplit);
+    const tab1 = $('btn-split-tab-p1');
+    const tab2 = $('btn-split-tab-p2');
+    if (tab1) {
+      tab1.classList.toggle('active', ctx.editingSplitSide !== 2);
+      tab1.textContent = `🔥 1P：${fmtWbShort(wb1)}`;
+      tab1.onclick = () => { ctx.editingSplitSide = 1; SFX.uiPop(); renderSetupView(); };
+    }
+    if (tab2) {
+      tab2.classList.toggle('active', ctx.editingSplitSide === 2);
+      tab2.textContent = `❄️ 2P：${fmtWbShort(wb2)}`;
+      tab2.onclick = () => { ctx.editingSplitSide = 2; SFX.uiPop(); renderSetupView(); };
+    }
+  }
+
+  const activeSide = isSplit ? (ctx.editingSplitSide === 2 ? 2 : 1) : 1;
+  const activeIds = activeSide === 2 ? state.selectedWbIdsP2 : state.selectedWbIds;
+  const merged = activeSide === 2 ? wb2 : wb1;
+
+  const fmtSummary = (m) => {
+    if (!m.count) return '⚠️ 尚未選擇題庫（請至少勾選 1 個才可開戰）';
+    if (m.isClockOnly) return `已選 ${m.count} 個時鐘題庫 · 看鐘選時間／看時間選鐘`;
+    if (m.isMathOnly) return `已選 ${m.count} 個數學題庫 · 動態無限出題`;
+    if (m.isDynamicOnly) return `已選 ${m.count} 個幼兒動態題庫（數學＋時鐘）· 無限出題`;
+    const extras = [];
+    if (m.mathModes.length) extras.push('動態數學');
+    if (m.clockModes && m.clockModes.length) extras.push('認識時鐘');
+    const extraNote = extras.length ? ` ＋ ${extras.join('／')}` : '';
+    return `已選 ${m.count} 個題庫 · 共 ${m.words.length} 字${extraNote}`;
+  };
+  $('setup-wb-summary').textContent = isSplit
+    ? `${activeSide === 1 ? '🔥 1P（左側）' : '❄️ 2P（右側）'}：${fmtSummary(merged)}`
+    : fmtSummary(merged);
+
+  const allSelected = allWbs.length > 0 && allWbs.every(wb => activeIds.includes(wb.id));
+  const selectAllBtn = $('btn-wb-select-all');
+  selectAllBtn.textContent = allSelected ? '☐ 取消全選' : '☑️ 全選題庫';
+
+  selectAllBtn.onclick = () => {
+    if (!allWbs.length) return;
+    const nextIds = allSelected ? [] : allWbs.map(w => w.id);
+    if (activeSide === 2) state.selectedWbIdsP2 = nextIds;
+    else state.selectedWbIds = nextIds;
+    saveState();
+    renderSetupView();
+  };
+
+  $('btn-wb-clear').onclick = () => {
+    if (activeSide === 2) state.selectedWbIdsP2 = [];
+    else state.selectedWbIds = [];
+    saveState();
+    renderSetupView();
+  };
+
+  // Word banks (Direct 1-click multi-select)
+  const listEl = $('setup-wb-list');
+  listEl.innerHTML = '';
+  if (!allWbs.length) {
+    listEl.innerHTML = '<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:13.5px;">目前沒有題庫，點右上角「＋ 題庫管理 / 匯入」即可新增！</div>';
+  } else {
+    allWbs.forEach(wb => {
+      const isSel = activeIds.includes(wb.id);
+      const btn = document.createElement('button');
+      btn.className = 'wb-item' + (isSel ? ' selected' : '');
+      const starCount = wb.words.filter(w => w.star).length;
+      const metaText = wb.kind === 'clock'
+        ? '動態時鐘題 · 看鐘選時間／看時間選鐘 · 內建題庫'
+        : (wb.kind === 'math'
+            ? (wb.mathMode === 'add10'
+                ? '動態無限出題 · 1–10 純加法 · 內建題庫'
+                : '動態無限出題 · 純數字加減 · 內建題庫')
+            : (wb.kind === 'picture'
+                ? `${wb.words.length} 字 · 聽音／大圖示免認國字 · 內建題庫`
+                : `${wb.words.length} 字${starCount ? ` · ⭐ ${starCount} 重點單字` : ''}${wb.builtin ? ' · 內建題庫' : ' · 自訂'}`));
+      btn.innerHTML = `
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <span class="wb-check">${isSel ? '✓' : ''}</span>
+          <div style="min-width:0;">
+            <span class="wb-name">${escapeHtml(wb.name)}</span>
+            <span class="wb-meta">${metaText}</span>
+          </div>
+        </div>
+        <span class="badge">${escapeHtml(gradeLabel(wb.grade))}</span>
+      `;
+      btn.addEventListener('click', () => {
+        const idx = activeIds.indexOf(wb.id);
+        if (idx >= 0) activeIds.splice(idx, 1);
+        else activeIds.push(wb.id);
+        saveState();
+        renderSetupView();
+      });
+      listEl.appendChild(btn);
+    });
+  }
+
+  // Pills
+  syncPillGroup('setup-artstyle', state.policy.artStyle === 'style2' ? 'style2' : 'style1', (val) => {
+    state.policy.artStyle = val === 'style2' ? 'style2' : 'style1';
+    saveState();
+    applyThemeAndSoundUI();
+    renderHomeShowcase();
+    renderSetupView();
+    SFX.uiPop();
+    showToast(state.policy.artStyle === 'style2'
+      ? '⚡ 已切換至【霓虹賽博漫畫】！'
+      : '⚔️ 已切換至【熱血王道動漫】！');
+  });
+  const isAiMode = state.policy.playMode === 'ai';
+  syncPillGroup('setup-playmode', isAiMode ? 'ai' : 'pvp', (val) => {
+    if (val === 'ai') {
+      if (state.policy.playMode !== 'ai') ctx._lastPvpMode = state.policy.playMode;
+      state.policy.playMode = 'ai';
+    } else {
+      state.policy.playMode = ctx._lastPvpMode === 'turn' ? 'turn' : 'dual';
+    }
+    saveState();
+    renderSetupView();
+  });
+  $('setup-turnmode-wrap')?.classList.toggle('hidden', isAiMode);
+  syncPillGroup('setup-turnmode', state.policy.playMode === 'turn' ? 'turn' : 'dual', (val) => {
+    state.policy.playMode = val === 'turn' ? 'turn' : 'dual';
+    ctx._lastPvpMode = state.policy.playMode;
+    saveState();
+    renderSetupView();
+  });
+  $('setup-ai-level-wrap').classList.toggle('hidden', !isAiMode);
+  syncPillGroup('setup-ai-level', state.policy.aiLevel || 'normal', (val) => {
+    state.policy.aiLevel = val;
+    saveState();
+    renderSetupView();
+  });
+  syncPillGroup('setup-qtype', state.policy.qType, (val) => {
+    state.policy.qType = val;
+    saveState();
+  });
+  syncPillGroup('setup-time', String(state.policy.timeLimit), (val) => {
+    state.policy.timeLimit = Number(val);
+    saveState();
+  });
+  syncPillGroup('setup-hp', String(state.policy.maxHp), (val) => {
+    state.policy.maxHp = Number(val);
+    saveState();
+    renderHeroStatsCard(1);
+    renderHeroStatsCard(2);
+  });
+
+  const aiTier = AI_TIERS[state.policy.aiLevel] || AI_TIERS.normal;
+  const modeNames = { dual: '雙人 · 即時', ai: `單人 · ${aiTier.label} AI`, turn: '雙人 · 回合' };
+  $('policy-summary-badge').textContent = modeNames[state.policy.playMode] + (state.policy.wrongReview ? ' · 錯題再考' : '');
+
+  // Player names & roster quick chips
+  const namePh = state.policy.rosterEnabled
+    ? '輸入名字或點下方座號快選（留空顯示英雄名）'
+    : '輸入名字（留空顯示英雄名）';
+  $('input-p1-name').value = state.p1Name;
+  $('input-p1-name').placeholder = namePh;
+  $('input-p2-name').value = state.policy.playMode === 'ai' ? `${aiTier.label}級 AI` : state.p2Name;
+  $('input-p2-name').placeholder = namePh;
+  $('input-p2-name').disabled = state.policy.playMode === 'ai';
+  $('p2-card-label').textContent = state.policy.playMode === 'ai'
+    ? (state.policy.aiLevel === 'hard'
+        ? '👹 AI 對手（魔王級 · 可指定出戰英雄）'
+        : `🤖 AI 對手（${aiTier.label}級 · 可指定出戰英雄）`)
+    : '❄️ 2P（右側 · 鍵盤 J K L ; ｜ ⚡P 必殺 · 💚[ 補血）';
+
+  // Update P2 Setup card theme & mini stage backdrop preview
+  const p2Card = $('p2-player-card');
+  const previewEl = $('ai-stage-preview');
+  const artStyle = state.policy.artStyle === 'style2' ? 'style2' : 'style1';
+  p2Card.classList.remove('ai-tier-easy', 'ai-tier-normal', 'ai-tier-hard');
+  if (state.policy.playMode === 'ai') {
+    const lvl = state.policy.aiLevel || 'normal';
+    const themeKey = `ai-${lvl}`;
+    const cfg = getStageTheme(themeKey, artStyle);
+    p2Card.classList.add(`ai-tier-${lvl}`);
+    previewEl.classList.remove('hidden');
+    previewEl.innerHTML = `
+      <div class="ai-stage-preview-bg">${getStageSceneSvg(themeKey, artStyle)}</div>
+      <div class="ai-stage-preview-info">
+        <strong>${cfg.title}</strong>
+        <span>${cfg.desc}</span>
+      </div>
+    `;
+  } else {
+    previewEl.classList.add('hidden');
+    previewEl.innerHTML = '';
+  }
+
+  syncPillGroup('setup-gender-p1', state.p1Gender || 'm', (val) => {
+    state.p1Gender = val;
+    saveState();
+    renderHeroGrid('hero-grid-p1', 1);
+    renderHomeShowcase();
+    SFX.uiPop();
+  });
+  syncPillGroup('setup-gender-p2', state.p2Gender || 'f', (val) => {
+    state.p2Gender = val;
+    saveState();
+    renderHeroGrid('hero-grid-p2', 2);
+    renderHomeShowcase();
+    SFX.uiPop();
+  });
+
+  renderRosterQuick('roster-quick-p1', 1);
+  renderRosterQuick('roster-quick-p2', 2);
+  renderHeroGrid('hero-grid-p1', 1);
+  renderHeroGrid('hero-grid-p2', 2);
+}
+
+export function renderRosterQuick(elId, side) {
+  const { state } = ctx;
+  const el = $(elId);
+  if (!el) return;
+  const show = state.policy.rosterEnabled && !(side === 2 && state.policy.playMode === 'ai');
+  el.classList.toggle('hidden', !show);
+  if (!show) return;
+  const current = side === 1 ? state.p1Name : state.p2Name;
+  el.innerHTML = '';
+  state.roster.forEach(name => {
+    const b = document.createElement('button');
+    const isZakk = isZakkName(name);
+    b.className = 'roster-chip' + (isZakk ? ' zakk-chip' : '') + (current === name ? ' active' : '');
+    b.textContent = isZakk ? `👑 ${name}` : name;
+    b.addEventListener('click', () => {
+      if (side === 1) { state.p1Name = name; $('input-p1-name').value = name; }
+      else { state.p2Name = name; $('input-p2-name').value = name; }
+      saveState();
+      renderRosterQuick(elId, side);
+      renderHeroStatsCard(side);
+      if (isZakk) SFX.zakkBuff();
+      else SFX.uiPop();
+    });
+    el.appendChild(b);
+  });
+}
+
+export function renderHeroGrid(elId, side) {
+  const { state } = ctx;
+  const el = $(elId);
+  if (!el) return;
+  el.innerHTML = '';
+  const artStyle = state.policy.artStyle === 'style2' ? 'style2' : 'style1';
+  const selectedId = side === 1 ? state.p1Hero : state.p2Hero;
+  const gender = side === 1 ? (state.p1Gender || 'm') : (state.p2Gender || 'f');
+  const pickTag = side === 1 ? '1P' : (state.policy.playMode === 'ai' ? 'AI' : '2P');
+  getHeroes(artStyle).forEach(h => {
+    const st = getHeroStats(h.id);
+    const btn = document.createElement('button');
+    const isSel = h.id === selectedId;
+    btn.className = 'hero-option' + (isSel ? (side === 1 ? ' selected-p1' : ' selected-p2') : '');
+    btn.dataset.hero = h.id;
+    btn.style.setProperty('--hero-col', h.color);
+    btn.title = `${h.name} · ${st.role}`;
+    btn.innerHTML = `
+      <div class="hero-portrait-ring">
+        <div class="hero-opt-art">${renderHeroPortraitSvg(h, gender)}</div>
+        ${isSel ? `<span class="hero-pick-badge side-p${side}">${pickTag}</span>` : ''}
+      </div>
+      <span class="hero-opt-name">${h.short}</span>
+    `;
+    btn.addEventListener('click', () => {
+      if (side === 1) state.p1Hero = h.id;
+      else state.p2Hero = h.id;
+      saveState();
+      SFX.uiPop();
+      renderHeroGrid(elId, side);
+      renderHomeShowcase();
+    });
+    el.appendChild(btn);
+  });
+  renderHeroStatsCard(side);
+}
+
+export function renderHeroStatsCard(side) {
+  const { state } = ctx;
+  const container = $('hero-stats-p' + side);
+  if (!container) return;
+  const artStyle = state.policy.artStyle === 'style2' ? 'style2' : 'style1';
+  const hero = getHero(side === 1 ? state.p1Hero : state.p2Hero, artStyle);
+  const gender = side === 1 ? (state.p1Gender || 'm') : (state.p2Gender || 'f');
+  const playerName = side === 1 ? state.p1Name : (state.policy.playMode === 'ai' ? '' : state.p2Name);
+  const st = getHeroStats(hero.id, playerName);
+  const hpScale = (state.policy.maxHp || 2000) / 2000;
+  const matchHp = Math.round(st.hp * hpScale);
+  const isZakk = !!st.zakkBuff;
+
+  const bars = [
+    { label: '❤️ 血量', val: `${matchHp}${isZakk ? ' (+500)' : ''}`, pct: Math.min(100, (st.hp / 2600) * 100), color: isZakk ? '#facc15' : '#ef4444' },
+    { label: '⚔️ 攻擊', val: `${st.atk}%`, pct: Math.min(100, (st.atk / 140) * 100), color: isZakk ? '#facc15' : '#f97316' },
+    { label: '🛡️ 防禦', val: `減傷${st.def}%`, pct: Math.min(100, (st.def / 30) * 100), color: isZakk ? '#facc15' : '#38bdf8' },
+    { label: '💚 補血', val: `+${st.mag} 血`, pct: Math.min(100, (st.mag / 520) * 100), color: isZakk ? '#facc15' : '#22c55e' },
+    { label: '⚡ 必殺', val: `${st.ult} 傷`, pct: Math.min(100, (st.ult / 460) * 100), color: isZakk ? '#facc15' : '#eab308' }
+  ];
+
+  const displayHero = isZakk ? getHero('zakk_mecha', artStyle) : hero;
+  const animKey = displayHero.id;
+  const zakkBannerHtml = isZakk ? `
+    <div class="zakk-banner">
+      <div class="zakk-banner-copy">
+        <div>👑 <strong>隱藏彩蛋解鎖：機神降臨！</strong></div>
+        <div>血量 / 攻擊 / 防禦 / 補血 / 必殺 全能力各 <strong>+500</strong>！</div>
+      </div>
+    </div>
+  ` : '';
+
+  let aiNoteHtml = '';
+  if (side === 2 && state.policy.playMode === 'ai') {
+    const lvl = state.policy.aiLevel || 'normal';
+    const tier = AI_TIERS[lvl] || AI_TIERS.normal;
+    const alpha = lvl === 'hard' ? 0.35 : 0.50;
+    const effSpeed = 1 + alpha * ((st.aiSpeed || 1) - 1);
+    const minSec = ((tier.min * effSpeed) / 1000).toFixed(1);
+    const maxSec = ((tier.max * effSpeed) / 1000).toFixed(1);
+    const rec = (state.aiRecord && state.aiRecord[lvl]) || { w: 0, l: 0 };
+    const recStr = (rec.w + rec.l) > 0 ? ` ｜ 🏆 戰績 <strong>${rec.w} 勝 ${rec.l} 負</strong>` : '';
+    const extra = tier.checkLethal ? ' · 對手快沒血時會立刻放必殺分勝負' : (tier.randomSkill >= 0.4 ? ' · 偶爾會隨機出招' : '');
+    aiNoteHtml = `
+      <div style="margin-top:9px; padding:7px 10px; border-radius:8px; background:rgba(14,165,233,0.14); border:1px solid rgba(14,165,233,0.35); font-size:12px; line-height:1.45; color:var(--text-sub);">
+        <strong style="color:var(--p2);">🤖 ${tier.label}級 AI 戰術情報</strong>：反應約 <strong>${minSec}～${maxSec} 秒</strong>（命中 ${Math.round(tier.acc * 100)}%）${recStr}<br />
+        技能偏好：${st.aiStyle}${extra}
+      </div>
+    `;
+  }
+
+  const titleSubHtml = displayHero.titleEn
+    ? `<span class="hero-title-en">${displayHero.titleEn}</span>`
+    : '';
+
+  container.innerHTML = `
+    ${zakkBannerHtml}
+    <div class="hero-stats-head">
+      <span class="hero-head-namewrap">${titleSubHtml}<span>${displayHero.name} · <span style="color:${displayHero.color};">${isZakk ? '終極戰神機甲' : st.role}</span></span></span>
+      <span class="badge">${displayHero.superName}</span>
+    </div>
+    <div class="hero-stats-body">
+      <button type="button" class="hero-live-stage side-p${side} hero-anim-${animKey}${isZakk ? ' is-zakk' : ''}" style="--hero-col:${displayHero.color}; --hero-acc:${displayHero.accent};">
+        <span class="hero-live-bg"></span>
+        <span class="hero-live-sparks"><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="hero-live-ring"></span>
+        <span class="hero-live-art">${displayHero.svg(gender)}</span>
+      </button>
+      <div class="stat-bars">
+        ${bars.map(b => `
+          <div class="stat-bar-row">
+            <span>${b.label}</span>
+            <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${Math.max(8, Math.round(b.pct))}%; background:${b.color};"></div></div>
+            <span style="text-align:right; font-variant-numeric:tabular-nums; ${isZakk ? 'color:#fde047; font-weight:900;' : ''}">${b.val}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    ${aiNoteHtml}
+  `;
+
+  const liveStage = container.querySelector('.hero-live-stage');
+  if (liveStage) {
+    liveStage.addEventListener('click', () => {
+      if (isZakk) SFX.zakkBuff();
+      else SFX.uiPop();
+      liveStage.classList.remove('is-posing');
+      void liveStage.offsetWidth;
+      liveStage.classList.add('is-posing');
+      setTimeout(() => liveStage.classList.remove('is-posing'), 620);
+    });
+  }
+}

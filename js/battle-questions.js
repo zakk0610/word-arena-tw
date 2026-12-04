@@ -1,0 +1,321 @@
+/* ================= BATTLE SHUFFLE BAG & QUESTION RENDERING ================= */
+import { generateMathQuestion, generateClockQuestion, renderClockSvg } from './wordbanks.js';
+import { ctx } from './state.js';
+import { speakWord } from './audio.js';
+import { $, escapeHtml, shuffle } from './ui.js';
+import { scheduleBattleTimer } from './battle-timers.js';
+import { handleAnswer } from './battle-combat.js';
+
+/* ================= SHUFFLE BAG & QUESTIONS ================= */
+export function refillWordBag(pl, wb) {
+  const wStar = Math.max(1, Number(ctx.state.policy.starWeight) || 1);
+  const list = wb.words.map(w => ({
+    w,
+    // 每輪洗牌包每個單字只出現 1 次，不重複轟炸；王牌加權只讓王牌字略早登場
+    score: Math.random() * (w.star && wStar > 1 ? 0.72 : 1.0)
+  }));
+  list.sort((a, b) => a.score - b.score);
+  pl.wordBag = list.map(x => x.w);
+}
+
+export function drawWordFromBag(pl, wb, preferStar = false) {
+  if (!pl.wordBag || pl.wordBag.length === 0) {
+    refillWordBag(pl, wb);
+  }
+  const recentLimit = Math.min(8, Math.max(1, wb.words.length - 1));
+  const recent = pl.recentEns || [];
+  let pickedIdx = -1;
+
+  if (preferStar) {
+    pickedIdx = pl.wordBag.findIndex(w => w.star && !recent.includes(w.en));
+    if (pickedIdx === -1) {
+      // 目前洗牌包已無未出王牌字時，從整本秘典挑一個近期未出現的王牌字
+      const starPool = wb.words.filter(w => w.star && !recent.includes(w.en));
+      if (starPool.length) {
+        const starWord = starPool[Math.floor(Math.random() * starPool.length)];
+        pl.recentEns = [...recent, starWord.en].slice(-recentLimit);
+        return starWord;
+      }
+    }
+  }
+
+  if (pickedIdx === -1) {
+    pickedIdx = pl.wordBag.findIndex(w => !recent.includes(w.en));
+  }
+  if (pickedIdx === -1) {
+    // 僅在字庫極小且剩餘字都在近期清單時觸發，先補滿洗牌包再挑非前一題的字
+    refillWordBag(pl, wb);
+    const lastEn = recent[recent.length - 1] || '';
+    pickedIdx = pl.wordBag.findIndex(w => !recent.includes(w.en));
+    if (pickedIdx === -1) pickedIdx = pl.wordBag.findIndex(w => w.en !== lastEn);
+    if (pickedIdx === -1) pickedIdx = 0;
+  }
+
+  const word = pl.wordBag.splice(pickedIdx, 1)[0];
+  pl.recentEns = [...recent, word.en].slice(-recentLimit);
+  return word;
+}
+
+function rebuildMathReviewQuestion(w) {
+  const ans = Number(w.ans ?? w.zh);
+  const minOpt = Number.isFinite(w.minOpt) ? w.minOpt : 0;
+  const maxOpt = Number.isFinite(w.maxOpt) ? w.maxOpt : Math.max(10, ans + 3);
+  const pool = new Set([ans]);
+  const deltas = [-2, -1, 1, 2, 3, -3];
+  shuffle(deltas);
+  for (const d of deltas) {
+    if (pool.size >= 4) break;
+    const c = ans + d;
+    if (c >= minOpt && c <= maxOpt) pool.add(c);
+  }
+  let fb = minOpt;
+  while (pool.size < 4) {
+    if (!pool.has(fb)) pool.add(fb);
+    fb++;
+  }
+  const nums = shuffle(Array.from(pool));
+  return {
+    isMath: true,
+    prompt: w.prompt || `${w.en} = ?`,
+    promptStyle: w.promptStyle || 'math',
+    speechZh: w.speechZh || '',
+    choices: nums.map(n => ({ en: String(n), zh: String(n) })),
+    correctIdx: nums.indexOf(ans),
+    word: w
+  };
+}
+
+function resolveClockDir(pl) {
+  const qt = ctx.state.policy.qType;
+  if (qt === 'zh2en' || qt === 'listen') return 'time2clock';
+  // Default ('en2zh') & 'mix': alternate cleanly starting with 數位時間顯示題目 (time2clock) -> 看時鐘選時間 (clock2time)
+  const turn = pl ? (pl._clockTurn = (pl._clockTurn || 0) + 1) : 1;
+  return turn % 2 === 1 ? 'time2clock' : 'clock2time';
+}
+
+export function nextQuestion(side) {
+  const battle = ctx.battle;
+  if (!battle || battle.ended) return;
+  const pl = battle.players[side];
+  const wb = (battle.wbs && battle.wbs[side]) || battle.wb;
+  pl.qCount++;
+  let isReview = false;
+  let isGolden = false;
+
+  // #6 錯題復仇：至少間隔 2 題後以高回饋「錯題復仇」回歸
+  const readyReviewIdx = ctx.state.policy.wrongReview
+    ? pl.reviewQueue.findIndex(item => pl.qCount >= item.readyAtQ)
+    : -1;
+
+  if (readyReviewIdx !== -1) {
+    const item = pl.reviewQueue.splice(readyReviewIdx, 1)[0];
+    isReview = true;
+    if (item.word && item.word.isMath) {
+      const mq = rebuildMathReviewQuestion(item.word);
+      pl.currentQ = { ...mq, dir: 'math', isReview: true, isGolden: false };
+      pl.timeLeft = pl.timeLimit;
+      pl.qStartTime = performance.now();
+      pl.activePointerId = null;
+      renderQuestion(side);
+      return;
+    }
+    if (item.word && item.word.isClock) {
+      const cq = generateClockQuestion(item.word.clockDir || resolveClockDir(pl), item.word);
+      pl.currentQ = { ...cq, dir: cq.clockDir, isReview: true, isGolden: false };
+      pl.timeLeft = pl.timeLimit;
+      pl.qStartTime = performance.now();
+      pl.activePointerId = null;
+      renderQuestion(side);
+      return;
+    }
+    const word = item.word;
+    buildAndRenderWordQuestion(pl, wb, side, word, true, false);
+    return;
+  }
+
+  if (pl.qCount >= pl.nextGoldenAt) {
+    isGolden = true;
+    pl.nextGoldenAt = pl.qCount + 5 + Math.floor(Math.random() * 3);
+  }
+
+  // Proportionally mix dynamic math, dynamic clock, and vocabulary decks
+  const mathW = wb.mathModes ? wb.mathModes.length : 0;
+  const clockW = wb.clockModes ? wb.clockModes.length : 0;
+  const canWord = wb.words && wb.words.length >= 4;
+  const wordW = canWord ? Math.max(1, wb.regularCount || 1) : 0;
+  const totalW = mathW + clockW + wordW;
+  let roll = Math.random() * Math.max(1, totalW);
+
+  if (mathW > 0 && roll < mathW) {
+    const mode = wb.mathModes[Math.floor(Math.random() * wb.mathModes.length)];
+    const mq = generateMathQuestion(mode);
+    pl.currentQ = { ...mq, dir: 'math', isReview: false, isGolden };
+    pl.timeLeft = pl.timeLimit;
+    pl.qStartTime = performance.now();
+    pl.activePointerId = null;
+    renderQuestion(side);
+    return;
+  }
+  roll -= mathW;
+
+  if (clockW > 0 && (roll < clockW || !canWord)) {
+    const cq = generateClockQuestion(resolveClockDir(pl));
+    pl.currentQ = { ...cq, dir: cq.clockDir, isReview: false, isGolden };
+    pl.timeLeft = pl.timeLimit;
+    pl.qStartTime = performance.now();
+    pl.activePointerId = null;
+    renderQuestion(side);
+    return;
+  }
+
+  const word = drawWordFromBag(pl, wb, isGolden);
+  buildAndRenderWordQuestion(pl, wb, side, word, false, isGolden);
+}
+
+function buildAndRenderWordQuestion(pl, wb, side, word, isReview, isGolden) {
+  let dir = ctx.state.policy.qType;
+  if (dir === 'mix') {
+    const dirs = ['en2zh', 'zh2en', 'listen'];
+    dir = dirs[Math.floor(Math.random() * dirs.length)];
+  }
+
+  // If this word has a picture icon, prefer picture distractors so all 4 buttons show big clean icons!
+  let distractorPool = wb.words.filter(w => w.en !== word.en);
+  if (word.icon) {
+    const iconPool = distractorPool.filter(w => !!w.icon);
+    if (iconPool.length >= 3) distractorPool = iconPool;
+  }
+  shuffle(distractorPool);
+  const choices = [word, ...distractorPool.slice(0, 3)];
+  shuffle(choices);
+  const isPicture = !!word.icon && choices.every(c => !!c.icon);
+
+  pl.currentQ = {
+    word,
+    dir,
+    isPicture,
+    isMath: false,
+    isClock: false,
+    isReview,
+    isGolden,
+    choices,
+    correctIdx: choices.findIndex(c => c.en === word.en)
+  };
+  pl.timeLeft = pl.timeLimit;
+  pl.qStartTime = performance.now();
+  pl.activePointerId = null;
+  renderQuestion(side);
+}
+
+export function renderQuestion(side) {
+  const battle = ctx.battle;
+  if (!battle) return;
+  const pl = battle.players[side];
+  const q = pl.currentQ;
+  const pEl = $('prompt-p' + side);
+  const spEl = $('speak-p' + side);
+  const sideBox = $('quiz-side-p' + side);
+  const memEl = $('memory-card-p' + side);
+  if (memEl) memEl.classList.add('hidden');
+
+  sideBox.classList.toggle('golden-mode', !!q.isGolden);
+  sideBox.classList.toggle('revenge-mode', !!q.isReview);
+  $('review-p' + side).classList.toggle('hidden', !q.isReview);
+  $('golden-p' + side).classList.toggle('hidden', !q.isGolden);
+
+  pEl.className = 'prompt-word';
+  if (q.isClock) {
+    if (q.clockDir === 'clock2time') {
+      pEl.innerHTML = renderClockSvg(q.word.hour, q.word.minute);
+      pEl.classList.add('prompt-clock');
+      spEl.classList.remove('hidden');
+    } else {
+      pEl.innerHTML = `<span class="clock-digital-badge">${escapeHtml(q.word.timeStr)}</span>`;
+      pEl.classList.add('prompt-clock-time');
+      spEl.classList.remove('hidden');
+      if (battle.active && !battle.paused && (ctx.state.policy.autoTts || ctx.state.policy.qType === 'listen') && q.speechZh && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
+        speakZh(q.speechZh);
+      }
+    }
+  } else if (q.isMath) {
+    pEl.textContent = q.prompt;
+    pEl.classList.add(q.promptStyle === 'count' ? 'prompt-count' : 'prompt-math');
+    spEl.classList.toggle('hidden', !q.speechZh);
+    if (battle.active && !battle.paused && ctx.state.policy.qType === 'listen' && q.speechZh && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
+      speakZh(q.speechZh);
+    }
+  } else if (q.isPicture && q.dir === 'zh2en') {
+    pEl.textContent = q.word.icon;
+    pEl.classList.add('prompt-emoji');
+    spEl.classList.add('hidden');
+  } else if (q.isPicture) {
+    pEl.textContent = q.dir === 'listen' ? '🎧 聽發音選圖片' : q.word.en;
+    spEl.classList.remove('hidden');
+    if (battle.active && !battle.paused && (q.dir === 'listen' || ctx.state.policy.autoTts) && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
+      speakWord(q.word.en);
+    }
+  } else if (q.dir === 'en2zh') {
+    pEl.textContent = q.word.en;
+    spEl.classList.remove('hidden');
+  } else if (q.dir === 'zh2en') {
+    pEl.textContent = q.word.zh;
+    spEl.classList.add('hidden');
+  } else {
+    pEl.textContent = '🎧 聽發音選答案';
+    spEl.classList.remove('hidden');
+    if (battle.active && !battle.paused && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
+      speakWord(q.word.en);
+    }
+  }
+
+  const keys = side === 1 ? ['A', 'S', 'D', 'F'] : ['J', 'K', 'L', ';'];
+  const grid = $('options-p' + side);
+  grid.innerHTML = '';
+
+  const showEmojiOpt = !q.isMath && !q.isClock && q.isPicture && q.dir !== 'zh2en';
+
+  q.choices.forEach((choice, idx) => {
+    const btn = document.createElement('button');
+    let extraCls = '';
+    if (q.isClock) extraCls = q.clockDir === 'time2clock' ? ' opt-clock' : ' opt-clock-text';
+    else if (q.isMath) extraCls = ' opt-math';
+    else if (showEmojiOpt) extraCls = ' opt-emoji';
+    btn.className = 'opt-btn' + extraCls;
+    btn.dataset.idx = String(idx);
+
+    if (q.isClock && q.clockDir === 'time2clock') {
+      btn.innerHTML = `<span class="opt-key">${keys[idx]}</span>${renderClockSvg(choice.hour, choice.minute)}`;
+      btn.setAttribute('aria-label', choice.zh);
+    } else if (q.isClock) {
+      btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-clock-time">${escapeHtml(choice.timeStr)}</span>`;
+      btn.setAttribute('aria-label', choice.zh);
+    } else if (q.isMath) {
+      btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-math-num">${escapeHtml(choice.zh)}</span>`;
+    } else if (showEmojiOpt) {
+      btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-emoji-icon">${escapeHtml(choice.icon)}</span>`;
+      btn.setAttribute('aria-label', choice.en);
+    } else {
+      const label = q.dir === 'zh2en' ? choice.en : choice.zh;
+      btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span>${escapeHtml(label)}</span>`;
+    }
+
+    // TRUE MULTI-TOUCH POINTERDOWN (zero 300ms delay, tracks independent fingers per side)
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      unlockAudio();
+      if (ctx.state.policy.playMode === 'ai' && side === 2) return;
+      pl.activePointerId = e.pointerId;
+      handleAnswer(side, idx, btn);
+    });
+    const clearPointer = (e) => {
+      if (pl.activePointerId === e.pointerId) {
+        pl.activePointerId = null;
+      }
+    };
+    btn.addEventListener('pointerup', clearPointer);
+    btn.addEventListener('pointercancel', clearPointer);
+    grid.appendChild(btn);
+  });
+}
+
