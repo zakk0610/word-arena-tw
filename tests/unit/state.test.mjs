@@ -1,0 +1,140 @@
+// Unit tests for state policy sanitization and storage migrations. Run: npm run test:unit
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  DEFAULT_POLICY,
+  STORAGE_KEY,
+  sanitizePolicy,
+  sanitizeCustomWordbanks,
+  loadState
+} from '../../js/state.js';
+
+function withMockStorage(initial, fn) {
+  const store = new Map(Object.entries(initial));
+  const prev = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => { store.set(k, String(v)); },
+    removeItem: (k) => { store.delete(k); }
+  };
+  try {
+    return fn(store);
+  } finally {
+    if (prev === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = prev;
+  }
+}
+
+test('sanitizePolicy: preserves valid overrides across enums, numbers, pinCode, booleans', () => {
+  const out = sanitizePolicy({
+    playMode: 'ai',
+    qType: 'listen',
+    timeLimit: 5,
+    maxHp: 3000,
+    wrongReview: false,
+    starWeight: 3,
+    wrongRule: 'hurt_self',
+    autoTts: false,
+    aiLevel: 'hard',
+    shieldEnabled: false,
+    superReq: 5,
+    p1BonusTime: 3,
+    p1DmgMult: 1.25,
+    p2BonusTime: 5,
+    p2DmgMult: 0.8,
+    pinEnabled: true,
+    pinCode: '9876',
+    rosterEnabled: false,
+    splitWb: true,
+    artStyle: 'style2',
+    bgmTrack: '2C',
+    bgmOn: false,
+    soundOn: false,
+    daylight: true
+  });
+  assert.equal(out.playMode, 'ai');
+  assert.equal(out.qType, 'listen');
+  assert.equal(out.timeLimit, 5);
+  assert.equal(out.maxHp, 3000);
+  assert.equal(out.wrongRule, 'hurt_self');
+  assert.equal(out.aiLevel, 'hard');
+  assert.equal(out.artStyle, 'style2');
+  assert.equal(out.bgmTrack, '2C');
+  assert.equal(out.pinCode, '9876');
+  assert.equal(out.daylight, true);
+  assert.equal(out.p1DmgMult, 1.25);
+});
+
+test('sanitizePolicy: rejects invalid enums, NaN/out-of-range numbers, non-booleans, unknown keys', () => {
+  const out = sanitizePolicy({
+    playMode: 'hacked',
+    qType: 123,
+    timeLimit: 99,
+    maxHp: 'NaN',
+    starWeight: -5,
+    superReq: 999,
+    p1BonusTime: -10,
+    p2DmgMult: 50,
+    pinCode: 'ab!@#',
+    bgmOn: 'yes',
+    daylight: 1,
+    __proto__: { polluted: true },
+    extraJunk: 'should be ignored'
+  });
+  assert.equal(out.playMode, DEFAULT_POLICY.playMode);
+  assert.equal(out.qType, DEFAULT_POLICY.qType);
+  assert.equal(out.timeLimit, DEFAULT_POLICY.timeLimit);
+  assert.equal(out.maxHp, DEFAULT_POLICY.maxHp);
+  assert.equal(out.starWeight, 1);
+  assert.equal(out.superReq, 10);
+  assert.equal(out.p1BonusTime, 0);
+  assert.equal(out.p2DmgMult, 3);
+  assert.equal(out.pinCode, '1234');
+  assert.equal(out.bgmOn, DEFAULT_POLICY.bgmOn);
+  assert.equal(out.daylight, DEFAULT_POLICY.daylight);
+  assert.equal('extraJunk' in out, false);
+});
+
+test('sanitizePolicy: handles null/undefined and allows timeLimit 0 (unlimited)', () => {
+  assert.deepEqual(sanitizePolicy(null), DEFAULT_POLICY);
+  assert.deepEqual(sanitizePolicy(undefined), DEFAULT_POLICY);
+  assert.equal(sanitizePolicy({ timeLimit: 0 }).timeLimit, 0);
+  assert.equal(sanitizePolicy({ timeLimit: '0' }).timeLimit, 0);
+});
+
+test('sanitizeCustomWordbanks: skips builtins, dedupes words, avoids colliding IDs', () => {
+  const out = sanitizeCustomWordbanks([
+    { id: 'wb-star-3', name: 'Fake Builtin', builtin: true, words: [{ en: 'cat', zh: '貓' }] },
+    { id: 'wb-star-3', name: 'Colliding ID', builtin: false, words: [{ en: 'Cat', zh: '貓' }, { en: 'cat', zh: '貓2' }] },
+    { id: 'empty', name: 'Empty', builtin: false, words: [{ en: '', zh: '無' }] }
+  ]);
+  assert.equal(out.length, 1);
+  assert.notEqual(out[0].id, 'wb-star-3');
+  assert.equal(out[0].words.length, 1);
+  assert.equal(out[0].words[0].en, 'Cat');
+});
+
+test('loadState: migrates legacy wordbank IDs, roster v4 typos, Zakk names, and studentStats keys', () => {
+  const saved = {
+    rosterVersion: 4,
+    defaultTimeVersion: 0,
+    selectedWbIds: ['wb-g3-u1'],
+    roster: ['11 李東驗', '11 陳雞豪', 'Zakk'],
+    p1Name: 'Zakk',
+    p2Name: '11 陳雞豪',
+    studentStats: { '11 陳雞豪': { wins: 2 } },
+    policy: { timeLimit: 5, playMode: 'invalid', maxHp: 1000 }
+  };
+  withMockStorage({ [STORAGE_KEY]: JSON.stringify(saved) }, () => {
+    const st = loadState();
+    assert.deepEqual(st.selectedWbIds, ['wb-star-3']);
+    assert.deepEqual(st.roster, ['10 李咚驗', '11 陳❤️豪']);
+    assert.equal(st.p1Name, '');
+    assert.equal(st.p2Name, '11 陳❤️豪');
+    assert.deepEqual(st.studentStats['11 陳❤️豪'], { wins: 2 });
+    assert.equal('11 陳雞豪' in st.studentStats, false);
+    assert.equal(st.policy.timeLimit, 10); // defaultTimeVersion 0 -> 1 resets timeLimit to 10
+    assert.equal(st.policy.playMode, 'dual'); // invalid enum sanitized
+    assert.equal(st.policy.maxHp, 1000);
+  });
+});

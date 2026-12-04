@@ -210,6 +210,59 @@ function sanitizeAiRecord(rawRec) {
   return out;
 }
 
+const POLICY_ENUMS = {
+  playMode: new Set(['dual', 'ai', 'turn']),
+  qType: new Set(['en2zh', 'zh2en', 'listen', 'mix']),
+  wrongRule: new Set(['heal_opp', 'hurt_self', 'streak_only']),
+  aiLevel: new Set(['easy', 'normal', 'hard']),
+  artStyle: new Set(['style1', 'style2']),
+  bgmTrack: new Set(['auto', 'random', '1A', '1B', '1C', '2A', '2B', '2C'])
+};
+const ALLOWED_TIME_LIMITS = new Set([0, 5, 8, 10, 15]);
+const POLICY_BOOLEANS = [
+  'wrongReview', 'autoTts', 'shieldEnabled', 'pinEnabled',
+  'rosterEnabled', 'splitWb', 'bgmOn', 'soundOn', 'daylight'
+];
+
+export function sanitizePolicy(rawPolicy) {
+  const src = (rawPolicy && typeof rawPolicy === 'object') ? rawPolicy : {};
+  const out = structuredClone(DEFAULT_POLICY);
+
+  for (const [k, allowed] of Object.entries(POLICY_ENUMS)) {
+    if (typeof src[k] === 'string' && allowed.has(src[k])) out[k] = src[k];
+  }
+
+  if (src.timeLimit !== undefined && src.timeLimit !== null && src.timeLimit !== '') {
+    const tl = Number(src.timeLimit);
+    if (ALLOWED_TIME_LIMITS.has(tl)) out.timeLimit = tl;
+  }
+
+  const pickNum = (key, lo, hi, round = false) => {
+    if (src[key] === undefined || src[key] === null || src[key] === '') return;
+    const n = Number(src[key]);
+    if (!Number.isFinite(n)) return;
+    const clamped = Math.max(lo, Math.min(hi, n));
+    out[key] = round ? Math.round(clamped) : clamped;
+  };
+  pickNum('maxHp', 500, 10000, true);
+  pickNum('starWeight', 1, 5, true);
+  pickNum('superReq', 1, 10, true);
+  pickNum('p1BonusTime', 0, 30);
+  pickNum('p2BonusTime', 0, 30);
+  pickNum('p1DmgMult', 0.25, 3);
+  pickNum('p2DmgMult', 0.25, 3);
+
+  if (src.pinCode !== undefined && src.pinCode !== null) {
+    const digits = String(src.pinCode).replace(/\D/g, '').slice(0, 6);
+    if (digits) out.pinCode = digits;
+  }
+
+  for (const k of POLICY_BOOLEANS) {
+    if (typeof src[k] === 'boolean') out[k] = src[k];
+  }
+  return out;
+}
+
 export function loadState() {
   try {
     const hasStorage = typeof localStorage !== 'undefined' && localStorage !== null;
@@ -220,12 +273,8 @@ export function loadState() {
 
       const prevTimeVer = Number(parsed.defaultTimeVersion || 0);
       const needsTimeDefaultSync = prevTimeVer < DEFAULT_TIME_VERSION;
-      const mergedPolicy = Object.assign({}, DEFAULT_POLICY, parsed.policy || {});
-      if (needsTimeDefaultSync || ![0, 5, 8, 10, 15].includes(Number(mergedPolicy.timeLimit))) {
-        mergedPolicy.timeLimit = 10;
-      } else {
-        mergedPolicy.timeLimit = Number(mergedPolicy.timeLimit);
-      }
+      const mergedPolicy = sanitizePolicy(parsed.policy);
+      if (needsTimeDefaultSync) mergedPolicy.timeLimit = 10;
 
       const { roster, p1Name, p2Name, needsRosterUpgrade, strippedZakkName } = migrateRosterAndNames(parsed, mergedPolicy);
       const nextState = {

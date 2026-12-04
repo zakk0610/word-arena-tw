@@ -3,7 +3,7 @@ import { HEROES } from './heroes.js';
 import { parseWordLines } from './wordbanks.js';
 import {
   ctx,
-  DEFAULT_POLICY,
+  sanitizePolicy,
   isZakkName,
   saveState,
   sanitizeCustomWordbanks
@@ -512,7 +512,7 @@ function wireBackupImportExport() {
           }
         }
         if (data.policy && typeof data.policy === 'object') {
-          state.policy = Object.assign({}, DEFAULT_POLICY, data.policy);
+          state.policy = sanitizePolicy(data.policy);
         }
         if (data.heroStats && typeof data.heroStats === 'object') state.heroStats = data.heroStats;
         if (Array.isArray(data.roster)) state.roster = data.roster.map(s => String(s).trim()).filter(Boolean);
