@@ -2070,7 +2070,7 @@ export function finishBattle(winnerSide) {
       const wrongHtml = sortedWrong.length
         ? sortedWrong.slice(0, 8).map(w => {
             const fixedCls = w.fixed ? ' fixed' : '';
-            const prefix = w.fixed ? '✓ 已復仇學會 · 🔊 ' : '● 🔊 ';
+            const prefix = w.fixed ? '✓ 已學會 🔊 ' : '● 🔊 ';
             if (w.isClock) {
               const tipAttr = w.fixed
                 ? `原本看錯時間，後來在錯題復仇答對學會了！點擊唸出時間`
