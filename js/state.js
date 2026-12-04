@@ -297,7 +297,7 @@ export function loadState() {
         p2Name
       };
       if ((needsRosterUpgrade || needsTimeDefaultSync || strippedZakkName) && hasStorage) {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState)); } catch (e) {}
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(buildPersistableState(nextState))); } catch (e) {}
       }
       return nextState;
     }
@@ -337,16 +337,21 @@ export function reloadState() {
 export function getBattle() { return ctx.battle; }
 export function setBattle(next) { ctx.battle = next; }
 
+function buildPersistableState(state) {
+  // Built-in wordbanks are always refreshed from DEFAULT_WORDBANKS on load; omit them to keep storage tiny (~3KB vs ~60KB).
+  // 不把彩蛋名字寫入預設名稱，確保重新整理後依然保持隱藏
+  return {
+    ...state,
+    wordbanks: Array.isArray(state.wordbanks) ? state.wordbanks.filter(w => w && !w.builtin) : [],
+    p1Name: isZakkName(state.p1Name) ? '' : (state.p1Name || ''),
+    p2Name: isZakkName(state.p2Name) ? '' : (state.p2Name || '')
+  };
+}
+
 export function saveState() {
   try {
     if (typeof localStorage !== 'undefined' && localStorage !== null) {
-      // 不把彩蛋名字寫入預設名稱，確保重新整理後依然保持隱藏
-      const toPersist = {
-        ...ctx.state,
-        p1Name: isZakkName(ctx.state.p1Name) ? '' : (ctx.state.p1Name || ''),
-        p2Name: isZakkName(ctx.state.p2Name) ? '' : (ctx.state.p2Name || '')
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(toPersist));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(buildPersistableState(ctx.state)));
     }
   } catch (e) {}
 }

@@ -2,11 +2,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  ctx,
   DEFAULT_POLICY,
   STORAGE_KEY,
   sanitizePolicy,
   sanitizeCustomWordbanks,
-  loadState
+  loadState,
+  saveState
 } from '../../js/state.js';
 
 function withMockStorage(initial, fn) {
@@ -137,4 +139,25 @@ test('loadState: migrates legacy wordbank IDs, roster v4 typos, Zakk names, and 
     assert.equal(st.policy.playMode, 'dual'); // invalid enum sanitized
     assert.equal(st.policy.maxHp, 1000);
   });
+});
+
+test('saveState: omits built-in wordbanks from localStorage while keeping custom wordbanks', () => {
+  const prevState = ctx.state;
+  const customWb = { id: 'wb-custom-test', name: 'Test', grade: '自訂', builtin: false, words: [{ en: 'sun', zh: '太陽', star: false }] };
+  ctx.state = { ...prevState, wordbanks: [customWb, ...prevState.wordbanks] };
+  try {
+    withMockStorage({}, (store) => {
+      saveState();
+      const raw = store.get(STORAGE_KEY);
+      assert.ok(raw && raw.length < 5000, `persisted state too large: ${raw?.length} bytes`);
+      const persisted = JSON.parse(raw);
+      assert.equal(persisted.wordbanks.length, 1);
+      assert.equal(persisted.wordbanks[0].id, 'wb-custom-test');
+      const reloaded = loadState();
+      assert.equal(reloaded.wordbanks[0].id, 'wb-custom-test');
+      assert.ok(reloaded.wordbanks.some(w => w.builtin));
+    });
+  } finally {
+    ctx.state = prevState;
+  }
 });

@@ -218,11 +218,16 @@ function wireTopbarAndToggles() {
 
 function wireSetupInputs() {
   // Setup inputs (live Zakk +500 buff preview & roster sync)
+  let nameSaveTimer = null;
+  const scheduleNameSave = () => {
+    if (nameSaveTimer) clearTimeout(nameSaveTimer);
+    nameSaveTimer = setTimeout(() => { nameSaveTimer = null; saveState(); }, 250);
+  };
   $('input-p1-name').oninput = (e) => {
     const { state } = ctx;
     const wasZakk = isZakkName(state.p1Name);
     state.p1Name = e.target.value;
-    saveState();
+    scheduleNameSave();
     renderRosterQuick('roster-quick-p1', 1);
     renderHeroStatsCard(1);
     if (!wasZakk && isZakkName(state.p1Name)) SFX.zakkBuff();
@@ -231,7 +236,7 @@ function wireSetupInputs() {
     const { state } = ctx;
     const wasZakk = isZakkName(state.p2Name);
     state.p2Name = e.target.value;
-    saveState();
+    scheduleNameSave();
     renderRosterQuick('roster-quick-p2', 2);
     renderHeroStatsCard(2);
     if (!wasZakk && isZakkName(state.p2Name)) SFX.zakkBuff();
