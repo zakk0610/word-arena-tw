@@ -1229,6 +1229,18 @@ export const CYBER_SPRITE_ASSETS = {
     cutinF: 'assets/cyber/blaze_cutin_f.webp',
     portraitVbM: '58 3 80 54',
     portraitVbF: '54 4 84 56'
+  },
+  frost: {
+    m: 'assets/cyber/frost_m.webp',
+    f: 'assets/cyber/frost_f.webp',
+    dmgM: 'assets/cyber/frost_dmg_m.webp',
+    dmgF: 'assets/cyber/frost_dmg_f.webp',
+    koM: 'assets/cyber/frost_ko_m.webp',
+    koF: 'assets/cyber/frost_ko_f.webp',
+    cutinM: 'assets/cyber/frost_cutin.webp',
+    cutinF: 'assets/cyber/frost_cutin_f.webp',
+    portraitVbM: '62 3 80 54',
+    portraitVbF: '56 3 84 56'
   }
 };
 

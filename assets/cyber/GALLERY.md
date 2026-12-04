@@ -15,7 +15,16 @@
 | **KO 單膝跪地戰敗** | ![熾 BLAZE 男版 KO](blaze_ko_m.webp) | ![熾 BLAZE 女版 KO](blaze_ko_f.webp) |
 | **16:9 必殺大特寫 Cut-In** | ![熾 BLAZE 男版必殺](blaze_cutin.webp) | ![熾 BLAZE 女版必殺](blaze_cutin_f.webp) |
 
-*(其餘 6 位角色 `霜 FROST`、`霆 VOLT`、`翠 SYLVIA`、`鎧 TITAN`、`星 NOVA`、`機神` 將逐位討論定型後陸續收錄於此！)*
+### 02 · `霜 FROST`（`THE ZERO LANCER` · 盾槍合一白金騎士）
+
+| 戰鬥狀態 | 👦 男版 | 👧 女版 |
+|---|---|---|
+| **滿血站姿（7.5 頭身）** | ![霜 FROST 男版站姿](frost_m.webp) | ![霜 FROST 女版站姿](frost_f.webp) |
+| **半血戰損（≤ 60% HP）** | ![霜 FROST 男版半血戰損](frost_dmg_m.webp) | ![霜 FROST 女版半血戰損](frost_dmg_f.webp) |
+| **KO 單膝跪地戰敗** | ![霜 FROST 男版 KO](frost_ko_m.webp) | ![霜 FROST 女版 KO](frost_ko_f.webp) |
+| **16:9 必殺大特寫 Cut-In** | ![霜 FROST 男版必殺](frost_cutin.webp) | ![霜 FROST 女版必殺](frost_cutin_f.webp) |
+
+*(其餘 5 位角色 `霆 VOLT`、`翠 SYLVIA`、`鎧 TITAN`、`星 NOVA`、`機神` 將逐位討論定型後陸續收錄於此！)*
 
 ---
 
