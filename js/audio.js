@@ -685,7 +685,10 @@ export const BGM = (() => {
       running = true;
       step = 0;
       nextNoteTime = ctx.currentTime + 0.04;
-      if (bgmGain) bgmGain.gain.setTargetAtTime(0.24, ctx.currentTime, 0.05);
+      if (bgmGain) {
+        bgmGain.gain.cancelScheduledValues(ctx.currentTime);
+        bgmGain.gain.setTargetAtTime(0.24, ctx.currentTime, 0.05);
+      }
       clearInterval(timer);
       timer = setInterval(tick, 45);
     },
@@ -696,6 +699,11 @@ export const BGM = (() => {
       timer = null;
       clearTimeout(duckTimer);
       duckTimer = null;
+      // Notes are scheduled ~140ms ahead and pads ring for ~1.7s: fade the BGM bus so music actually stops on KO/pause
+      if (audioCtx && bgmGain) {
+        bgmGain.gain.cancelScheduledValues(audioCtx.currentTime);
+        bgmGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.03);
+      }
     },
     restart() {
       if (!running) return;
