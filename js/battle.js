@@ -2,10 +2,11 @@
 import { ZAKK_MECHA_HERO, getHero, renderBattleHeroSvg } from './heroes.js';
 import { STAGE_THEMES, STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
 import { ctx, AI_TIERS, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
-import { unlockAudio, SFX, BGM } from './audio.js';
-import { clearVfx, resizeVfxCanvas, startVfxLoop } from './vfx.js';
+import { unlockAudio, SFX, BGM, speakWord, speakZh } from './audio.js';
+import { clearVfx, resizeVfxCanvas, startVfxLoop, vfxEffects, vfxParticles } from './vfx.js';
 import { $, escapeHtml, showToast, showView } from './ui.js';
 import {
+  SHAKE_CLASSES,
   atkActiveUntil,
   resetAttackAnims,
   scheduleBattleTimer,

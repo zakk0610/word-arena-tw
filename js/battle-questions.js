@@ -1,7 +1,7 @@
 /* ================= BATTLE SHUFFLE BAG & QUESTION RENDERING ================= */
 import { generateMathQuestion, generateClockQuestion, renderClockSvg } from './wordbanks.js';
 import { ctx } from './state.js';
-import { speakWord } from './audio.js';
+import { unlockAudio, speakWord, speakZh } from './audio.js';
 import { $, escapeHtml, shuffle } from './ui.js';
 import { scheduleBattleTimer } from './battle-timers.js';
 import { handleAnswer } from './battle-combat.js';

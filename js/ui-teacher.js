@@ -1,8 +1,8 @@
 /* ================= TEACHER & SETTINGS VIEW UI ================= */
 import { getHeroes } from './heroes.js';
-import { parseWordLines } from './wordbanks.js';
+import { gradeLabel, parseWordLines } from './wordbanks.js';
 import { ctx, saveState, getHeroStats } from './state.js';
-import { SFX } from './audio.js';
+import { SFX, speakWord } from './audio.js';
 import { $, escapeHtml, showToast, showView } from './ui-core.js';
 
 

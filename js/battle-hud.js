@@ -3,7 +3,7 @@ import { HERO_WIN_QUOTES, HERO_WIN_QUOTES_CYBER, renderHeroPortraitSvg } from '.
 import { STYLE_COPY } from './stages.js';
 import { ctx, AI_TIERS, saveState } from './state.js';
 import { SFX, BGM } from './audio.js';
-import { stopVfxLoop } from './vfx.js';
+import { stopVfxLoop, getFighterAnchor, vfxParticles } from './vfx.js';
 import { $, escapeHtml, showToast } from './ui.js';
 import { scheduleBattleTimer, clearAllBattleTimers, cleanupBattleResources } from './battle-timers.js';
 import { nextQuestion } from './battle-questions.js';

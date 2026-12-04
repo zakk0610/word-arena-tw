@@ -1,5 +1,6 @@
 /* ================= BATTLE COMBO, ANSWER & COMBAT RESOLUTION ================= */
 import { renderSuperCutinSvg } from './heroes.js';
+import { renderClockSvg } from './wordbanks.js';
 import { STYLE_COPY } from './stages.js';
 import { ctx, saveState } from './state.js';
 import { SFX, speakWord, speakZh } from './audio.js';
@@ -8,7 +9,9 @@ import {
   spawnHurtVfx,
   spawnAttackVfx,
   spawnHealVfx,
-  spawnFloatText
+  spawnFloatText,
+  vfxEffects,
+  vfxFloats
 } from './vfx.js';
 import { $, escapeHtml } from './ui.js';
 import {
@@ -20,7 +23,7 @@ import {
   resetAttackAnims
 } from './battle-timers.js';
 import { nextQuestion } from './battle-questions.js';
-import { updateAllHud, updateTurnVisual, finishBattle } from './battle-hud.js';
+import { updateAllHud, updateTurnVisual, scheduleAiMove, finishBattle } from './battle-hud.js';
 
 /* ================= COMBO, ANSWER & COMBAT RESOLUTION ================= */
 export function getComboMeta(combo) {
