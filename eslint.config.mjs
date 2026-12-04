@@ -1,5 +1,5 @@
 // Catches the class of bugs introduced by module splits: missing imports/exports and duplicate imports.
-// Run: npx eslint js/   (CI installs eslint + globals on the fly, see .github/workflows/lint.yml)
+// Run: npm run lint
 import globals from 'globals';
 
 export default [

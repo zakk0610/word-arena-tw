@@ -1,0 +1,16 @@
+{
+  "name": "word-arena-tw",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint js/",
+    "test:unit": "node --test \"tests/unit/*.test.mjs\"",
+    "test:e2e": "node tests/e2e/smoke.mjs",
+    "test": "npm run lint && npm run test:unit && npm run test:e2e"
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0",
+    "playwright": "^1.49.0"
+  }
+}

@@ -1,0 +1,119 @@
+// End-to-end smoke test: drives the real app in headless Chrome and fails on any uncaught page error.
+// Run: npm run test:e2e   (set CHROME_PATH to use a system Chrome instead of Playwright's Chromium)
+import { chromium } from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const STORAGE_KEY = 'word_arena_tw_state_v1';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml' };
+
+const server = http.createServer((req, res) => {
+  const rel = decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html');
+  const file = path.join(ROOT, path.normalize(rel));
+  if (!file.startsWith(ROOT)) { res.writeHead(403); res.end(); return; }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    res.end(data);
+  });
+}).listen(0);
+const BASE = `http://localhost:${server.address().port}/`;
+
+const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+const failures = [];
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+async function scenario(name, policy, fn) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && !m.text().includes('Failed to load resource')) errors.push(m.text()); });
+  page.on('response', r => { if (r.status() >= 400 && !r.url().endsWith('favicon.ico')) errors.push(`HTTP ${r.status()} ${r.url()}`); });
+  if (policy) {
+    await page.addInitScript(([key, pol]) => {
+      if (!sessionStorage.getItem('seeded')) {
+        localStorage.setItem(key, JSON.stringify({ defaultTimeVersion: 1, rosterVersion: 5, policy: pol }));
+        sessionStorage.setItem('seeded', '1');
+      }
+    }, [STORAGE_KEY, policy]);
+  }
+  const t0 = Date.now();
+  try {
+    await page.goto(BASE);
+    await page.waitForSelector('#view-home:not(.hidden)', { timeout: 5000 });
+    await fn(page);
+  } catch (e) {
+    errors.push('scenario failed: ' + e.message.split('\n')[0]);
+  }
+  const uniq = [...new Set(errors)];
+  console.log(`${uniq.length ? '✗' : '✓'} ${name} (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
+  uniq.forEach(e => console.log('    ' + e));
+  if (uniq.length) failures.push(name);
+  await page.close();
+}
+
+async function waitForBattle(page) {
+  await page.waitForSelector('#view-battle:not(.hidden)', { timeout: 5000 });
+  await sleep(4500); // countdown
+}
+
+async function mashUntilResult(page, keys, superKey, maxMs = 120000) {
+  const end = Date.now() + maxMs;
+  for (let i = 0; Date.now() < end; i++) {
+    await page.keyboard.press(keys[i % keys.length]);
+    if (superKey && i % 6 === 0) await page.keyboard.press(superKey);
+    await sleep(200);
+    if (await page.isVisible('#modal-result')) return;
+  }
+  throw new Error('result modal never appeared');
+}
+
+await scenario('teacher view renders all tabs', null, async (page) => {
+  await page.click('#btn-open-teacher');
+  await page.waitForSelector('#view-teacher:not(.hidden)', { timeout: 5000 });
+  for (const tab of await page.$$('#view-teacher [data-tab]')) {
+    await tab.click();
+    await sleep(150);
+  }
+});
+
+await scenario('AI battle: timeout, pause/resume, super, KO, rematch', { timeLimit: 5, maxHp: 1000, aiLevel: 'easy', wrongRule: 'hurt_self' }, async (page) => {
+  await page.click('#btn-quick-ai');
+  await sleep(400);
+  if (await page.isVisible('#btn-launch-battle')) await page.click('#btn-launch-battle');
+  await waitForBattle(page);
+  await sleep(6000); // let the 5s question timer expire (timeout path)
+  await page.click('#btn-battle-pause');
+  await page.waitForSelector('#modal-pause:not(.hidden)', { timeout: 3000 });
+  await sleep(500);
+  await page.click('#btn-resume');
+  await mashUntilResult(page, ['a', 's', 'd', 'f'], 'q');
+  await page.click('#btn-rematch');
+  await waitForBattle(page);
+  await page.keyboard.press('a');
+  await sleep(1000);
+});
+
+await scenario('two-player battle on one keyboard', { playMode: 'dual', timeLimit: 5 }, async (page) => {
+  await page.click('#btn-start-setup');
+  await page.waitForSelector('#view-setup:not(.hidden)', { timeout: 5000 });
+  await page.click('#btn-launch-battle');
+  await waitForBattle(page);
+  const end = Date.now() + 15000;
+  for (let i = 0; Date.now() < end; i++) {
+    await page.keyboard.press('asdf'[i % 4]);
+    await page.keyboard.press('jkl;'[(i + 1) % 4]);
+    await sleep(250);
+  }
+});
+
+await browser.close();
+server.close();
+if (failures.length) {
+  console.error(`\n${failures.length} scenario(s) failed`);
+  process.exit(1);
+}
+console.log('\nall smoke scenarios passed');

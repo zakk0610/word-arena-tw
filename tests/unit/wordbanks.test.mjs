@@ -1,0 +1,66 @@
+// Unit tests for pure question/word-bank logic. Run: npm run test:unit (node --test, no browser).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  DEFAULT_WORDBANKS,
+  parseWordLines,
+  generateMathQuestion,
+  generateClockQuestion
+} from '../../js/wordbanks.js';
+
+test('parseWordLines: tab / comma / space separators, star marks, blank lines', () => {
+  const out = parseWordLines('apple\t蘋果\n\nbanana,香蕉*\ncat 貓\n  dog ， 狗  \nice cream 冰淇淋⭐\n');
+  assert.deepEqual(out, [
+    { en: 'apple', zh: '蘋果', star: false },
+    { en: 'banana', zh: '香蕉', star: true },
+    { en: 'cat', zh: '貓', star: false },
+    { en: 'dog', zh: '狗', star: false },
+    { en: 'ice cream', zh: '冰淇淋', star: true }
+  ]);
+});
+
+test('parseWordLines: dedupes English case-insensitively and skips unparsable lines', () => {
+  const out = parseWordLines('Apple 蘋果\napple 蘋果2\nlonelyword\n');
+  assert.equal(out.length, 1);
+  assert.equal(out[0].en, 'Apple');
+});
+
+test('built-in word banks: unique ids, vocab banks have >=4 unique words', () => {
+  const ids = DEFAULT_WORDBANKS.map(w => w.id);
+  assert.equal(new Set(ids).size, ids.length, 'duplicate word bank id');
+  for (const wb of DEFAULT_WORDBANKS) {
+    if (wb.kind === 'math' || wb.kind === 'clock') continue;
+    assert.ok(wb.words.length >= 4, `${wb.id} has < 4 words`);
+    const ens = wb.words.map(w => w.en.toLowerCase());
+    assert.equal(new Set(ens).size, ens.length, `${wb.id} has duplicate English words`);
+    for (const w of wb.words) assert.ok(w.en && w.zh, `${wb.id} has an empty en/zh entry`);
+  }
+});
+
+const mathModes = [...new Set(DEFAULT_WORDBANKS.filter(w => w.kind === 'math').map(w => w.mathMode))];
+
+for (const mode of mathModes) {
+  test(`generateMathQuestion(${mode}): 4 unique choices, correct answer, non-negative`, () => {
+    for (let i = 0; i < 2000; i++) {
+      const q = generateMathQuestion(mode);
+      assert.equal(q.choices.length, 4);
+      const vals = q.choices.map(c => c.en);
+      assert.equal(new Set(vals).size, 4, `duplicate choices: ${vals}`);
+      assert.ok(q.correctIdx >= 0 && q.correctIdx < 4);
+      assert.equal(q.choices[q.correctIdx].en, String(q.word.ans));
+      assert.ok(vals.every(v => Number(v) >= 0), `negative choice: ${vals}`);
+    }
+  });
+}
+
+for (const dir of ['clock2time', 'time2clock']) {
+  test(`generateClockQuestion(${dir}): 4 unique choices with a valid answer`, () => {
+    for (let i = 0; i < 1000; i++) {
+      const q = generateClockQuestion(dir);
+      assert.equal(q.clockDir, dir);
+      assert.equal(q.choices.length, 4);
+      assert.equal(new Set(q.choices.map(c => c.en)).size, 4);
+      assert.ok(q.correctIdx >= 0 && q.correctIdx < 4);
+    }
+  });
+}
