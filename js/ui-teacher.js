@@ -196,7 +196,10 @@ export function renderPolicyControls() {
 
   $('pol-pin-code').value = p.pinCode || '1234';
   $('pol-pin-code').oninput = (e) => {
-    p.pinCode = e.target.value.replace(/\D/g, '').slice(0, 4) || '1234';
+    // Reflect the sanitized digits in the field so what the teacher sees is what gets saved
+    const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+    if (e.target.value !== digits) e.target.value = digits;
+    p.pinCode = digits || '1234';
     saveState();
   };
 }
