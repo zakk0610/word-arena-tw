@@ -1286,10 +1286,18 @@ export function startVfxLoop() {
           ctx.fill();
           ctx.restore();
         }
-        // 外層發光月牙氣刃
-        ctx.shadowColor = e.color;
-        ctx.shadowBlur = 18;
+        // 外層發光月牙氣刃（雙層柔和光暈取代高成本 shadowBlur）
         ctx.fillStyle = e.color;
+        ctx.globalAlpha = alpha * 0.32;
+        ctx.beginPath();
+        ctx.moveTo(sz * 0.74, 0);
+        ctx.quadraticCurveTo(sz * 0.14, -sz * 1.18, -sz * 0.66, -sz * 0.96);
+        ctx.quadraticCurveTo(sz * 0.14, 0, -sz * 0.66, sz * 0.96);
+        ctx.quadraticCurveTo(sz * 0.14, sz * 1.18, sz * 0.74, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.globalAlpha = Math.min(1, alpha * 1.15);
         ctx.beginPath();
         ctx.moveTo(sz * 0.65, 0);
         ctx.quadraticCurveTo(sz * 0.12, -sz * 1.05, -sz * 0.58, -sz * 0.85);
@@ -1298,7 +1306,6 @@ export function startVfxLoop() {
         ctx.closePath();
         ctx.fill();
         // 白熱鋒刃核心
-        ctx.shadowBlur = 0;
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
         ctx.moveTo(sz * 0.54, 0);
@@ -1318,22 +1325,24 @@ export function startVfxLoop() {
         const curLen = len * extend;
         const w = Math.max(2, (e.width || 16) * alpha);
 
-        ctx.globalAlpha = Math.min(1, alpha * 1.2);
         ctx.translate(e.x1, e.y1);
         ctx.rotate(ang);
 
-        // 主光束外暈 + 白熱核心
-        ctx.shadowColor = e.color;
-        ctx.shadowBlur = 16;
+        // 主光束外暈 + 白熱核心（分層筆劃取代 shadowBlur）
         ctx.lineCap = 'round';
-        ctx.strokeStyle = e.color;
-        ctx.lineWidth = w * 1.45;
         ctx.beginPath();
         ctx.moveTo(0, 0);
         ctx.lineTo(curLen, 0);
+
+        ctx.globalAlpha = alpha * 0.3;
+        ctx.strokeStyle = e.color;
+        ctx.lineWidth = w * 2.2;
         ctx.stroke();
 
-        ctx.shadowBlur = 0;
+        ctx.globalAlpha = Math.min(1, alpha * 1.2);
+        ctx.lineWidth = w * 1.45;
+        ctx.stroke();
+
         ctx.strokeStyle = e.accent || '#fef08a';
         ctx.lineWidth = w * 0.72;
         ctx.stroke();
@@ -1380,21 +1389,26 @@ export function startVfxLoop() {
         ctx.fillStyle = 'rgba(255,255,255,0.8)';
         ctx.fillRect(e.x - pw * 0.18, e.y - ph * 0.85, pw * 0.36, ph * 0.85 + 34);
       } else if (e.type === 'afterimageSlash') {
-        // 高速斜切居合斬痕（帶黑邊漫畫反差＋白熱刀光）
+        // 高速斜切居合斬痕（帶柔和外暈＋白熱刀光）
         const s = (e.size || 78) * (0.72 + (1 - alpha) * 0.55);
-        ctx.globalAlpha = Math.min(1, alpha * 1.25);
         ctx.translate(e.x, e.y);
         ctx.rotate(e.angle || -0.65);
-        ctx.shadowColor = e.color;
-        ctx.shadowBlur = 14;
         ctx.fillStyle = e.color;
+        ctx.globalAlpha = alpha * 0.32;
+        ctx.beginPath();
+        ctx.moveTo(-s * 1.08, 0);
+        ctx.quadraticCurveTo(0, -21 * alpha, s * 1.08, 0);
+        ctx.quadraticCurveTo(0, 21 * alpha, -s * 1.08, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.globalAlpha = Math.min(1, alpha * 1.25);
         ctx.beginPath();
         ctx.moveTo(-s, 0);
         ctx.quadraticCurveTo(0, -13 * alpha, s, 0);
         ctx.quadraticCurveTo(0, 13 * alpha, -s, 0);
         ctx.closePath();
         ctx.fill();
-        ctx.shadowBlur = 0;
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
         ctx.moveTo(-s * 0.85, 0);
@@ -1429,11 +1443,13 @@ export function startVfxLoop() {
         ctx.lineTo(px, py);
         ctx.stroke();
 
+        const starR = Math.max(4, (e.r || 12) * 1.3);
+        ctx.globalAlpha = alpha * 0.42;
+        ctx.fillStyle = e.color;
+        drawFiveStar(ctx, px, py, starR * 1.55, starR * 0.72);
+        ctx.globalAlpha = Math.min(1, alpha * 1.2);
         ctx.fillStyle = '#ffffff';
-        ctx.shadowColor = e.color;
-        ctx.shadowBlur = 14;
-        drawFiveStar(ctx, px, py, Math.max(4, (e.r || 12) * 1.3), Math.max(2, (e.r || 12) * 0.55));
-        ctx.shadowBlur = 0;
+        drawFiveStar(ctx, px, py, starR, Math.max(2, (e.r || 12) * 0.55));
       }
 
       ctx.restore();
@@ -1469,53 +1485,55 @@ export function startVfxLoop() {
     }
 
     // 3. Multi-Shape Manga Particles (streak, cross, diamond, star5, rock, circle)
-    for (let i = vfxParticles.length - 1; i >= 0; i--) {
-      const p = vfxParticles[i];
-      p.x += p.vx * step;
-      p.y += p.vy * step;
-      p.vy += (typeof p.gravity === 'number' ? p.gravity : 0.14) * step;
-      p.life -= 0.03 * step;
-      if (p.life <= 0) { vfxParticles.splice(i, 1); continue; }
-      const r = Math.max(0.6, p.r * Math.min(1, p.life));
+    if (vfxParticles.length) {
       ctx.save();
-      ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
-      ctx.fillStyle = p.color;
+      ctx.lineCap = 'round';
+      for (let i = vfxParticles.length - 1; i >= 0; i--) {
+        const p = vfxParticles[i];
+        p.x += p.vx * step;
+        p.y += p.vy * step;
+        p.vy += (typeof p.gravity === 'number' ? p.gravity : 0.14) * step;
+        p.life -= 0.03 * step;
+        if (p.life <= 0) { vfxParticles.splice(i, 1); continue; }
+        const r = Math.max(0.6, p.r * Math.min(1, p.life));
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+        ctx.fillStyle = p.color;
 
-      if (p.shape === 'streak') {
-        ctx.strokeStyle = p.color;
-        ctx.lineWidth = Math.max(1.5, r * 0.72);
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x - p.vx * 2.8, p.y - p.vy * 2.8);
-        ctx.stroke();
-      } else if (p.shape === 'cross') {
-        drawCrossStar(ctx, p.x, p.y, r * 1.65);
-      } else if (p.shape === 'diamond') {
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y - r * 1.4);
-        ctx.lineTo(p.x + r * 0.85, p.y);
-        ctx.lineTo(p.x, p.y + r * 1.4);
-        ctx.lineTo(p.x - r * 0.85, p.y);
-        ctx.closePath();
-        ctx.fill();
-      } else if (p.shape === 'star5') {
-        drawFiveStar(ctx, p.x, p.y, r * 1.5, r * 0.65);
-      } else if (p.shape === 'rock') {
-        ctx.strokeStyle = '#111827';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(p.x - r, p.y - r * 0.4);
-        ctx.lineTo(p.x + r * 0.4, p.y - r);
-        ctx.lineTo(p.x + r, p.y + r * 0.5);
-        ctx.lineTo(p.x - r * 0.5, p.y + r);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      } else {
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-        ctx.fill();
+        if (p.shape === 'streak') {
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = Math.max(1.5, r * 0.72);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - p.vx * 2.8, p.y - p.vy * 2.8);
+          ctx.stroke();
+        } else if (p.shape === 'cross') {
+          drawCrossStar(ctx, p.x, p.y, r * 1.65);
+        } else if (p.shape === 'diamond') {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y - r * 1.4);
+          ctx.lineTo(p.x + r * 0.85, p.y);
+          ctx.lineTo(p.x, p.y + r * 1.4);
+          ctx.lineTo(p.x - r * 0.85, p.y);
+          ctx.closePath();
+          ctx.fill();
+        } else if (p.shape === 'star5') {
+          drawFiveStar(ctx, p.x, p.y, r * 1.5, r * 0.65);
+        } else if (p.shape === 'rock') {
+          ctx.strokeStyle = '#111827';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(p.x - r, p.y - r * 0.4);
+          ctx.lineTo(p.x + r * 0.4, p.y - r);
+          ctx.lineTo(p.x + r, p.y + r * 0.5);
+          ctx.lineTo(p.x - r * 0.5, p.y + r);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.restore();
     }
