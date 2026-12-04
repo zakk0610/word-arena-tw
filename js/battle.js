@@ -4,14 +4,16 @@ import { STAGE_THEMES, STYLE_COPY, getStageTheme, getStageSceneSvg } from './sta
 import { ctx, AI_TIERS, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
 import { unlockAudio, SFX, BGM } from './audio.js';
 import { clearVfx, resizeVfxCanvas, startVfxLoop } from './vfx.js';
-import { $, showToast, showView } from './ui.js';
+import { $, escapeHtml, showToast, showView } from './ui.js';
 import {
+  atkActiveUntil,
+  resetAttackAnims,
   scheduleBattleTimer,
   clearCountdownTimers,
   cleanupBattleResources
 } from './battle-timers.js';
 import { nextQuestion } from './battle-questions.js';
-import { updateAllHud, battleTick, scheduleAiMove } from './battle-hud.js';
+import { updateAllHud, updateTurnVisual, battleTick, scheduleAiMove } from './battle-hud.js';
 
 export * from './battle-timers.js';
 export * from './battle-questions.js';

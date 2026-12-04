@@ -99,7 +99,7 @@ export function updateAllHud() {
   });
 }
 
-function updateTurnVisual() {
+export function updateTurnVisual() {
   const battle = ctx.battle;
   if (!battle) return;
   const isTurn = ctx.state.policy.playMode === 'turn';

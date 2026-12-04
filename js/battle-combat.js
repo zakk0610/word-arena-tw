@@ -10,7 +10,7 @@ import {
   spawnHealVfx,
   spawnFloatText
 } from './vfx.js';
-import { $ } from './ui.js';
+import { $, escapeHtml } from './ui.js';
 import {
   ATK_ANIM_CLASSES,
   SHAKE_CLASSES,
@@ -20,7 +20,7 @@ import {
   resetAttackAnims
 } from './battle-timers.js';
 import { nextQuestion } from './battle-questions.js';
-import { updateAllHud, finishBattle } from './battle-hud.js';
+import { updateAllHud, updateTurnVisual, finishBattle } from './battle-hud.js';
 
 /* ================= COMBO, ANSWER & COMBAT RESOLUTION ================= */
 export function getComboMeta(combo) {
