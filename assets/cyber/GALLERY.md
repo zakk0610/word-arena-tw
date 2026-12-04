@@ -1,20 +1,21 @@
 # 🎨 Word Arena TW — 風格 2（霓虹賽博漫畫）全圖片資產 Review 圖鑑
 
-> 本頁彙整已上傳至 GitHub `assets/cyber/` 的每一張角色立繪、KO 戰敗姿勢、16:9 必殺大特寫與高畫質戰鬥舞台，**免進入遊戲即可直接在 GitHub 逐張檢視與 Review**！
+> 本頁彙整已定案上傳至 GitHub `assets/cyber/` 的角色立繪與戰鬥舞台，**免進入遊戲即可直接在 GitHub 逐張檢視與 Review**！
 
 ---
 
-## 1. 角色原畫立繪・KO 戰敗・必殺特寫
+## 1. 已定案角色（4 狀態完整版：滿血站姿 → 半血戰損 → KO 跪地 → 16:9 必殺特寫）
 
 ### 01 · `熾 BLAZE`（`THE NEON BRAWLER`）
 
-| 動作／形態 | 👦 男版 | 👧 女版 |
+| 戰鬥狀態 | 👦 男版 | 👧 女版 |
 |---|---|---|
-| **7.5 頭身戰鬥站姿** | ![熾 BLAZE 男版站姿](blaze_m.webp) | ![熾 BLAZE 女版站姿](blaze_f.webp) |
-| **KO 單膝跪地戰敗姿勢** | ![熾 BLAZE 男版 KO](blaze_ko_m.webp) | ![熾 BLAZE 女版 KO](blaze_ko_f.webp) |
-| **16:9 必殺技大特寫 Cut-In** | ![熾 BLAZE 男版必殺特寫](blaze_cutin.webp) | ![熾 BLAZE 女版必殺特寫](blaze_cutin_f.webp) |
+| **滿血站姿（7.5 頭身）** | ![熾 BLAZE 男版站姿](blaze_m.webp) | ![熾 BLAZE 女版站姿](blaze_f.webp) |
+| **半血戰損（≤ 60% HP）** | ![熾 BLAZE 男版半血戰損](blaze_dmg_m.webp) | ![熾 BLAZE 女版半血戰損](blaze_dmg_f.webp) |
+| **KO 單膝跪地戰敗** | ![熾 BLAZE 男版 KO](blaze_ko_m.webp) | ![熾 BLAZE 女版 KO](blaze_ko_f.webp) |
+| **16:9 必殺大特寫 Cut-In** | ![熾 BLAZE 男版必殺](blaze_cutin.webp) | ![熾 BLAZE 女版必殺](blaze_cutin_f.webp) |
 
-*(其餘 6 位角色 `frost` / `volt` / `sylvia` / `titan` / `nova` / `機神` 拍板命名後將依同規格補齊並同步收錄於此表！)*
+*(其餘 6 位角色 `霜 FROST`、`霆 VOLT`、`翠 SYLVIA`、`鎧 TITAN`、`星 NOVA`、`機神` 將逐位討論定型後陸續收錄於此！)*
 
 ---
 

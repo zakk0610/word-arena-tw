@@ -4378,12 +4378,24 @@ body.style-cyber .arena-stage.stage-pvp .fighter-aura {
   );
 }
 
-/* 專屬 KO 單膝跪地戰敗立繪（不直接旋轉橫倒！） */
+/* 專屬半血戰損立繪（≤60% HP）與 KO 單膝跪地戰敗立繪（不直接旋轉橫倒！） */
+.cyber-hires-svg .sprite-dmg,
 .cyber-hires-svg .sprite-ko {
   display: none;
 }
 
-.fighter-wrap.ko .cyber-hires-svg.has-ko-art .sprite-main {
+.fighter-wrap.hp-mid:not(.ko) .cyber-hires-svg.has-dmg-art .sprite-main,
+.fighter-wrap.hp-low:not(.ko) .cyber-hires-svg.has-dmg-art .sprite-main {
+  display: none;
+}
+
+.fighter-wrap.hp-mid:not(.ko) .cyber-hires-svg.has-dmg-art .sprite-dmg,
+.fighter-wrap.hp-low:not(.ko) .cyber-hires-svg.has-dmg-art .sprite-dmg {
+  display: inline;
+}
+
+.fighter-wrap.ko .cyber-hires-svg.has-ko-art .sprite-main,
+.fighter-wrap.ko .cyber-hires-svg.has-ko-art .sprite-dmg {
   display: none;
 }
 

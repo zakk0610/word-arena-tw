@@ -1150,19 +1150,21 @@ export const CYBER_HERO_META = {
     superSub: '液壓爆炎拳套全開 · 貫穿防禦！'
   },
   frost: {
-    name: '零度・蒼刃',
-    short: '零度蒼刃',
-    en: 'ZERO-02',
-    color: '#00f0ff',
+    name: '霜 FROST',
+    short: '霜 FROST',
+    en: 'FROST',
+    titleEn: 'THE ZERO LANCER',
+    color: '#38bdf8',
     accent: '#ffffff',
     superName: '極寒軌道穿刺',
     superEn: 'ZERO RAILGUN',
-    superSub: '零度軌道冰槍齊射 · 凍結整條街區！'
+    superSub: '零度軌道冰槍齊射 · 凍結整座戰場！'
   },
   volt: {
-    name: '電弧・夜行',
-    short: '電弧夜行',
-    en: 'ARC-03',
+    name: '霆 VOLT',
+    short: '霆 VOLT',
+    en: 'VOLT',
+    titleEn: 'THE ARC PHANTOM',
     color: '#facc15',
     accent: '#00f0ff',
     superName: '高壓雷弧閃斬',
@@ -1170,9 +1172,10 @@ export const CYBER_HERO_META = {
     superSub: '暗巷電弧雙刀瞬斬 · 連環雷擊！'
   },
   sylvia: {
-    name: '霓弓・霓影',
-    short: '霓弓霓影',
-    en: 'LYNX-04',
+    name: '翠 SYLVIA',
+    short: '翠 SYLVIA',
+    en: 'SYLVIA',
+    titleEn: 'THE NEON ARCHER',
     color: '#00f5a0',
     accent: '#00f0ff',
     superName: '全息星矢齊射',
@@ -1180,19 +1183,21 @@ export const CYBER_HERO_META = {
     superSub: '瞄準鏡鎖定座標 · 光能箭雨傾瀉！'
   },
   titan: {
-    name: '重裝・破陣',
-    short: '重裝破陣',
-    en: 'RIOT-05',
-    color: '#ff5a1f',
+    name: '鎧 TITAN',
+    short: '鎧 TITAN',
+    en: 'TITAN',
+    titleEn: 'THE IRON BREAKER',
+    color: '#f97316',
     accent: '#f8fafc',
-    superName: '路障震爆重錘',
-    superEn: 'RIOT BREAKER',
-    superSub: '防暴路障甲＋液壓重錘 · 震碎街頭！'
+    superName: '重裝震爆盾擊',
+    superEn: 'AEGIS BREAKER',
+    superSub: '超重裝推進巨盾猛擊 · 震碎全場！'
   },
   nova: {
-    name: '駭法・星碼',
-    short: '駭法星碼',
-    en: 'CODE-06',
+    name: '星 NOVA',
+    short: '星 NOVA',
+    en: 'NOVA',
+    titleEn: 'THE CODE ORACLE',
     color: '#ff2a85',
     accent: '#00f0ff',
     superName: '星隕代碼轟炸',
@@ -1202,7 +1207,8 @@ export const CYBER_HERO_META = {
   zakk_mecha: {
     name: '機神',
     short: '機神',
-    en: 'MECHA-02',
+    en: 'OMEGA',
+    titleEn: 'OMEGA RAILGUNNER',
     color: '#00f0ff',
     accent: '#ff2a85',
     superName: '終極軌道殲滅砲',
@@ -1215,6 +1221,8 @@ export const CYBER_SPRITE_ASSETS = {
   blaze: {
     m: 'assets/cyber/blaze_m.webp',
     f: 'assets/cyber/blaze_f.webp',
+    dmgM: 'assets/cyber/blaze_dmg_m.webp',
+    dmgF: 'assets/cyber/blaze_dmg_f.webp',
     koM: 'assets/cyber/blaze_ko_m.webp',
     koF: 'assets/cyber/blaze_ko_f.webp',
     cutinM: 'assets/cyber/blaze_cutin.webp',
@@ -1298,15 +1306,18 @@ export function renderCyberHeroSvg(heroId, gender = 'm') {
   const u = ++_heroSvgUid;
   const isF = gender === 'f';
 
-  // 高精細賽博漫畫全比例原畫精靈（完整透明去背 WebP，直追參考圖帥度，無多餘向量鬥氣干擾！）
+  // 高精細賽博漫畫全比例原畫精靈（支援滿血站姿 / 半血戰損 / KO 跪地三態自動切換！）
   const hiRes = CYBER_SPRITE_ASSETS[heroId];
   if (hiRes) {
     const meta = CYBER_HERO_META[heroId] || {};
     const src = isF ? hiRes.f : hiRes.m;
+    const dmgSrc = isF ? hiRes.dmgF : hiRes.dmgM;
     const koSrc = isF ? hiRes.koF : hiRes.koM;
+    const cls = `hero-manga-svg cyber-hero-svg cyber-hires-svg${dmgSrc ? ' has-dmg-art' : ''}${koSrc ? ' has-ko-art' : ''}`;
     return `
-    <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg cyber-hero-svg cyber-hires-svg${koSrc ? ' has-ko-art' : ''}" aria-label="${meta.short || heroId}">
+    <svg viewBox="0 0 180 180" width="100%" height="100%" class="${cls}" aria-label="${meta.short || heroId}">
       <image class="sprite-main" href="${src}" x="22.5" y="0" width="135" height="180" preserveAspectRatio="xMidYMax meet"/>
+      ${dmgSrc ? `<image class="sprite-dmg" href="${dmgSrc}" x="22.5" y="0" width="135" height="180" preserveAspectRatio="xMidYMax meet"/>` : ''}
       ${koSrc ? `<image class="sprite-ko" href="${koSrc}" x="2" y="42" width="176" height="138" preserveAspectRatio="xMidYMax meet"/>` : ''}
       <g class="face-normal"></g><g class="face-hurt"></g><g class="face-cast"></g>
     </svg>`;
