@@ -691,12 +691,11 @@ export function renderHeroStatsCard(side) {
       <span class="badge">${displayHero.superName}</span>
     </div>
     <div class="hero-stats-body">
-      <button type="button" class="hero-live-stage side-p${side} hero-anim-${animKey}${isZakk ? ' is-zakk' : ''}" style="--hero-col:${displayHero.color}; --hero-acc:${displayHero.accent};" title="點擊展示招牌氣勢動作！">
+      <button type="button" class="hero-live-stage side-p${side} hero-anim-${animKey}${isZakk ? ' is-zakk' : ''}" style="--hero-col:${displayHero.color}; --hero-acc:${displayHero.accent};">
         <span class="hero-live-bg"></span>
         <span class="hero-live-sparks"><i></i><i></i><i></i><i></i><i></i></span>
         <span class="hero-live-ring"></span>
         <span class="hero-live-art">${displayHero.svg(gender)}</span>
-        <span class="hero-live-tag">▶ 點擊擺姿勢</span>
       </button>
       <div class="stat-bars">
         ${bars.map(b => `

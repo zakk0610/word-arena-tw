@@ -1215,8 +1215,8 @@ export const CYBER_SPRITE_ASSETS = {
     m: 'assets/cyber/blaze_m.webp',
     f: 'assets/cyber/blaze_f.webp',
     cutin: 'assets/cyber/blaze_cutin.webp',
-    portraitVbM: '56 3 76 76',
-    portraitVbF: '54 3 76 76'
+    portraitVbM: '78 3 38 38',
+    portraitVbF: '77 8 38 38'
   }
 };
 
@@ -1311,7 +1311,7 @@ export function renderCyberHeroSvg(heroId, gender = 'm') {
         </radialGradient>
       </defs>
       ${cyberInkAura(u, subCol, mainCol)}
-      <image href="${src}" x="0" y="0" width="180" height="180" preserveAspectRatio="xMidYMax meet"/>
+      <image href="${src}" x="22.5" y="0" width="135" height="180" preserveAspectRatio="xMidYMax meet"/>
       <g class="face-normal"></g><g class="face-hurt"></g><g class="face-cast"></g>
     </svg>`;
   }
@@ -1968,13 +1968,13 @@ export function buildHeroDamageLayers(hero, gender) {
 }
 
 export const HERO_PORTRAIT_VIEWBOX = {
-  blaze:      '43 13 87 87',
-  frost:      '43 12 87 87',
-  volt:       '44 12 87 87',
-  sylvia:     '42 13 87 87',
-  titan:      '40 10 88 88',
-  nova:       '38 8 94 94',
-  zakk_mecha: '40 8 92 92'
+  blaze:      '50 18 72 72',
+  frost:      '50 17 72 72',
+  volt:       '51 17 72 72',
+  sylvia:     '49 18 72 72',
+  titan:      '48 15 74 74',
+  nova:       '46 14 78 78',
+  zakk_mecha: '46 13 78 78'
 };
 
 export function renderHeroPortraitSvg(hero, gender = 'm') {
