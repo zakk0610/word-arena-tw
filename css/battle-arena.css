@@ -116,6 +116,7 @@ body.daylight .arena-floor {
     radial-gradient(circle at 82% 58%, rgba(220, 38, 38, 0.58), transparent 36%),
     radial-gradient(circle at 80% 42%, rgba(168, 85, 247, 0.38), transparent 32%),
     radial-gradient(circle at 50% 10%, rgba(239, 68, 68, 0.32), transparent 42%);
+  will-change: opacity;
   animation: bossStagePulse 2.4s ease-in-out infinite alternate;
 }
 .arena-stage.stage-ai-hard .hud-side.p2 .hp-fill {
@@ -141,6 +142,7 @@ body.daylight .arena-stage[class*="stage-ai-"] .hud-status-row {
 }
 
 .boss-sky-lightning {
+  will-change: opacity;
   animation: bossSkyFlash 3.6s steps(2) infinite;
 }
 
@@ -151,8 +153,8 @@ body.daylight .arena-stage[class*="stage-ai-"] .hud-status-row {
 
 @keyframes bossSkyFlash {
   0%, 74%, 82%, 90%, 100% { opacity: 0.14; }
-  76%, 80% { opacity: 1; filter: drop-shadow(0 0 12px #f43f5e); }
-  86% { opacity: 0.85; filter: drop-shadow(0 0 10px #c084fc); }
+  76%, 80% { opacity: 1; }
+  86% { opacity: 0.85; }
 }
 
 /* ===== 👹 魔王級專屬常駐霸氣鬥氣 (Demon King Fighting Spirit) ===== */
@@ -181,12 +183,12 @@ body.daylight .arena-stage[class*="stage-ai-"] .hud-status-row {
 
 .fighter-wrap.boss-aura .hero-manga-svg .ki-aura {
   opacity: 0.96;
-  filter: hue-rotate(-36deg) saturate(1.9) contrast(1.18) drop-shadow(0 0 10px rgba(239, 68, 68, 0.95));
+  filter: hue-rotate(-36deg) saturate(1.7);
   animation: bossKiRoar 0.24s ease-in-out infinite alternate;
 }
 
 .fighter-wrap.boss-aura .fighter-svg-box {
-  filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.85));
+  will-change: transform;
 }
 
 .fighter-wrap.boss-aura .fighter-aura {

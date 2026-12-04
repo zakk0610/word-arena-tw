@@ -811,7 +811,7 @@ export function startVfxLoop() {
       if (theme === 'ai-hard' && !b.ended) {
         const p2Pt = getFighterAnchor(2);
         // Continuous rising crimson-violet-gold fighting spirit flames around the Demon King
-        if (crossed(2) && vfxParticles.length < 180) {
+        if (crossed(4) && vfxParticles.length < 150) {
           const auraColors = ['#ef4444', '#dc2626', '#a855f7', '#f97316', '#fef08a'];
           for (let k = 0; k < 2; k++) {
             const spread = (Math.random() - 0.5) * 98;
@@ -847,7 +847,7 @@ export function startVfxLoop() {
           });
         }
         // Rising volcanic embers across the Demon Citadel stage
-        if (crossed(7) && vfxParticles.length < 180) {
+        if (crossed(12) && vfxParticles.length < 150) {
           vfxParticles.push({
             x: Math.random() * canvas.width,
             y: canvas.height + 6,

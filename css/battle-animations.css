@@ -241,8 +241,8 @@
 }
 
 @keyframes hurtKnockbackP1 {
-  0% { transform: translateX(0) scaleX(0.84) scaleY(1.14); filter: brightness(2.35) saturate(0.4) drop-shadow(0 0 18px #fff); }
-  14% { transform: translateX(-6px) scaleX(0.84) scaleY(1.14); filter: brightness(2.1) sepia(0.45) hue-rotate(-45deg) saturate(3.2) drop-shadow(0 0 16px #ef4444); }
+  0% { transform: translateX(0) scaleX(0.84) scaleY(1.14); filter: brightness(2.35) saturate(0.4); }
+  14% { transform: translateX(-6px) scaleX(0.84) scaleY(1.14); filter: brightness(2.1) sepia(0.45) hue-rotate(-45deg) saturate(3.2); }
   34% { transform: translateX(-28px) rotate(-11deg) scaleX(1.12) scaleY(0.88); filter: brightness(1.55) sepia(0.35) hue-rotate(-35deg) saturate(2.2); }
   62% { transform: translateX(9px) rotate(4deg) scaleX(0.95) scaleY(1.04); filter: brightness(1.15); }
   82% { transform: translateX(-5px) rotate(-2deg); filter: brightness(1.05); }
@@ -250,8 +250,8 @@
 }
 
 @keyframes hurtKnockbackP2 {
-  0% { transform: translateX(0) scaleX(0.84) scaleY(1.14); filter: brightness(2.35) saturate(0.4) drop-shadow(0 0 18px #fff); }
-  14% { transform: translateX(6px) scaleX(0.84) scaleY(1.14); filter: brightness(2.1) sepia(0.45) hue-rotate(-45deg) saturate(3.2) drop-shadow(0 0 16px #ef4444); }
+  0% { transform: translateX(0) scaleX(0.84) scaleY(1.14); filter: brightness(2.35) saturate(0.4); }
+  14% { transform: translateX(6px) scaleX(0.84) scaleY(1.14); filter: brightness(2.1) sepia(0.45) hue-rotate(-45deg) saturate(3.2); }
   34% { transform: translateX(28px) rotate(11deg) scaleX(1.12) scaleY(0.88); filter: brightness(1.55) sepia(0.35) hue-rotate(-35deg) saturate(2.2); }
   62% { transform: translateX(-9px) rotate(-4deg) scaleX(0.95) scaleY(1.04); filter: brightness(1.15); }
   82% { transform: translateX(5px) rotate(2deg); filter: brightness(1.05); }
