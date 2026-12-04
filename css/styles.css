@@ -613,6 +613,7 @@ body.daylight .badge.gold { color: #b45309; }
   border: 2px solid var(--border);
   border-radius: 16px;
   padding: 16px;
+  min-width: 0;
 }
 
 .player-card.p1 { border-color: rgba(249, 115, 22, 0.55); }
@@ -625,20 +626,12 @@ body.daylight .badge.gold { color: #b45309; }
   margin-top: 10px;
 }
 
-@media (max-width: 1020px) and (min-width: 821px) {
-  .hero-portrait-ring { width: 42px; height: 42px; }
-  .hero-opt-name { font-size: 10px; }
-}
-
-@media (max-width: 520px) {
-  .hero-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
-}
-
 .hero-option {
   padding: 6px 3px 5px;
   border-radius: 12px;
   background: var(--bg-panel-2);
   border: 2px solid transparent;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -662,7 +655,6 @@ body.daylight .badge.gold { color: #b45309; }
   border-color: var(--p1);
   background: var(--p1-soft);
   box-shadow: 0 0 16px rgba(249, 115, 22, 0.36);
-  transform: translateY(-1px);
 }
 
 .hero-option.selected-p2 {
@@ -671,13 +663,13 @@ body.daylight .badge.gold { color: #b45309; }
   border-color: var(--p2);
   background: var(--p2-soft);
   box-shadow: 0 0 16px rgba(14, 165, 233, 0.36);
-  transform: translateY(-1px);
 }
 
 .hero-portrait-ring {
   position: relative;
-  width: 60px;
-  height: 60px;
+  width: 58px;
+  height: 58px;
+  max-width: 100%;
   flex-shrink: 0;
 }
 
@@ -690,6 +682,12 @@ body.daylight .badge.gold { color: #b45309; }
   background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--hero-col, #f97316) 36%, transparent), rgba(9, 14, 26, 0.88) 78%);
   box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.45);
   transition: border-color 0.16s ease, box-shadow 0.18s ease, transform 0.16s ease;
+}
+
+.hero-opt-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 body.daylight .hero-opt-art {
@@ -745,6 +743,15 @@ body.daylight .hero-opt-art {
   font-size: 11px;
   line-height: 1.15;
   white-space: nowrap;
+}
+
+@media (max-width: 1100px) and (min-width: 821px) {
+  .hero-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .hero-portrait-ring { width: 56px; height: 56px; }
+}
+
+@media (max-width: 560px) {
+  .hero-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
 }
 
 .hero-option .hero-manga-svg .ki-aura {
@@ -4031,7 +4038,7 @@ body.style-cyber .hero-opt-art .hero-manga-svg {
   filter: drop-shadow(2px 2px 0 #05070c);
 }
 
-/* 1) SF6 / GGST 3x2 Full-Bleed Portrait Tiles (+45%~110% Face Size!) */
+/* 1) SF6 / GGST 3x2 Portrait Tiles — Unobstructed Face Framing & Clean Footer Label */
 body.style-cyber .hero-grid {
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
@@ -4046,58 +4053,68 @@ body.style-cyber .hero-option {
   border: 2px solid rgba(255, 255, 255, 0.16);
   background: #090d16;
   opacity: 1;
-  filter: saturate(0.76) brightness(0.86);
+  filter: saturate(0.82) brightness(0.9);
   transition: transform 0.14s ease, filter 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 body.style-cyber .hero-option:hover {
-  filter: saturate(1.05) brightness(1);
-  transform: translate(-1px, -2px);
+  filter: saturate(1.06) brightness(1);
+  transform: translateY(-2px);
   border-color: var(--hero-col, #00f0ff);
-  box-shadow: 3px 3px 0 var(--hero-col, #00f0ff);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), 2px 2px 0 var(--hero-col, #00f0ff);
 }
 
 body.style-cyber .hero-option.selected-p1 {
-  filter: saturate(1.08) brightness(1.05);
+  filter: saturate(1.08) brightness(1.04);
   border-color: #ffffff;
-  box-shadow: 0 0 0 2px #ff5a1f, 4px 4px 0 #ff5a1f;
-  transform: translate(-1px, -2px);
+  box-shadow: 0 0 0 2px #ff5a1f, 3px 3px 0 #ff5a1f;
+  transform: none;
 }
 
 body.style-cyber .hero-option.selected-p2 {
-  filter: saturate(1.08) brightness(1.05);
+  filter: saturate(1.08) brightness(1.04);
   border-color: #ffffff;
-  box-shadow: 0 0 0 2px #00f0ff, 4px 4px 0 #00f0ff;
-  transform: translate(-1px, -2px);
+  box-shadow: 0 0 0 2px #00f0ff, 3px 3px 0 #00f0ff;
+  transform: none;
 }
 
 body.style-cyber .hero-portrait-ring {
   width: 100%;
-  height: 88px;
+  height: 92px;
+  max-width: none;
 }
 
 body.style-cyber .hero-opt-art {
   border-radius: 0;
   border: none;
-  box-shadow: inset 0 -22px 18px -6px rgba(5, 7, 12, 0.92);
-  background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--hero-col, #ff5a1f) 30%, #141c2c), #070a10 82%);
+  box-shadow: inset 0 -10px 14px -8px rgba(5, 7, 12, 0.85);
+  background: radial-gradient(circle at 50% 44%, color-mix(in srgb, var(--hero-col, #ff5a1f) 32%, #141c2c), #070a10 85%);
   transform: none !important;
 }
 
 body.style-cyber .hero-opt-name {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 2;
-  padding: 12px 6px 4px;
+  position: static;
+  width: 100%;
+  padding: 5px 4px;
   font-size: 12px;
   font-weight: 900;
+  line-height: 1.2;
   letter-spacing: 0.04em;
   text-align: center;
   color: #f8fafc;
-  text-shadow: 0 1px 3px #05070c, 0 0 8px rgba(5, 7, 12, 0.95);
-  background: linear-gradient(180deg, transparent 0%, rgba(5, 7, 12, 0.88) 62%, rgba(5, 7, 12, 0.96) 100%);
+  text-shadow: 0 1px 2px #05070c;
+  background: #0b101b;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+body.style-cyber .hero-option.selected-p1 .hero-opt-name {
+  background: linear-gradient(90deg, rgba(255, 90, 31, 0.28), rgba(11, 16, 27, 0.96));
+  border-top-color: rgba(255, 90, 31, 0.55);
+}
+
+body.style-cyber .hero-option.selected-p2 .hero-opt-name {
+  background: linear-gradient(90deg, rgba(0, 240, 255, 0.26), rgba(11, 16, 27, 0.96));
+  border-top-color: rgba(0, 240, 255, 0.55);
 }
 
 body.style-cyber .hero-pick-badge {
@@ -4111,12 +4128,13 @@ body.style-cyber .hero-pick-badge {
   box-shadow: 2px 2px 0 #05070c;
 }
 
-@media (max-width: 1020px) and (min-width: 821px) {
-  body.style-cyber .hero-portrait-ring { width: 100%; height: 74px; }
-  body.style-cyber .hero-opt-name { font-size: 11px; }
+@media (max-width: 1100px) and (min-width: 821px) {
+  body.style-cyber .hero-portrait-ring { width: 100%; height: 80px; }
+  body.style-cyber .hero-opt-name { font-size: 11px; padding: 4px 3px; }
 }
-@media (max-width: 520px) {
-  body.style-cyber .hero-portrait-ring { width: 100%; height: 82px; }
+@media (max-width: 560px) {
+  body.style-cyber .hero-portrait-ring { width: 100%; height: 80px; }
+  body.style-cyber .hero-opt-name { font-size: 11px; padding: 4px 3px; }
 }
 
 /* 2) Per-Hero 4-Layer Arknights/Persona Showcase Backdrop (Distinct, Never Steals Focus!) */

@@ -1227,8 +1227,8 @@ export const CYBER_SPRITE_ASSETS = {
     koF: 'assets/cyber/blaze_ko_f.webp',
     cutinM: 'assets/cyber/blaze_cutin.webp',
     cutinF: 'assets/cyber/blaze_cutin_f.webp',
-    portraitVbM: '70 2 48 36',
-    portraitVbF: '68 6 48 36'
+    portraitVbM: '58 3 80 54',
+    portraitVbF: '54 4 84 56'
   }
 };
 
@@ -1971,13 +1971,27 @@ export const HERO_PORTRAIT_VIEWBOX = {
   zakk_mecha: '46 13 78 78'
 };
 
+export const CYBER_PORTRAIT_VIEWBOX = {
+  blaze:      '26 14 116 76',
+  frost:      '26 14 116 76',
+  volt:       '26 14 116 76',
+  sylvia:     '26 14 116 76',
+  titan:      '26 14 116 76',
+  nova:       '26 12 116 78',
+  zakk_mecha: '24 12 120 78'
+};
+
 export function renderHeroPortraitSvg(hero, gender = 'm') {
   const hiRes = hero.isCyber ? CYBER_SPRITE_ASSETS[hero.id] : null;
   const vb = hiRes
     ? (gender === 'f' ? hiRes.portraitVbF : hiRes.portraitVbM)
-    : (HERO_PORTRAIT_VIEWBOX[hero.id] || '42 12 88 88');
-  const sliceAttr = hero.isCyber ? ' preserveAspectRatio="xMidYMin slice"' : '';
-  return hero.svg(gender).replace('viewBox="0 0 180 180"', `viewBox="${vb}"${sliceAttr}`);
+    : (hero.isCyber
+        ? (CYBER_PORTRAIT_VIEWBOX[hero.id] || '26 14 116 76')
+        : (HERO_PORTRAIT_VIEWBOX[hero.id] || '42 12 88 88'));
+  const ratioAttr = hiRes
+    ? ' preserveAspectRatio="xMidYMax meet"'
+    : (hero.isCyber ? ' preserveAspectRatio="xMidYMid meet"' : '');
+  return hero.svg(gender).replace('viewBox="0 0 180 180"', `viewBox="${vb}"${ratioAttr}`);
 }
 
 /* ================= 專屬必殺特寫動作插畫（每位英雄獨立大招變身／武器爆發構圖！） ================= */
