@@ -45,7 +45,7 @@ export const DEFAULT_ROSTER = [
   '08 林千雨',
   '09 鄧脖瑞',
   '10 李東驗',
-  '11 陳雞豪',
+  '11 陳星豪',
   '12 陳勝勳',
   '13 宋臣羊',
   '14 李城千'
@@ -121,8 +121,8 @@ export function loadState() {
       }
       if (!selIds.length) selIds = [mergedWbs[0].id];
 
-      // Migrate saved rosters to v4 (fix 10 李東驗; Zakk hidden as pure Easter egg)
-      const ROSTER_VERSION = 4;
+      // Migrate saved rosters to v5 (fix 10 李東驗 & 11 陳星豪; Zakk hidden as pure Easter egg)
+      const ROSTER_VERSION = 5;
       const DEFAULT_TIME_VERSION = 1;
       const prevVer = Number(parsed.rosterVersion || 0);
       const prevTimeVer = Number(parsed.defaultTimeVersion || 0);
@@ -135,21 +135,34 @@ export function loadState() {
       } else {
         mergedPolicy.timeLimit = Number(mergedPolicy.timeLimit);
       }
+      const fixRosterName = (n) => {
+        if (n === '11 李東驗') return '10 李東驗';
+        if (typeof n === 'string' && n.includes('陳雞豪')) return n.replace(/陳雞豪/g, '陳星豪');
+        return n;
+      };
       let nextRoster = hasRoster ? parsed.roster : [...DEFAULT_ROSTER];
       if (needsRosterUpgrade) {
-        if ((prevVer === 2 || prevVer === 3) && hasRoster) {
+        if (prevVer >= 2 && prevVer < ROSTER_VERSION && hasRoster) {
           nextRoster = parsed.roster
             .filter(n => !isZakkName(n))
-            .map(n => (n === '11 李東驗' ? '10 李東驗' : n));
+            .map(fixRosterName);
           if (!nextRoster.length) nextRoster = [...DEFAULT_ROSTER];
         } else {
           mergedPolicy.rosterEnabled = true;
           nextRoster = [...DEFAULT_ROSTER];
         }
       }
-      const cleanedP1Name = isZakkName(parsed.p1Name) ? '' : (parsed.p1Name || '');
-      const cleanedP2Name = isZakkName(parsed.p2Name) ? '' : (parsed.p2Name || '');
+      const cleanedP1Name = isZakkName(parsed.p1Name) ? '' : fixRosterName(parsed.p1Name || '');
+      const cleanedP2Name = isZakkName(parsed.p2Name) ? '' : fixRosterName(parsed.p2Name || '');
       const strippedZakkName = cleanedP1Name !== (parsed.p1Name || '') || cleanedP2Name !== (parsed.p2Name || '');
+      const nextStudentStats = (parsed.studentStats && typeof parsed.studentStats === 'object') ? { ...parsed.studentStats } : {};
+      Object.keys(nextStudentStats).forEach(k => {
+        if (k.includes('陳雞豪')) {
+          const nk = k.replace(/陳雞豪/g, '陳星豪');
+          if (!nextStudentStats[nk]) nextStudentStats[nk] = nextStudentStats[k];
+          delete nextStudentStats[k];
+        }
+      });
       const sanitizeAiRecord = (rawRec) => {
         const out = { easy: { w: 0, l: 0 }, normal: { w: 0, l: 0 }, hard: { w: 0, l: 0 } };
         if (rawRec && typeof rawRec === 'object') {
@@ -179,7 +192,7 @@ export function loadState() {
         rosterVersion: ROSTER_VERSION,
         defaultTimeVersion: DEFAULT_TIME_VERSION,
         roster: nextRoster,
-        studentStats: (parsed.studentStats && typeof parsed.studentStats === 'object') ? parsed.studentStats : {},
+        studentStats: nextStudentStats,
         weakWords: (parsed.weakWords && typeof parsed.weakWords === 'object') ? parsed.weakWords : {},
         aiRecord: sanitizeAiRecord(parsed.aiRecord),
         p1Hero: parsed.p1Hero || 'blaze',
@@ -201,7 +214,7 @@ export function loadState() {
     selectedWbIdsP2: ['wb-math-k'],
     policy: structuredClone(DEFAULT_POLICY),
     heroStats: {},
-    rosterVersion: 4,
+    rosterVersion: 5,
     defaultTimeVersion: 1,
     roster: [...DEFAULT_ROSTER],
     studentStats: {},
