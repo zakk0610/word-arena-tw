@@ -48,19 +48,30 @@ export function downloadFile(filename, content, mime) {
 
 export function exportCsvReport() {
   const { state } = ctx;
+  const num = (v) => Number(v) || 0;
   const rows = [['學生姓名', '總場次', '勝場', '答對題數', '答錯題數', '正確率', '最高連擊']];
-  Object.entries(state.studentStats).forEach(([name, s]) => {
-    const tot = s.correct + s.wrong;
-    const acc = tot ? Math.round((s.correct / tot) * 100) + '%' : '0%';
-    rows.push([name, s.games, s.wins, s.correct, s.wrong, acc, s.maxCombo]);
-  });
+  Object.entries(state.studentStats)
+    .filter(([, s]) => s && typeof s === 'object')
+    .forEach(([name, s]) => {
+      const tot = num(s.correct) + num(s.wrong);
+      const acc = tot ? Math.round((num(s.correct) / tot) * 100) + '%' : '0%';
+      rows.push([name, num(s.games), num(s.wins), num(s.correct), num(s.wrong), acc, num(s.maxCombo)]);
+    });
   rows.push([]);
   rows.push(['常見錯字 (英文)', '中文解釋', '累計答錯次數']);
   Object.entries(state.weakWords)
-    .sort((a, b) => b[1].count - a[1].count)
-    .forEach(([en, info]) => rows.push([en, info.zh, info.count]));
+    .filter(([, info]) => info && typeof info === 'object')
+    .sort((a, b) => num(b[1].count) - num(a[1].count))
+    .forEach(([en, info]) => rows.push([en, info.zh, num(info.count)]));
 
-  const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  // Neutralize spreadsheet formula injection: text cells starting with = + - @ (or tab/CR) are
+  // prefixed with ' so Excel/Sheets show them as text (names and custom words are user input)
+  const cell = (c) => {
+    let v = String(c ?? '');
+    if (typeof c === 'string' && /^[=+\-@\t\r]/.test(v)) v = "'" + v;
+    return `"${v.replace(/"/g, '""')}"`;
+  };
+  const csv = '\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n');
   downloadFile('言靈決鬥場_班級學習統計.csv', csv, 'text/csv;charset=utf-8;');
   showToast('📊 已匯出班級學習統計 CSV（Excel 開啟不亂碼）');
 }
