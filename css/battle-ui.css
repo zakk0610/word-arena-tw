@@ -221,7 +221,8 @@ body.daylight .memory-card-pair span { color: #15803d; }
   height: 100%;
   width: 100%;
   background: var(--ok);
-  transition: width 0.1s linear;
+  transform-origin: left center;
+  will-change: transform;
 }
 
 .timer-bar.warn { background: var(--gold); }

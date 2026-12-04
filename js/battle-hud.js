@@ -115,22 +115,38 @@ export function battleTick() {
   const dt = Math.min(0.1, Math.max(0, (now - battle.lastTick) / 1000));
   battle.lastTick = now;
 
+  if (!battle._timerEls) {
+    battle._timerEls = {
+      1: { bar: $('timer-bar-p1'), text: $('timer-text-p1') },
+      2: { bar: $('timer-bar-p2'), text: $('timer-text-p2') }
+    };
+  }
+
   if (battle.active && !battle.paused && !battle.superFreeze) {
-    [1, 2].forEach(side => {
-      if (battle.ended) return;
-      if (ctx.state.policy.playMode === 'turn' && battle.turnSide !== side) return;
+    for (let side = 1; side <= 2; side++) {
+      if (battle.ended) break;
+      if (ctx.state.policy.playMode === 'turn' && battle.turnSide !== side) continue;
       const pl = battle.players[side];
+      const els = battle._timerEls[side];
       if (pl.timeLimit > 0) {
-        if (now < pl.lockUntil) return;
+        if (now < pl.lockUntil) continue;
         pl.timeLeft -= dt;
-        const ratio = Math.max(0, pl.timeLeft / pl.timeLimit);
-        const bar = $('timer-bar-p' + side);
-        if (bar) {
-          bar.style.width = (ratio * 100) + '%';
-          bar.className = 'timer-bar' + (ratio < 0.28 ? ' danger' : (ratio < 0.55 ? ' warn' : ''));
+        const ratio = Math.max(0, Math.min(1, pl.timeLeft / pl.timeLimit));
+        if (els.bar) {
+          els.bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+          const cls = 'timer-bar' + (ratio < 0.28 ? ' danger' : (ratio < 0.55 ? ' warn' : ''));
+          if (pl._lastTimerCls !== cls) {
+            pl._lastTimerCls = cls;
+            els.bar.className = cls;
+          }
         }
-        const tText = $('timer-text-p' + side);
-        if (tText) tText.textContent = Math.max(0, pl.timeLeft).toFixed(1) + 's';
+        if (els.text) {
+          const txt = Math.max(0, pl.timeLeft).toFixed(1) + 's';
+          if (pl._lastTimerTxt !== txt) {
+            pl._lastTimerTxt = txt;
+            els.text.textContent = txt;
+          }
+        }
 
         if (pl.timeLeft <= 0 && pl.currentQ && !pl.currentQ.answered) {
           pl.currentQ.answered = true;
@@ -150,12 +166,17 @@ export function battleTick() {
           }
         }
       } else {
-        const bar = $('timer-bar-p' + side);
-        if (bar) bar.style.width = '100%';
-        const tText = $('timer-text-p' + side);
-        if (tText) tText.textContent = '不限時';
+        if (els.bar && pl._lastTimerCls !== 'timer-bar-unlimited') {
+          pl._lastTimerCls = 'timer-bar-unlimited';
+          els.bar.style.transform = 'scaleX(1)';
+          els.bar.className = 'timer-bar';
+        }
+        if (els.text && pl._lastTimerTxt !== '不限時') {
+          pl._lastTimerTxt = '不限時';
+          els.text.textContent = '不限時';
+        }
       }
-    });
+    }
   }
 
   if (!battle.ended && ctx.battle && ctx.battle.matchId === battle.matchId) {
