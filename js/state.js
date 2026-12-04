@@ -36,20 +36,20 @@ export const AI_TIERS = {
 };
 
 export const DEFAULT_ROSTER = [
-  '01 黃振蜓',
-  '02 劉已橙',
-  '03 霖椅承',
-  '04 簡紙彥',
-  '05 黃尾達',
-  '06 溫蟻任',
-  '07 白壞天',
-  '08 林千魚',
-  '09 凳脖瑞',
-  '10 李凍驗',
-  '11 陳星蠔',
-  '12 陳勝燻',
-  '13 宋沉羊',
-  '14 李城鉛'
+  '01 黃振廷',
+  '02 劉已承',
+  '03 霖已承',
+  '04 簡旨彥',
+  '05 黃瑋達',
+  '06 溫已任',
+  '07 白懷天',
+  '08 林千雨',
+  '09 鄧脖瑞',
+  '10 李東驗',
+  '11 陳星豪',
+  '12 陳勝勳',
+  '13 宋臣羊',
+  '14 李城千'
 ];
 
 export const STORAGE_KEY = 'word_arena_tw_state_v1';
@@ -122,7 +122,7 @@ export function loadState() {
       }
       if (!selIds.length) selIds = [mergedWbs[0].id];
 
-      // Migrate saved rosters to v5 (fix legacy seat 10/11 typos; Zakk hidden as pure Easter egg)
+      // Migrate saved rosters to v5 (fix 10 李東驗 & 11 陳星豪; Zakk hidden as pure Easter egg)
       const ROSTER_VERSION = 5;
       const DEFAULT_TIME_VERSION = 1;
       const prevVer = Number(parsed.rosterVersion || 0);
@@ -137,8 +137,8 @@ export function loadState() {
         mergedPolicy.timeLimit = Number(mergedPolicy.timeLimit);
       }
       const fixRosterName = (n) => {
-        if (n === '11 李東驗') return '10 李凍驗';
-        if (typeof n === 'string' && n.includes('陳雞豪')) return n.replace(/陳雞豪/g, '陳星蠔');
+        if (n === '11 李東驗') return '10 李東驗';
+        if (typeof n === 'string' && n.includes('陳雞豪')) return n.replace(/陳雞豪/g, '陳星豪');
         return n;
       };
       let nextRoster = hasRoster ? parsed.roster : [...DEFAULT_ROSTER];
@@ -159,7 +159,7 @@ export function loadState() {
       const nextStudentStats = (parsed.studentStats && typeof parsed.studentStats === 'object') ? { ...parsed.studentStats } : {};
       Object.keys(nextStudentStats).forEach(k => {
         if (k.includes('陳雞豪')) {
-          const nk = k.replace(/陳雞豪/g, '陳星蠔');
+          const nk = k.replace(/陳雞豪/g, '陳星豪');
           if (!nextStudentStats[nk]) nextStudentStats[nk] = nextStudentStats[k];
           delete nextStudentStats[k];
         }
