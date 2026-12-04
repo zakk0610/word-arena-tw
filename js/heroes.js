@@ -1215,6 +1215,8 @@ export const CYBER_SPRITE_ASSETS = {
   blaze: {
     m: 'assets/cyber/blaze_m.webp',
     f: 'assets/cyber/blaze_f.webp',
+    koM: 'assets/cyber/blaze_ko_m.webp',
+    koF: 'assets/cyber/blaze_ko_f.webp',
     cutin: 'assets/cyber/blaze_cutin.webp',
     portraitVbM: '78 3 38 38',
     portraitVbF: '77 8 38 38'
@@ -1295,24 +1297,16 @@ export function renderCyberHeroSvg(heroId, gender = 'm') {
   const u = ++_heroSvgUid;
   const isF = gender === 'f';
 
-  // 高精細賽博漫畫全比例原畫精靈（完整透明去背 WebP，直追參考圖帥度！）
+  // 高精細賽博漫畫全比例原畫精靈（完整透明去背 WebP，直追參考圖帥度，無多餘向量鬥氣干擾！）
   const hiRes = CYBER_SPRITE_ASSETS[heroId];
   if (hiRes) {
     const meta = CYBER_HERO_META[heroId] || {};
-    const mainCol = meta.color || '#ff5a1f';
-    const subCol = meta.accent || '#00f0ff';
     const src = isF ? hiRes.f : hiRes.m;
+    const koSrc = isF ? hiRes.koF : hiRes.koM;
     return `
-    <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg cyber-hero-svg cyber-hires-svg" aria-label="${meta.short || heroId}">
-      <defs>
-        <radialGradient id="cb_aura_${u}" cx="50%" cy="56%" r="54%">
-          <stop offset="0%" stop-color="${subCol}" stop-opacity="0.72"/>
-          <stop offset="52%" stop-color="${mainCol}" stop-opacity="0.46"/>
-          <stop offset="100%" stop-color="#05070c" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-      ${cyberInkAura(u, subCol, mainCol)}
-      <image href="${src}" x="22.5" y="0" width="135" height="180" preserveAspectRatio="xMidYMax meet"/>
+    <svg viewBox="0 0 180 180" width="100%" height="100%" class="hero-manga-svg cyber-hero-svg cyber-hires-svg${koSrc ? ' has-ko-art' : ''}" aria-label="${meta.short || heroId}">
+      <image class="sprite-main" href="${src}" x="22.5" y="0" width="135" height="180" preserveAspectRatio="xMidYMax meet"/>
+      ${koSrc ? `<image class="sprite-ko" href="${koSrc}" x="2" y="42" width="176" height="138" preserveAspectRatio="xMidYMax meet"/>` : ''}
       <g class="face-normal"></g><g class="face-hurt"></g><g class="face-cast"></g>
     </svg>`;
   }
@@ -1855,24 +1849,11 @@ export function buildHeroDamageLayers(hero, gender) {
   const coreColor = hero.color || '#f97316';
 
   if (hero.hasHiResArt) {
-    const accColor = hero.accent || '#00f0ff';
     return `
-      <g class="dmg-mid">
-        <polyline points="24,52 38,44 32,60 44,54" fill="none" stroke="${accColor}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>
-        <polyline points="146,110 158,102 152,118 164,112" fill="none" stroke="${coreColor}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>
-      </g>
-      <g class="dmg-low">
-        <polyline points="18,96 36,84 28,104 46,94" fill="none" stroke="#fef08a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-        <polyline points="140,66 158,54 148,74 166,64" fill="none" stroke="#ff2a85" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-        <g class="dmg-steam">
-          <path d="M22 44 C16 44, 15 36, 21 34 C22 28, 31 28, 34 34 C39 35, 38 43, 32 44 Z" fill="#ffffff" fill-opacity="0.82" stroke="#05070c" stroke-width="1.6"/>
-        </g>
-      </g>
+      <g class="dmg-mid"></g>
+      <g class="dmg-low"></g>
       <g class="face-low"></g>
-      <g class="super-overdrive">
-        <circle cx="90" cy="90" r="78" fill="none" stroke="${accColor}" stroke-width="3.2" stroke-dasharray="14 8" opacity="0.9"/>
-        <path d="M12 152 L4 106 L22 114 L10 56 L40 70 L66 6 L92 30 L118 4 L136 52 L170 40 L158 96 L178 112 L154 154" fill="none" stroke="${coreColor}" stroke-width="3.2" stroke-linejoin="round" opacity="0.92"/>
-      </g>
+      <g class="super-overdrive"></g>
     `;
   }
 

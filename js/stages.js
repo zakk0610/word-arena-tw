@@ -126,133 +126,68 @@ function getCyberStageSceneSvg(themeKey, u) {
   const isHard = themeKey === 'ai-hard';
   const isNormal = themeKey === 'ai-normal';
   const isEasy = themeKey === 'ai-easy';
-  const accentA = isHard ? '#ff2a85' : (isNormal ? '#ff5a1f' : '#00f0ff');
-  const accentB = isHard ? '#00f0ff' : (isNormal ? '#00f0ff' : '#ff2a85');
-  const accentC = isEasy ? '#34d399' : '#ff5a1f';
-  const signLeft = isHard ? '警 報' : (isNormal ? '電 光' : '言 靈');
-  const signMid = isHard ? '零 號' : (isNormal ? '防 線' : '決 鬥');
-  const signRight = isHard ? '破 壞' : (isNormal ? '必 勝' : '激 戰');
-  const mangaSfx = isHard ? 'ドォォン!!' : 'ガガァン!!';
+  // Clean editorial sash palette inspired by WORD CLASH: bold single crimson/neon band over matte charcoal
+  const bandColA = isHard ? '#be123c' : (isNormal ? '#dc2626' : (isEasy ? '#0284c7' : '#d92638'));
+  const bandColB = isHard ? '#881337' : (isNormal ? '#991b1b' : (isEasy ? '#0369a1' : '#9f1239'));
+  const accentLine = isHard ? '#ff2a85' : (isEasy ? '#38bdf8' : '#00f0ff');
+  const stageCode = isHard ? 'SECTOR // OMEGA-04' : (isNormal ? 'SECTOR // KNIGHT-02' : (isEasy ? 'SECTOR // DRILL-01' : 'SECTOR // DUEL-00'));
 
   return `
     <svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" aria-hidden="true">
       <defs>
-        <linearGradient id="cb_sky_${u}" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${isHard ? '#0d0614' : '#141824'}"/>
-          <stop offset="48%" stop-color="${isHard ? '#1f0b24' : '#262d3d'}"/>
+        <linearGradient id="cb_bg_${u}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0a0d14"/>
+          <stop offset="55%" stop-color="#111622"/>
           <stop offset="100%" stop-color="#07090f"/>
         </linearGradient>
-        <radialGradient id="cb_center_${u}" cx="50%" cy="38%" r="54%">
-          <stop offset="0%" stop-color="${isHard ? '#ff2a85' : '#ffffff'}" stop-opacity="${isHard ? '0.36' : '0.46'}"/>
-          <stop offset="52%" stop-color="${accentA}" stop-opacity="0.16"/>
-          <stop offset="100%" stop-color="#05070c" stop-opacity="0"/>
+        <linearGradient id="cb_band_${u}" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="${bandColB}"/>
+          <stop offset="22%" stop-color="${bandColA}"/>
+          <stop offset="78%" stop-color="${bandColA}"/>
+          <stop offset="100%" stop-color="${bandColB}"/>
+        </linearGradient>
+        <radialGradient id="cb_spot_${u}" cx="50%" cy="48%" r="48%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16"/>
+          <stop offset="65%" stop-color="${bandColA}" stop-opacity="0.06"/>
+          <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
         </radialGradient>
-        <pattern id="cb_dots_${u}" width="10" height="10" patternUnits="userSpaceOnUse">
-          <circle cx="2" cy="2" r="1.15" fill="#ffffff" opacity="0.11"/>
-        </pattern>
-        <pattern id="cb_hazard_${u}" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
-          <rect width="13" height="26" fill="#090c14"/>
-          <rect x="13" width="13" height="26" fill="#e2e8f0"/>
+        <pattern id="cb_grid_${u}" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-width="0.7" opacity="0.045"/>
         </pattern>
       </defs>
 
-      <!-- Stark Monochrome Manga Alley Sky + Halftone Screen Tone -->
-      <rect width="1200" height="420" fill="url(#cb_sky_${u})"/>
-      <rect width="1200" height="420" fill="url(#cb_dots_${u})"/>
-      <ellipse cx="600" cy="175" rx="460" ry="185" fill="url(#cb_center_${u})"/>
+      <!-- Matte Obsidian Editorial Backdrop -->
+      <rect width="1200" height="420" fill="url(#cb_bg_${u})"/>
+      <rect width="1200" height="420" fill="url(#cb_grid_${u})"/>
 
-      <!-- Perspective Manga Street Vanishing Rays -->
-      <g stroke="#ffffff" opacity="0.14" stroke-width="1.6">
-        <line x1="600" y1="190" x2="0" y2="15"/>
-        <line x1="600" y1="190" x2="0" y2="115"/>
-        <line x1="600" y1="190" x2="0" y2="320"/>
-        <line x1="600" y1="190" x2="1200" y2="20"/>
-        <line x1="600" y1="190" x2="1200" y2="125"/>
-        <line x1="600" y1="190" x2="1200" y2="330"/>
-      </g>
+      <!-- Iconic Clean Horizontal Bold Color Band (Maximizes Character Silhouette Pop!) -->
+      <rect x="0" y="96" width="1200" height="196" fill="url(#cb_band_${u})" opacity="0.92"/>
+      <rect x="0" y="96" width="1200" height="196" fill="url(#cb_spot_${u})"/>
+      <line x1="0" y1="96" x2="1200" y2="96" stroke="#ffffff" stroke-width="1.5" opacity="0.28"/>
+      <line x1="0" y1="292" x2="1200" y2="292" stroke="#05070c" stroke-width="3" opacity="0.65"/>
 
-      <!-- Left & Right Stark Ink Cyberpunk Alley Buildings -->
-      <g fill="#0b0e16" stroke="#e2e8f0" stroke-width="2.4">
-        <polygon points="0,0 245,42 245,350 0,420"/>
-        <polygon points="245,68 380,104 380,315 245,350" fill="#131826"/>
-        <polygon points="1200,0 955,42 955,350 1200,420"/>
-        <polygon points="955,68 820,104 820,315 955,350" fill="#131826"/>
-        <!-- Distant Neo-Tokyo Megatowers -->
-        <rect x="445" y="102" width="68" height="195" fill="#111622" stroke="#94a3b8" stroke-width="1.6"/>
-        <rect x="556" y="76" width="88" height="225" fill="#0d111b" stroke="#cbd5e1" stroke-width="1.8"/>
-        <rect x="688" y="112" width="66" height="185" fill="#111622" stroke="#94a3b8" stroke-width="1.6"/>
+      <!-- Giant Subtle Translucent Watermark Typography Behind Fighters -->
+      <g text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-style="italic" fill="#05070c" opacity="0.16">
+        <text x="600" y="186" font-size="112" letter-spacing="14">WORD</text>
+        <text x="600" y="276" font-size="112" letter-spacing="14">ARENA</text>
       </g>
 
-      <!-- Building Ink Hatching & Windows -->
-      <g stroke="#05070c" stroke-width="2" opacity="0.72">
-        <line x1="28" y1="24" x2="28" y2="395"/>
-        <line x1="76" y1="32" x2="76" y2="380"/>
-        <line x1="1172" y1="24" x2="1172" y2="395"/>
-        <line x1="1124" y1="32" x2="1124" y2="380"/>
+      <!-- Minimal Crisp Editorial Tech Reticles & Margin Rules (Zero Visual Clutter) -->
+      <g stroke="#ffffff" stroke-width="1.2" opacity="0.22" fill="none">
+        <line x1="28" y1="96" x2="28" y2="292"/>
+        <line x1="1172" y1="96" x2="1172" y2="292"/>
+        <line x1="600" y1="84" x2="600" y2="108"/>
+        <line x1="600" y1="280" x2="600" y2="304"/>
+        <path d="M44 114 H62 M44 114 V132"/>
+        <path d="M1156 114 H1138 M1156 114 V132"/>
       </g>
-      <g fill="#e2e8f0" opacity="0.22">
-        <rect x="462" y="122" width="12" height="18"/><rect x="484" y="122" width="12" height="18"/>
-        <rect x="462" y="152" width="12" height="18"/><rect x="484" y="152" width="12" height="18"/>
-        <rect x="576" y="96" width="16" height="22"/><rect x="608" y="96" width="16" height="22"/>
-        <rect x="576" y="132" width="16" height="22"/><rect x="608" y="132" width="16" height="22"/>
-        <rect x="704" y="130" width="12" height="16"/><rect x="726" y="130" width="12" height="16"/>
-      </g>
+      <text x="52" y="316" fill="#94a3b8" opacity="0.45" font-size="10.5" font-weight="800" letter-spacing="3.5" font-family="ui-monospace, monospace">${stageCode}</text>
+      <text x="1148" y="316" text-anchor="end" fill="${accentLine}" opacity="0.55" font-size="10.5" font-weight="800" letter-spacing="3.5" font-family="ui-monospace, monospace">NEON LEXICON // 02</text>
 
-      <!-- Overhead Tangled Alley Power Lines (Signature Neo-Tokyo Ink Detail) -->
-      <g fill="none" stroke="#05070c" stroke-linecap="round">
-        <path d="M180 28 Q580 128 1020 34" stroke-width="3.6"/>
-        <path d="M120 68 Q610 156 1080 62" stroke-width="2.4"/>
-        <path d="M260 12 Q595 96 940 18" stroke-width="2"/>
-        <path d="M210 92 Q590 170 985 96" stroke-width="1.8" stroke="#cbd5e1" opacity="0.45"/>
-      </g>
-
-      <!-- Glowing Vertical Neon Signboards (Cyan / Street-Orange / Neon-Pink) -->
-      <g>
-        <!-- Left Cyan Neon Sign -->
-        <rect x="262" y="28" width="54" height="132" rx="4" fill="#07131d" stroke="${accentA}" stroke-width="3.5"/>
-        <text x="289" y="74" text-anchor="middle" fill="${accentA}" font-size="26" font-weight="900" font-family="system-ui, sans-serif">${signLeft.split(' ')[0]}</text>
-        <text x="289" y="114" text-anchor="middle" fill="#ffffff" font-size="26" font-weight="900" font-family="system-ui, sans-serif">${signLeft.split(' ')[1] || ''}</text>
-        <!-- Left Orange Street Sign -->
-        <rect x="334" y="88" width="40" height="84" rx="3" fill="#1c0d07" stroke="${accentC}" stroke-width="2.8"/>
-        <text x="354" y="124" text-anchor="middle" fill="${accentC}" font-size="18" font-weight="900" font-family="system-ui, sans-serif">${signMid.split(' ')[0]}</text>
-        <text x="354" y="152" text-anchor="middle" fill="#fef08a" font-size="18" font-weight="900" font-family="system-ui, sans-serif">${signMid.split(' ')[1] || ''}</text>
-        <!-- Right Magenta Neon Sign -->
-        <rect x="884" y="34" width="54" height="128" rx="4" fill="#1e0715" stroke="${accentB}" stroke-width="3.5"/>
-        <text x="911" y="78" text-anchor="middle" fill="${accentB}" font-size="26" font-weight="900" font-family="system-ui, sans-serif">${signRight.split(' ')[0]}</text>
-        <text x="911" y="118" text-anchor="middle" fill="#ffffff" font-size="26" font-weight="900" font-family="system-ui, sans-serif">${signRight.split(' ')[1] || ''}</text>
-        <!-- Small Accent Sign -->
-        <rect x="828" y="96" width="40" height="62" rx="3" fill="#091520" stroke="#00f0ff" stroke-width="2.4"/>
-        <text x="848" y="135" text-anchor="middle" fill="#00f0ff" font-size="20" font-weight="900" font-family="system-ui, sans-serif">02</text>
-      </g>
-
-      <!-- Street-Level Black & White Hazard Road Barricades -->
-      <g>
-        <polygon points="34,264 198,278 194,328 28,318" fill="url(#cb_hazard_${u})" stroke="#05070c" stroke-width="3.2"/>
-        <polygon points="1002,278 1166,264 1172,318 1006,328" fill="url(#cb_hazard_${u})" stroke="#05070c" stroke-width="3.2"/>
-      </g>
-
-      <!-- Wet Neon Asphalt Reflection & Street Paint Streaks -->
-      <rect x="0" y="315" width="1200" height="105" fill="#06080f" opacity="0.88"/>
-      <line x1="0" y1="316" x2="1200" y2="316" stroke="${accentA}" stroke-width="2.4" opacity="0.72"/>
-      <path d="M90 364 L270 352 M910 356 L1120 370" stroke="${accentB}" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
-      <path d="M360 374 L510 368 M690 368 L840 376" stroke="${accentC}" stroke-width="3.2" stroke-linecap="round" opacity="0.58"/>
-
-      <!-- Comic Ink Splatters & Graffiti Dots -->
-      <g fill="#05070c">
-        <circle cx="232" cy="242" r="5"/><circle cx="246" cy="252" r="2.8"/><circle cx="218" cy="260" r="3.2"/>
-        <circle cx="964" cy="238" r="5.5"/><circle cx="950" cy="250" r="3"/><circle cx="980" cy="254" r="2.6"/>
-      </g>
-      <g fill="${accentB}" opacity="0.75">
-        <circle cx="152" cy="348" r="4"/><circle cx="168" cy="356" r="2.5"/><circle cx="1048" cy="344" r="4.2"/>
-      </g>
-      <g fill="${accentA}" opacity="0.75">
-        <circle cx="318" cy="222" r="3.4"/><circle cx="888" cy="216" r="3.6"/>
-      </g>
-
-      <!-- Bold Vertical Manga Brush SFX Stamp -->
-      <g transform="translate(1055, 138) rotate(-6)" opacity="0.9">
-        <text x="0" y="0" text-anchor="middle" fill="#05070c" stroke="#ffffff" stroke-width="6" paint-order="stroke" font-size="34" font-weight="900" font-style="italic" font-family="system-ui, sans-serif">${mangaSfx}</text>
-      </g>
+      <!-- Clean Matte Obsidian Arena Floor Horizon -->
+      <rect x="0" y="330" width="1200" height="90" fill="#07090f" opacity="0.92"/>
+      <line x1="0" y1="330" x2="1200" y2="330" stroke="#ffffff" stroke-width="1" opacity="0.14"/>
+      <line x1="380" y1="330" x2="820" y2="330" stroke="${accentLine}" stroke-width="2" opacity="0.55"/>
     </svg>`;
 }
 

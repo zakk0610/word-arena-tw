@@ -360,16 +360,15 @@ export const SFX = {
   }
 };
 
-/* ---- Synthesized Arcade Battle BGM (132 BPM, zero external audio files) ---- */
+/* ---- Synthesized Battle BGM (Style 1: 132 BPM Anime Arcade / Style 2: 126 BPM Modern Cyber Electronic) ---- */
 export const BGM = (() => {
   let timer = null;
   let running = false;
   let step = 0;
   let nextNoteTime = 0;
   let noiseBuf = null;
-  const STEP_DUR = 60 / 132 / 4; // 16th note at 132 BPM (~0.1136s)
 
-  // Energetic 32-step anime/arcade arena groove (A minor -> F -> G -> E)
+  // Style 1: Energetic 32-step anime/arcade arena groove (A minor -> F -> G -> E)
   const LEAD = [
     440, 0, 523.25, 0, 659.25, 0, 587.33, 523.25,
     440, 0, 392.00, 440, 523.25, 0, 0, 0,
@@ -383,9 +382,29 @@ export const BGM = (() => {
     98.00, 0, 98.00, 0, 123.47, 0, 110, 0
   ];
 
+  // Style 2: Sleek modern cyber-tactical electronic battle groove (D minor -> Bb -> C -> A, 126 BPM)
+  const CYBER_BASS = [
+    73.42, 0, 73.42, 73.42, 0, 73.42, 87.31, 0,
+    73.42, 0, 73.42, 0, 65.41, 0, 73.42, 0,
+    58.27, 0, 58.27, 58.27, 0, 58.27, 65.41, 0,
+    65.41, 0, 65.41, 0, 55.00, 0, 65.41, 0
+  ];
+  const CYBER_ARP = [
+    293.66, 349.23, 440.00, 587.33, 440.00, 349.23, 523.25, 440.00,
+    293.66, 349.23, 440.00, 523.25, 440.00, 349.23, 329.63, 293.66,
+    233.08, 293.66, 349.23, 466.16, 349.23, 293.66, 440.00, 349.23,
+    261.63, 329.63, 392.00, 523.25, 440.00, 392.00, 329.63, 261.63
+  ];
+  const CYBER_LEAD = [
+    587.33, 0, 0, 523.25, 440.00, 0, 523.25, 0,
+    587.33, 0, 659.25, 0, 587.33, 0, 0, 0,
+    466.16, 0, 0, 440.00, 349.23, 0, 440.00, 0,
+    523.25, 0, 587.33, 0, 659.25, 0, 587.33, 0
+  ];
+
   function getNoiseBuffer(ctx) {
     if (noiseBuf && noiseBuf.sampleRate === ctx.sampleRate) return noiseBuf;
-    const len = Math.floor(ctx.sampleRate * 0.05);
+    const len = Math.floor(ctx.sampleRate * 0.14);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const data = buf.getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
@@ -393,8 +412,132 @@ export const BGM = (() => {
     return buf;
   }
 
-  function scheduleStep(s, t) {
+  function scheduleCyberStep(s, t, dur) {
+    const ctx = audioCtx;
+
+    // 1. Deep punchy electronic sub-kick (4-on-the-floor + syncopation)
+    if (s % 4 === 0 || s === 14 || s === 30) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(148, t);
+      osc.frequency.exponentialRampToValueAtTime(38, t + 0.11);
+      g.gain.setValueAtTime(s % 4 === 0 ? 0.44 : 0.24, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      osc.connect(g);
+      g.connect(bgmGain);
+      osc.start(t);
+      osc.stop(t + 0.15);
+    }
+
+    // 2. Snappy cyber snare/clap on beats 2 & 4 (steps 4, 12, 20, 28)
+    if (s % 8 === 4) {
+      const src = ctx.createBufferSource();
+      src.buffer = getNoiseBuffer(ctx);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1850, t);
+      bp.Q.setValueAtTime(1.1, t);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.22, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(bgmGain);
+      src.start(t);
+      src.stop(t + 0.12);
+    }
+
+    // 3. Sleek 16th-note electronic hi-hat pulse
+    if (s % 2 === 1 || s % 4 === 2) {
+      const src = ctx.createBufferSource();
+      src.buffer = getNoiseBuffer(ctx);
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(7200, t);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(s % 4 === 2 ? 0.11 : 0.055, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + (s % 4 === 2 ? 0.055 : 0.025));
+      src.connect(hp);
+      hp.connect(g);
+      g.connect(bgmGain);
+      src.start(t);
+      src.stop(t + 0.06);
+    }
+
+    // 4. Driving resonant sawtooth cyber bassline
+    const bassF = CYBER_BASS[s];
+    if (bassF) {
+      const osc = ctx.createOscillator();
+      const flt = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(bassF, t);
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(520, t);
+      flt.frequency.exponentialRampToValueAtTime(150, t + dur * 1.4);
+      flt.Q.setValueAtTime(3.2, t);
+      g.gain.setValueAtTime(0.28, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur * 1.5);
+      osc.connect(flt);
+      flt.connect(g);
+      g.connect(bgmGain);
+      osc.start(t);
+      osc.stop(t + dur * 1.6);
+    }
+
+    // 5. Crisp plucky synth arpeggio (Arknights / Neon Tactical atmosphere)
+    const arpF = CYBER_ARP[s];
+    if (arpF) {
+      const osc = ctx.createOscillator();
+      const flt = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(arpF, t);
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(2400, t);
+      flt.frequency.exponentialRampToValueAtTime(680, t + dur * 0.9);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.095, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.92);
+      osc.connect(flt);
+      flt.connect(g);
+      g.connect(bgmGain);
+      osc.start(t);
+      osc.stop(t + dur);
+    }
+
+    // 6. Modern detuned supersaw cyber lead melody
+    const leadF = CYBER_LEAD[s];
+    if (leadF) {
+      [-5, 5].forEach(detune => {
+        const osc = ctx.createOscillator();
+        const flt = ctx.createBiquadFilter();
+        const g = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(leadF, t);
+        osc.detune.setValueAtTime(detune, t);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(2200, t);
+        flt.frequency.exponentialRampToValueAtTime(920, t + dur * 2.1);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.075, t + 0.018);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur * 2.2);
+        osc.connect(flt);
+        flt.connect(g);
+        g.connect(bgmGain);
+        osc.start(t);
+        osc.stop(t + dur * 2.3);
+      });
+    }
+  }
+
+  function scheduleStep(s, t, dur) {
     if (!audioCtx || !bgmGain) return;
+    if (appCtx.state?.policy?.artStyle === 'style2') {
+      scheduleCyberStep(s, t, dur);
+      return;
+    }
     const ctx = audioCtx;
 
     // Lead melody (warm filtered square/triangle blend)
@@ -409,12 +552,12 @@ export const BGM = (() => {
       flt.frequency.setValueAtTime(1700, t);
       g.gain.setValueAtTime(0.001, t);
       g.gain.linearRampToValueAtTime(0.16, t + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.001, t + STEP_DUR * 1.7);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur * 1.7);
       osc.connect(flt);
       flt.connect(g);
       g.connect(bgmGain);
       osc.start(t);
-      osc.stop(t + STEP_DUR * 1.8);
+      osc.stop(t + dur * 1.8);
     }
 
     // Bassline
@@ -425,11 +568,11 @@ export const BGM = (() => {
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(bassF, t);
       g.gain.setValueAtTime(0.32, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + STEP_DUR * 1.75);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur * 1.75);
       osc.connect(g);
       g.connect(bgmGain);
       osc.start(t);
-      osc.stop(t + STEP_DUR * 1.85);
+      osc.stop(t + dur * 1.85);
     }
 
     // Kick drum on 0, 4, 8, 12...
@@ -471,13 +614,15 @@ export const BGM = (() => {
       audioCtx.resume().catch(() => {});
       return;
     }
+    const bpm = appCtx.state?.policy?.artStyle === 'style2' ? 126 : 132;
+    const stepDur = 60 / bpm / 4;
     const lookAhead = 0.14;
     if (nextNoteTime < audioCtx.currentTime - 0.2) {
       nextNoteTime = audioCtx.currentTime + 0.02;
     }
     while (nextNoteTime < audioCtx.currentTime + lookAhead) {
-      scheduleStep(step, nextNoteTime);
-      nextNoteTime += STEP_DUR;
+      scheduleStep(step, nextNoteTime, stepDur);
+      nextNoteTime += stepDur;
       step = (step + 1) % LEAD.length;
     }
   }

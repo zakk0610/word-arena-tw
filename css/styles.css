@@ -4042,31 +4042,38 @@ body.style-cyber .hero-opt-art {
 }
 
 body.style-cyber .hero-stats-body {
-  grid-template-columns: 156px 1fr;
+  grid-template-columns: 164px 1fr;
 }
 
 body.style-cyber .hero-live-stage {
-  width: 156px;
-  height: 198px;
+  width: 164px;
+  height: 214px;
   border-radius: 6px;
-  border: 2.5px solid #e2e8f0;
+  border: 2px solid rgba(255, 255, 255, 0.24);
   background:
-    radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px),
-    linear-gradient(145deg, #070a12 0%, #121827 60%, #1f0a1d 100%);
-  background-size: 8px 8px, 100% 100%;
-  box-shadow: 4px 4px 0 #00f0ff;
+    linear-gradient(180deg, #0b0e16 0%, #0b0e16 24%, color-mix(in srgb, var(--hero-col, #d92638) 78%, #111622) 24%, color-mix(in srgb, var(--hero-col, #d92638) 62%, #0b0e16) 76%, #080b12 76%, #080b12 100%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 3px 3px 0 rgba(0, 240, 255, 0.55);
+}
+
+body.style-cyber .hero-live-bg,
+body.style-cyber .hero-live-sparks {
+  display: none;
 }
 
 body.style-cyber .hero-live-art {
-  width: 150px;
-  height: 190px;
+  width: 156px;
+  height: 204px;
   margin-bottom: 2px;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.65));
 }
 
 body.style-cyber .hero-live-ring {
-  bottom: 8px;
-  width: 112px;
-  height: 18px;
+  bottom: 6px;
+  width: 108px;
+  height: 12px;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.72), transparent 72%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  animation: none;
 }
 
 /* 寫實 7.5 頭身格鬥立繪禁用果凍擠壓/歪斜，改用沉穩快打旋風呼吸待機 */
@@ -4095,14 +4102,67 @@ body.style-cyber .hero-live-stage .hero-live-art {
   line-height: 1.3;
 }
 
-/* WORD CLASH 風格：頂天立地 85% 舞台高挑站姿＋左右編輯風英文副標銘牌 */
+/* WORD CLASH 風格：上半舞台 49% / 下半答題區 51% 黃金比例＋85% 高度修長站姿 */
+body.style-cyber .arena-stage {
+  flex: 0 0 49%;
+  min-height: 250px;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+}
+
+body.style-cyber .arena-floor,
+body.style-cyber .arena-pillars {
+  display: none !important;
+}
+
+body.style-cyber .battle-hud {
+  padding: 6px 12px 2px;
+}
+
 body.style-cyber .fighters-layer {
-  padding-bottom: 4px;
+  padding: 0 clamp(6%, 11vw, 15%) 6px;
 }
 
 body.style-cyber .fighter-wrap:not(.zakk-giant) {
-  width: clamp(128px, 22dvh, 212px);
-  height: clamp(164px, 29.5dvh, 272px);
+  width: clamp(142px, 27dvh, 252px);
+  height: clamp(188px, 36dvh, 332px);
+}
+
+body.style-cyber .fighter-aura {
+  bottom: 2px;
+  width: 72%;
+  height: 14px;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.72) 0%, transparent 74%);
+  border: none;
+  box-shadow: none;
+  filter: blur(2px);
+}
+
+/* 專屬 KO 單膝跪地戰敗立繪（不直接旋轉橫倒！） */
+.cyber-hires-svg .sprite-ko {
+  display: none;
+}
+
+.fighter-wrap.ko .cyber-hires-svg.has-ko-art .sprite-main {
+  display: none;
+}
+
+.fighter-wrap.ko .cyber-hires-svg.has-ko-art .sprite-ko {
+  display: inline;
+}
+
+.fighter-wrap.ko:has(.cyber-hires-svg.has-ko-art),
+.fighter-wrap.p2.ko:has(.cyber-hires-svg.has-ko-art) {
+  transform: translateY(4px) !important;
+  opacity: 0.94;
+  filter: saturate(0.55) contrast(1.06) brightness(0.9);
+  animation: koKneelDrop 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes koKneelDrop {
+  0% { transform: translateY(-14px); opacity: 1; }
+  65% { transform: translateY(6px); opacity: 0.95; }
+  100% { transform: translateY(4px); opacity: 0.94; }
 }
 
 .cyber-stage-plate {
@@ -4198,34 +4258,40 @@ body.style-cyber .home-word-chip {
 body.style-cyber .home-word-chip.tone-purple { box-shadow: 3px 3px 0 #ff2a85; }
 body.style-cyber .home-word-chip.tone-fire { box-shadow: 3px 3px 0 #ff5a1f; }
 
-/* Battle Arena & Quiz Deck in Style 2 */
-body.style-cyber .arena-stage {
-  border-bottom: 4px solid #00f0ff;
-  box-shadow: 0 3px 0 #ff2a85;
+/* Sleek Editorial Quiz Deck in Style 2 (Harmonized Visual Weight with 49% Upper Stage!) */
+body.style-cyber .quiz-deck {
+  padding: 8px 12px 10px;
+  gap: 10px;
+  background: #070a10;
 }
 
 body.style-cyber .quiz-side {
   border-radius: 6px;
-  border-width: 2.5px;
+  border-width: 1.5px;
+  padding: 8px 12px 9px;
+  background: #0e131d;
+  box-shadow: none;
 }
 body.style-cyber .quiz-side.p1 {
-  border-color: #ff5a1f;
-  box-shadow: 4px 4px 0 rgba(255, 90, 31, 0.55);
+  border-color: rgba(255, 90, 31, 0.55);
+  border-top: 3px solid #ff5a1f;
 }
 body.style-cyber .quiz-side.p2 {
-  border-color: #00f0ff;
-  box-shadow: 4px 4px 0 rgba(0, 240, 255, 0.55);
+  border-color: rgba(0, 240, 255, 0.55);
+  border-top: 3px solid #00f0ff;
 }
 
 body.style-cyber .quiz-side.p1 .opt-btn {
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-left: 6px solid #ff5a1f;
-  box-shadow: 3px 3px 0 rgba(255, 90, 31, 0.45);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  border-left: 4px solid #ff5a1f;
+  background: #161c2a;
+  box-shadow: none;
 }
 body.style-cyber .quiz-side.p2 .opt-btn {
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-left: 6px solid #00f0ff;
-  box-shadow: 3px 3px 0 rgba(0, 240, 255, 0.45);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  border-left: 4px solid #00f0ff;
+  background: #161c2a;
+  box-shadow: none;
 }
 body.style-cyber.daylight .quiz-side.p1 .opt-btn,
 body.style-cyber.daylight .quiz-side.p2 .opt-btn {
