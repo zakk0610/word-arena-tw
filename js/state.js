@@ -281,17 +281,22 @@ export function getHeroStats(heroId, playerName = '') {
   const custom = (ctx.state && ctx.state.heroStats && ctx.state.heroStats[heroId]) || {};
   const zakkBuff = isZakkName(playerName);
   const bonus = zakkBuff ? 500 : 0;
+  // Non-numeric custom values (e.g. from an imported backup) fall back to the hero default instead of NaN
+  const pick = (key, lo, hi) => {
+    const n = Number(custom[key] ?? base[key]);
+    return Math.max(lo, Math.min(hi, Number.isFinite(n) ? n : base[key]));
+  };
   return {
     role: base.role,
     aiSpeed: base.aiSpeed,
     aiHealHp: base.aiHealHp,
     aiStyle: base.aiStyle,
     zakkBuff,
-    hp:  Math.max(500, Math.min(5000, Number(custom.hp  ?? base.hp)))  + bonus,
-    atk: Math.max(50,  Math.min(200,  Number(custom.atk ?? base.atk))) + bonus,
-    def: Math.max(0,   Math.min(50,   Number(custom.def ?? base.def))) + bonus,
-    mag: Math.max(100, Math.min(1000, Number(custom.mag ?? base.mag))) + bonus,
-    ult: Math.max(100, Math.min(1000, Number(custom.ult ?? base.ult))) + bonus
+    hp:  pick('hp', 500, 5000) + bonus,
+    atk: pick('atk', 50, 200) + bonus,
+    def: pick('def', 0, 50) + bonus,
+    mag: pick('mag', 100, 1000) + bonus,
+    ult: pick('ult', 100, 1000) + bonus
   };
 }
 
