@@ -1208,12 +1208,12 @@ export const CYBER_HERO_META = {
     name: '機神',
     short: '機神',
     en: 'OMEGA',
-    titleEn: 'OMEGA RAILGUNNER',
+    titleEn: 'THE OMEGA DRAGON',
     color: '#00f0ff',
     accent: '#ff2a85',
-    superName: '終極軌道殲滅砲',
-    superEn: 'OMEGA RAIL-CANNON',
-    superSub: '黑白墨線三砲全開 · 街區 1000% 制霸！'
+    superName: '極光虛空龍吐息',
+    superEn: 'OMEGA DRAGON BREATH',
+    superSub: '液態鉑金龍王覺醒 · 極光虛空吐息貫穿全場！'
   }
 };
 
@@ -1227,8 +1227,8 @@ export const CYBER_SPRITE_ASSETS = {
     koF: 'assets/cyber/blaze_ko_f.webp',
     cutinM: 'assets/cyber/blaze_cutin.webp',
     cutinF: 'assets/cyber/blaze_cutin_f.webp',
-    portraitVbM: '58 3 80 54',
-    portraitVbF: '54 4 84 56'
+    portraitVbM: '48 2 84 56',
+    portraitVbF: '46 3 86 57'
   },
   frost: {
     m: 'assets/cyber/frost_m.webp',
@@ -1239,8 +1239,8 @@ export const CYBER_SPRITE_ASSETS = {
     koF: 'assets/cyber/frost_ko_f.webp',
     cutinM: 'assets/cyber/frost_cutin.webp',
     cutinF: 'assets/cyber/frost_cutin_f.webp',
-    portraitVbM: '62 3 80 54',
-    portraitVbF: '56 3 84 56'
+    portraitVbM: '54 2 84 56',
+    portraitVbF: '54 2 84 56'
   },
   volt: {
     m: 'assets/cyber/volt_m.webp',
@@ -1251,8 +1251,8 @@ export const CYBER_SPRITE_ASSETS = {
     koF: 'assets/cyber/volt_ko_f.webp',
     cutinM: 'assets/cyber/volt_cutin.webp',
     cutinF: 'assets/cyber/volt_cutin_f.webp',
-    portraitVbM: '58 4 82 54',
-    portraitVbF: '54 4 84 56'
+    portraitVbM: '52 2 84 56',
+    portraitVbF: '50 2 86 57'
   },
   sylvia: {
     m: 'assets/cyber/sylvia_m.webp',
@@ -1263,8 +1263,44 @@ export const CYBER_SPRITE_ASSETS = {
     koF: 'assets/cyber/sylvia_ko_f.webp',
     cutinM: 'assets/cyber/sylvia_cutin.webp',
     cutinF: 'assets/cyber/sylvia_cutin_f.webp',
-    portraitVbM: '58 4 82 54',
-    portraitVbF: '54 4 84 56'
+    portraitVbM: '54 2 84 56',
+    portraitVbF: '52 2 84 56'
+  },
+  titan: {
+    m: 'assets/cyber/titan_m.webp',
+    f: 'assets/cyber/titan_f.webp',
+    dmgM: 'assets/cyber/titan_dmg_m.webp',
+    dmgF: 'assets/cyber/titan_dmg_f.webp',
+    koM: 'assets/cyber/titan_ko_m.webp',
+    koF: 'assets/cyber/titan_ko_f.webp',
+    cutinM: 'assets/cyber/titan_cutin.webp',
+    cutinF: 'assets/cyber/titan_cutin_f.webp',
+    portraitVbM: '62 2 86 57',
+    portraitVbF: '62 2 86 57'
+  },
+  nova: {
+    m: 'assets/cyber/nova_m.webp',
+    f: 'assets/cyber/nova_f.webp',
+    dmgM: 'assets/cyber/nova_dmg_m.webp',
+    dmgF: 'assets/cyber/nova_dmg_f.webp',
+    koM: 'assets/cyber/nova_ko_m.webp',
+    koF: 'assets/cyber/nova_ko_f.webp',
+    cutinM: 'assets/cyber/nova_cutin.webp',
+    cutinF: 'assets/cyber/nova_cutin_f.webp',
+    portraitVbM: '46 3 88 58',
+    portraitVbF: '46 3 88 58'
+  },
+  zakk_mecha: {
+    m: 'assets/cyber/mecha_stand.webp',
+    f: 'assets/cyber/mecha_stand.webp',
+    dmgM: 'assets/cyber/mecha_dmg.webp',
+    dmgF: 'assets/cyber/mecha_dmg.webp',
+    koM: 'assets/cyber/mecha_ko.webp',
+    koF: 'assets/cyber/mecha_ko.webp',
+    cutinM: 'assets/cyber/mecha_cutin.webp',
+    cutinF: 'assets/cyber/mecha_cutin.webp',
+    portraitVbM: '42 2 108 72',
+    portraitVbF: '42 2 108 72'
   }
 };
 

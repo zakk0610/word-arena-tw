@@ -197,6 +197,10 @@ body.style-cyber .hero-opt-art .hero-manga-svg {
   filter: drop-shadow(2px 2px 0 #05070c);
 }
 
+body.style-cyber .fighter-svg-box .cyber-hires-svg {
+  filter: drop-shadow(0 0 6px rgba(5, 7, 12, 0.88)) drop-shadow(0 3px 8px rgba(0, 0, 0, 0.72));
+}
+
 /* 1) SF6 / GGST 3x2 Portrait Tiles — Unobstructed Face Framing & Clean Footer Label */
 body.style-cyber .hero-grid {
   grid-template-columns: repeat(3, 1fr);
@@ -498,14 +502,14 @@ body.style-cyber .arena-stage::before {
     linear-gradient(0deg, rgba(5, 7, 12, 0.48) 0%, transparent 22%);
 }
 
-/* Option D (Ink-Manga Street PvP): extra top/bottom scrim so white HUD & plates stay 100% crisp */
+/* Option D v2 (Midnight Cyber-Manga Street PvP): balanced HUD scrim preserving midnight neon reflections */
 body.style-cyber .arena-stage.stage-pvp .arena-scene {
-  filter: brightness(0.92) contrast(1.04);
+  filter: contrast(1.03);
 }
 body.style-cyber .arena-stage.stage-pvp::before {
   background:
-    linear-gradient(180deg, rgba(5, 7, 12, 0.84) 0%, rgba(5, 7, 12, 0.42) 24%, transparent 46%),
-    linear-gradient(0deg, rgba(5, 7, 12, 0.62) 0%, rgba(5, 7, 12, 0.18) 18%, transparent 34%);
+    linear-gradient(180deg, rgba(5, 7, 12, 0.68) 0%, rgba(5, 7, 12, 0.22) 26%, transparent 44%),
+    linear-gradient(0deg, rgba(5, 7, 12, 0.46) 0%, transparent 24%);
 }
 
 body.style-cyber .arena-floor,
