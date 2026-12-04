@@ -266,6 +266,8 @@ export function togglePause(forcePaused) {
       if (pl.invulnUntil > 0) pl.invulnUntil += pauseDur;
       if (atkActiveUntil[side] > 0) atkActiveUntil[side] += pauseDur;
     });
+    // endSuperFreeze() shifts clocks by (now - superFreezeAt); exclude the pause so it isn't counted twice
+    if (battle.superFreeze && battle.superFreezeAt > 0) battle.superFreezeAt += pauseDur;
 
     $('modal-pause')?.classList.add('hidden');
 
