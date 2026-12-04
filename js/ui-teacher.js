@@ -211,30 +211,37 @@ export function renderRosterTab() {
 
   // Weak words
   const weakEl = $('class-weak-words');
-  const entries = Object.entries(state.weakWords).sort((a, b) => b[1].count - a[1].count).slice(0, 14);
+  // Coerce numeric fields: stats can come from an imported backup file and are rendered via innerHTML
+  const num = (v) => Number(v) || 0;
+  const entries = Object.entries(state.weakWords)
+    .filter(([, info]) => info && typeof info === 'object')
+    .sort((a, b) => num(b[1].count) - num(a[1].count))
+    .slice(0, 14);
   if (!entries.length) {
     weakEl.innerHTML = '<span style="color:var(--text-muted); font-size:13px;">尚無錯字紀錄，完成對戰後會自動統計常錯單字。</span>';
   } else {
     weakEl.innerHTML = entries.map(([en, info]) =>
-      `<span class="wrong-chip">${escapeHtml(en)} (${escapeHtml(info.zh)}) ×${info.count}</span>`
+      `<span class="wrong-chip">${escapeHtml(en)} (${escapeHtml(info.zh)}) ×${num(info.count)}</span>`
     ).join('');
   }
 
   // Student stats table
   const tbody = $('roster-stats-body');
-  const statsEntries = Object.entries(state.studentStats).sort((a, b) => b[1].wins - a[1].wins);
+  const statsEntries = Object.entries(state.studentStats)
+    .filter(([, s]) => s && typeof s === 'object')
+    .sort((a, b) => num(b[1].wins) - num(a[1].wins));
   if (!statsEntries.length) {
     tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted); text-align:center;">尚無對戰紀錄，快開始第一局吧！</td></tr>';
   } else {
     tbody.innerHTML = statsEntries.map(([name, s]) => {
-      const total = s.correct + s.wrong;
-      const acc = total ? Math.round((s.correct / total) * 100) + '%' : '-';
+      const total = num(s.correct) + num(s.wrong);
+      const acc = total ? Math.round((num(s.correct) / total) * 100) + '%' : '-';
       return `<tr>
         <td><strong>${escapeHtml(name)}</strong></td>
-        <td>${s.games}</td>
-        <td>${s.wins}</td>
+        <td>${num(s.games)}</td>
+        <td>${num(s.wins)}</td>
         <td>${acc}</td>
-        <td>${s.maxCombo}</td>
+        <td>${num(s.maxCombo)}</td>
       </tr>`;
     }).join('');
   }
