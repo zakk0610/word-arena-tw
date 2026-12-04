@@ -132,7 +132,8 @@ export function battleTick() {
         const tText = $('timer-text-p' + side);
         if (tText) tText.textContent = Math.max(0, pl.timeLeft).toFixed(1) + 's';
 
-        if (pl.timeLeft <= 0 && pl.currentQ) {
+        if (pl.timeLeft <= 0 && pl.currentQ && !pl.currentQ.answered) {
+          pl.currentQ.answered = true;
           const opp = battle.players[side === 1 ? 2 : 1];
           const isAiSide = ctx.state.policy.playMode === 'ai' && side === 2;
           pl.timeLeft = pl.timeLimit;

@@ -102,12 +102,14 @@ export function handleAnswer(side, choiceIdx, btnEl = null) {
   const now = performance.now();
   const pl = battle.players[side];
   const opp = battle.players[side === 1 ? 2 : 1];
-  if (!pl || !pl.currentQ) return;
+  if (!pl || !pl.currentQ || pl.currentQ.answered) return;
   if (choiceIdx < 0 || choiceIdx >= pl.currentQ.choices.length) return;
   if (now < pl.lockUntil) return; // Anti-double-tap protection (340ms)
   pl.lockUntil = now + 340;
 
   const q = pl.currentQ;
+  // Each question resolves once: the lock (980ms) expires before the next question (1000ms) arrives
+  q.answered = true;
   const isCorrect = choiceIdx === q.correctIdx;
   const isAiSide = ctx.state.policy.playMode === 'ai' && side === 2;
 
