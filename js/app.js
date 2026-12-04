@@ -425,6 +425,7 @@ function wireEvents() {
     const { state } = ctx;
     const idx = state.wordbanks.findIndex(w => w.id === ctx.editingWbId);
     if (idx < 0 || state.wordbanks[idx].builtin) return;
+    if (!confirm(`確定要刪除題庫「${state.wordbanks[idx].name}」嗎？此動作無法復原。`)) return;
     const removedId = state.wordbanks[idx].id;
     state.wordbanks.splice(idx, 1);
     ctx.editingWbId = state.wordbanks[0].id;
@@ -447,6 +448,7 @@ function wireEvents() {
   $('btn-export-csv').onclick = exportCsvReport;
 
   $('btn-clear-stats').onclick = () => {
+    if (!confirm('確定要清除所有學生的學習統計與錯字紀錄嗎？此動作無法復原（建議先匯出 CSV）。')) return;
     ctx.state.studentStats = {};
     ctx.state.weakWords = {};
     saveState();
