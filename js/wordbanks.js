@@ -492,6 +492,22 @@ yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;you
     ]
   },
 
+  // ─── ➕ 幼兒數學・1–10 加法（動態無限出題，純加法入門版）───
+  {
+    id: 'wb-math-add10',
+    name: '➕ 幼兒數學・1–10 加法',
+    grade: '大班',
+    kind: 'math',
+    mathMode: 'add10',
+    builtin: true,
+    words: [
+      { en: '1 + 2 = ?', zh: '3', star: false },
+      { en: '3 + 4 = ?', zh: '7', star: false },
+      { en: '5 + 3 = ?', zh: '8', star: false },
+      { en: '6 + 4 = ?', zh: '10', star: false }
+    ]
+  },
+
   // ─── 🔢 幼兒數學・10 以內加減法（動態無限出題，純數字版）───
   {
     id: 'wb-math-k',
@@ -572,10 +588,20 @@ export function generateMathQuestion(mathMode = 'k10') {
   let ans = 0;
   let speechZh = '';
   let exprKey = '';
-  const minOpt = 0;
+  let minOpt = 0;
   let maxOpt = 10;
 
-  if (mathMode === 'add20') {
+  if (mathMode === 'add10') {
+    // add10: 幼兒 1–10 純加法（答案 2..10，不含減法）
+    minOpt = 1;
+    maxOpt = 10;
+    const a = 1 + Math.floor(Math.random() * 9); // 1..9
+    const b = 1 + Math.floor(Math.random() * (10 - a)); // 1..(10-a)
+    ans = a + b;
+    prompt = `${a} + ${b} = ?`;
+    exprKey = `${a} + ${b}`;
+    speechZh = `${a} 加 ${b} 等於多少？`;
+  } else if (mathMode === 'add20') {
     maxOpt = 20;
     const isAdd = Math.random() < 0.55;
     if (isAdd) {

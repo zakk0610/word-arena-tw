@@ -443,7 +443,9 @@ export function renderSetupView() {
       const metaText = wb.kind === 'clock'
         ? '動態時鐘題 · 看鐘選時間／看時間選鐘 · 內建題庫'
         : (wb.kind === 'math'
-            ? '動態無限出題 · 純數字加減 · 內建題庫'
+            ? (wb.mathMode === 'add10'
+                ? '動態無限出題 · 1–10 純加法 · 內建題庫'
+                : '動態無限出題 · 純數字加減 · 內建題庫')
             : (wb.kind === 'picture'
                 ? `${wb.words.length} 字 · 聽音／大圖示免認國字 · 內建題庫`
                 : `${wb.words.length} 字${starCount ? ` · ⭐ ${starCount} 重點單字` : ''}${wb.builtin ? ' · 內建題庫' : ' · 自訂'}`));
