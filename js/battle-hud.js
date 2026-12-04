@@ -286,7 +286,7 @@ export function scheduleAiMove() {
 }
 
 /* ================= MATCH FINISH (IDEMPOTENT DOUBLE-KO SAFE) ================= */
-const formatFighterName = (pl) => pl.name === pl.hero.short ? pl.hero.short : `${pl.name}（${pl.hero.short}）`;
+const formatFighterName = (pl) => pl.name === pl.hero.short ? pl.hero.short : `${pl.name} · ${pl.hero.short}`;
 
 function stopBattleLoops(battle) {
   BGM.stop();
@@ -396,12 +396,12 @@ export function computeMatchMedals(pl, isWinner) {
     else if (pl.wrong === 0 && pl.correct >= 4) mainMedal = { icon: '🌟', label: '全對零失誤大師', cls: 'gold', tip: '本局答對 4 題以上且完全零失誤獲勝！' };
     else if (pl.speedCrits >= 3) mainMedal = { icon: '⚡', label: '閃電手速王', cls: 'cyan', tip: '本局達成 3 次以上「1.8 秒內閃電暴擊」答對！' };
     else if (pl.maxCombo >= 5) mainMedal = { icon: '🔥', label: '連斬霸主', cls: 'orange', tip: '本局連續答對達 5 題以上且拿下勝利！' };
-    else if (pl.revengeHits >= 2) mainMedal = { icon: '⚔️', label: '錯題復仇王者', cls: 'purple', tip: '本局成功訂正答對 2 次以上錯題復仇並贏得勝利！' };
+    else if (pl.revengeHits >= 2) mainMedal = { icon: '⚔️', label: '錯題再考王者', cls: 'purple', tip: '本局成功訂正答對 2 次以上錯題並贏得勝利！' };
     else mainMedal = { icon: '🏆', label: '單字制霸勇者', cls: 'gold', tip: '憑穩定作答實力贏得本局勝利！' };
   } else {
     // 敗者保底高光稱號（保護自尊，肯定本局亮點！）
     if (pl.shieldClutched || pl.awakened) mainMedal = { icon: '🛡️', label: '鋼鐵不屈鬥士', cls: 'orange', tip: '殘血覺醒或護盾保命撐到最後一刻，展現永不放棄的精神！' };
-    else if (pl.revengeHits >= 1) mainMedal = { icon: '⚔️', label: '錯題復仇者', cls: 'purple', tip: '本局成功把先前答錯的單字重新答對！' };
+    else if (pl.revengeHits >= 1) mainMedal = { icon: '⚔️', label: '錯題再考達人', cls: 'purple', tip: '本局成功把先前答錯的單字重新答對！' };
     else if (pl.speedCrits >= 2) mainMedal = { icon: '⚡', label: '疾風閃電快手', cls: 'cyan', tip: '本局達成 2 次以上 1.8 秒極速閃電作答！' };
     else if (pl.goldenHits >= 1) mainMedal = { icon: '🌟', label: '黃金加倍獵手', cls: 'gold', tip: '本局成功拿下高傷害黃金加倍題！' };
     else if (pl.maxCombo >= 3) mainMedal = { icon: '🔥', label: '連擊挑戰者', cls: 'orange', tip: '本局達成連續答對 3 題以上的精彩連擊！' };
@@ -410,9 +410,9 @@ export function computeMatchMedals(pl, isWinner) {
   const subMedals = [];
   if (pl.speedCrits > 0) subMedals.push({ text: `⚡ 閃電暴擊 ×${pl.speedCrits}`, tip: '1.8 秒內快速答對的次數，每次傷害提升 1.25 倍。' });
   if (pl.goldenHits > 0) subMedals.push({ text: `🌟 黃金加倍題 ×${pl.goldenHits}`, tip: '答對黃金加倍題的次數，傷害 1.8 倍並直接 +2 能量。' });
-  if (pl.revengeHits > 0) subMedals.push({ text: `⚔️ 錯題復仇 ×${pl.revengeHits}`, tip: '答錯單字稍後再考成功答對的次數，每次 +2 能量並補血 +80。' });
+  if (pl.revengeHits > 0) subMedals.push({ text: `⚔️ 錯題再考 ×${pl.revengeHits}`, tip: '答錯單字稍後再考成功答對的次數，每次 +2 能量並補血 +80。' });
   if (pl.healCrits > 0) subMedals.push({ text: `✨ 暴擊回血 ×${pl.healCrits}`, tip: '補血時觸發 10% 奇蹟暴擊（補血量 1.5 倍）的次數。' });
-  if (pl.shieldClutched) subMedals.push({ text: '🛡️ 1HP護盾保命', tip: '保命護盾擋下致命傷害，保留 1 HP 並瞬間集滿能量反攻！' });
+  if (pl.shieldClutched) subMedals.push({ text: '🛡️ 護盾保命', tip: '保命護盾擋下致命傷害，保留 1 滴血並瞬間集滿能量反攻！' });
   return { mainMedal, subMedals: subMedals.slice(0, 3) };
 }
 
@@ -426,19 +426,19 @@ function renderWrongChips(pl) {
     const prefix = w.fixed ? '✓ 已學會 🔊 ' : '● 🔊 ';
     if (w.isClock) {
       const tipAttr = w.fixed
-        ? `原本看錯時間，後來在錯題復仇答對學會了！點擊唸出時間`
+        ? `原本看錯時間，後來在錯題再考答對學會了！點擊唸出時間`
         : `本局看錯時間，點擊唸出正確時間`;
       return `<button type="button" class="wrong-chip speakable${fixedCls}" data-speech-zh="${escapeHtml(w.zh)}" title="${tipAttr}">${prefix}${escapeHtml(w.en)}（${escapeHtml(w.zh)}）</button>`;
     }
     if (w.isMath) {
       const zhSpoken = `${w.en.replace(/\+/g, '加').replace(/-/g, '減')} 等於 ${w.zh}`;
       const tipAttr = w.fixed
-        ? `原本算錯，後來在錯題復仇答對學會了！點擊唸出算式`
+        ? `原本算錯，後來在錯題再考答對學會了！點擊唸出算式`
         : `本局算錯題目，點擊唸出正確答案`;
       return `<button type="button" class="wrong-chip speakable${fixedCls}" data-speech-zh="${escapeHtml(zhSpoken)}" title="${tipAttr}">${prefix}${escapeHtml(w.en)} = ${escapeHtml(w.zh)}</button>`;
     }
     const tipAttr = w.fixed
-      ? `原本答錯，後來在錯題復仇答對學會了！點擊重聽：${escapeHtml(w.en)}`
+      ? `原本答錯，後來在錯題再考答對學會了！點擊重聽：${escapeHtml(w.en)}`
       : `本局答錯單字，點擊聽英語發音再記一次：${escapeHtml(w.en)}`;
     return `<button type="button" class="wrong-chip speakable${fixedCls}" data-word="${escapeHtml(w.en)}" title="${tipAttr}">${prefix}${escapeHtml(w.en)} · ${escapeHtml(w.zh)}</button>`;
   }).join('');
@@ -473,7 +473,7 @@ function renderResultBox(pl, isWin, winQuote, records) {
           ${recordHtml}
           ${quoteHtml}
           ${subMedalHtml}
-          <div class="stat-line res-tip-target" data-tip="❤️ 剩餘血量：對戰結束時剩餘的 HP 與最大血量上限。" title="對戰結束時剩餘的 HP 與最大血量上限"><span class="stat-lbl">剩餘血量 <span class="tip-dot">ⓘ</span></span><strong>${pl.hp} / ${pl.maxHp}</strong></div>
+          <div class="stat-line res-tip-target" data-tip="❤️ 剩餘血量：對戰結束時剩餘的血量與最大血量上限。" title="對戰結束時剩餘的血量與最大血量上限"><span class="stat-lbl">剩餘血量 <span class="tip-dot">ⓘ</span></span><strong>${pl.hp} / ${pl.maxHp}</strong></div>
           <div class="stat-line res-tip-target" data-tip="⚡ 答對題數 / 最快答題：本局答對的單字總數，以及單題最快答對秒數（1.8 秒內會觸發閃電暴擊）。" title="本局答對總題數與最快單題作答秒數"><span class="stat-lbl">答對題數 / 最快答題 <span class="tip-dot">ⓘ</span></span><strong>${pl.correct} 題 · ⚡ ${fastStr}</strong></div>
           <div class="stat-line res-tip-target" data-tip="🔥 最高連擊稱號：本局連續答對不斷線的最高次數（依連擊數分為 6 階稱號，連擊越高傷害與特效越強）。" title="本局連續答對不斷線的最高次數"><span class="stat-lbl">最高連擊稱號 <span class="tip-dot">ⓘ</span></span>${comboBadge}</div>
           <div style="margin-top:8px; font-size:12.5px; font-weight:800; color:var(--text-muted);">📝 本局答錯單字（點擊可聽英語發音）：</div>
@@ -490,7 +490,7 @@ function renderResultPanel(battle, winnerSide, copy, winQuote, aiRecText, newRec
   if (glossaryEl) glossaryEl.classList.add('hidden');
   const tipBarEl = $('res-tip-bar');
   if (tipBarEl) {
-    tipBarEl.textContent = '🔍 點擊或把滑鼠移到下方任一稱號／欄位可看說明，或按右上角「🔍 欄位說明」查看完整圖鑑。';
+    tipBarEl.textContent = '🔍 點擊或懸停下方欄位可看說明，或點右上「🔍 欄位說明」。';
     tipBarEl.classList.remove('active');
   }
 

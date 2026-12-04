@@ -73,7 +73,7 @@ export function exportCsvReport() {
   };
   const csv = '\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n');
   downloadFile('言靈決鬥場_班級學習統計.csv', csv, 'text/csv;charset=utf-8;');
-  showToast('📊 已匯出班級學習統計 CSV（Excel 開啟不亂碼）');
+  showToast('📊 已匯出 Excel 學習統計表');
 }
 
 export function applyThemeAndSoundUI() {

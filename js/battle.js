@@ -215,15 +215,15 @@ function renderBattleLabels(setup) {
   $('btn-super-atk-p1').textContent = `⚡ ${h1.superName} ${ult1}傷 [Q]`;
   $('btn-super-heal-p1').textContent = `💚 法術補血 +${s1.mag} [W/E]`;
   $('btn-super-atk-p2').textContent = `⚡ ${h2.superName} ${ult2}傷 [P]`;
-  $('btn-super-heal-p2').textContent = `💚 法術補血 +${s2.mag}（按 [ 鍵）`;
+  $('btn-super-heal-p2').textContent = `💚 法術補血 +${s2.mag} [鍵盤 [ ]`;
 
-  const qLabels = { en2zh: '英→中', zh2en: '中→英', listen: '聽音→中', mix: '混合' };
+  const qLabels = { en2zh: '英→中', zh2en: '中→英', listen: '聽音', mix: '混合題型' };
   $('hud-mode-badge').textContent = `${themeCfg.badge} · ${qLabels[p.qType]}`;
   $('battle-footer-hint').textContent =
     p.playMode === 'turn'
-      ? '回合輪流戰：輪到亮起的一方作答！集滿能量可二選一發動「⚡必殺技」或「💚法術補血」！'
+      ? '輪流作答：輪到亮起的一方作答！集滿能量可二選一發動「⚡必殺技」或「💚法術補血」'
       : (p.playMode === 'ai'
-          ? '單人對戰 AI：A/S/D/F 或 1/2/3/4 答題 ｜ 滿能量按 Q/空白鍵 放必殺技，按 W/E 補血！'
+          ? '單人對戰 AI：A/S/D/F 或 1/2/3/4 答題 ｜ 滿能量按 Q/空白鍵 放必殺技，按 W/E 補血'
           : '雙人對戰 ｜ 1P：A/S/D/F，滿能量 Q 必殺 / W·E 補血 ｜ 2P：J/K/L/;，滿能量 P 必殺 / [ 鍵補血');
 }
 

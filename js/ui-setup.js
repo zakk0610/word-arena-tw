@@ -63,10 +63,10 @@ export function renderSetupView() {
   const fmtSummary = (m) => {
     if (!m.count) return '⚠️ 尚未選擇題庫（請至少勾選 1 個才可開戰）';
     if (m.isClockOnly) return `已選 ${m.count} 個時鐘題庫 · 看鐘選時間／看時間選鐘`;
-    if (m.isMathOnly) return `已選 ${m.count} 個數學題庫 · 動態無限出題`;
-    if (m.isDynamicOnly) return `已選 ${m.count} 個幼兒動態題庫（數學＋時鐘）· 無限出題`;
+    if (m.isMathOnly) return `已選 ${m.count} 個數學題庫 · 隨機出題`;
+    if (m.isDynamicOnly) return `已選 ${m.count} 個幼兒數學＋時鐘題庫 · 隨機出題`;
     const extras = [];
-    if (m.mathModes.length) extras.push('動態數學');
+    if (m.mathModes.length) extras.push('數學');
     if (m.clockModes && m.clockModes.length) extras.push('認識時鐘');
     const extraNote = extras.length ? ` ＋ ${extras.join('／')}` : '';
     return `已選 ${m.count} 個題庫 · 共 ${m.words.length} 字${extraNote}`;
@@ -77,7 +77,7 @@ export function renderSetupView() {
 
   const allSelected = allWbs.length > 0 && allWbs.every(wb => activeIds.includes(wb.id));
   const selectAllBtn = $('btn-wb-select-all');
-  selectAllBtn.textContent = allSelected ? '☐ 取消全選' : '☑️ 全選題庫';
+  selectAllBtn.textContent = allSelected ? '☐ 取消全選' : '☑️ 全選';
 
   selectAllBtn.onclick = () => {
     if (!allWbs.length) return;
@@ -107,14 +107,14 @@ export function renderSetupView() {
       btn.className = 'wb-item' + (isSel ? ' selected' : '');
       const starCount = wb.words.filter(w => w.star).length;
       const metaText = wb.kind === 'clock'
-        ? '動態時鐘題 · 看鐘選時間／看時間選鐘 · 內建題庫'
+        ? '認識時鐘 · 看鐘選時間／看時間選鐘 · 內建'
         : (wb.kind === 'math'
             ? (wb.mathMode === 'add10'
-                ? '動態無限出題 · 1–10 純加法 · 內建題庫'
-                : '動態無限出題 · 純數字加減 · 內建題庫')
+                ? '隨機出題 · 1–10 純加法 · 內建'
+                : '隨機出題 · 純數字加減 · 內建')
             : (wb.kind === 'picture'
-                ? `${wb.words.length} 字 · 聽音／大圖示免認國字 · 內建題庫`
-                : `${wb.words.length} 字${starCount ? ` · ⭐ ${starCount} 重點單字` : ''}${wb.builtin ? ' · 內建題庫' : ' · 自訂'}`));
+                ? `${wb.words.length} 字 · 聽音／大圖示免認國字 · 內建`
+                : `${wb.words.length} 字${starCount ? ` · ⭐ ${starCount} 重點單字` : ''}${wb.builtin ? ' · 內建' : ' · 自訂'}`));
       btn.innerHTML = `
         <div style="display:flex; align-items:center; gap:10px; min-width:0;">
           <span class="wb-check">${isSel ? '✓' : ''}</span>
@@ -196,13 +196,13 @@ export function renderSetupView() {
   });
 
   const aiTier = AI_TIERS[state.policy.aiLevel] || AI_TIERS.normal;
-  const modeNames = { dual: '雙人 · 即時', ai: `單人 · ${aiTier.label} AI`, turn: '雙人 · 回合' };
+  const modeNames = { dual: '雙人 · 同時搶答', ai: `單人 · ${aiTier.label} AI`, turn: '雙人 · 輪流作答' };
   $('policy-summary-badge').textContent = modeNames[state.policy.playMode] + (state.policy.wrongReview ? ' · 錯題再考' : '');
 
   // Player names & roster quick chips
   const namePh = state.policy.rosterEnabled
-    ? '輸入名字或點下方座號快選（留空顯示英雄名）'
-    : '輸入名字（留空顯示英雄名）';
+    ? '輸入名字或點座號（留空用英雄名）'
+    : '輸入名字（留空用英雄名）';
   $('input-p1-name').value = state.p1Name;
   $('input-p1-name').placeholder = namePh;
   $('input-p2-name').value = state.policy.playMode === 'ai' ? `${aiTier.label}級 AI` : state.p2Name;
@@ -210,9 +210,9 @@ export function renderSetupView() {
   $('input-p2-name').disabled = state.policy.playMode === 'ai';
   $('p2-card-label').textContent = state.policy.playMode === 'ai'
     ? (state.policy.aiLevel === 'hard'
-        ? '👹 AI 對手（魔王級 · 可指定出戰英雄）'
-        : `🤖 AI 對手（${aiTier.label}級 · 可指定出戰英雄）`)
-    : '❄️ 2P（右側 · 鍵盤 J K L ; ｜ ⚡P 必殺 · 💚[ 補血）';
+        ? '👹 AI 對手（魔王級）'
+        : `🤖 AI 對手（${aiTier.label}級）`)
+    : '❄️ 2P（右側）';
 
   // Update P2 Setup card theme & mini stage backdrop preview
   const p2Card = $('p2-player-card');

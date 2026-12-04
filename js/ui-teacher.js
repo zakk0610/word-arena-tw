@@ -94,7 +94,7 @@ export function renderTeacherWordbanks() {
     btn.innerHTML = `
       <div>
         <span class="wb-name">${escapeHtml(wb.name)}</span>
-        <span class="wb-meta">${wb.words.length} 字 · ${wb.builtin ? '內建題庫（不可修改）' : '自訂題庫'}</span>
+        <span class="wb-meta">${wb.words.length} 字 · ${wb.builtin ? '內建（唯讀）' : '自訂'}</span>
       </div>
       <span class="badge">${escapeHtml(gradeLabel(wb.grade))}</span>
     `;

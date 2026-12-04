@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>言靈決鬥場 WORD ARENA｜雙人英語單字對戰</title>
-  <meta name="description" content="雙人同螢幕英語單字對戰競技場！左右同時出題對決、連擊集滿能量放必殺技，內建國小三～六年級與國中小最基本 1,200 字詞題庫、自訂題庫與班級學習統計。" />
+  <meta name="description" content="雙人同螢幕英語單字對戰競技場！左右同時出題對決、連擊集滿能量放必殺技，內建大班至國中英語單字、基礎數學與認識時鐘題庫。" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
@@ -36,11 +36,11 @@
           左右同時答英語單字出招！連擊集滿能量就能放必殺技或法術補血，支援雙人同螢幕對戰與單人挑戰 AI。
         </p>
         <div class="cta-row">
-          <button class="btn-primary" id="btn-start-setup">⚔️ 開始對戰（選題庫／角色）</button>
+          <button class="btn-primary" id="btn-start-setup">⚔️ 開始對戰</button>
           <button class="btn-secondary" id="btn-quick-ai">🤖 單人快速挑戰 AI</button>
         </div>
         <div class="meta-strip">
-          <span class="meta-chip">📘 內建小三～小六＋國中小1,200字題庫</span>
+          <span class="meta-chip">📘 內建大班～國中英語＋數學時鐘</span>
           <span class="meta-chip">🎵 原創配樂＋標準英語發音</span>
           <span class="meta-chip">🖐️ 平板／大屏雙人同時點按</span>
           <span class="meta-chip">📋 Excel 兩欄貼上自訂題庫</span>
@@ -52,15 +52,15 @@
     <section class="quick-grid">
       <article class="info-card">
         <h3 id="home-card1-title">⚡ 連擊集能・必殺與補血</h3>
-        <p id="home-card1-desc">連續答對傷害節節飆升！答錯後會出現記憶卡並於稍後再考一次「錯題再考」，集滿能量可二選一發動破盾必殺技或法術補血。</p>
+        <p id="home-card1-desc">連續答對傷害更高！答錯會顯示記憶卡並「錯題再考」，集滿能量可放必殺技或補血。</p>
       </article>
       <article class="info-card">
         <h3 id="home-card2-title">⚙️ 題庫與規則自由設定</h3>
-        <p id="home-card2-desc">可自訂重點單字出題機率、左右實力讓分（額外秒數／傷害倍率）、聽音模式、單點螢幕輪流戰、英雄數值與 4 位數設定頁密碼鎖。</p>
+        <p id="home-card2-desc">可調重點單字機率、左右讓分、聽音題型、輪流作答，並設有 4 位數密碼鎖。</p>
       </article>
       <article class="info-card">
         <h3 id="home-card3-title">🏅 班級名單與學習統計（選配）</h3>
-        <p id="home-card3-desc">免註冊直接開打；開啟班級名單後，上場點一下名字就能累積勝場、最高連擊與常見錯字統計，課後可一鍵匯出 Excel CSV！</p>
+        <p id="home-card3-desc">免註冊直接開打；開啟班級名單後點選名字即可統計勝場與錯字，課後一鍵匯出 Excel 報表！</p>
       </article>
     </section>
 
@@ -83,9 +83,9 @@
     <div class="setup-grid">
       <div class="panel">
         <div class="panel-title">
-          <span>1. 選擇本局題庫（可複選）</span>
+          <span>1. 選擇題庫（可複選）</span>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="icon-btn" id="btn-split-wb" title="開啟後可讓 1P 與 2P 考不同題庫（例如哥哥考英文、大班弟弟考數學或看圖）">👨‍👩‍👧‍👦 左右分開選題</button>
+            <button class="icon-btn" id="btn-split-wb" title="開啟後 1P 與 2P 可考不同題庫（例如英文配數學）">👨‍👩‍👧‍👦 左右分開選題</button>
             <button class="icon-btn" id="btn-setup-manage-wb">＋ 題庫管理 / 匯入</button>
           </div>
         </div>
@@ -96,8 +96,8 @@
         <div class="wb-select-bar">
           <span id="setup-wb-summary" style="font-weight:800; color:var(--text-main);">已選 1 個題庫 · 共 46 字</span>
           <div style="display:flex; gap:6px;">
-            <button class="icon-btn" id="btn-wb-select-all" style="padding:4px 10px; font-size:12px;">☑️ 全選題庫</button>
-            <button class="icon-btn" id="btn-wb-clear" style="padding:4px 10px; font-size:12px;">清空選擇</button>
+            <button class="icon-btn" id="btn-wb-select-all" style="padding:4px 10px; font-size:12px;">☑️ 全選</button>
+            <button class="icon-btn" id="btn-wb-clear" style="padding:4px 10px; font-size:12px;">清空</button>
           </div>
         </div>
         <div class="wordbank-list wb-direct-grid" id="setup-wb-list"></div>
@@ -115,18 +115,6 @@
           <button class="pill" data-val="style2">⚡ 賽博漫畫</button>
         </div>
 
-        <span class="field-label">戰鬥音樂</span>
-        <div class="pill-group" id="setup-bgm-track">
-          <button class="pill" data-val="auto">🎛️ 依關卡自動</button>
-          <button class="pill" data-val="random">🎲 隨機輪播</button>
-          <button class="pill" data-val="1A">1A 王道格鬥</button>
-          <button class="pill" data-val="1B">1B 奇幻史詩</button>
-          <button class="pill" data-val="1C">1C 元氣冒險</button>
-          <button class="pill" data-val="2A">2A 暗黑戰術</button>
-          <button class="pill" data-val="2B">2B 極速霓虹</button>
-          <button class="pill" data-val="2C">2C 潮流碎拍</button>
-        </div>
-
         <span class="field-label">遊玩方式</span>
         <div class="pill-group" id="setup-playmode">
           <button class="pill" data-val="pvp">雙人</button>
@@ -134,10 +122,10 @@
         </div>
 
         <div id="setup-turnmode-wrap">
-          <span class="field-label">回合機制</span>
+          <span class="field-label">作答方式</span>
           <div class="pill-group" id="setup-turnmode">
-            <button class="pill" data-val="dual">即時</button>
-            <button class="pill" data-val="turn">回合</button>
+            <button class="pill" data-val="dual">同時搶答</button>
+            <button class="pill" data-val="turn">輪流作答</button>
           </div>
         </div>
 
@@ -154,8 +142,8 @@
         <div class="pill-group" id="setup-qtype">
           <button class="pill" data-val="en2zh">英翻中</button>
           <button class="pill" data-val="zh2en">中翻英</button>
-          <button class="pill" data-val="listen">聽音選中</button>
-          <button class="pill" data-val="mix">隨機</button>
+          <button class="pill" data-val="listen">聽音辨識</button>
+          <button class="pill" data-val="mix">混合題型</button>
         </div>
 
         <span class="field-label">每題作答時間</span>
@@ -169,9 +157,9 @@
 
         <span class="field-label">對戰血量</span>
         <div class="pill-group" id="setup-hp">
-          <button class="pill" data-val="1000">閃電戰 (1000 HP)</button>
-          <button class="pill" data-val="2000">標準戰 (2000 HP)</button>
-          <button class="pill" data-val="3000">耐力戰 (3000 HP)</button>
+          <button class="pill" data-val="1000">閃電戰 (1000 血)</button>
+          <button class="pill" data-val="2000">標準戰 (2000 血)</button>
+          <button class="pill" data-val="3000">耐力戰 (3000 血)</button>
         </div>
       </div>
     </div>
@@ -180,10 +168,10 @@
     <div class="fighter-select-grid">
       <div class="player-card p1">
         <div class="panel-title">
-          <span style="color:var(--p1);">🔥 1P（左側 · 鍵盤 A S D F ｜ ⚡Q 必殺 · 💚W/E 補血）</span>
+          <span style="color:var(--p1);">🔥 1P（左側）</span>
           <button class="icon-btn" id="btn-rand-p1">🎲 隨機選角</button>
         </div>
-        <input class="text-input" id="input-p1-name" placeholder="輸入名字或點下方座號快選（留空顯示英雄名）" />
+        <input class="text-input" id="input-p1-name" placeholder="輸入名字或點座號（留空用英雄名）" />
         <div class="roster-quick hidden" id="roster-quick-p1"></div>
         <div class="gender-toggle-row">
           <span class="gender-toggle-label">角色外觀</span>
@@ -198,11 +186,11 @@
 
       <div class="player-card p2" id="p2-player-card">
         <div class="panel-title">
-          <span style="color:var(--p2);" id="p2-card-label">❄️ 2P（右側 · 鍵盤 J K L ; ｜ ⚡P 必殺 · 💚[ 補血）</span>
+          <span style="color:var(--p2);" id="p2-card-label">❄️ 2P（右側）</span>
           <button class="icon-btn" id="btn-rand-p2">🎲 隨機選角</button>
         </div>
         <div class="ai-stage-preview hidden" id="ai-stage-preview"></div>
-        <input class="text-input" id="input-p2-name" placeholder="輸入名字或點下方座號快選（留空顯示英雄名）" />
+        <input class="text-input" id="input-p2-name" placeholder="輸入名字或點座號（留空用英雄名）" />
         <div class="roster-quick hidden" id="roster-quick-p2"></div>
         <div class="gender-toggle-row">
           <span class="gender-toggle-label">角色外觀</span>
@@ -220,7 +208,7 @@
   <!-- TEACHER SETTINGS VIEW -->
   <section id="view-teacher" class="view hidden">
     <div class="section-head">
-      <h2>⚙️ 題庫與遊戲設定</h2>
+      <h2>⚙️ 設定</h2>
       <div class="toolbar">
         <button class="icon-btn" id="btn-export-bundle">📦 匯出備份檔</button>
         <button class="icon-btn" id="btn-import-bundle">📂 匯入備份檔</button>
@@ -230,10 +218,10 @@
     </div>
 
     <div class="tabs">
-      <button class="tab-btn active" data-tab="words">📚 題庫管理與重點單字</button>
+      <button class="tab-btn active" data-tab="words">📚 題庫管理</button>
       <button class="tab-btn" data-tab="policy">🎛️ 遊戲規定</button>
-      <button class="tab-btn" data-tab="heroes">🦸 英雄數值調整</button>
-      <button class="tab-btn" data-tab="roster">🏅 班級名單與學習統計</button>
+      <button class="tab-btn" data-tab="heroes">🦸 英雄數值</button>
+      <button class="tab-btn" data-tab="roster">🏅 班級與統計</button>
     </div>
 
     <!-- Tab 1: Word Banks -->
@@ -251,7 +239,7 @@
           <div class="panel-title">
             <span id="editor-heading">編輯題庫</span>
             <div class="toolbar">
-              <button class="icon-btn" id="btn-dup-wb">複製一份來改</button>
+              <button class="icon-btn" id="btn-dup-wb">複製編輯</button>
               <button class="icon-btn" id="btn-del-wb" style="color:var(--err);">刪除</button>
             </div>
           </div>
@@ -259,23 +247,23 @@
           <div style="display:grid; grid-template-columns:1fr 130px; gap:10px; margin-bottom:10px;">
             <div>
               <label class="field-label">題庫名稱</label>
-              <input class="text-input" id="ed-wb-name" placeholder="例如：小五期中考單字（自訂名稱）" />
+              <input class="text-input" id="ed-wb-name" placeholder="例如：小五期中考單字" />
             </div>
             <div>
               <label class="field-label">題庫分類</label>
               <select class="select-input" id="ed-wb-grade">
                 <option value="大班">👶 幼兒大班</option>
-                <option value="小三">小三 ★3</option>
-                <option value="小四">小四 ★4</option>
-                <option value="小五">小五 ★5</option>
-                <option value="小六">小六 ★6</option>
-                <option value="國中">國中 ★7</option>
+                <option value="小三">小三</option>
+                <option value="小四">小四</option>
+                <option value="小五">小五</option>
+                <option value="小六">小六</option>
+                <option value="國中">國中</option>
                 <option value="自訂">自訂題庫</option>
               </select>
             </div>
           </div>
 
-          <label class="field-label">單字列表（可直接從 Excel 複製「英文＋中文」兩欄貼上；行尾加 * 設為「⭐ 重點單字」）</label>
+          <label class="field-label">單字列表（支援 Excel 兩欄貼上；行尾加 * 為重點單字）</label>
           <textarea class="textarea-input" id="ed-wb-raw" placeholder="apple	蘋果 *&#10;banana	香蕉&#10;strawberry,草莓&#10;pineapple 鳳梨"></textarea>
 
           <div style="display:flex; align-items:center; justify-content:space-between; margin-top:10px; gap:8px; flex-wrap:wrap;">
@@ -348,7 +336,7 @@
         </div>
 
         <div class="panel">
-          <div class="panel-title">⚖️ 難度平衡、讓分調整與密碼鎖</div>
+          <div class="panel-title">⚖️ 平衡、讓分與密碼鎖</div>
 
           <div class="policy-row">
             <div>
@@ -426,7 +414,7 @@
     <div id="tab-heroes" class="hidden">
       <div class="panel" style="margin-bottom:14px;">
         <div class="panel-title" style="margin-bottom:6px;">
-          <span>🦸 英雄數值調整（修改即時生效）</span>
+          <span>🦸 英雄數值（修改即生效）</span>
           <button class="icon-btn" id="btn-reset-hero-stats">↺ 恢復預設數值</button>
         </div>
         <p style="font-size:13px; color:var(--text-sub); margin:0;">
@@ -441,7 +429,7 @@
       <div class="setup-grid">
         <div class="panel">
           <div class="panel-title">
-            <span>班級名單快選（免註冊，1 秒點選座號姓名）</span>
+            <span>班級名單快選</span>
             <button class="switch" id="pol-roster-enabled"></button>
           </div>
           <p style="font-size:13px; color:var(--text-sub); margin-top:0;">
@@ -451,13 +439,13 @@
           <textarea class="textarea-input" id="ed-roster-raw" style="min-height:130px;" placeholder="01 王小明&#10;02 陳小華&#10;03 林小君"></textarea>
           <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
             <button class="btn-accent" id="btn-save-roster">💾 儲存名單</button>
-            <button class="icon-btn" id="btn-export-csv">📊 匯出統計 CSV</button>
+            <button class="icon-btn" id="btn-export-csv">📊 匯出 Excel 報表</button>
             <button class="icon-btn" id="btn-clear-stats" style="color:var(--err);">🗑️ 重置學習統計</button>
           </div>
         </div>
 
         <div class="panel">
-          <div class="panel-title">🔥 常見錯字統計（全班高頻錯題）</div>
+          <div class="panel-title">🔥 全班常見錯字</div>
           <div id="class-weak-words" class="wrong-chip-list"></div>
 
           <div class="panel-title" style="margin-top:18px;">🏆 學生對戰統計</div>
@@ -585,7 +573,7 @@
         <div class="quiz-side-head">
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <span id="qlabel-p1" style="color:var(--p1);">焰拳赤陽</span>
-            <span class="review-pill hidden" id="review-p1">⚔️ 錯題復仇 +2能量 +80血</span>
+            <span class="review-pill hidden" id="review-p1">⚔️ 錯題再考 +2能量 +80血</span>
             <span class="golden-pill hidden" id="golden-p1">🌟 黃金加倍題 1.8倍傷 +2能量</span>
           </div>
           <span id="timer-text-p1" style="font-variant-numeric:tabular-nums;">10.0s</span>
@@ -602,12 +590,12 @@
       <div class="quiz-side p2" id="quiz-side-p2">
         <div class="super-dock hidden" id="super-dock-p2">
           <button class="super-trigger p2" id="btn-super-atk-p2">⚡ 必殺攻擊 300傷 [P]</button>
-          <button class="super-trigger heal" id="btn-super-heal-p2">💚 法術補血 +350（按 [ 鍵）</button>
+          <button class="super-trigger heal" id="btn-super-heal-p2">💚 法術補血 +350 [鍵盤 [ ]</button>
         </div>
         <div class="quiz-side-head">
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <span id="qlabel-p2" style="color:var(--p2);">冰槍蒼雪</span>
-            <span class="review-pill hidden" id="review-p2">⚔️ 錯題復仇 +2能量 +80血</span>
+            <span class="review-pill hidden" id="review-p2">⚔️ 錯題再考 +2能量 +80血</span>
             <span class="golden-pill hidden" id="golden-p2">🌟 黃金加倍題 1.8倍傷 +2能量</span>
           </div>
           <span id="timer-text-p2" style="font-variant-numeric:tabular-nums;">10.0s</span>
@@ -634,7 +622,7 @@
       <p style="color:var(--text-sub); margin-bottom:20px;">計時已暫停，隨時可繼續。</p>
       <div style="display:grid; gap:10px;">
         <button class="btn-primary" id="btn-resume" style="justify-content:center;">▶ 繼續對戰</button>
-        <button class="btn-secondary" id="btn-restart" style="justify-content:center;">🔄 重新開始這局</button>
+        <button class="btn-secondary" id="btn-restart" style="justify-content:center;">🔄 重新開始</button>
         <button class="btn-secondary" id="btn-quit-battle" style="justify-content:center;">⚙️ 返回對戰設定</button>
       </div>
     </div>
@@ -648,11 +636,11 @@
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="icon-btn" id="btn-res-help" style="padding:10px 13px; font-size:13.5px;" title="查看所有結算欄位與稱號含義">🔍 欄位說明</button>
           <button class="btn-primary" id="btn-rematch" style="padding:10px 18px; font-size:14px;">⚔️ 再戰一局！</button>
-          <button class="btn-secondary" id="btn-res-setup" style="padding:10px 14px; font-size:13.5px;">🔄 更換英雄 / 題庫</button>
+          <button class="btn-secondary" id="btn-res-setup" style="padding:10px 14px; font-size:13.5px;">🔄 返回設定</button>
           <button class="btn-secondary" id="btn-res-home" style="padding:10px 14px; font-size:13.5px;">🏠 返回首頁</button>
         </div>
       </div>
-      <div class="res-tip-bar" id="res-tip-bar">🔍 點擊或把滑鼠移到下方任一稱號／欄位可看說明，或按右上角「🔍 欄位說明」查看完整圖鑑。</div>
+      <div class="res-tip-bar" id="res-tip-bar">🔍 點擊或懸停下方欄位可看說明，或點右上「🔍 欄位說明」。</div>
       <div class="res-glossary hidden" id="res-glossary">
         <div class="res-glossary-head">
           <strong>🔍 結算欄位與徽章說明</strong>
@@ -662,9 +650,9 @@
           <div><strong>👑 榮譽稱號</strong>：依本局表現自動頒發的亮點稱號（勝敗雙方都會獲得肯定）。</div>
           <div><strong>⚡ 閃電暴擊</strong>：1.8 秒內快速答對，該次攻擊傷害變為 1.25 倍。</div>
           <div><strong>🌟 黃金加倍題</strong>：答對黃金加倍題，傷害變為 1.8 倍並直接 +2 能量。</div>
-          <div><strong>⚔️ 錯題復仇</strong>：本局答錯的單字稍後再考答對，額外 +2 能量並補血 +80。</div>
+          <div><strong>⚔️ 錯題再考</strong>：本局答錯的單字稍後再考答對，額外 +2 能量並補血 +80。</div>
           <div><strong>✨ 暴擊回血</strong>：補血時 10% 機率觸發奇蹟暴擊，補血量變成 1.5 倍。</div>
-          <div><strong>🛡️ 1HP 護盾保命</strong>：保命護盾擋下致命一擊，保留 1 HP 並瞬間集滿能量反攻。</div>
+          <div><strong>🛡️ 護盾保命</strong>：保命護盾擋下致命一擊，保留 1 滴血並瞬間集滿能量反攻。</div>
           <div><strong>答對題數 / 最快答題</strong>：本局答對總題數，以及單題最快答對的秒數。</div>
           <div><strong>最高連擊稱號</strong>：本局連續答對不斷線的最高次數（依連擊數分 6 階稱號）。</div>
           <div><strong>📝 本局答錯單字</strong>：點擊任一錯字卡片可直接播放標準英語發音，方便複習！</div>
@@ -678,7 +666,7 @@
   <div class="modal-backdrop hidden" id="modal-pin">
     <div class="modal-card" style="max-width:360px; text-align:center;">
       <h3 class="modal-title">🔒 設定頁密碼鎖</h3>
-      <p style="color:var(--text-sub); font-size:13.5px;">請輸入 4 位數密碼以進入題庫與設定。</p>
+      <p style="color:var(--text-sub); font-size:13.5px;">請輸入 4 位數密碼以進入設定。</p>
       <input class="text-input" id="pin-verify-input" type="password" maxlength="4" style="text-align:center; font-size:24px; letter-spacing:0.4em; margin:12px 0;" placeholder="••••" />
       <div style="display:flex; gap:10px; justify-content:center;">
         <button class="btn-secondary" id="btn-pin-cancel">取消</button>

@@ -786,7 +786,7 @@ export function generateClockQuestion(dir = 'clock2time', fixedTime = null) {
   };
 }
 
-export const GRADE_LABELS = { '全部': '全部題庫', '大班': '👶 幼兒大班', '小三': '小三 ★3', '小四': '小四 ★4', '小五': '小五 ★5', '小六': '小六 ★6', '國中': '國中 ★7', '自訂': '自訂題庫' };
+export const GRADE_LABELS = { '全部': '全部題庫', '大班': '👶 幼兒大班', '小三': '小三', '小四': '小四', '小五': '小五', '小六': '小六', '國中': '國中', '自訂': '自訂題庫' };
 export const gradeLabel = (g) => GRADE_LABELS[g] || g;
 
 export function parseWordLines(raw) {

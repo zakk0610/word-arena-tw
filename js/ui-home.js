@@ -80,7 +80,7 @@ export function renderHomeShowcase() {
           <polygon points="160,64 212,118 160,174 108,118" fill="#f8fafc" stroke="#05070c" stroke-width="2.4"/>
           <polygon points="160,72 204,118 160,166 116,118" fill="#090d16"/>
           <text x="160" y="122" text-anchor="middle" fill="#ffffff" font-size="32" font-weight="900" font-style="italic" letter-spacing="2">言靈</text>
-          <text x="160" y="142" text-anchor="middle" fill="#00f0ff" font-size="10.5" font-weight="900" letter-spacing="2.2">SECTOR // 02</text>
+          <text x="160" y="142" text-anchor="middle" fill="#00f0ff" font-size="10.5" font-weight="900" letter-spacing="2.2">WORD ARENA</text>
         </g>
 
         <!-- 漫畫潑墨點與狀聲詞 -->
@@ -90,7 +90,7 @@ export function renderHomeShowcase() {
         <g fill="#00f0ff" opacity="0.9">
           <circle cx="98" cy="74" r="3.2"/><circle cx="224" cy="168" r="3.8"/>
         </g>
-        <text x="256" y="152" text-anchor="middle" fill="#05070c" stroke="#ffffff" stroke-width="4" paint-order="stroke" font-size="17" font-weight="900" font-style="italic" transform="rotate(-8 256 152)">ガガァン!!</text>
+        <text x="256" y="152" text-anchor="middle" fill="#05070c" stroke="#ffffff" stroke-width="4" paint-order="stroke" font-size="17" font-weight="900" font-style="italic" transform="rotate(-8 256 152)">BOOM!!</text>
       </svg>`
     : `<svg viewBox="0 0 320 250" width="100%" height="100%" class="home-emblem-svg" aria-label="言靈決鬥場徽章">
         <defs>
