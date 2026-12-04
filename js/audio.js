@@ -357,6 +357,39 @@ export const SFX = {
   uiPop() {
     if (!appCtx.state.policy.soundOn) return;
     playTone(620, 0.08, 'sine', 0.12, 0, 780);
+  },
+  heroHover() {
+    if (!appCtx.state.policy.soundOn || !audioUnlocked) return;
+    // 極輕微俐落街機游標滴答音（不搶耳、僅滑鼠游移觸發）
+    playTone(920, 0.032, 'triangle', 0.045, 0, 1240);
+  },
+  heroSelect(heroId = 'blaze') {
+    if (!appCtx.state.policy.soundOn) return;
+    // 街機角色鎖定確認音效（依各英雄元素量身訂製 180ms 俐落進場聲！）
+    if (heroId === 'zakk_mecha') {
+      SFX.zakkBuff();
+      return;
+    }
+    if (heroId === 'blaze') {
+      playNoise(0.14, 520, 'bandpass', 0.14, 0, 1650);
+      playTone(220, 0.16, 'sawtooth', 0.12, 0, 440);
+      playTone(587.33, 0.14, 'triangle', 0.14, 0.04, 880);
+    } else if (heroId === 'frost') {
+      [1046.5, 1318.5, 1760].forEach((f, i) => playTone(f, 0.15, 'sine', 0.11, i * 0.032));
+    } else if (heroId === 'volt') {
+      playNoise(0.08, 3200, 'highpass', 0.11, 0, 1400);
+      [659.25, 987.77, 1318.5, 1975.5].forEach((f, i) => playTone(f, 0.08, 'square', 0.065, i * 0.024));
+    } else if (heroId === 'sylvia') {
+      playNoise(0.14, 1400, 'bandpass', 0.10, 0, 2600);
+      [587.33, 880, 1174.66].forEach((f, i) => playTone(f, 0.16, 'triangle', 0.12, i * 0.035));
+    } else if (heroId === 'titan') {
+      playTone(130.81, 0.18, 'sawtooth', 0.16, 0, 62);
+      playNoise(0.10, 420, 'lowpass', 0.16, 0.02, 120);
+      playTone(329.63, 0.16, 'triangle', 0.13, 0.04, 392.0);
+    } else {
+      // nova
+      [783.99, 1046.5, 1396.91, 1567.98].forEach((f, i) => playTone(f, 0.16, 'sine', 0.10, i * 0.03));
+    }
   }
 };
 

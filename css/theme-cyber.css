@@ -217,34 +217,94 @@ body.style-cyber .hero-option {
   background: #090d16;
   opacity: 1;
   filter: saturate(0.82) brightness(0.9);
-  transition: transform 0.14s ease, filter 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+/* 3A Arcade Diagonal Neon Sheen Sweep across Portrait Tiles */
+body.style-cyber .hero-option::before {
+  content: "";
+  position: absolute;
+  inset: -12% -65%;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.08) 45%,
+    color-mix(in srgb, var(--hero-col, #00f0ff) 48%, #ffffff) 50%,
+    rgba(255, 255, 255, 0.08) 55%,
+    transparent 62%
+  );
+  transform: translateX(-85%) skewX(-12deg);
+  opacity: 0;
+  transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+}
+
+/* Tactical Arcade Lock-On Corner Reticle on Selected Tile */
+body.style-cyber .hero-option::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: 3px;
+  opacity: 0;
+  background:
+    linear-gradient(90deg, #ffffff 0 10px, transparent 10px) 0 0 / 100% 2px no-repeat,
+    linear-gradient(180deg, #ffffff 0 10px, transparent 10px) 0 0 / 2px 100% no-repeat,
+    linear-gradient(270deg, #ffffff 0 10px, transparent 10px) 100% 100% / 100% 2px no-repeat,
+    linear-gradient(0deg, #ffffff 0 10px, transparent 10px) 100% 100% / 2px 100% no-repeat;
+  transition: opacity 0.16s ease;
 }
 
 body.style-cyber .hero-option:hover {
-  filter: saturate(1.06) brightness(1);
-  transform: translateY(-2px);
+  filter: saturate(1.1) brightness(1.04);
+  transform: translateY(-3px) scale(1.02);
   border-color: var(--hero-col, #00f0ff);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), 2px 2px 0 var(--hero-col, #00f0ff);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.52), 3px 3px 0 var(--hero-col, #00f0ff);
+}
+
+body.style-cyber .hero-option:hover::before {
+  opacity: 0.92;
+  transform: translateX(85%) skewX(-12deg);
+}
+
+body.style-cyber .hero-option:active {
+  transform: translateY(0) scale(0.97);
 }
 
 body.style-cyber .hero-option.selected-p1 {
-  filter: saturate(1.08) brightness(1.04);
+  filter: saturate(1.12) brightness(1.06);
   border-color: #ffffff;
   box-shadow: 0 0 0 2px #ff5a1f, 3px 3px 0 #ff5a1f;
   transform: none;
 }
 
 body.style-cyber .hero-option.selected-p2 {
-  filter: saturate(1.08) brightness(1.04);
+  filter: saturate(1.12) brightness(1.06);
   border-color: #ffffff;
   box-shadow: 0 0 0 2px #00f0ff, 3px 3px 0 #00f0ff;
   transform: none;
+}
+
+body.style-cyber .hero-option.selected-p1::after,
+body.style-cyber .hero-option.selected-p2::after {
+  opacity: 0.88;
+}
+
+body.style-cyber .hero-option.just-picked {
+  animation: cyberTileLockPop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.style-cyber .hero-option.just-picked::before {
+  animation: cyberSheenSlash 0.42s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 body.style-cyber .hero-portrait-ring {
   width: 100%;
   height: 92px;
   max-width: none;
+  overflow: hidden;
 }
 
 body.style-cyber .hero-opt-art {
@@ -252,7 +312,17 @@ body.style-cyber .hero-opt-art {
   border: none;
   box-shadow: inset 0 -10px 14px -8px rgba(5, 7, 12, 0.85);
   background: radial-gradient(circle at 50% 44%, color-mix(in srgb, var(--hero-col, #ff5a1f) 32%, #141c2c), #070a10 85%);
-  transform: none !important;
+  transform: scale(1) !important;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.style-cyber .hero-option:hover .hero-opt-art {
+  transform: scale(1.075) translateY(-1px) !important;
+}
+
+body.style-cyber .hero-option.selected-p1 .hero-opt-art,
+body.style-cyber .hero-option.selected-p2 .hero-opt-art {
+  transform: scale(1.055) !important;
 }
 
 body.style-cyber .hero-opt-name {
@@ -283,12 +353,17 @@ body.style-cyber .hero-option.selected-p2 .hero-opt-name {
 body.style-cyber .hero-pick-badge {
   top: 4px;
   right: 4px;
+  z-index: 5;
   border-radius: 3px;
   padding: 2px 6px;
   font-size: 10px;
   transform: skewX(-10deg);
   border: 1.5px solid #ffffff;
   box-shadow: 2px 2px 0 #05070c;
+}
+
+body.style-cyber .hero-option.just-picked .hero-pick-badge {
+  animation: cyberBadgeStamp 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (max-width: 1100px) and (min-width: 821px) {
@@ -300,7 +375,7 @@ body.style-cyber .hero-pick-badge {
   body.style-cyber .hero-opt-name { font-size: 11px; padding: 4px 3px; }
 }
 
-/* 2) Per-Hero 4-Layer Arknights/Persona Showcase Backdrop (Distinct, Never Steals Focus!) */
+/* 2) Per-Hero 4-Layer Arknights/Persona Showcase Backdrop + 3A Arcade Entrance Motion */
 body.style-cyber .hero-stats-body {
   grid-template-columns: 164px 1fr;
 }
@@ -316,16 +391,74 @@ body.style-cyber .hero-live-stage {
     inset 0 0 26px rgba(5, 7, 12, 0.78),
     0 8px 22px rgba(0, 0, 0, 0.5),
     4px 4px 0 color-mix(in srgb, var(--hero-acc, #00f0ff) 65%, #05070c);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease;
 }
 
+body.style-cyber .hero-live-stage:hover {
+  transform: translateY(-2px);
+  border-color: #ffffff;
+}
+
+/* Lightweight GPU-Composited Comic Energy Sparks (5 crisp angled embers/shards) */
 body.style-cyber .hero-live-sparks {
-  display: none;
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+body.style-cyber .hero-live-sparks i {
+  position: absolute;
+  bottom: 14px;
+  width: 5px;
+  height: 11px;
+  border-radius: 1px;
+  background: var(--hero-col, #00f0ff);
+  box-shadow: none;
+  opacity: 0;
+  transform: skewX(-18deg) translateY(0);
+  animation: cyberSparkRise 2.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite;
+}
+body.style-cyber .hero-live-sparks i:nth-child(1) { left: 16%; animation-delay: 0s; height: 9px; }
+body.style-cyber .hero-live-sparks i:nth-child(2) { left: 32%; animation-delay: 0.65s; background: var(--hero-acc, #ffffff); width: 4px; height: 13px; }
+body.style-cyber .hero-live-sparks i:nth-child(3) { left: 54%; animation-delay: 1.2s; width: 6px; height: 8px; }
+body.style-cyber .hero-live-sparks i:nth-child(4) { left: 74%; animation-delay: 0.35s; background: #ffffff; width: 3.5px; height: 12px; }
+body.style-cyber .hero-live-sparks i:nth-child(5) { left: 86%; animation-delay: 1.65s; background: var(--hero-acc, #00f0ff); width: 4.5px; height: 10px; }
+
+body.style-cyber .hero-live-stage.is-entering .hero-live-sparks i,
+body.style-cyber .hero-live-stage.is-posing .hero-live-sparks i {
+  animation-duration: 0.72s;
+}
+
+/* Manga Diagonal Speed-Slash Flash on Hero Switch & Tap-Pose */
+body.style-cyber .hero-stage-flash {
+  position: absolute;
+  inset: -15% -60%;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    114deg,
+    transparent 36%,
+    color-mix(in srgb, var(--hero-col, #00f0ff) 65%, transparent) 46%,
+    rgba(255, 255, 255, 0.92) 50%,
+    color-mix(in srgb, var(--hero-acc, #ff2a85) 55%, transparent) 54%,
+    transparent 64%
+  );
+  transform: translateX(-85%) skewX(-16deg);
+}
+
+body.style-cyber .hero-live-stage.is-entering .hero-stage-flash,
+body.style-cyber .hero-live-stage.is-posing .hero-stage-flash {
+  animation: cyberStageSlash 0.44s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 body.style-cyber .hero-live-bg {
   display: block;
   inset: 0;
-  animation: none;
+  animation: cyberBgPulse 3.6s ease-in-out infinite;
   opacity: 0.9;
   z-index: 0;
 }
@@ -341,8 +474,13 @@ body.style-cyber .hero-live-stage::before {
   font-style: italic;
   line-height: 0.9;
   letter-spacing: -0.04em;
-  color: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.08);
   pointer-events: none;
+  transform-origin: top left;
+}
+
+body.style-cyber .hero-live-stage.is-entering::before {
+  animation: cyberNumPunch 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body.style-cyber .hero-live-stage::after {
@@ -397,16 +535,16 @@ body.style-cyber .hero-anim-titan .hero-live-bg {
 body.style-cyber .hero-anim-nova::before { content: "06"; }
 body.style-cyber .hero-anim-nova .hero-live-bg {
   background:
-    radial-gradient(rgba(0, 240, 255, 0.16) 1px, transparent 1px) 0 0 / 10px 10px,
-    linear-gradient(128deg, rgba(255, 42, 133, 0.24) 0%, transparent 52%, rgba(0, 240, 255, 0.16) 100%);
+    radial-gradient(rgba(168, 85, 247, 0.22) 1.2px, transparent 1.2px) 0 0 / 10px 10px,
+    linear-gradient(128deg, rgba(255, 42, 133, 0.24) 0%, transparent 52%, rgba(250, 204, 21, 0.18) 100%);
 }
 
-body.style-cyber .hero-live-stage.is-zakk::before { content: "Ω"; color: rgba(250, 204, 21, 0.12); }
+body.style-cyber .hero-live-stage.is-zakk::before { content: "Ω"; color: rgba(250, 204, 21, 0.14); }
 body.style-cyber .hero-live-stage.is-zakk .hero-live-bg {
   background:
-    repeating-linear-gradient(0deg, rgba(0, 240, 255, 0.08) 0 1px, transparent 1px 16px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 16px),
     repeating-linear-gradient(90deg, rgba(0, 240, 255, 0.08) 0 1px, transparent 1px 16px),
-    radial-gradient(circle at 50% 45%, rgba(250, 204, 21, 0.22), transparent 62%);
+    radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.18), transparent 62%);
 }
 
 body.style-cyber .hero-live-art {
@@ -414,6 +552,7 @@ body.style-cyber .hero-live-art {
   height: 204px;
   margin-bottom: 2px;
   transform-origin: bottom center;
+  z-index: 3;
   filter:
     drop-shadow(0 0 8px color-mix(in srgb, var(--hero-col, #00f0ff) 28%, transparent))
     drop-shadow(0 8px 12px rgba(0, 0, 0, 0.78));
@@ -440,11 +579,22 @@ body.style-cyber .stat-bar-track {
 
 body.style-cyber .stat-bar-fill {
   border-radius: 0;
+  transform-origin: left center;
   background-image: repeating-linear-gradient(
     90deg,
     transparent 0 9px,
     rgba(5, 7, 12, 0.55) 9px 11px
   );
+}
+
+body.style-cyber .hero-stats.is-entering .stat-bar-fill {
+  animation: cyberStatWhip 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--bar-i, 0) * 38ms);
+}
+
+body.style-cyber .hero-stats.is-entering .hero-head-namewrap,
+body.style-cyber .hero-stats.is-entering .hero-stats-head .badge {
+  animation: cyberHeaderSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 body.style-cyber .hero-stats-head .badge {
@@ -456,9 +606,102 @@ body.style-cyber .hero-stats-head .badge {
   box-shadow: 2px 2px 0 #ff2a85;
 }
 
-/* 腳底鎖死＋胸腔微幅呼吸待機（絕不浮空、絕不扭曲骨架） */
+/* 腳底鎖死＋胸腔微幅呼吸待機 + 3A 切換進場衝刺 + 點擊戰備蓄氣跳躍 */
 body.style-cyber .hero-live-stage .hero-live-art {
   animation: cyberHeroIdle 2.3s ease-in-out infinite !important;
+}
+
+body.style-cyber .hero-live-stage.side-p1.is-entering .hero-live-art {
+  animation: cyberHeroSlamP1 0.34s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+body.style-cyber .hero-live-stage.side-p2.is-entering .hero-live-art {
+  animation: cyberHeroSlamP2 0.34s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+body.style-cyber .hero-live-stage.is-posing .hero-live-art {
+  animation: cyberHeroPoseHop 0.48s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+@keyframes cyberTileLockPop {
+  0%   { transform: scale(0.94); }
+  45%  { transform: scale(1.055); }
+  100% { transform: scale(1); }
+}
+
+@keyframes cyberSheenSlash {
+  0%   { opacity: 0; transform: translateX(-90%) skewX(-14deg); }
+  25%  { opacity: 1; }
+  100% { opacity: 0; transform: translateX(95%) skewX(-14deg); }
+}
+
+@keyframes cyberBadgeStamp {
+  0%   { opacity: 0; transform: skewX(-10deg) scale(1.75) translateY(-4px); }
+  65%  { opacity: 1; transform: skewX(-10deg) scale(0.92); }
+  100% { opacity: 1; transform: skewX(-10deg) scale(1); }
+}
+
+@keyframes cyberStageSlash {
+  0%   { opacity: 0; transform: translateX(-85%) skewX(-16deg); }
+  22%  { opacity: 0.95; }
+  100% { opacity: 0; transform: translateX(95%) skewX(-16deg); }
+}
+
+@keyframes cyberHeroSlamP1 {
+  0%   { opacity: 0; transform: translateX(-34px) scale(0.92); }
+  62%  { opacity: 1; transform: translateX(4px) scale(1.03); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes cyberHeroSlamP2 {
+  0%   { opacity: 0; transform: translateX(34px) scale(0.92); }
+  62%  { opacity: 1; transform: translateX(-4px) scale(1.03); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes cyberHeroPoseHop {
+  0%   { transform: scaleY(1) scaleX(1) translateY(0); }
+  18%  { transform: scaleY(0.93) scaleX(1.05) translateY(2px); }
+  52%  { transform: scaleY(1.06) scaleX(0.96) translateY(-10px); }
+  80%  { transform: scaleY(0.98) scaleX(1.02) translateY(1px); }
+  100% { transform: scaleY(1) scaleX(1) translateY(0); }
+}
+
+@keyframes cyberNumPunch {
+  0%   { opacity: 0; transform: scale(1.32) translateX(-6px); }
+  100% { opacity: 1; transform: scale(1) translateX(0); }
+}
+
+@keyframes cyberStatWhip {
+  0%   { transform: scaleX(0.06); opacity: 0.45; }
+  100% { transform: scaleX(1); opacity: 1; }
+}
+
+@keyframes cyberHeaderSlide {
+  0%   { opacity: 0; transform: translateX(-10px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes cyberSparkRise {
+  0%   { opacity: 0; transform: skewX(-18deg) translateY(6px) scaleY(0.6); }
+  20%  { opacity: 0.85; }
+  80%  { opacity: 0.55; }
+  100% { opacity: 0; transform: skewX(-18deg) translateY(-165px) scaleY(1.15); }
+}
+
+@keyframes cyberBgPulse {
+  0%, 100% { opacity: 0.84; }
+  50%      { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.style-cyber .hero-live-stage .hero-live-art,
+  body.style-cyber .hero-live-sparks i,
+  body.style-cyber .hero-live-bg,
+  body.style-cyber .hero-option.just-picked,
+  body.style-cyber .hero-stats.is-entering .stat-bar-fill {
+    animation: none !important;
+  }
 }
 
 .hero-head-namewrap {

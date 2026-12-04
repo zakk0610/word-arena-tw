@@ -240,16 +240,16 @@ export function renderSetupView() {
   syncPillGroup('setup-gender-p1', state.p1Gender || 'm', (val) => {
     state.p1Gender = val;
     saveState();
-    renderHeroGrid('hero-grid-p1', 1);
+    renderHeroGrid('hero-grid-p1', 1, { animate: true });
     renderHomeShowcase();
-    SFX.uiPop();
+    SFX.heroSelect(isZakkName(state.p1Name) ? 'zakk_mecha' : state.p1Hero);
   });
   syncPillGroup('setup-gender-p2', state.p2Gender || 'f', (val) => {
     state.p2Gender = val;
     saveState();
-    renderHeroGrid('hero-grid-p2', 2);
+    renderHeroGrid('hero-grid-p2', 2, { animate: true });
     renderHomeShowcase();
-    SFX.uiPop();
+    SFX.heroSelect((state.policy.playMode !== 'ai' && isZakkName(state.p2Name)) ? 'zakk_mecha' : state.p2Hero);
   });
 
   renderRosterQuick('roster-quick-p1', 1);
@@ -257,6 +257,8 @@ export function renderSetupView() {
   renderHeroGrid('hero-grid-p1', 1);
   renderHeroGrid('hero-grid-p2', 2);
 }
+
+let _lastHoverTick = 0;
 
 export function renderRosterQuick(elId, side) {
   const { state } = ctx;
@@ -273,11 +275,12 @@ export function renderRosterQuick(elId, side) {
     b.className = 'roster-chip' + (isZakk ? ' zakk-chip' : '') + (current === name ? ' active' : '');
     b.textContent = isZakk ? `👑 ${name}` : name;
     b.addEventListener('click', () => {
+      const wasZakk = isZakkName(side === 1 ? state.p1Name : state.p2Name);
       if (side === 1) { state.p1Name = name; $('input-p1-name').value = name; }
       else { state.p2Name = name; $('input-p2-name').value = name; }
       saveState();
       renderRosterQuick(elId, side);
-      renderHeroStatsCard(side);
+      renderHeroStatsCard(side, { animate: isZakk !== wasZakk });
       if (isZakk) SFX.zakkBuff();
       else SFX.uiPop();
     });
@@ -285,7 +288,7 @@ export function renderRosterQuick(elId, side) {
   });
 }
 
-export function renderHeroGrid(elId, side) {
+export function renderHeroGrid(elId, side, opts = {}) {
   const { state } = ctx;
   const el = $(elId);
   if (!el) return;
@@ -294,13 +297,17 @@ export function renderHeroGrid(elId, side) {
   const selectedId = side === 1 ? state.p1Hero : state.p2Hero;
   const gender = side === 1 ? (state.p1Gender || 'm') : (state.p2Gender || 'f');
   const pickTag = side === 1 ? '1P' : (state.policy.playMode === 'ai' ? 'AI' : '2P');
+  const justPicked = !!opts.justPicked;
   getHeroes(artStyle).forEach(h => {
     const st = getHeroStats(h.id);
     const btn = document.createElement('button');
     const isSel = h.id === selectedId;
-    btn.className = 'hero-option' + (isSel ? (side === 1 ? ' selected-p1' : ' selected-p2') : '');
+    btn.className = 'hero-option'
+      + (isSel ? (side === 1 ? ' selected-p1' : ' selected-p2') : '')
+      + (isSel && justPicked ? ' just-picked' : '');
     btn.dataset.hero = h.id;
     btn.style.setProperty('--hero-col', h.color);
+    btn.style.setProperty('--hero-acc', h.accent || h.color);
     btn.title = `${h.name} · ${st.role}`;
     btn.innerHTML = `
       <div class="hero-portrait-ring">
@@ -309,20 +316,29 @@ export function renderHeroGrid(elId, side) {
       </div>
       <span class="hero-opt-name">${h.short}</span>
     `;
+    btn.addEventListener('pointerenter', (ev) => {
+      if (ev.pointerType !== 'mouse' || isSel) return;
+      const now = performance.now();
+      if (now - _lastHoverTick > 55) {
+        _lastHoverTick = now;
+        SFX.heroHover();
+      }
+    });
     btn.addEventListener('click', () => {
       if (side === 1) state.p1Hero = h.id;
       else state.p2Hero = h.id;
       saveState();
-      SFX.uiPop();
-      renderHeroGrid(elId, side);
+      const playerName = side === 1 ? state.p1Name : (state.policy.playMode === 'ai' ? '' : state.p2Name);
+      SFX.heroSelect(isZakkName(playerName) ? 'zakk_mecha' : h.id);
+      renderHeroGrid(elId, side, { animate: true, justPicked: true });
       renderHomeShowcase();
     });
     el.appendChild(btn);
   });
-  renderHeroStatsCard(side);
+  renderHeroStatsCard(side, { animate: !!opts.animate });
 }
 
-export function renderHeroStatsCard(side) {
+export function renderHeroStatsCard(side, opts = {}) {
   const { state } = ctx;
   const container = $('hero-stats-p' + side);
   if (!container) return;
@@ -334,6 +350,7 @@ export function renderHeroStatsCard(side) {
   const hpScale = (state.policy.maxHp || 2000) / 2000;
   const matchHp = Math.round(st.hp * hpScale);
   const isZakk = !!st.zakkBuff;
+  const animate = !!opts.animate;
 
   const bars = [
     { label: '❤️ 血量', val: `${matchHp}${isZakk ? ' (+500)' : ''}`, pct: Math.min(100, (st.hp / 2600) * 100), color: isZakk ? '#facc15' : '#ef4444' },
@@ -377,6 +394,7 @@ export function renderHeroStatsCard(side) {
     ? `<span class="hero-title-en">${displayHero.titleEn}</span>`
     : '';
 
+  container.classList.remove('is-entering');
   container.innerHTML = `
     ${zakkBannerHtml}
     <div class="hero-stats-head">
@@ -384,17 +402,18 @@ export function renderHeroStatsCard(side) {
       <span class="badge">${displayHero.superName}</span>
     </div>
     <div class="hero-stats-body">
-      <button type="button" class="hero-live-stage side-p${side} hero-anim-${animKey}${isZakk ? ' is-zakk' : ''}" style="--hero-col:${displayHero.color}; --hero-acc:${displayHero.accent};">
+      <button type="button" class="hero-live-stage side-p${side} hero-anim-${animKey}${isZakk ? ' is-zakk' : ''}${animate ? ' is-entering' : ''}" style="--hero-col:${displayHero.color}; --hero-acc:${displayHero.accent};" title="點擊觸發戰備動作與元素特效！">
         <span class="hero-live-bg"></span>
         <span class="hero-live-sparks"><i></i><i></i><i></i><i></i><i></i></span>
         <span class="hero-live-ring"></span>
         <span class="hero-live-art">${displayHero.svg(gender)}</span>
+        <span class="hero-stage-flash"></span>
       </button>
       <div class="stat-bars">
-        ${bars.map(b => `
+        ${bars.map((b, idx) => `
           <div class="stat-bar-row">
             <span>${b.label}</span>
-            <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${Math.max(8, Math.round(b.pct))}%; background:${b.color};"></div></div>
+            <div class="stat-bar-track"><div class="stat-bar-fill" style="--bar-i:${idx}; width:${Math.max(8, Math.round(b.pct))}%; background:${b.color};"></div></div>
             <span style="text-align:right; font-variant-numeric:tabular-nums; ${isZakk ? 'color:#fde047; font-weight:900;' : ''}">${b.val}</span>
           </div>
         `).join('')}
@@ -403,11 +422,19 @@ export function renderHeroStatsCard(side) {
     ${aiNoteHtml}
   `;
 
+  if (animate) {
+    void container.offsetWidth;
+    container.classList.add('is-entering');
+    setTimeout(() => container.classList.remove('is-entering'), 540);
+  }
+
   const liveStage = container.querySelector('.hero-live-stage');
   if (liveStage) {
+    if (animate) {
+      setTimeout(() => liveStage.classList.remove('is-entering'), 520);
+    }
     liveStage.addEventListener('click', () => {
-      if (isZakk) SFX.zakkBuff();
-      else SFX.uiPop();
+      SFX.heroSelect(displayHero.id);
       liveStage.classList.remove('is-posing');
       void liveStage.offsetWidth;
       liveStage.classList.add('is-posing');
