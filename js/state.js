@@ -95,128 +95,18 @@ export function sanitizeCustomWordbanks(rawWbs) {
   return out;
 }
 
-export function loadState() {
-  try {
-    const hasStorage = typeof localStorage !== 'undefined' && localStorage !== null;
-    const raw = hasStorage ? localStorage.getItem(STORAGE_KEY) : null;
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      // Always refresh built-in wordbanks (★3～★6 + ★7 1200) while preserving custom teacher wordbanks!
-      const customWbs = sanitizeCustomWordbanks(parsed.wordbanks);
-      const mergedWbs = [...customWbs, ...structuredClone(DEFAULT_WORDBANKS)];
-      const mapLegacyWbId = (id) => {
-        if (typeof id !== 'string') return id;
-        if (id.startsWith('wb-g3-')) return 'wb-star-3';
-        if (id.startsWith('wb-g4-')) return 'wb-star-4';
-        if (id.startsWith('wb-g5-')) return 'wb-star-5';
-        if (id.startsWith('wb-g6-')) return 'wb-star-6';
-        return id;
-      };
-      let selIds = [];
-      if (Array.isArray(parsed.selectedWbIds)) {
-        selIds = [...new Set(parsed.selectedWbIds.map(mapLegacyWbId))]
-          .filter(id => mergedWbs.some(w => w.id === id));
-      } else if (parsed.selectedWbId) {
-        const mapped = mapLegacyWbId(parsed.selectedWbId);
-        if (mergedWbs.some(w => w.id === mapped)) selIds = [mapped];
-      }
-      if (!selIds.length) selIds = [mergedWbs[0].id];
+const ROSTER_VERSION = 5;
+const DEFAULT_TIME_VERSION = 1;
 
-      // Migrate saved rosters to v5 (fix legacy seat 10/11 typos; Zakk hidden as pure Easter egg)
-      const ROSTER_VERSION = 5;
-      const DEFAULT_TIME_VERSION = 1;
-      const prevVer = Number(parsed.rosterVersion || 0);
-      const prevTimeVer = Number(parsed.defaultTimeVersion || 0);
-      const hasRoster = Array.isArray(parsed.roster) && parsed.roster.length > 0;
-      const needsRosterUpgrade = prevVer !== ROSTER_VERSION || !hasRoster;
-      const needsTimeDefaultSync = prevTimeVer < DEFAULT_TIME_VERSION;
-      const mergedPolicy = Object.assign({}, DEFAULT_POLICY, parsed.policy || {});
-      if (needsTimeDefaultSync || ![0, 5, 8, 10, 15].includes(Number(mergedPolicy.timeLimit))) {
-        mergedPolicy.timeLimit = 10;
-      } else {
-        mergedPolicy.timeLimit = Number(mergedPolicy.timeLimit);
-      }
-      const fixRosterName = (n) => {
-        if (n === '11 李東驗') return '10 李咚驗';
-        if (typeof n === 'string' && n.includes('陳雞豪')) return n.replace(/陳雞豪/g, '陳❤️豪');
-        return n;
-      };
-      let nextRoster = hasRoster ? parsed.roster : [...DEFAULT_ROSTER];
-      if (needsRosterUpgrade) {
-        if (prevVer >= 2 && prevVer < ROSTER_VERSION && hasRoster) {
-          nextRoster = parsed.roster
-            .filter(n => !isZakkName(n))
-            .map(fixRosterName);
-          if (!nextRoster.length) nextRoster = [...DEFAULT_ROSTER];
-        } else {
-          mergedPolicy.rosterEnabled = true;
-          nextRoster = [...DEFAULT_ROSTER];
-        }
-      }
-      const cleanedP1Name = isZakkName(parsed.p1Name) ? '' : fixRosterName(parsed.p1Name || '');
-      const cleanedP2Name = isZakkName(parsed.p2Name) ? '' : fixRosterName(parsed.p2Name || '');
-      const strippedZakkName = cleanedP1Name !== (parsed.p1Name || '') || cleanedP2Name !== (parsed.p2Name || '');
-      const nextStudentStats = (parsed.studentStats && typeof parsed.studentStats === 'object') ? { ...parsed.studentStats } : {};
-      Object.keys(nextStudentStats).forEach(k => {
-        if (k.includes('陳雞豪')) {
-          const nk = k.replace(/陳雞豪/g, '陳❤️豪');
-          if (!nextStudentStats[nk]) nextStudentStats[nk] = nextStudentStats[k];
-          delete nextStudentStats[k];
-        }
-      });
-      const sanitizeAiRecord = (rawRec) => {
-        const out = { easy: { w: 0, l: 0 }, normal: { w: 0, l: 0 }, hard: { w: 0, l: 0 } };
-        if (rawRec && typeof rawRec === 'object') {
-          ['easy', 'normal', 'hard'].forEach(k => {
-            if (rawRec[k] && typeof rawRec[k] === 'object') {
-              out[k].w = Math.max(0, Number(rawRec[k].w) || 0);
-              out[k].l = Math.max(0, Number(rawRec[k].l) || 0);
-            }
-          });
-        }
-        return out;
-      };
-      let selIdsP2 = [];
-      if (Array.isArray(parsed.selectedWbIdsP2)) {
-        selIdsP2 = [...new Set(parsed.selectedWbIdsP2.map(mapLegacyWbId))]
-          .filter(id => mergedWbs.some(w => w.id === id));
-      }
-      if (!selIdsP2.length) {
-        selIdsP2 = mergedWbs.some(w => w.id === 'wb-math-k') ? ['wb-math-k'] : [mergedWbs[0].id];
-      }
-      const nextState = {
-        wordbanks: mergedWbs,
-        selectedWbIds: selIds,
-        selectedWbIdsP2: selIdsP2,
-        policy: mergedPolicy,
-        heroStats: (parsed.heroStats && typeof parsed.heroStats === 'object') ? parsed.heroStats : {},
-        rosterVersion: ROSTER_VERSION,
-        defaultTimeVersion: DEFAULT_TIME_VERSION,
-        roster: nextRoster,
-        studentStats: nextStudentStats,
-        weakWords: (parsed.weakWords && typeof parsed.weakWords === 'object') ? parsed.weakWords : {},
-        aiRecord: sanitizeAiRecord(parsed.aiRecord),
-        p1Hero: parsed.p1Hero || 'blaze',
-        p2Hero: parsed.p2Hero || 'frost',
-        p1Gender: parsed.p1Gender === 'f' ? 'f' : 'm',
-        p2Gender: parsed.p2Gender === 'm' ? 'm' : 'f',
-        p1Name: cleanedP1Name,
-        p2Name: cleanedP2Name
-      };
-      if ((needsRosterUpgrade || needsTimeDefaultSync || strippedZakkName) && hasStorage) {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState)); } catch (e) {}
-      }
-      return nextState;
-    }
-  } catch (e) { /* ignore storage errors */ }
+function createDefaultState() {
   return {
     wordbanks: structuredClone(DEFAULT_WORDBANKS),
     selectedWbIds: [DEFAULT_WORDBANKS[0].id],
     selectedWbIdsP2: ['wb-math-k'],
     policy: structuredClone(DEFAULT_POLICY),
     heroStats: {},
-    rosterVersion: 5,
-    defaultTimeVersion: 1,
+    rosterVersion: ROSTER_VERSION,
+    defaultTimeVersion: DEFAULT_TIME_VERSION,
     roster: [...DEFAULT_ROSTER],
     studentStats: {},
     weakWords: {},
@@ -228,6 +118,142 @@ export function loadState() {
     p1Name: '',
     p2Name: ''
   };
+}
+
+function mapLegacyWbId(id) {
+  if (typeof id !== 'string') return id;
+  if (id.startsWith('wb-g3-')) return 'wb-star-3';
+  if (id.startsWith('wb-g4-')) return 'wb-star-4';
+  if (id.startsWith('wb-g5-')) return 'wb-star-5';
+  if (id.startsWith('wb-g6-')) return 'wb-star-6';
+  return id;
+}
+
+function resolveWordbanksAndSelection(parsed) {
+  // Always refresh built-in wordbanks (★3～★6 + ★7 1200) while preserving custom teacher wordbanks!
+  const customWbs = sanitizeCustomWordbanks(parsed.wordbanks);
+  const mergedWbs = [...customWbs, ...structuredClone(DEFAULT_WORDBANKS)];
+
+  let selIds = [];
+  if (Array.isArray(parsed.selectedWbIds)) {
+    selIds = [...new Set(parsed.selectedWbIds.map(mapLegacyWbId))]
+      .filter(id => mergedWbs.some(w => w.id === id));
+  } else if (parsed.selectedWbId) {
+    const mapped = mapLegacyWbId(parsed.selectedWbId);
+    if (mergedWbs.some(w => w.id === mapped)) selIds = [mapped];
+  }
+  if (!selIds.length) selIds = [mergedWbs[0].id];
+
+  let selIdsP2 = [];
+  if (Array.isArray(parsed.selectedWbIdsP2)) {
+    selIdsP2 = [...new Set(parsed.selectedWbIdsP2.map(mapLegacyWbId))]
+      .filter(id => mergedWbs.some(w => w.id === id));
+  }
+  if (!selIdsP2.length) {
+    selIdsP2 = mergedWbs.some(w => w.id === 'wb-math-k') ? ['wb-math-k'] : [mergedWbs[0].id];
+  }
+
+  return { wordbanks: mergedWbs, selectedWbIds: selIds, selectedWbIdsP2: selIdsP2 };
+}
+
+function fixRosterName(n) {
+  if (n === '11 李東驗') return '10 李咚驗';
+  if (typeof n === 'string' && n.includes('陳雞豪')) return n.replace(/陳雞豪/g, '陳❤️豪');
+  return n;
+}
+
+function migrateRosterAndNames(parsed, mergedPolicy) {
+  // Migrate saved rosters to v5 (fix legacy seat 10/11 typos; Zakk hidden as pure Easter egg)
+  const prevVer = Number(parsed.rosterVersion || 0);
+  const hasRoster = Array.isArray(parsed.roster) && parsed.roster.length > 0;
+  const needsRosterUpgrade = prevVer !== ROSTER_VERSION || !hasRoster;
+  let nextRoster = hasRoster ? parsed.roster : [...DEFAULT_ROSTER];
+  if (needsRosterUpgrade) {
+    if (prevVer >= 2 && prevVer < ROSTER_VERSION && hasRoster) {
+      nextRoster = parsed.roster
+        .filter(n => !isZakkName(n))
+        .map(fixRosterName);
+      if (!nextRoster.length) nextRoster = [...DEFAULT_ROSTER];
+    } else {
+      mergedPolicy.rosterEnabled = true;
+      nextRoster = [...DEFAULT_ROSTER];
+    }
+  }
+  const p1Name = isZakkName(parsed.p1Name) ? '' : fixRosterName(parsed.p1Name || '');
+  const p2Name = isZakkName(parsed.p2Name) ? '' : fixRosterName(parsed.p2Name || '');
+  const strippedZakkName = p1Name !== (parsed.p1Name || '') || p2Name !== (parsed.p2Name || '');
+  return { roster: nextRoster, p1Name, p2Name, needsRosterUpgrade, strippedZakkName };
+}
+
+function migrateStudentStats(rawStats) {
+  const nextStudentStats = (rawStats && typeof rawStats === 'object') ? { ...rawStats } : {};
+  Object.keys(nextStudentStats).forEach(k => {
+    if (k.includes('陳雞豪')) {
+      const nk = k.replace(/陳雞豪/g, '陳❤️豪');
+      if (!nextStudentStats[nk]) nextStudentStats[nk] = nextStudentStats[k];
+      delete nextStudentStats[k];
+    }
+  });
+  return nextStudentStats;
+}
+
+function sanitizeAiRecord(rawRec) {
+  const out = { easy: { w: 0, l: 0 }, normal: { w: 0, l: 0 }, hard: { w: 0, l: 0 } };
+  if (rawRec && typeof rawRec === 'object') {
+    ['easy', 'normal', 'hard'].forEach(k => {
+      if (rawRec[k] && typeof rawRec[k] === 'object') {
+        out[k].w = Math.max(0, Number(rawRec[k].w) || 0);
+        out[k].l = Math.max(0, Number(rawRec[k].l) || 0);
+      }
+    });
+  }
+  return out;
+}
+
+export function loadState() {
+  try {
+    const hasStorage = typeof localStorage !== 'undefined' && localStorage !== null;
+    const raw = hasStorage ? localStorage.getItem(STORAGE_KEY) : null;
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const { wordbanks, selectedWbIds, selectedWbIdsP2 } = resolveWordbanksAndSelection(parsed);
+
+      const prevTimeVer = Number(parsed.defaultTimeVersion || 0);
+      const needsTimeDefaultSync = prevTimeVer < DEFAULT_TIME_VERSION;
+      const mergedPolicy = Object.assign({}, DEFAULT_POLICY, parsed.policy || {});
+      if (needsTimeDefaultSync || ![0, 5, 8, 10, 15].includes(Number(mergedPolicy.timeLimit))) {
+        mergedPolicy.timeLimit = 10;
+      } else {
+        mergedPolicy.timeLimit = Number(mergedPolicy.timeLimit);
+      }
+
+      const { roster, p1Name, p2Name, needsRosterUpgrade, strippedZakkName } = migrateRosterAndNames(parsed, mergedPolicy);
+      const nextState = {
+        wordbanks,
+        selectedWbIds,
+        selectedWbIdsP2,
+        policy: mergedPolicy,
+        heroStats: (parsed.heroStats && typeof parsed.heroStats === 'object') ? parsed.heroStats : {},
+        rosterVersion: ROSTER_VERSION,
+        defaultTimeVersion: DEFAULT_TIME_VERSION,
+        roster,
+        studentStats: migrateStudentStats(parsed.studentStats),
+        weakWords: (parsed.weakWords && typeof parsed.weakWords === 'object') ? parsed.weakWords : {},
+        aiRecord: sanitizeAiRecord(parsed.aiRecord),
+        p1Hero: parsed.p1Hero || 'blaze',
+        p2Hero: parsed.p2Hero || 'frost',
+        p1Gender: parsed.p1Gender === 'f' ? 'f' : 'm',
+        p2Gender: parsed.p2Gender === 'm' ? 'm' : 'f',
+        p1Name,
+        p2Name
+      };
+      if ((needsRosterUpgrade || needsTimeDefaultSync || strippedZakkName) && hasStorage) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState)); } catch (e) {}
+      }
+      return nextState;
+    }
+  } catch (e) { /* ignore storage errors */ }
+  return createDefaultState();
 }
 
 const initialState = loadState();
