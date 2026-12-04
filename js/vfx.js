@@ -779,9 +779,10 @@ export function startVfxLoop() {
   const canvas = $('vfx-canvas');
   if (!canvas || !canvas.getContext) return;
   const ctx = canvas.getContext('2d');
-  let frameCount = 0;
+  let lastFrameTime = 0;
+  let ambientStepAccum = 0;
 
-  function draw() {
+  function draw(now) {
     const viewBattle = $('view-battle');
     if (!viewBattle || viewBattle.classList.contains('hidden')) {
       vfxRaf = null;
@@ -789,11 +790,20 @@ export function startVfxLoop() {
     }
     const b = appCtx.battle;
     if (b && b.paused) {
+      lastFrameTime = 0;
       vfxRaf = requestAnimationFrame(draw);
       return;
     }
+    const ts = typeof now === 'number' ? now : performance.now();
+    const dtMs = lastFrameTime > 0 ? Math.min(50, Math.max(1, ts - lastFrameTime)) : 16.6667;
+    lastFrameTime = ts;
+    const step = dtMs / 16.6667; // 1.0 at 60Hz, 0.5 at 120Hz
+    const prevSteps = Math.floor(ambientStepAccum);
+    ambientStepAccum += step;
+    const curSteps = Math.floor(ambientStepAccum);
+    const crossed = (n) => Math.floor(curSteps / n) > Math.floor(prevSteps / n);
+
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    frameCount++;
 
     // 0. Ambient Stage Particles & Demon King Fighting Spirit (魔王鬥氣)
     if (b && !b.paused) {
@@ -801,7 +811,7 @@ export function startVfxLoop() {
       if (theme === 'ai-hard' && !b.ended) {
         const p2Pt = getFighterAnchor(2);
         // Continuous rising crimson-violet-gold fighting spirit flames around the Demon King
-        if (frameCount % 2 === 0 && vfxParticles.length < 180) {
+        if (crossed(2) && vfxParticles.length < 180) {
           const auraColors = ['#ef4444', '#dc2626', '#a855f7', '#f97316', '#fef08a'];
           for (let k = 0; k < 2; k++) {
             const spread = (Math.random() - 0.5) * 98;
@@ -819,7 +829,7 @@ export function startVfxLoop() {
           }
         }
         // Sporadic crackling crimson-purple Demon King Ki Lightning arcs around P2
-        if (frameCount % 22 === 0) {
+        if (crossed(22)) {
           const a1 = Math.random() * Math.PI * 2;
           const a2 = a1 + (Math.random() * 1.4 + 0.6) * (Math.random() < 0.5 ? 1 : -1);
           const rad1 = 36 + Math.random() * 32;
@@ -837,7 +847,7 @@ export function startVfxLoop() {
           });
         }
         // Rising volcanic embers across the Demon Citadel stage
-        if (frameCount % 7 === 0 && vfxParticles.length < 180) {
+        if (crossed(7) && vfxParticles.length < 180) {
           vfxParticles.push({
             x: Math.random() * canvas.width,
             y: canvas.height + 6,
@@ -850,7 +860,7 @@ export function startVfxLoop() {
             life: 1.35
           });
         }
-      } else if (theme === 'ai-normal' && frameCount % 10 === 0 && vfxParticles.length < 140) {
+      } else if (theme === 'ai-normal' && crossed(10) && vfxParticles.length < 140) {
         // Warm golden sunset light motes
         vfxParticles.push({
           x: Math.random() * canvas.width,
@@ -863,7 +873,7 @@ export function startVfxLoop() {
           gravity: 0,
           life: 1.3
         });
-      } else if (theme === 'ai-easy' && frameCount % 12 === 0 && vfxParticles.length < 140) {
+      } else if (theme === 'ai-easy' && crossed(12) && vfxParticles.length < 140) {
         // Breezy emerald meadow sparkles
         vfxParticles.push({
           x: -8,
@@ -879,7 +889,7 @@ export function startVfxLoop() {
       }
 
       // Stage 3 重傷瀕死（HP <= 30%）角色持續冒出白色喘氣蒸氣與燃魂火花
-      if (!b.ended && frameCount % 8 === 0 && vfxParticles.length < 185) {
+      if (!b.ended && crossed(8) && vfxParticles.length < 185) {
         [1, 2].forEach(side => {
           const pl = b.players[side];
           if (pl && pl.hp > 0 && pl.hpStage === 3) {
@@ -905,7 +915,7 @@ export function startVfxLoop() {
     for (let i = vfxEffects.length - 1; i >= 0; i--) {
       const e = vfxEffects[i];
       if (e.delay && e.delay > 0) {
-        e.delay -= 0.016;
+        e.delay -= dtMs / 1000;
         continue;
       }
       const alpha = Math.max(0, Math.min(1, e.life));
@@ -1001,7 +1011,7 @@ export function startVfxLoop() {
         ctx.ellipse(e.x, e.y, r, r * 0.68, 0, 0, Math.PI * 2);
         ctx.stroke();
       } else if (e.type === 'magicCircle') {
-        e.rot += 0.075;
+        e.rot += 0.075 * step;
         ctx.globalAlpha = Math.min(1, alpha * 1.4);
         ctx.translate(e.x, e.y);
         ctx.scale(1, e.ry / e.rx);
@@ -1096,7 +1106,7 @@ export function startVfxLoop() {
           ctx.fill();
         }
       } else if (e.type === 'iceLance') {
-        e.progress = Math.min(1, e.progress + 0.14);
+        e.progress = Math.min(1, e.progress + 0.14 * step);
         const px = e.x1 + (e.x2 - e.x1) * e.progress;
         const py = e.y1 + (e.y2 - e.y1) * e.progress;
         const ang = Math.atan2(e.y2 - e.y1, e.x2 - e.x1);
@@ -1159,7 +1169,7 @@ export function startVfxLoop() {
           ctx.restore();
         });
       } else if (e.type === 'starArrow') {
-        e.progress = Math.min(1, e.progress + 0.13);
+        e.progress = Math.min(1, e.progress + 0.13 * step);
         const px = e.x1 + (e.x2 - e.x1) * e.progress;
         const py = e.y1 + (e.y2 - e.y1) * e.progress;
         const ang = Math.atan2(e.y2 - e.y1, e.x2 - e.x1);
@@ -1253,7 +1263,7 @@ export function startVfxLoop() {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       } else if (e.type === 'crescentSlash') {
         // 飛翔月牙劍氣／烈焰氣斬波（超帥動漫斬擊弧）
-        e.progress = Math.min(1, (e.progress || 0) + (e.speed || 0.14));
+        e.progress = Math.min(1, (e.progress || 0) + (e.speed || 0.14) * step);
         const px = e.x1 + (e.x2 - e.x1) * e.progress;
         const py = e.y1 + (e.y2 - e.y1) * e.progress;
         const ang = Math.atan2(e.y2 - e.y1, e.x2 - e.x1);
@@ -1394,7 +1404,7 @@ export function startVfxLoop() {
         ctx.fill();
       } else if (e.type === 'cometShot') {
         // 弧線飛襲星隕／元素彗星彈
-        e.progress = Math.min(1, (e.progress || 0) + (e.speed || 0.13));
+        e.progress = Math.min(1, (e.progress || 0) + (e.speed || 0.13) * step);
         const pt = e.progress;
         const inv = 1 - pt;
         const cx = (e.x1 + e.x2) * 0.5;
@@ -1427,7 +1437,7 @@ export function startVfxLoop() {
       }
 
       ctx.restore();
-      e.life -= e.decay;
+      e.life -= e.decay * step;
       if (e.life <= 0) vfxEffects.splice(i, 1);
     }
 
@@ -1454,17 +1464,17 @@ export function startVfxLoop() {
         ctx.stroke();
       }
       ctx.restore();
-      b.life -= b.isSuper ? 0.045 : (wm >= 1.8 ? 0.062 : 0.085);
+      b.life -= (b.isSuper ? 0.045 : (wm >= 1.8 ? 0.062 : 0.085)) * step;
       if (b.life <= 0) vfxBeams.splice(i, 1);
     }
 
     // 3. Multi-Shape Manga Particles (streak, cross, diamond, star5, rock, circle)
     for (let i = vfxParticles.length - 1; i >= 0; i--) {
       const p = vfxParticles[i];
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += (typeof p.gravity === 'number' ? p.gravity : 0.14);
-      p.life -= 0.03;
+      p.x += p.vx * step;
+      p.y += p.vy * step;
+      p.vy += (typeof p.gravity === 'number' ? p.gravity : 0.14) * step;
+      p.life -= 0.03 * step;
       if (p.life <= 0) { vfxParticles.splice(i, 1); continue; }
       const r = Math.max(0.6, p.r * Math.min(1, p.life));
       ctx.save();
@@ -1513,8 +1523,8 @@ export function startVfxLoop() {
     // 4. Floating damage / heal texts (bold manga style)
     for (let i = vfxFloats.length - 1; i >= 0; i--) {
       const f = vfxFloats[i];
-      f.y -= 1.25;
-      f.life -= 0.022;
+      f.y -= 1.25 * step;
+      f.life -= 0.022 * step;
       if (f.life <= 0) { vfxFloats.splice(i, 1); continue; }
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.4));
