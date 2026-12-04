@@ -666,11 +666,12 @@ function rebuildMathReviewQuestion(w) {
   };
 }
 
-function resolveClockDir() {
+function resolveClockDir(pl) {
   const qt = ctx.state.policy.qType;
   if (qt === 'zh2en' || qt === 'listen') return 'time2clock';
-  // Default ('en2zh') & 'mix': serve both 看時鐘選時間 (55%) and 看時間選時鐘 (45%) automatically!
-  return Math.random() < 0.55 ? 'clock2time' : 'time2clock';
+  // Default ('en2zh') & 'mix': alternate cleanly starting with 數位時間顯示題目 (time2clock) -> 看時鐘選時間 (clock2time)
+  const turn = pl ? (pl._clockTurn = (pl._clockTurn || 0) + 1) : 1;
+  return turn % 2 === 1 ? 'time2clock' : 'clock2time';
 }
 
 export function nextQuestion(side) {
@@ -700,7 +701,7 @@ export function nextQuestion(side) {
       return;
     }
     if (item.word && item.word.isClock) {
-      const cq = generateClockQuestion(item.word.clockDir || resolveClockDir(), item.word);
+      const cq = generateClockQuestion(item.word.clockDir || resolveClockDir(pl), item.word);
       pl.currentQ = { ...cq, dir: cq.clockDir, isReview: true, isGolden: false };
       pl.timeLeft = pl.timeLimit;
       pl.qStartTime = performance.now();
@@ -739,7 +740,7 @@ export function nextQuestion(side) {
   roll -= mathW;
 
   if (clockW > 0 && (roll < clockW || !canWord)) {
-    const cq = generateClockQuestion(resolveClockDir());
+    const cq = generateClockQuestion(resolveClockDir(pl));
     pl.currentQ = { ...cq, dir: cq.clockDir, isReview: false, isGolden };
     pl.timeLeft = pl.timeLimit;
     pl.qStartTime = performance.now();
@@ -810,10 +811,8 @@ export function renderQuestion(side) {
       pEl.classList.add('prompt-clock');
       spEl.classList.remove('hidden');
     } else {
-      pEl.textContent = ctx.state.policy.qType === 'listen'
-        ? '🎧 聽時間選時鐘'
-        : `${q.word.timeStr}（${q.word.zhShort}）`;
-      pEl.classList.add('prompt-math');
+      pEl.innerHTML = `<span class="clock-digital-badge">${escapeHtml(q.word.timeStr)}</span>`;
+      pEl.classList.add('prompt-clock-time');
       spEl.classList.remove('hidden');
       if (battle.active && !battle.paused && (ctx.state.policy.autoTts || ctx.state.policy.qType === 'listen') && q.speechZh && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
         speakZh(q.speechZh);
@@ -869,7 +868,8 @@ export function renderQuestion(side) {
       btn.innerHTML = `<span class="opt-key">${keys[idx]}</span>${renderClockSvg(choice.hour, choice.minute)}`;
       btn.setAttribute('aria-label', choice.zh);
     } else if (q.isClock) {
-      btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-clock-time">${escapeHtml(choice.timeStr)}<small class="opt-clock-sub">${escapeHtml(choice.zhShort)}</small></span>`;
+      btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-clock-time">${escapeHtml(choice.timeStr)}</span>`;
+      btn.setAttribute('aria-label', choice.zh);
     } else if (q.isMath) {
       btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-math-num">${escapeHtml(choice.zh)}</span>`;
     } else if (showEmojiOpt) {
@@ -1160,10 +1160,11 @@ function onWrongOrTimeout(pl, opp, word) {
       const memTag = state.policy.wrongReview
         ? `📖 記住${noun}！2 題後再考（+2 能量 +80 血）`
         : '📖 正確答案';
-      memEl.innerHTML = `
-        <div class="memory-card-tag">${memTag}</div>
-        <div class="memory-card-pair"><strong>${escapeHtml(word.en)}</strong> ＝ <span>${escapeHtml(word.zh)}</span></div>
-      `;
+      memEl.innerHTML = word.isClock
+        ? `<div class="memory-card-tag">${memTag}</div>
+           <div class="memory-card-pair memory-clock-pair">${renderClockSvg(word.hour, word.minute)}<span>＝</span><strong>${escapeHtml(word.timeStr)}</strong></div>`
+        : `<div class="memory-card-tag">${memTag}</div>
+           <div class="memory-card-pair"><strong>${escapeHtml(word.en)}</strong> ＝ <span>${escapeHtml(word.zh)}</span></div>`;
       memEl.classList.remove('hidden');
     }
   } else {

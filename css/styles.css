@@ -3733,7 +3733,7 @@ body.daylight .icon-btn.btn-split-active {
   font-variant-numeric: tabular-nums;
 }
 
-/* Analog Clock Recognition (Bidirectional: Clock->Time & Time->Clock) */
+/* Analog Clock Recognition (Bidirectional: Time->Clock & Clock->Time) */
 .prompt-word.prompt-clock {
   display: inline-flex;
   align-items: center;
@@ -3746,6 +3746,44 @@ body.daylight .icon-btn.btn-split-active {
   height: clamp(76px, 13dvh, 114px);
   display: block;
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
+}
+
+.prompt-word.prompt-clock-time {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.clock-digital-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 22px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 2.5px solid #38bdf8;
+  color: #fef08a;
+  font-size: clamp(34px, 5vw, 54px);
+  font-weight: 900;
+  letter-spacing: 2px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 4px 16px rgba(56, 189, 248, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+body.daylight .clock-digital-badge {
+  background: #0f172a;
+  border-color: #0284c7;
+  color: #fde047;
+}
+
+body.style-cyber .clock-digital-badge {
+  border-radius: 6px;
+  background: #05070c;
+  border: 3px solid #00f0ff;
+  color: #ffffff;
+  text-shadow: 0 0 12px rgba(0, 240, 255, 0.65);
+  box-shadow: 4px 4px 0 #ff2a85;
 }
 
 .opt-btn.opt-clock {
@@ -3766,19 +3804,32 @@ body.daylight .icon-btn.btn-split-active {
 
 .opt-clock-time {
   display: inline-flex;
-  flex-direction: column;
   align-items: center;
-  line-height: 1.1;
-  font-size: clamp(20px, 2.8vw, 28px);
+  justify-content: center;
+  line-height: 1.05;
+  font-size: clamp(26px, 3.6vw, 36px);
   font-weight: 900;
+  letter-spacing: 1px;
   font-variant-numeric: tabular-nums;
 }
 
-.opt-clock-sub {
-  font-size: clamp(12px, 1.45vw, 15px);
-  font-weight: 800;
-  opacity: 0.85;
-  margin-top: 2px;
+.memory-clock-pair {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.memory-clock-pair .clock-svg {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+}
+
+.memory-clock-pair strong {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
 }
 
 /* ================= STYLE 2: NEON CYBER-MANGA INK STREET THEME (風格 2・賽博漫畫) ================= */
