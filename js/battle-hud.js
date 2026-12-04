@@ -77,11 +77,11 @@ export function updateAllHud() {
     const req = getSuperReq(pl);
     const eEl = $('energy-p' + side);
     if (eEl) {
-      eEl.innerHTML = '';
+      while (eEl.children.length > req) eEl.lastChild.remove();
+      while (eEl.children.length < req) eEl.appendChild(document.createElement('span'));
       for (let i = 0; i < req; i++) {
-        const gem = document.createElement('span');
-        gem.className = 'energy-gem' + (i < pl.energy ? ` filled-p${side}` : '') + (pl.awakened ? ' awakened' : '');
-        eEl.appendChild(gem);
+        const cls = 'energy-gem' + (i < pl.energy ? ` filled-p${side}` : '') + (pl.awakened ? ' awakened' : '');
+        if (eEl.children[i].className !== cls) eEl.children[i].className = cls;
       }
     }
 
