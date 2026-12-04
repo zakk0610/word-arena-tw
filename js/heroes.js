@@ -1338,17 +1338,18 @@ function cyberMangaFace(eyeCol, isF, opts = {}) {
   `;
 }
 
-export function renderCyberHeroSvg(heroId, gender = 'm') {
+export function renderCyberHeroSvg(heroId, gender = 'm', opts = {}) {
   const u = ++_heroSvgUid;
   const isF = gender === 'f';
 
-  // 高精細賽博漫畫全比例原畫精靈（支援滿血站姿 / 半血戰損 / KO 跪地三態自動切換！）
+  // 高精細賽博漫畫全比例原畫精靈（對戰內支援滿血站姿 / 半血戰損 / KO 跪地三態自動切換；設定頁與頭像僅載入主圖）
   const hiRes = CYBER_SPRITE_ASSETS[heroId];
   if (hiRes) {
     const meta = CYBER_HERO_META[heroId] || {};
     const src = isF ? hiRes.f : hiRes.m;
-    const dmgSrc = isF ? hiRes.dmgF : hiRes.dmgM;
-    const koSrc = isF ? hiRes.koF : hiRes.koM;
+    const includeStates = Boolean(opts && opts.includeStates);
+    const dmgSrc = includeStates ? (isF ? hiRes.dmgF : hiRes.dmgM) : null;
+    const koSrc = includeStates ? (isF ? hiRes.koF : hiRes.koM) : null;
     const cls = `hero-manga-svg cyber-hero-svg cyber-hires-svg${dmgSrc ? ' has-dmg-art' : ''}${koSrc ? ' has-ko-art' : ''}`;
     return `
     <svg viewBox="0 0 180 180" width="100%" height="100%" class="${cls}" aria-label="${meta.short || heroId}">
@@ -1881,7 +1882,7 @@ export function getHero(id, artStyle = 'style1') {
       ...meta,
       isCyber: true,
       hasHiResArt: Boolean(CYBER_SPRITE_ASSETS[base.id]),
-      svg: (gender = base.defaultGender || 'm') => renderCyberHeroSvg(base.id, gender)
+      svg: (gender = base.defaultGender || 'm', opts) => renderCyberHeroSvg(base.id, gender, opts)
     };
   }
   return base;
@@ -2251,7 +2252,7 @@ export function renderSuperCutinSvg(hero, gender = 'm', mode = 'attack') {
 }
 
 export function renderBattleHeroSvg(hero, gender) {
-  const raw = hero.svg(gender);
+  const raw = hero.svg(gender, { includeStates: true });
   const layers = buildHeroDamageLayers(hero, gender);
   return raw.replace('</svg>', layers + '</svg>');
 }
