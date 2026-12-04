@@ -480,12 +480,25 @@ export function renderSetupView() {
       ? '⚡ 已切換至【風格 2・霓虹賽博漫畫】！'
       : '⚔️ 已切換至【風格 1・熱血王道動漫】！');
   });
-  syncPillGroup('setup-playmode', state.policy.playMode, (val) => {
-    state.policy.playMode = val;
+  const isAiMode = state.policy.playMode === 'ai';
+  syncPillGroup('setup-playmode', isAiMode ? 'ai' : 'pvp', (val) => {
+    if (val === 'ai') {
+      if (state.policy.playMode !== 'ai') ctx._lastPvpMode = state.policy.playMode;
+      state.policy.playMode = 'ai';
+    } else {
+      state.policy.playMode = ctx._lastPvpMode === 'turn' ? 'turn' : 'dual';
+    }
     saveState();
     renderSetupView();
   });
-  $('setup-ai-level-wrap').classList.toggle('hidden', state.policy.playMode !== 'ai');
+  $('setup-turnmode-wrap')?.classList.toggle('hidden', isAiMode);
+  syncPillGroup('setup-turnmode', state.policy.playMode === 'turn' ? 'turn' : 'dual', (val) => {
+    state.policy.playMode = val === 'turn' ? 'turn' : 'dual';
+    ctx._lastPvpMode = state.policy.playMode;
+    saveState();
+    renderSetupView();
+  });
+  $('setup-ai-level-wrap').classList.toggle('hidden', !isAiMode);
   syncPillGroup('setup-ai-level', state.policy.aiLevel || 'normal', (val) => {
     state.policy.aiLevel = val;
     saveState();
@@ -507,7 +520,7 @@ export function renderSetupView() {
   });
 
   const aiTier = AI_TIERS[state.policy.aiLevel] || AI_TIERS.normal;
-  const modeNames = { dual: '雙人同螢幕對戰', ai: `單人對戰 ${aiTier.label} AI`, turn: '回合輪流戰' };
+  const modeNames = { dual: '雙人 · 即時', ai: `單人 · ${aiTier.label} AI`, turn: '雙人 · 回合' };
   $('policy-summary-badge').textContent = modeNames[state.policy.playMode] + (state.policy.wrongReview ? ' · 錯題再考' : '');
 
   // Player names & roster quick chips

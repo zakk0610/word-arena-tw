@@ -102,20 +102,27 @@
       <div class="panel">
         <div class="panel-title">
           <span>2. 對戰規則設定</span>
-          <span class="badge gold" id="policy-summary-badge">雙人同螢幕對戰</span>
+          <span class="badge gold" id="policy-summary-badge">雙人即時</span>
         </div>
 
-        <span class="field-label">🎨 視覺與文本風格</span>
+        <span class="field-label">風格</span>
         <div class="pill-group" id="setup-artstyle">
           <button class="pill" data-val="style1">⚔️ 風格 1・熱血王道</button>
           <button class="pill" data-val="style2">⚡ 風格 2・賽博漫畫</button>
         </div>
 
-        <span class="field-label">對戰模式</span>
+        <span class="field-label">遊玩方式</span>
         <div class="pill-group" id="setup-playmode">
-          <button class="pill" data-val="dual">雙人同螢幕對戰（觸控 / 雙鍵盤）</button>
-          <button class="pill" data-val="ai">單人挑戰 AI</button>
-          <button class="pill" data-val="turn">回合輪流戰（單點觸控白板專用）</button>
+          <button class="pill" data-val="pvp">雙人</button>
+          <button class="pill" data-val="ai">單人</button>
+        </div>
+
+        <div id="setup-turnmode-wrap">
+          <span class="field-label">回合機制</span>
+          <div class="pill-group" id="setup-turnmode">
+            <button class="pill" data-val="dual">即時</button>
+            <button class="pill" data-val="turn">回合</button>
+          </div>
         </div>
 
         <div id="setup-ai-level-wrap" class="hidden">
@@ -127,12 +134,12 @@
           </div>
         </div>
 
-        <span class="field-label">題型模式</span>
+        <span class="field-label">題型</span>
         <div class="pill-group" id="setup-qtype">
-          <button class="pill" data-val="en2zh">疾風識破（英翻中）</button>
-          <button class="pill" data-val="zh2en">咒語反擊（中翻英）</button>
-          <button class="pill" data-val="listen">暗夜聽辨（聽音選中）</button>
-          <button class="pill" data-val="mix">全能混戰（隨機題型）</button>
+          <button class="pill" data-val="en2zh">英翻中</button>
+          <button class="pill" data-val="zh2en">中翻英</button>
+          <button class="pill" data-val="listen">聽音選中</button>
+          <button class="pill" data-val="mix">隨機</button>
         </div>
 
         <span class="field-label">每題作答時間</span>
@@ -144,7 +151,7 @@
           <button class="pill" data-val="0">不限時</button>
         </div>
 
-        <span class="field-label">對戰血量（決定每局時間）</span>
+        <span class="field-label">對戰血量</span>
         <div class="pill-group" id="setup-hp">
           <button class="pill" data-val="1000">閃電戰 (1000 HP)</button>
           <button class="pill" data-val="2000">標準戰 (2000 HP)</button>
