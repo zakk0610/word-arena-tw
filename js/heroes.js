@@ -1100,10 +1100,30 @@ export const HERO_WIN_QUOTES = {
     '「看清星軌的瞬間，奇蹟就會降臨！」'
   ],
   zakk_mecha: [
-    '「機神核心出力 1000%！言靈擂台的最高權限已完全制霸！」',
-    '「三門重裝軌道巨砲全功率齊射——一切難題皆化為光！」',
-    '「系統全綠、同步率突破極限！下一位挑戰者，隨時放馬過來！」'
+    '「黃金魂出力 1000%！傳說武神機甲制霸言靈擂台！」',
+    '「三門黃金破邪巨砲齊發——堂堂正正轟碎所有難題！」',
+    '「機神覺醒！沒有任何題目擋得住這道熱血光芒！」'
   ]
+};
+
+export const HERO_LOSE_QUOTES = {
+  blaze: '「差一點就追上了！這股熱血還沒完，再來一局！」',
+  frost: '「這次是你比較快……下一局我不會再失手。」',
+  volt: '「可惡，慢了一步！下回讓你見識真正的光速！」',
+  sylvia: '「好厲害的對手！記住這幾個字，下次換我贏！」',
+  titan: '「哈哈哈，打得真痛快！再戰一場，看我守到最後！」',
+  nova: '「這一局學到不少呢，星光會指引我下一場逆轉！」',
+  zakk_mecha: '「黃金核心重新充能中！這場很精彩，下一戰全力以赴！」'
+};
+
+export const SHONEN_SCHOOL_TITLES = {
+  blaze: '烈焰格鬥王',
+  frost: '蒼雪槍聖',
+  volt: '疾風雷刀客',
+  sylvia: '翡翠神射手',
+  titan: '不動鋼鐵壁',
+  nova: '黎明星辰使',
+  zakk_mecha: '傳說黃金武神'
 };
 
 export const HERO_WIN_QUOTES_CYBER = {
@@ -1133,7 +1153,7 @@ export const HERO_WIN_QUOTES_CYBER = {
   ],
   zakk_mecha: [
     '「三門重裝軌道砲同步鎖定——整座霓虹街區已被機神接管！」',
-    '「核心超載 1000% // ガガァン!! 沒有任何題目擋得住這發巨砲！」'
+    '「核心超載 1000%！轟!! 沒有任何題目擋得住這發巨砲！」'
   ]
 };
 
@@ -2251,9 +2271,9 @@ export function renderSuperCutinSvg(hero, gender = 'm', mode = 'attack') {
   <svg viewBox="0 0 220 180" width="100%" height="100%" class="hero-manga-svg cutin-action-svg" aria-label="${hero.short} 必殺特寫">
     <defs>
       <radialGradient id="cut_bg_${u}" cx="44%" cy="50%" r="64%">
-        <stop offset="0%" stop-color="${accCol}" stop-opacity="0.65"/>
-        <stop offset="52%" stop-color="${mainCol}" stop-opacity="0.32"/>
-        <stop offset="100%" stop-color="#020617" stop-opacity="0.92"/>
+        <stop offset="0%" stop-color="${accCol}" stop-opacity="0.72"/>
+        <stop offset="52%" stop-color="${mainCol}" stop-opacity="0.48"/>
+        <stop offset="100%" stop-color="${mainCol}" stop-opacity="0.88"/>
       </radialGradient>
       <linearGradient id="cut_fire_${u}" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stop-color="#fef08a"/>

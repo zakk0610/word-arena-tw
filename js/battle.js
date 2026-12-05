@@ -1,5 +1,5 @@
 /* ================= BATTLE ENGINE MODULE (LIFECYCLE & FACADE) ================= */
-import { ZAKK_MECHA_HERO, getHero, renderBattleHeroSvg } from './heroes.js';
+import { ZAKK_MECHA_HERO, SHONEN_SCHOOL_TITLES, getHero, renderBattleHeroSvg } from './heroes.js';
 import { STAGE_THEMES, STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
 import { ctx, AI_TIERS, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
 import { unlockAudio, SFX, BGM, speakWord, speakZh } from './audio.js';
@@ -172,6 +172,13 @@ function renderStagePlate(elId, hero, artStyle) {
         <span class="stage-plate-main"><strong>${escapeHtml(cnPart)}</strong>${enPart ? `<span class="stage-plate-en">${escapeHtml(enPart)}</span>` : ''}</span>
       `;
     el.classList.remove('hidden');
+  } else if (artStyle === 'style1') {
+    const school = SHONEN_SCHOOL_TITLES[hero.id] || '武道選手';
+    el.innerHTML = `
+        <span class="shonen-plate-school" style="color:${hero.color || '#ea580c'};">${escapeHtml(school)}</span>
+        <span class="shonen-plate-name">${escapeHtml(hero.short || hero.name)}</span>
+      `;
+    el.classList.remove('hidden');
   } else {
     el.innerHTML = '';
     el.classList.add('hidden');
@@ -213,15 +220,15 @@ function renderBattleLabels(setup) {
   const ult1 = Math.round(s1.ult * p.p1DmgMult);
   const ult2 = Math.round(s2.ult * p.p2DmgMult);
   $('btn-super-atk-p1').textContent = `⚡ ${h1.superName} ${ult1}傷 [Q]`;
-  $('btn-super-heal-p1').textContent = `💚 法術補血 +${s1.mag} [W/E]`;
+  $('btn-super-heal-p1').textContent = `💚 補血 +${s1.mag} [W/E]`;
   $('btn-super-atk-p2').textContent = `⚡ ${h2.superName} ${ult2}傷 [P]`;
-  $('btn-super-heal-p2').textContent = `💚 法術補血 +${s2.mag} [鍵盤 [ ]`;
+  $('btn-super-heal-p2').textContent = `💚 補血 +${s2.mag} [ [ ]`;
 
   const qLabels = { en2zh: '英→中', zh2en: '中→英', listen: '聽音', mix: '混合題型' };
   $('hud-mode-badge').textContent = `${themeCfg.badge} · ${qLabels[p.qType]}`;
   $('battle-footer-hint').textContent =
     p.playMode === 'turn'
-      ? '輪流作答：輪到亮起的一方作答！集滿能量可二選一發動「⚡必殺技」或「💚法術補血」'
+      ? '輪流作答：輪到亮起的一方作答！集滿能量可二選一發動「⚡必殺技」或「💚補血」'
       : (p.playMode === 'ai'
           ? '單人對戰 AI：A/S/D/F 或 1/2/3/4 答題 ｜ 滿能量按 Q/空白鍵 放必殺技，按 W/E 補血'
           : '雙人對戰 ｜ 1P：A/S/D/F，滿能量 Q 必殺 / W·E 補血 ｜ 2P：J/K/L/;，滿能量 P 必殺 / [ 鍵補血');
