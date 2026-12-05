@@ -1,0 +1,12 @@
+# Word Arena TW — 專案 Skills 備份索引
+
+本目錄收錄 `word-arena-tw` 專案專用的 4 份 AI 協作規範（Skills），方便在 GitHub 網頁版直接瀏覽與版本追蹤。
+
+| Skill 名稱 | 適用情境 | 文件連結 |
+| :--- | :--- | :--- |
+| `word-arena-dev-workflow` | Solo Dev Git 流程、推前驗證清單（ESLint / Unit / E2E / 單檔打包）、CSS/ESM 模組化與效能不變量 | [SKILL.md](./word-arena-dev-workflow/SKILL.md) |
+| `word-arena-copy-guidelines` | 台灣師生友善 UI 文案、按鈕／分頁去贅字、禁多餘編號與全站用語統一規範 | [SKILL.md](./word-arena-copy-guidelines/SKILL.md) |
+| `word-arena-audio-design` | 純 Web Audio API 程序式 BGM 設計、試聽工坊流程、6 首關卡配樂對照與 Pinch／TTS Ducking 規則 | [SKILL.md](./word-arena-audio-design/SKILL.md) |
+| `word-arena-cyber-style` | Style 2（霓虹賽博漫畫）美術聖經 v2.0：2D 墨線與賽璐璐、60-30-10 與四區明度差鐵律、全陣容配色表與 4 關 QA 驗收 | [SKILL.md](./word-arena-cyber-style/SKILL.md) |
+
+> **註**：跨專案通用 Skills（`game-studio-subagents`、`professional-copy-reader`、`web-perf-expert`）屬於帳號全域工具，不收錄於本專案目錄中。
