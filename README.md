@@ -3,6 +3,7 @@
 雙人同螢幕熱血英語單字格鬥擂台！左右玩家同時作答出招、連擊集滿能量二選一發動「⚡ 必殺技」或「💚 法術補血」，支援大螢幕多點觸控、鍵盤對戰與單人挑戰。
 
 - **線上試玩**：https://zakk0610.github.io/word-arena-tw/
+- **角色美術設定集與演進紀錄**：https://zakk0610.github.io/word-arena-tw/artbook.html
 - **教學創新與教案企劃書**：[docs/word_arena_teaching_proposal.md](./docs/word_arena_teaching_proposal.md)
 - **離線單檔打包**：執行 `node scripts/bundle-singlefile.mjs` 可產出單一獨立 HTML 檔供無網路教室使用。
 
