@@ -697,16 +697,144 @@ body.style-shonen .battle-footer-hint {
   font-weight: 700;
 }
 
-/* Result Dock: High-Contrast Cards & Loser Near-Miss Highlight */
+/* Result Dock & Bright-Surface High-Contrast Ink Guard (Zero Pale-Yellow-on-Light Washout) */
 body.style-shonen .result-dock {
   background: rgba(255, 253, 247, 0.98);
   border-top: 4px solid #1c1917;
+  color: #1c1917;
 }
 
+body.style-shonen .result-box,
 body.style-shonen .res-card {
   background: #ffffff;
   border: 2.5px solid #1c1917;
   box-shadow: 0 4px 0 #1c1917;
+  color: #1c1917;
+}
+
+body.style-shonen .home-emblem-caption strong {
+  color: #b45309;
+}
+
+body.style-shonen .badge {
+  background: #f5f5f4;
+  color: #292524;
+  border: 1.5px solid rgba(28, 25, 23, 0.25);
+  font-weight: 800;
+}
+
+body.style-shonen .badge.gold {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1.5px solid #d97706;
+  font-weight: 900;
+}
+
+body.style-shonen .roster-chip {
+  background: #ffffff;
+  color: #1c1917;
+  border: 1.5px solid rgba(28, 25, 23, 0.28);
+}
+
+body.style-shonen .roster-chip.zakk-chip {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #d97706;
+  font-weight: 900;
+}
+
+body.style-shonen .zakk-banner {
+  background: #fef3c7;
+  color: #78350f;
+  border: 2px solid #d97706;
+  font-weight: 800;
+}
+
+body.style-shonen .review-pill {
+  background: #f3e8ff;
+  color: #6b21a8;
+  border-color: #9333ea;
+}
+
+body.style-shonen .golden-pill {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #d97706;
+}
+
+body.style-shonen .memory-card {
+  background: #fffbeb;
+  color: #1c1917;
+  border: 2.5px solid #d97706;
+}
+
+body.style-shonen .memory-card-tag {
+  color: #b45309;
+}
+
+body.style-shonen .memory-card-pair {
+  color: #1c1917;
+}
+
+body.style-shonen .memory-card-pair strong {
+  color: #0369a1;
+}
+
+body.style-shonen .memory-card-pair span {
+  color: #15803d;
+}
+
+body.style-shonen .res-sub-medal {
+  background: #f5f5f4;
+  border-color: rgba(28, 25, 23, 0.22);
+  color: #292524;
+}
+
+body.style-shonen .res-record-ribbon {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #16a34a;
+}
+
+body.style-shonen .res-quote {
+  background: #fefce8;
+  color: #1c1917;
+  border-left: 4px solid #ea580c;
+}
+
+body.style-shonen .wrong-chip {
+  background: #fee2e2;
+  border-color: #ef4444;
+  color: #7f1d1d;
+}
+
+body.style-shonen .wrong-chip.fixed {
+  background: #dcfce7;
+  border-color: #22c55e;
+  color: #166534;
+}
+
+body.style-shonen .res-tip-bar {
+  background: #f5f5f4;
+  color: #44403c;
+  border-color: rgba(28, 25, 23, 0.22);
+}
+
+body.style-shonen .res-tip-bar.active {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #78350f;
+}
+
+/* Deepen Top HUD Scrim & Combo Callout Outline over Bright Sunlit Skies */
+body.style-shonen .arena-stage::before {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.78) 0%, rgba(15, 23, 42, 0.44) 68%, rgba(15, 23, 42, 0) 100%);
+}
+
+body.style-shonen .combo-callout {
+  -webkit-text-stroke: 2px #1c1917;
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 #1c1917, 0 0 12px rgba(28, 25, 23, 0.65);
 }
 
 .res-nearmiss-banner {
