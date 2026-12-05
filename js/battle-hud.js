@@ -1,5 +1,5 @@
 /* ================= BATTLE HUD, GAME LOOP, AI & FINISH ================= */
-import { HERO_WIN_QUOTES, HERO_WIN_QUOTES_CYBER, renderHeroPortraitSvg } from './heroes.js';
+import { HERO_WIN_QUOTES, HERO_WIN_QUOTES_CYBER, HERO_LOSE_QUOTES, renderHeroPortraitSvg } from './heroes.js';
 import { STYLE_COPY } from './stages.js';
 import { ctx, AI_TIERS, saveState } from './state.js';
 import { SFX, BGM } from './audio.js';
@@ -77,17 +77,34 @@ export function updateAllHud() {
     const req = getSuperReq(pl);
     const eEl = $('energy-p' + side);
     if (eEl) {
+      const prevLen = eEl.children.length;
       while (eEl.children.length > req) eEl.lastChild.remove();
       while (eEl.children.length < req) eEl.appendChild(document.createElement('span'));
       for (let i = 0; i < req; i++) {
         const cls = 'energy-gem' + (i < pl.energy ? ` filled-p${side}` : '') + (pl.awakened ? ' awakened' : '');
         if (eEl.children[i].className !== cls) eEl.children[i].className = cls;
       }
+      if (prevLen > req && pl.awakened) {
+        eEl.classList.remove('awakened-pulse');
+        void eEl.offsetWidth;
+        eEl.classList.add('awakened-pulse');
+        scheduleBattleTimer(() => eEl.classList.remove('awakened-pulse'), 600, { key: `aw-pulse-${side}` });
+      }
     }
 
     const hasFullEnergy = pl.energy >= req;
     const ready = hasFullEnergy && !(state.policy.playMode === 'ai' && side === 2);
-    $('super-dock-p' + side)?.classList.toggle('hidden', !ready);
+    const dockEl = $('super-dock-p' + side);
+    if (dockEl) {
+      dockEl.classList.toggle('hidden', !ready);
+      if (ready && !pl._wasSuperReady) {
+        dockEl.classList.remove('just-ready');
+        void dockEl.offsetWidth;
+        dockEl.classList.add('just-ready');
+        scheduleBattleTimer(() => dockEl.classList.remove('just-ready'), 560, { key: `super-ready-${side}` });
+      }
+      pl._wasSuperReady = ready;
+    }
     const fighterEl = $('fighter-p' + side);
     if (fighterEl) {
       fighterEl.classList.toggle('super-ready', hasFullEnergy && !battle.ended);
@@ -97,6 +114,8 @@ export function updateAllHud() {
       fighterEl.classList.toggle('hp-low', nextStage === 3);
     }
   });
+  const anyAwakened = !battle.ended && (battle.players[1].awakened || battle.players[2].awakened);
+  $('arena-stage')?.classList.toggle('shonen-awakened', anyAwakened);
 }
 
 export function updateTurnVisual() {
@@ -426,15 +445,37 @@ export function computeMatchMedals(pl, isWinner) {
     else if (pl.speedCrits >= 2) mainMedal = { icon: '⚡', label: '疾風閃電快手', cls: 'cyan', tip: '本局達成 2 次以上 1.8 秒極速閃電作答！' };
     else if (pl.goldenHits >= 1) mainMedal = { icon: '🌟', label: '黃金加倍獵手', cls: 'gold', tip: '本局成功拿下高傷害黃金加倍題！' };
     else if (pl.maxCombo >= 3) mainMedal = { icon: '🔥', label: '連擊挑戰者', cls: 'orange', tip: '本局達成連續答對 3 題以上的精彩連擊！' };
-    else mainMedal = { icon: '💪', label: '熱血單字戰士', cls: 'cyan', tip: '勇敢完成整場英文單字對決，每次練習都在變強！' };
+    else mainMedal = { icon: '💪', label: '熱血單字戰士', cls: 'cyan', tip: '勇敢完成整場對決，每次練習都在變強！' };
   }
   const subMedals = [];
   if (pl.speedCrits > 0) subMedals.push({ text: `⚡ 閃電暴擊 ×${pl.speedCrits}`, tip: '1.8 秒內快速答對的次數，每次傷害提升 1.25 倍。' });
   if (pl.goldenHits > 0) subMedals.push({ text: `🌟 黃金加倍題 ×${pl.goldenHits}`, tip: '答對黃金加倍題的次數，傷害 1.8 倍並直接 +2 能量。' });
-  if (pl.revengeHits > 0) subMedals.push({ text: `⚔️ 錯題再考 ×${pl.revengeHits}`, tip: '答錯單字稍後再考成功答對的次數，每次 +2 能量並補血 +80。' });
+  if (pl.revengeHits > 0) subMedals.push({ text: `⚔️ 錯題再考 ×${pl.revengeHits}`, tip: '答錯題目稍後再考成功答對的次數，每次 +2 能量並補血 +80。' });
   if (pl.healCrits > 0) subMedals.push({ text: `✨ 暴擊回血 ×${pl.healCrits}`, tip: '補血時觸發 10% 奇蹟暴擊（補血量 1.5 倍）的次數。' });
   if (pl.shieldClutched) subMedals.push({ text: '🛡️ 護盾保命', tip: '保命護盾擋下致命傷害，保留 1 滴血並瞬間集滿能量反攻！' });
   return { mainMedal, subMedals: subMedals.slice(0, 3) };
+}
+
+function computeNearMissHighlight(pl, opp) {
+  if (!pl || !opp) return '';
+  const oppHpPct = opp.maxHp > 0 ? (opp.hp / opp.maxHp) : 1;
+  const fixedCount = (pl.wrongList || []).filter(w => w.fixed).length;
+  if (oppHpPct <= 0.25 && opp.hp > 0) {
+    return `🔥 只差一點翻盤！對手僅剩 ${opp.hp} 血${fixedCount > 0 ? ` · 本局學會 ${fixedCount} 題` : ''}`;
+  }
+  if (Number.isFinite(pl.fastestMs) && Number.isFinite(opp.fastestMs) && pl.fastestMs < opp.fastestMs && pl.fastestMs < 60000) {
+    return `⚡ 手速勝出！最快 ${(pl.fastestMs / 1000).toFixed(2)} 秒超越對手`;
+  }
+  if (pl.maxCombo >= 3 && pl.maxCombo >= opp.maxCombo) {
+    return `⚔️ 連擊不落人後！最高 ×${pl.maxCombo} 連擊`;
+  }
+  if (fixedCount > 0) {
+    return `📖 本局逆襲學會 ${fixedCount} 個錯題，實力升級！`;
+  }
+  if (pl.correct >= Math.max(1, opp.correct - 1)) {
+    return `🎯 實力伯仲！答對 ${pl.correct} 題，下一局就逆轉！`;
+  }
+  return '';
 }
 
 function renderWrongChips(pl) {
@@ -465,15 +506,20 @@ function renderWrongChips(pl) {
   }).join('');
 }
 
-function renderResultBox(pl, isWin, winQuote, records) {
+function renderResultBox(pl, opp, isWin, winQuote, records) {
   const { mainMedal, subMedals } = computeMatchMedals(pl, isWin);
   const bestMeta = pl.maxCombo >= 1 ? getComboMeta(pl.maxCombo) : null;
   const comboBadge = bestMeta
     ? `<span class="res-combo-badge tier-${bestMeta.tier}">${bestMeta.stars} ${bestMeta.shortTitle} ×${pl.maxCombo}</span>`
     : '<span>無連擊 (×0)</span>';
+  const loseQuote = HERO_LOSE_QUOTES[pl.hero.id] || HERO_LOSE_QUOTES.blaze;
+  const nearMissText = !isWin ? computeNearMissHighlight(pl, opp) : '';
+  const nearMissHtml = nearMissText
+    ? `<div class="res-nearmiss-banner">${escapeHtml(nearMissText)}</div>`
+    : '';
   const quoteHtml = isWin
     ? `<div class="res-quote">💬 ${escapeHtml(winQuote)}</div>`
-    : '';
+    : `<div class="res-quote lose-quote">🔥 ${escapeHtml(loseQuote)}</div>`;
   const recordHtml = records.length
     ? `<div class="res-record-ribbon res-tip-target" data-tip="🎉 個人紀錄：與自己過去的歷史成績相比，本局創下全新個人新高！" title="與過去歷史成績相比創下個人新高">🎉 突破個人紀錄：${records.join(' · ')}</div>`
     : '';
@@ -491,13 +537,14 @@ function renderResultBox(pl, isWin, winQuote, records) {
             <span style="font-size:16px; font-weight:900;">${isWin ? '👑 ' : '💫 '}${titleLabel}</span>
             <button type="button" class="res-medal ${mainMedal.cls} res-tip-target" data-tip="${mainMedal.icon} ${escapeHtml(mainMedal.label)}：${escapeHtml(mainMedal.tip)}" title="${escapeHtml(mainMedal.tip)}">${mainMedal.icon} ${mainMedal.label} <span class="tip-dot">ⓘ</span></button>
           </div>
+          ${nearMissHtml}
           ${recordHtml}
           ${quoteHtml}
           ${subMedalHtml}
           <div class="stat-line res-tip-target" data-tip="❤️ 剩餘血量：對戰結束時剩餘的血量與最大血量上限。" title="對戰結束時剩餘的血量與最大血量上限"><span class="stat-lbl">剩餘血量 <span class="tip-dot">ⓘ</span></span><strong>${pl.hp} / ${pl.maxHp}</strong></div>
-          <div class="stat-line res-tip-target" data-tip="⚡ 答對題數 / 最快答題：本局答對的單字總數，以及單題最快答對秒數（1.8 秒內會觸發閃電暴擊）。" title="本局答對總題數與最快單題作答秒數"><span class="stat-lbl">答對題數 / 最快答題 <span class="tip-dot">ⓘ</span></span><strong>${pl.correct} 題 · ⚡ ${fastStr}</strong></div>
+          <div class="stat-line res-tip-target" data-tip="⚡ 答對題數 / 最快答題：本局答對的題目總數，以及單題最快答對秒數（1.8 秒內會觸發閃電暴擊）。" title="本局答對總題數與最快單題作答秒數"><span class="stat-lbl">答對題數 / 最快答題 <span class="tip-dot">ⓘ</span></span><strong>${pl.correct} 題 · ⚡ ${fastStr}</strong></div>
           <div class="stat-line res-tip-target" data-tip="🔥 最高連擊稱號：本局連續答對不斷線的最高次數（依連擊數分為 6 階稱號，連擊越高傷害與特效越強）。" title="本局連續答對不斷線的最高次數"><span class="stat-lbl">最高連擊稱號 <span class="tip-dot">ⓘ</span></span>${comboBadge}</div>
-          <div style="margin-top:8px; font-size:12.5px; font-weight:800; color:var(--text-muted);">📝 本局答錯單字（點擊可聽英語發音）：</div>
+          <div style="margin-top:8px; font-size:12.5px; font-weight:800; color:var(--text-muted);">📝 本局錯題（點擊可聽發音）：</div>
           <div class="wrong-chip-list">${wrongHtml}</div>
         </div>
       `;
@@ -513,12 +560,19 @@ function renderResultPanel(battle, winnerSide, copy, winQuote, aiRecText, newRec
   if (tipBarEl) {
     tipBarEl.textContent = '🔍 點擊或懸停下方欄位可看說明，或點右上「🔍 欄位說明」。';
     tipBarEl.classList.remove('active');
+    tipBarEl.classList.add('hidden');
   }
 
   const grid = $('res-grid');
   if (grid) {
     grid.innerHTML = [1, 2]
-      .map(side => renderResultBox(battle.players[side], side === winnerSide, winQuote, newRecords[side]))
+      .map(side => renderResultBox(
+        battle.players[side],
+        battle.players[side === 1 ? 2 : 1],
+        side === winnerSide,
+        winQuote,
+        newRecords[side]
+      ))
       .join('');
   }
 }

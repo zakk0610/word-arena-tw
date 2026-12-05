@@ -92,13 +92,13 @@ export function renderHomeShowcase() {
         </g>
         <text x="256" y="152" text-anchor="middle" fill="#05070c" stroke="#ffffff" stroke-width="4" paint-order="stroke" font-size="17" font-weight="900" font-style="italic" transform="rotate(-8 256 152)">BOOM!!</text>
       </svg>`
-    : `<svg viewBox="0 0 320 250" width="100%" height="100%" class="home-emblem-svg" aria-label="言靈決鬥場徽章">
+    : `<svg viewBox="0 0 320 250" width="100%" height="100%" class="home-emblem-svg" aria-label="晴空熱血言靈武道會徽章">
         <defs>
           <radialGradient id="he_glow" cx="50%" cy="50%" r="54%">
-            <stop offset="0%" stop-color="#fef08a" stop-opacity="0.52"/>
-            <stop offset="45%" stop-color="#f97316" stop-opacity="0.24"/>
-            <stop offset="78%" stop-color="#38bdf8" stop-opacity="0.16"/>
-            <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+            <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.92"/>
+            <stop offset="46%" stop-color="#f59e0b" stop-opacity="0.42"/>
+            <stop offset="78%" stop-color="#38bdf8" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
           </radialGradient>
           <linearGradient id="he_fire" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#fef08a"/>
@@ -113,52 +113,53 @@ export function renderHomeShowcase() {
           <linearGradient id="he_gold" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#fef9c3"/>
             <stop offset="50%" stop-color="#facc15"/>
-            <stop offset="100%" stop-color="#b45309"/>
+            <stop offset="100%" stop-color="#d97706"/>
           </linearGradient>
           <linearGradient id="he_shield" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#1e293b"/>
-            <stop offset="55%" stop-color="#0f172a"/>
-            <stop offset="100%" stop-color="#020617"/>
+            <stop offset="0%" stop-color="#dc2626"/>
+            <stop offset="58%" stop-color="#b91c1c"/>
+            <stop offset="100%" stop-color="#7f1d1d"/>
           </linearGradient>
         </defs>
 
-        <!-- 核心能量光暈與斜向動漫速度線 -->
+        <!-- 日輪放射光芒與晴空速度線 -->
         <circle cx="160" cy="122" r="112" fill="url(#he_glow)"/>
-        <g opacity="0.28" stroke-linecap="round">
-          <line x1="22" y1="54" x2="96" y2="30" stroke="#f97316" stroke-width="2.2"/>
-          <line x1="298" y1="52" x2="224" y2="28" stroke="#38bdf8" stroke-width="2.2"/>
-          <line x1="18" y1="192" x2="88" y2="214" stroke="#facc15" stroke-width="2"/>
-          <line x1="302" y1="194" x2="232" y2="216" stroke="#38bdf8" stroke-width="2"/>
+        <g opacity="0.45" stroke-linecap="round">
+          <line x1="20" y1="48" x2="96" y2="30" stroke="#f59e0b" stroke-width="3"/>
+          <line x1="300" y1="48" x2="224" y2="30" stroke="#0284c7" stroke-width="3"/>
+          <line x1="18" y1="194" x2="88" y2="212" stroke="#dc2626" stroke-width="2.6"/>
+          <line x1="302" y1="194" x2="232" y2="212" stroke="#f59e0b" stroke-width="2.6"/>
         </g>
 
-        <!-- 雙層反向旋轉魔導能量光環 -->
+        <!-- 雙層反向旋轉武道日輪環 -->
         <g class="home-ring-outer">
-          <circle cx="160" cy="122" r="90" fill="none" stroke="url(#he_fire)" stroke-width="2.4" stroke-dasharray="18 10 6 10" opacity="0.88"/>
-          <circle cx="160" cy="32" r="4.5" fill="#fef08a"/>
-          <circle cx="160" cy="212" r="4.5" fill="#38bdf8"/>
-          <circle cx="70" cy="122" r="4" fill="#f97316"/>
-          <circle cx="250" cy="122" r="4" fill="#38bdf8"/>
+          <circle cx="160" cy="122" r="90" fill="none" stroke="url(#he_fire)" stroke-width="3" stroke-dasharray="18 10 6 10" opacity="0.95"/>
+          <circle cx="160" cy="32" r="5" fill="#fef08a" stroke="#1c1917" stroke-width="1.5"/>
+          <circle cx="160" cy="212" r="5" fill="#38bdf8" stroke="#1c1917" stroke-width="1.5"/>
+          <circle cx="70" cy="122" r="4.5" fill="#f97316" stroke="#1c1917" stroke-width="1.5"/>
+          <circle cx="250" cy="122" r="4.5" fill="#38bdf8" stroke="#1c1917" stroke-width="1.5"/>
         </g>
         <g class="home-ring-inner">
-          <circle cx="160" cy="122" r="70" fill="none" stroke="url(#he_cyan)" stroke-width="2.2" stroke-dasharray="12 8" opacity="0.85"/>
-          <polygon points="160,46 164,54 156,54" fill="#fef08a"/>
-          <polygon points="160,198 164,190 156,190" fill="#38bdf8"/>
+          <circle cx="160" cy="122" r="70" fill="none" stroke="url(#he_cyan)" stroke-width="2.6" stroke-dasharray="12 8" opacity="0.9"/>
+          <polygon points="160,44 165,54 155,54" fill="#fef08a" stroke="#1c1917" stroke-width="1.2"/>
+          <polygon points="160,200 165,190 155,190" fill="#38bdf8" stroke="#1c1917" stroke-width="1.2"/>
         </g>
 
-        <!-- 背後交叉雙神刃（左：烈焰光刃 / 右：極電寒刃） -->
+        <!-- 背後交叉雙神刃（左：太陽炎刃 / 右：晴空蒼刃） -->
         <g class="home-crest-float">
-          <path d="M56 32 L86 42 L238 194 L224 208 L72 56 Z" fill="url(#he_fire)" stroke="#0f172a" stroke-width="2.6" stroke-linejoin="round"/>
-          <line x1="72" y1="46" x2="226" y2="198" stroke="#fef9c3" stroke-width="2.4" opacity="0.9"/>
-          <rect x="218" y="182" width="24" height="8" rx="3" fill="url(#he_gold)" stroke="#0f172a" stroke-width="2" transform="rotate(-45 230 186)"/>
-          <path d="M264 32 L234 42 L82 194 L96 208 L248 56 Z" fill="url(#he_cyan)" stroke="#0f172a" stroke-width="2.6" stroke-linejoin="round"/>
-          <line x1="248" y1="46" x2="94" y2="198" stroke="#ffffff" stroke-width="2.4" opacity="0.9"/>
-          <rect x="78" y="182" width="24" height="8" rx="3" fill="url(#he_gold)" stroke="#0f172a" stroke-width="2" transform="rotate(45 90 186)"/>
-          <polygon points="160,64 212,92 204,152 160,182 116,152 108,92" fill="url(#he_gold)" stroke="#0f172a" stroke-width="3.2" stroke-linejoin="round"/>
-          <polygon points="160,72 204,96 197,147 160,173 123,147 116,96" fill="url(#he_shield)" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"/>
-          <polygon points="166,80 144,121 159,121 152,162 178,117 162,117" fill="url(#he_gold)" opacity="0.28"/>
-          <text x="160" y="124" text-anchor="middle" fill="#fef08a" font-size="34" font-weight="900" font-family="system-ui, -apple-system, sans-serif" letter-spacing="2">言靈</text>
-          <text x="160" y="144" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="900" font-family="system-ui, sans-serif" letter-spacing="2.4">WORD ARENA</text>
-          <polygon points="160,46 164,57 175,60 164,63 160,74 156,63 145,60 156,57" fill="#fef08a" stroke="#0f172a" stroke-width="1.6"/>
+          <path d="M56 32 L86 42 L238 194 L224 208 L72 56 Z" fill="url(#he_fire)" stroke="#1c1917" stroke-width="3" stroke-linejoin="round"/>
+          <line x1="72" y1="46" x2="226" y2="198" stroke="#fef9c3" stroke-width="2.6" opacity="0.92"/>
+          <rect x="218" y="182" width="24" height="8" rx="3" fill="url(#he_gold)" stroke="#1c1917" stroke-width="2.2" transform="rotate(-45 230 186)"/>
+          <path d="M264 32 L234 42 L82 194 L96 208 L248 56 Z" fill="url(#he_cyan)" stroke="#1c1917" stroke-width="3" stroke-linejoin="round"/>
+          <line x1="248" y1="46" x2="94" y2="198" stroke="#ffffff" stroke-width="2.6" opacity="0.92"/>
+          <rect x="78" y="182" width="24" height="8" rx="3" fill="url(#he_gold)" stroke="#1c1917" stroke-width="2.2" transform="rotate(45 90 186)"/>
+          <polygon points="160,62 214,91 206,153 160,184 114,153 106,91" fill="url(#he_gold)" stroke="#1c1917" stroke-width="3.6" stroke-linejoin="round"/>
+          <polygon points="160,71 204,96 197,147 160,173 123,147 116,96" fill="url(#he_shield)" stroke="#fef08a" stroke-width="2" stroke-linejoin="round"/>
+          <polygon points="166,80 144,121 159,121 152,162 178,117 162,117" fill="url(#he_gold)" opacity="0.32"/>
+          <text x="160" y="124" text-anchor="middle" fill="#fef9c3" stroke="#1c1917" stroke-width="4" paint-order="stroke" font-size="34" font-weight="900" font-family="system-ui, -apple-system, sans-serif" letter-spacing="2">言靈</text>
+          <text x="160" y="145" text-anchor="middle" fill="#fde047" stroke="#1c1917" stroke-width="2.5" paint-order="stroke" font-size="11.5" font-weight="900" font-family="system-ui, sans-serif" letter-spacing="2.2">WORD ARENA</text>
+          <polygon points="160,44 164,56 176,59 164,62 160,74 156,62 144,59 156,56" fill="#fef08a" stroke="#1c1917" stroke-width="2"/>
+          <text x="258" y="156" text-anchor="middle" fill="#dc2626" stroke="#ffffff" stroke-width="5" paint-order="stroke" font-size="22" font-weight="900" font-style="italic" transform="rotate(-10 258 156)">燃!!</text>
         </g>
       </svg>`;
 
@@ -176,7 +177,7 @@ export function renderHomeShowcase() {
       <div class="home-emblem-caption">
         <span>📘 內建 <strong>${totalWords.toLocaleString()}</strong> 字</span>
         <span>·</span>
-        <span>${isCyber ? '⚡ 賽博漫畫模式' : '🔊 點單字聽發音'}</span>
+        <span>🔊 點單字聽發音</span>
       </div>
     </div>
   `;

@@ -1,5 +1,5 @@
 /* ================= STYLE 2: NEON CYBER-MANGA INK STREET THEME (風格 2・賽博漫畫) ================= */
-.cutin-sfx {
+body.style-cyber .cutin-sfx {
   position: absolute;
   right: clamp(16px, 4vw, 44px);
   bottom: 10px;
@@ -16,8 +16,8 @@
   pointer-events: none;
 }
 
-.cutin-banner.p2 .cutin-sfx,
-.cutin-banner.from-p2 .cutin-sfx {
+body.style-cyber .cutin-banner.p2 .cutin-sfx,
+body.style-cyber .cutin-banner.from-p2 .cutin-sfx {
   right: auto;
   left: clamp(16px, 4vw, 44px);
   transform: rotate(8deg);

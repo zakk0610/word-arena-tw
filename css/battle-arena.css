@@ -67,6 +67,14 @@ body.daylight .arena-floor {
   display: block;
 }
 
+.arena-scene-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 92%;
+  display: block;
+}
+
 .arena-floor { z-index: 3; }
 .fighters-layer { position: relative; z-index: 10; }
 
@@ -75,7 +83,7 @@ body.daylight .arena-floor {
   border-bottom-color: rgba(52, 211, 153, 0.72);
 }
 .arena-stage.stage-ai-easy .arena-floor {
-  background: linear-gradient(180deg, rgba(22, 163, 74, 0.45) 0%, #166534 45%, #052e16 100%) !important;
+  background: linear-gradient(180deg, rgba(22, 163, 74, 0.45) 0%, #166534 45%, #052e16 100%);
   border-top-color: rgba(167, 243, 208, 0.45);
 }
 .arena-stage.stage-ai-easy .arena-pillars {
@@ -90,7 +98,7 @@ body.daylight .arena-floor {
   border-bottom-color: rgba(251, 191, 36, 0.78);
 }
 .arena-stage.stage-ai-normal .arena-floor {
-  background: linear-gradient(180deg, rgba(120, 53, 15, 0.35) 0%, #334155 48%, #0f172a 100%) !important;
+  background: linear-gradient(180deg, rgba(120, 53, 15, 0.35) 0%, #334155 48%, #0f172a 100%);
   border-top-color: rgba(253, 224, 71, 0.5);
 }
 .arena-stage.stage-ai-normal .arena-pillars {
@@ -106,7 +114,7 @@ body.daylight .arena-floor {
   box-shadow: inset 0 0 60px rgba(153, 27, 27, 0.55);
 }
 .arena-stage.stage-ai-hard .arena-floor {
-  background: linear-gradient(180deg, rgba(127, 29, 29, 0.55) 0%, #2a0612 45%, #09020a 100%) !important;
+  background: linear-gradient(180deg, rgba(127, 29, 29, 0.55) 0%, #2a0612 45%, #09020a 100%);
   border-top: 2px solid rgba(248, 113, 113, 0.65);
   box-shadow: 0 -10px 30px rgba(220, 38, 38, 0.35);
 }
@@ -134,7 +142,9 @@ body.daylight .arena-floor {
   text-shadow: 0 0 10px rgba(239, 68, 68, 0.9), 0 1px 3px #000;
 }
 
-/* 確保白晝模式下有景深背景時 HUD 文字依然清晰 */
+/* 確保白晝模式下有景深背景時 HUD 文字依然清晰（含 stage-pvp 與 stage-ai-*） */
+body.daylight .arena-stage.stage-pvp .hud-top-row,
+body.daylight .arena-stage.stage-pvp .hud-status-row,
 body.daylight .arena-stage[class*="stage-ai-"] .hud-top-row,
 body.daylight .arena-stage[class*="stage-ai-"] .hud-status-row {
   color: #f8fafc;

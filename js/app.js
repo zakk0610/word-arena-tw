@@ -182,10 +182,11 @@ function wireTopbarAndToggles() {
     }
   };
 
-  $('btn-style-toggle').onclick = () => {
+  const applyArtStyleChoice = (next) => {
     unlockAudio();
-    const next = ctx.state.policy.artStyle === 'style2' ? 'style1' : 'style2';
-    ctx.state.policy.artStyle = next;
+    const target = next === 'style2' ? 'style2' : 'style1';
+    if (ctx.state.policy.artStyle === target) return;
+    ctx.state.policy.artStyle = target;
     saveState();
     applyThemeAndSoundUI();
     renderHomeShowcase();
@@ -196,9 +197,13 @@ function wireTopbarAndToggles() {
       renderTeacherView();
     }
     SFX.uiPop();
-    showToast(next === 'style2'
-      ? '⚡ 已切換至【霓虹賽博漫畫】！'
-      : '⚔️ 已切換至【熱血王道動漫】！');
+    showToast(target === 'style2'
+      ? '⚡ 已切換至【賽博漫畫】！'
+      : '☀️ 已切換至【熱血王道】！');
+  };
+
+  $('btn-style-toggle').onclick = () => {
+    applyArtStyleChoice(ctx.state.policy.artStyle === 'style2' ? 'style1' : 'style2');
   };
 
   $('btn-theme-toggle').onclick = $('btn-battle-theme').onclick = () => {

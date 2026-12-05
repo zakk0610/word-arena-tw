@@ -10,20 +10,21 @@
   <link rel="stylesheet" href="css/battle-animations.css" />
   <link rel="stylesheet" href="css/battle-ui.css" />
   <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/theme-shonen.css" />
   <link rel="stylesheet" href="css/theme-cyber.css" />
 </head>
 <body>
   <!-- TOP BAR -->
   <header class="topbar">
     <div class="brand" id="btn-go-home" style="cursor:pointer;">
-      <div class="brand-badge" id="brand-badge">戰</div>
+      <div class="brand-badge" id="brand-badge">武</div>
       <div>
         <span id="brand-title">言靈決鬥場 WORD ARENA</span>
-        <span class="brand-sub" id="brand-sub">雙人英語單字格鬥擂台</span>
+        <span class="brand-sub" id="brand-sub">晴空熱血武道會・雙人單字對決</span>
       </div>
     </div>
     <div class="toolbar">
-      <button class="icon-btn" id="btn-style-toggle" title="切換遊戲美術與文本風格（熱血王道 / 霓虹賽博漫畫）">🎭 風格：熱血</button>
+      <button class="icon-btn" id="btn-style-toggle" title="切換遊戲風格（熱血王道 / 賽博漫畫）">☀️ 風格：熱血</button>
       <button class="icon-btn" id="btn-bgm-toggle" title="開關背景音樂">🎵 音樂開</button>
       <button class="icon-btn" id="btn-sound-toggle" title="開關戰鬥音效">🔊 音效開</button>
       <button class="icon-btn" id="btn-theme-toggle" title="切換暗夜／白晝高對比背景（適合明亮大螢幕）">🎨 切白晝</button>
@@ -36,13 +37,13 @@
   <main id="view-home" class="view">
     <section class="hero-banner">
       <div>
-        <h1 class="hero-title" id="home-hero-title">雙人同螢幕對決！<br />熱血英語單字擂台</h1>
+        <h1 class="hero-title" id="home-hero-title">雙人同螢幕對決！<br />晴空熱血言靈武道會</h1>
         <p class="hero-desc" id="home-hero-desc">
-          左右同時答英語單字出招！連擊集滿能量就能放必殺技或法術補血，支援雙人同螢幕對戰與單人挑戰 AI。
+          左右同時答題出招！連擊集滿能量釋放必殺技或鬥氣回復，支援雙人同螢幕對戰與單人挑戰 AI。
         </p>
         <div class="cta-row">
           <button class="btn-primary" id="btn-start-setup">⚔️ 開始對戰</button>
-          <button class="btn-secondary" id="btn-quick-ai">🤖 單人快速挑戰 AI</button>
+          <button class="btn-secondary" id="btn-quick-ai">🤖 單人挑戰 AI</button>
         </div>
         <div class="meta-strip">
           <span class="meta-chip">📘 內建大班～國中英語＋數學時鐘</span>
@@ -56,8 +57,8 @@
 
     <section class="quick-grid">
       <article class="info-card">
-        <h3 id="home-card1-title">⚡ 連擊集能・必殺與補血</h3>
-        <p id="home-card1-desc">連續答對傷害更高！答錯會顯示記憶卡並「錯題再考」，集滿能量可放必殺技或補血。</p>
+        <h3 id="home-card1-title">⚡ 連擊集能・必殺與回復</h3>
+        <p id="home-card1-desc">連續答對傷害更高！答錯會顯示記憶卡並「錯題再考」，集滿能量可放必殺技或鬥氣補血。</p>
       </article>
       <article class="info-card">
         <h3 id="home-card2-title">⚙️ 題庫與規則自由設定</h3>
@@ -78,7 +79,7 @@
   <!-- SETUP VIEW -->
   <section id="view-setup" class="view hidden">
     <div class="section-head">
-      <h2 id="setup-heading">⚔️ 對戰設定</h2>
+      <h2 id="setup-heading">☀️ 武道會對戰設定</h2>
       <div class="toolbar">
         <button class="icon-btn" id="btn-setup-back">← 返回首頁</button>
         <button class="btn-primary" id="btn-launch-battle">🔥 開始對戰！</button>
@@ -88,10 +89,10 @@
     <div class="setup-grid">
       <div class="panel">
         <div class="panel-title">
-          <span>1. 選擇題庫（可複選）</span>
+          <span>📚 選擇題庫（可複選）</span>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="icon-btn" id="btn-split-wb" title="開啟後 1P 與 2P 可考不同題庫（例如英文配數學）">👨‍👩‍👧‍👦 左右分開選題</button>
-            <button class="icon-btn" id="btn-setup-manage-wb">＋ 題庫管理 / 匯入</button>
+            <button class="icon-btn" id="btn-setup-manage-wb">＋ 管理題庫</button>
           </div>
         </div>
         <div class="split-wb-tabs hidden" id="split-wb-tabs">
@@ -110,13 +111,13 @@
 
       <div class="panel">
         <div class="panel-title">
-          <span>2. 對戰規則設定</span>
-          <span class="badge gold" id="policy-summary-badge">雙人即時</span>
+          <span>🎛️ 對戰規則</span>
+          <span class="badge gold" id="policy-summary-badge">雙人 · 同時搶答</span>
         </div>
 
         <span class="field-label">風格</span>
         <div class="pill-group" id="setup-artstyle">
-          <button class="pill" data-val="style1">⚔️ 熱血王道</button>
+          <button class="pill" data-val="style1">☀️ 熱血王道</button>
           <button class="pill" data-val="style2">⚡ 賽博漫畫</button>
         </div>
 
@@ -553,7 +554,7 @@
           <span class="cutin-title" id="cutin-title">⚡ 爆炎連擊拳！</span>
           <span class="cutin-sub" id="cutin-sub">烈焰直擊 · 無視防禦破盾傷害</span>
         </div>
-        <span class="cutin-sfx hidden" id="cutin-sfx">ガガァン!!</span>
+        <span class="cutin-sfx hidden" id="cutin-sfx">燃!!</span>
       </div>
 
       <!-- K.O. Banner -->
@@ -573,13 +574,13 @@
       <div class="quiz-side p1" id="quiz-side-p1">
         <div class="super-dock hidden" id="super-dock-p1">
           <button class="super-trigger p1" id="btn-super-atk-p1">⚡ 必殺攻擊 300傷 [Q]</button>
-          <button class="super-trigger heal" id="btn-super-heal-p1">💚 法術補血 +350 [W/E]</button>
+          <button class="super-trigger heal" id="btn-super-heal-p1">💚 補血 +350 [W/E]</button>
         </div>
         <div class="quiz-side-head">
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <span id="qlabel-p1" style="color:var(--p1);">焰拳赤陽</span>
-            <span class="review-pill hidden" id="review-p1">⚔️ 錯題再考 +2能量 +80血</span>
-            <span class="golden-pill hidden" id="golden-p1">🌟 黃金加倍題 1.8倍傷 +2能量</span>
+            <span class="review-pill hidden" id="review-p1">⚔️ 錯題再考</span>
+            <span class="golden-pill hidden" id="golden-p1">🌟 黃金加倍</span>
           </div>
           <span id="timer-text-p1" style="font-variant-numeric:tabular-nums;">10.0s</span>
         </div>
@@ -595,13 +596,13 @@
       <div class="quiz-side p2" id="quiz-side-p2">
         <div class="super-dock hidden" id="super-dock-p2">
           <button class="super-trigger p2" id="btn-super-atk-p2">⚡ 必殺攻擊 300傷 [P]</button>
-          <button class="super-trigger heal" id="btn-super-heal-p2">💚 法術補血 +350 [鍵盤 [ ]</button>
+          <button class="super-trigger heal" id="btn-super-heal-p2">💚 補血 +350 [ [ ]</button>
         </div>
         <div class="quiz-side-head">
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <span id="qlabel-p2" style="color:var(--p2);">冰槍蒼雪</span>
-            <span class="review-pill hidden" id="review-p2">⚔️ 錯題再考 +2能量 +80血</span>
-            <span class="golden-pill hidden" id="golden-p2">🌟 黃金加倍題 1.8倍傷 +2能量</span>
+            <span class="review-pill hidden" id="review-p2">⚔️ 錯題再考</span>
+            <span class="golden-pill hidden" id="golden-p2">🌟 黃金加倍</span>
           </div>
           <span id="timer-text-p2" style="font-variant-numeric:tabular-nums;">10.0s</span>
         </div>
@@ -640,12 +641,12 @@
         <h3 class="modal-title" id="res-headline" style="text-align:left; margin:0;">🏆 1P 奪得勝利！</h3>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="icon-btn" id="btn-res-help" style="padding:10px 13px; font-size:13.5px;" title="查看所有結算欄位與稱號含義">🔍 欄位說明</button>
-          <button class="btn-primary" id="btn-rematch" style="padding:10px 18px; font-size:14px;">⚔️ 再戰一局！</button>
+          <button class="btn-primary" id="btn-rematch" style="padding:10px 18px; font-size:14px;">🔥 再戰一局！</button>
           <button class="btn-secondary" id="btn-res-setup" style="padding:10px 14px; font-size:13.5px;">🔄 返回設定</button>
           <button class="btn-secondary" id="btn-res-home" style="padding:10px 14px; font-size:13.5px;">🏠 返回首頁</button>
         </div>
       </div>
-      <div class="res-tip-bar" id="res-tip-bar">🔍 點擊或懸停下方欄位可看說明，或點右上「🔍 欄位說明」。</div>
+      <div class="res-tip-bar hidden" id="res-tip-bar">🔍 點擊或懸停下方欄位可看說明，或點右上「🔍 欄位說明」。</div>
       <div class="res-glossary hidden" id="res-glossary">
         <div class="res-glossary-head">
           <strong>🔍 結算欄位與徽章說明</strong>

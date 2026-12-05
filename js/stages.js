@@ -4,29 +4,36 @@ let _stageSvgUid = 0;
 
 export const STAGE_THEMES = {
   pvp: {
-    stageClass: 'stage-pvp',
+    stageClass: 'stage-pvp stage-shonen',
     badge: 'VS',
-    title: '🌌 星穹言靈競技場',
-    desc: '星光石柱與金輝擂台'
+    title: '☀️ 天下第一言靈武道會',
+    desc: '晴空烈日、金紅戰旗與白石擂台，堂堂正面對決'
   },
   'ai-easy': {
-    stageClass: 'stage-ai-easy',
-    badge: '🟢 史萊姆草原',
-    title: '🌿 翠綠草原・史萊姆修煉場',
-    desc: '晴空微風與青草丘陵，適合暖身試招'
+    stageClass: 'stage-ai-easy stage-shonen',
+    badge: '🟢 青空修煉原',
+    title: '🌿 武道入門・青空修煉原',
+    desc: '陽光青草丘陵與木造道場，暖身出招好去處'
   },
   'ai-normal': {
-    stageClass: 'stage-ai-normal',
-    badge: '🟡 騎士聖殿',
-    title: '🏰 聖殿廣場・王國騎士決鬥場',
-    desc: '暮光彩繪玫瑰窗與黃金圓柱，騎士列陣對決'
+    stageClass: 'stage-ai-normal stage-shonen',
+    badge: '🟡 黃金演武殿',
+    title: '☀️ 黃金演武場・騎士榮耀殿',
+    desc: '午後晴空與白玉凱旋拱門，準決賽莊嚴開打'
   },
   'ai-hard': {
-    stageClass: 'stage-ai-hard',
-    badge: '👹 魔王城堡',
-    title: '🌋 紅月火山・魔王最終殿堂',
-    desc: '紅月雷暴與熔岩裂谷，高難度決戰場地'
+    stageClass: 'stage-ai-hard stage-shonen',
+    badge: '👹 頂上決戰',
+    title: '🔥 赤陽焚天・魔王頂上決戰',
+    desc: '烈焰赤陽與火山決戰高台，全力燃燒終極對決'
   }
+};
+
+export const SHONEN_STAGE_ASSETS = {
+  pvp: 'assets/shonen/stage_pvp_budokai.webp',
+  'ai-easy': 'assets/shonen/stage_easy_meadow.webp',
+  'ai-normal': 'assets/shonen/stage_normal_sanctuary.webp',
+  'ai-hard': 'assets/shonen/stage_hard_volcano.webp'
 };
 
 export const STAGE_THEMES_CYBER = {
@@ -67,31 +74,31 @@ export const STYLE_COPY = {
   style1: {
     id: 'style1',
     label: '熱血王道',
-    shortBtn: '🎭 風格：熱血',
-    brandBadge: '戰',
+    shortBtn: '☀️ 風格：熱血',
+    brandBadge: '武',
     brandTitle: '言靈決鬥場 WORD ARENA',
-    brandSub: '雙人英語單字格鬥擂台',
-    heroTitleHtml: '雙人同螢幕對決！<br />熱血英語單字擂台',
-    heroDesc: '左右同時答英語單字出招！連擊集滿能量就能放必殺技或法術補血，支援雙人同螢幕對戰與單人挑戰 AI。',
+    brandSub: '晴空熱血武道會・雙人單字對決',
+    heroTitleHtml: '雙人同螢幕對決！<br />晴空熱血言靈武道會',
+    heroDesc: '左右同時答題出招！連擊集滿能量釋放必殺技或鬥氣回復，支援雙人同螢幕對戰與單人挑戰 AI。',
     ctaStart: '⚔️ 開始對戰',
-    ctaQuickAi: '🤖 單人快速挑戰 AI',
+    ctaQuickAi: '🤖 單人挑戰 AI',
     ctaTeacher: '⚙️ 設定',
-    setupHeading: '⚔️ 對戰設定',
+    setupHeading: '☀️ 武道會對戰設定',
     launchBtn: '🔥 開始對戰！',
-    card1Title: '⚡ 連擊集能・必殺與補血',
-    card1Desc: '連續答對傷害更高！答錯會顯示記憶卡並「錯題再考」，集滿能量可放必殺技或補血。',
+    card1Title: '⚡ 連擊集能・必殺與回復',
+    card1Desc: '連續答對傷害更高！答錯會顯示記憶卡並「錯題再考」，集滿能量可放必殺技或鬥氣補血。',
     card2Title: '⚙️ 題庫與規則自由設定',
     card2Desc: '可調重點單字機率、左右讓分、聽音題型、輪流作答，並設有 4 位數密碼鎖。',
     card3Title: '🏅 班級名單與學習統計（選配）',
     card3Desc: '免註冊直接開打；開啟班級名單後點選名字即可統計勝場與錯字，課後一鍵匯出 Excel 報表！',
-    readySub: '⚔️ 準備好！看題出招 ⚔️',
-    goSub: '🔥 全力出招 · FIGHT！ 🔥',
-    freezeAtk: (name) => `⚡ ${name} 演出中 · 計時暫停`,
-    freezeHeal: (isCrit) => isCrit ? '✨💚 奇蹟聖光暴擊 · 計時暫停' : '💚 法術補血演出中 · 計時暫停',
-    cutinSfxAtk: '',
-    cutinSfxHeal: '',
+    readySub: '☀️ 武道開擂！看題接招！',
+    goSub: '🔥 氣勢全開 · 開戰！',
+    freezeAtk: (name) => `⚡ ${name} · 計時暫停`,
+    freezeHeal: (isCrit) => isCrit ? '✨🔥 奇蹟燃魂回復 1.5倍 · 計時暫停' : '💚 鬥氣回復中 · 計時暫停',
+    cutinSfxAtk: '燃!!',
+    cutinSfxHeal: '癒!!',
     koSub: (winName, loseName) => `🏆 ${winName} 擊敗 ${loseName}！`,
-    resHeadline: (winName, aiRec) => `🏆 勝者誕生！${winName} 贏得勝利！${aiRec}`
+    resHeadline: (winName, aiRec) => `🏆 ${winName} 稱霸擂台！${aiRec}`
   },
   style2: {
     id: 'style2',
@@ -103,7 +110,7 @@ export const STYLE_COPY = {
     heroTitleHtml: '霓虹街頭開戰！<br />賽博漫畫言靈決鬥',
     heroDesc: '踏入黑白墨線與青橘霓虹交錯的未來暗巷！雙人同步搶答、連擊釋放漫畫必殺特寫，支援雙人同螢幕對戰與單人挑戰 AI。',
     ctaStart: '⚡ 開始對戰',
-    ctaQuickAi: '🤖 單人快速挑戰 AI',
+    ctaQuickAi: '🤖 單人挑戰 AI',
     ctaTeacher: '⚙️ 設定',
     setupHeading: '⚡ 對戰設定',
     launchBtn: '⚡ 開始對戰！',
@@ -115,12 +122,12 @@ export const STYLE_COPY = {
     card3Desc: '免註冊直接開打；開啟班級名單點選名字即可統計勝場與錯字，課後一鍵匯出 Excel 報表！',
     readySub: '⚡ 準備好！鎖定目標 ⚡',
     goSub: '💥 霓虹開戰 · 全力出招！ 💥',
-    freezeAtk: (name) => `💥 ${name} 演出中 · 計時暫停`,
-    freezeHeal: (isCrit) => isCrit ? '✨ 奇蹟補血 150% · 計時暫停' : '💚 能源補血演出中 · 計時暫停',
+    freezeAtk: (name) => `💥 ${name} · 計時暫停`,
+    freezeHeal: (isCrit) => isCrit ? '✨ 奇蹟補血 1.5倍 · 計時暫停' : '💚 能源補血中 · 計時暫停',
     cutinSfxAtk: '轟!!',
-    cutinSfxHeal: '',
+    cutinSfxHeal: '癒!!',
     koSub: (winName, loseName) => `⚡ ${winName} 擊敗 ${loseName}！`,
-    resHeadline: (winName, aiRec) => `⚡ 勝者誕生！${winName} 贏得勝利！${aiRec}`
+    resHeadline: (winName, aiRec) => `⚡ ${winName} 獲得勝利！${aiRec}`
   }
 };
 
@@ -129,18 +136,18 @@ export function getStageTheme(themeKey, artStyle = 'style1') {
   return dict[themeKey] || dict.pvp;
 }
 
-function getCyberStageSceneSvg(themeKey, u) {
-  const src = CYBER_STAGE_ASSETS[themeKey] || CYBER_STAGE_ASSETS.pvp;
-  return `
-    <svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice" width="100%" height="100%" aria-hidden="true">
-      <image href="${src}" x="0" y="0" width="1280" height="720" preserveAspectRatio="xMidYMax slice"/>
-    </svg>`;
+function getWebpStageSceneSvg(src) {
+  return `<img class="arena-scene-img" src="${src}" alt="" decoding="async" aria-hidden="true" />`;
 }
 
 export function getStageSceneSvg(themeKey, artStyle = 'style1') {
   const u = ++_stageSvgUid;
   if (artStyle === 'style2') {
-    return getCyberStageSceneSvg(themeKey, u);
+    return getWebpStageSceneSvg(CYBER_STAGE_ASSETS[themeKey] || CYBER_STAGE_ASSETS.pvp);
+  }
+  const shonenSrc = SHONEN_STAGE_ASSETS[themeKey] || SHONEN_STAGE_ASSETS.pvp;
+  if (shonenSrc) {
+    return getWebpStageSceneSvg(shonenSrc);
   }
   if (themeKey === 'ai-easy') {
     return `

@@ -1,0 +1,880 @@
+/* ================= STYLE 1: SUNLIT BUDOKAI SHONEN CHIBI THEME (風格 1・晴空金紅熱血王道) ================= */
+
+/* Topbar Style 1 Active Button */
+.icon-btn.btn-style-shonen-on {
+  border: 2px solid #1c1917 !important;
+  background: linear-gradient(135deg, #fef08a, #f59e0b) !important;
+  color: #1c1917 !important;
+  font-weight: 900;
+  box-shadow: 0 2px 0 #1c1917;
+}
+
+/* ================= SUNLIT GOLD-CRIMSON PALETTE & DAYTIME TOURNAMENT SURFACE ================= */
+body.style-shonen {
+  --shonen-ink: #1c1917;
+  --shonen-sky-top: #0284c7;
+  --shonen-sky-mid: #38bdf8;
+  --shonen-sky-horizon: #fef9c3;
+  --shonen-crimson: #dc2626;
+  --shonen-gold: #f59e0b;
+  --bg-deep: #e0f2fe;
+  --bg-panel: #fffdf7;
+  --bg-panel-2: #fef3c7;
+  --bg-elevated: #ffffff;
+  --border: rgba(28, 25, 23, 0.22);
+  --border-strong: #1c1917;
+  --text-main: #1c1917;
+  --text-sub: #44403c;
+  --text-muted: #57534e;
+  --p1: #ea580c;
+  --p1-soft: rgba(234, 88, 12, 0.16);
+  --p2: #0284c7;
+  --p2-soft: rgba(2, 132, 199, 0.16);
+  --gold: #d97706;
+  --gold-bright: #f59e0b;
+  --ok: #16a34a;
+  --err: #dc2626;
+  --btn-bg: #ffffff;
+  --btn-hover: #fef3c7;
+  --shadow-card: 0 4px 0 #1c1917;
+  background-color: #bae6fd;
+  background-image:
+    radial-gradient(ellipse at 50% -10%, rgba(254, 240, 138, 0.85) 0%, rgba(56, 189, 248, 0.45) 48%, rgba(2, 132, 199, 0.2) 100%),
+    linear-gradient(180deg, #7dd3fc 0%, #e0f2fe 44%, #fef9c3 100%);
+  color: var(--text-main);
+}
+
+/* Daylight projection mode: extra crisp white panels & higher contrast ink */
+body.style-shonen.daylight {
+  --bg-deep: #f0f9ff;
+  --bg-panel: #ffffff;
+  --bg-panel-2: #fefce8;
+  --border: rgba(28, 25, 23, 0.3);
+  background-image: linear-gradient(180deg, #bae6fd 0%, #f0f9ff 55%, #fefce8 100%);
+}
+
+/* Topbar & Brand */
+body.style-shonen .topbar {
+  background: rgba(255, 253, 247, 0.94);
+  border-bottom: 3px solid #1c1917;
+  box-shadow: 0 3px 0 rgba(28, 25, 23, 0.12);
+}
+
+body.style-shonen .brand-badge {
+  background: linear-gradient(135deg, #facc15, #dc2626);
+  color: #ffffff;
+  border: 2.5px solid #1c1917;
+  box-shadow: 0 3px 0 #1c1917;
+  text-shadow: 0 1px 0 #1c1917;
+}
+
+body.style-shonen .icon-btn {
+  background: #ffffff;
+  border: 2px solid #1c1917;
+  color: #1c1917;
+  font-weight: 800;
+  box-shadow: 0 2px 0 rgba(28, 25, 23, 0.25);
+}
+
+body.style-shonen .icon-btn:hover {
+  background: #fef3c7;
+}
+
+body.style-shonen .btn-primary {
+  background: linear-gradient(135deg, #f59e0b 0%, #dc2626 100%);
+  color: #ffffff;
+  border: 2.5px solid #1c1917;
+  box-shadow: 0 4px 0 #1c1917;
+  text-shadow: 0 1px 2px rgba(28, 25, 23, 0.5);
+}
+
+body.style-shonen .btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 #1c1917;
+}
+
+body.style-shonen .btn-primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #1c1917;
+}
+
+body.style-shonen .btn-secondary {
+  background: #ffffff;
+  color: #1c1917;
+  border: 2.5px solid #1c1917;
+  box-shadow: 0 4px 0 #1c1917;
+}
+
+body.style-shonen .btn-secondary:hover {
+  background: #fef3c7;
+}
+
+/* Home Hero Banner & Cards */
+body.style-shonen .hero-banner {
+  background:
+    repeating-conic-gradient(from 0deg at 78% 45%, rgba(254, 240, 138, 0.26) 0deg 10deg, transparent 10deg 20deg),
+    linear-gradient(135deg, #ffffff 0%, #fef9c3 55%, #bae6fd 100%);
+  border: 3px solid #1c1917;
+  box-shadow: 0 6px 0 #1c1917;
+}
+
+body.style-shonen .hero-title {
+  color: #1c1917;
+  text-shadow: 2px 2px 0 #fef08a;
+}
+
+body.style-shonen .meta-chip {
+  background: #ffffff;
+  border: 2px solid #1c1917;
+  color: #1c1917;
+  font-weight: 800;
+  box-shadow: 0 2px 0 rgba(28, 25, 23, 0.18);
+}
+
+body.style-shonen .info-card,
+body.style-shonen .panel {
+  background: #fffdf7;
+  border: 2.5px solid #1c1917;
+  box-shadow: 0 4px 0 #1c1917;
+}
+
+body.style-shonen .home-emblem-caption {
+  background: #ffffff;
+  border: 2px solid #1c1917;
+  color: #1c1917;
+  box-shadow: 0 2px 0 #1c1917;
+}
+
+body.style-shonen .home-word-chip {
+  background: #ffffff;
+  border: 2px solid #1c1917;
+  color: #1c1917;
+  box-shadow: 0 3px 0 #1c1917;
+}
+
+body.style-shonen .home-word-chip .hwc-zh {
+  color: #57534e;
+}
+
+/* ================= SETUP VIEW: 3x2 CHIBI MANGA HERO GRID & SLAM STAGE ================= */
+body.style-shonen .pill {
+  background: #ffffff;
+  border: 2px solid #1c1917;
+  color: #1c1917;
+  font-weight: 800;
+}
+
+body.style-shonen .pill.active {
+  background: linear-gradient(135deg, #facc15, #f97316);
+  color: #1c1917;
+  border-color: #1c1917;
+  box-shadow: 0 3px 0 #1c1917;
+}
+
+body.style-shonen .wb-item {
+  background: #ffffff;
+  border: 2px solid rgba(28, 25, 23, 0.26);
+  color: #1c1917;
+}
+
+body.style-shonen .wb-item.active {
+  background: #fef3c7;
+  border-color: #dc2626;
+  box-shadow: 0 3px 0 #1c1917;
+}
+
+body.style-shonen .hero-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+body.style-shonen .hero-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 2.5px solid #1c1917;
+  background: linear-gradient(180deg, #e0f2fe 0%, #ffffff 55%, #fef3c7 100%);
+  box-shadow: 0 3px 0 #1c1917;
+  padding: 8px 6px 6px;
+  transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1), box-shadow 0.14s ease;
+}
+
+body.style-shonen .hero-card:hover {
+  transform: translateY(-2px) scale(1.02);
+}
+
+body.style-shonen .hero-card.selected {
+  border-color: #dc2626;
+  background: linear-gradient(180deg, #fef08a 0%, #fed7aa 100%);
+  box-shadow: 0 4px 0 #1c1917;
+}
+
+body.style-shonen .hero-card.selected::after {
+  content: '參戰';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: #dc2626;
+  color: #fef9c3;
+  font-size: 10px;
+  font-weight: 900;
+  border: 1.5px solid #1c1917;
+  transform: rotate(6deg);
+}
+
+body.style-shonen .hero-card.just-picked {
+  animation: shonenPickPop 0.36s cubic-bezier(0.22, 1.5, 0.36, 1);
+}
+
+@keyframes shonenPickPop {
+  0% { transform: scale(0.92); }
+  45% { transform: scale(1.08) rotate(-2deg); }
+  100% { transform: scale(1); }
+}
+
+body.style-shonen .hero-card-avatar {
+  width: 66px;
+  height: 66px;
+  border-radius: 12px;
+  border: 2px solid #1c1917;
+  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #bae6fd 100%);
+}
+
+body.style-shonen .hero-showcase-card {
+  border: 2.5px solid #1c1917;
+  background: linear-gradient(135deg, #fffdf7 0%, #fef9c3 100%);
+  box-shadow: 0 4px 0 #1c1917;
+}
+
+body.style-shonen .hero-showcase-stage {
+  width: 158px;
+  height: 176px;
+  border-radius: 14px;
+  border: 2.5px solid #1c1917;
+  background:
+    repeating-conic-gradient(from 0deg at 50% 50%, rgba(254, 240, 138, 0.55) 0deg 12deg, rgba(186, 230, 253, 0.55) 12deg 24deg),
+    radial-gradient(circle at 50% 50%, #ffffff 0%, #7dd3fc 100%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7);
+  overflow: hidden;
+  position: relative;
+}
+
+body.style-shonen .hero-showcase-stage.is-entering svg {
+  animation: shonenStageSlam 0.34s cubic-bezier(0.2, 1.45, 0.35, 1);
+}
+
+@keyframes shonenStageSlam {
+  0% { transform: translateY(-18px) scale(0.82, 1.16); opacity: 0.2; }
+  55% { transform: translateY(4px) scale(1.08, 0.92); opacity: 1; }
+  100% { transform: translateY(0) scale(1, 1); opacity: 1; }
+}
+
+body.style-shonen .hero-stage-flash {
+  position: absolute;
+  inset: -10%;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.9) 50%, rgba(254, 240, 138, 0.7) 56%, transparent 70%);
+  pointer-events: none;
+  animation: shonenSlashFlash 0.34s ease-out forwards;
+}
+
+@keyframes shonenSlashFlash {
+  0% { transform: translateX(-85%); opacity: 0.95; }
+  100% { transform: translateX(95%); opacity: 0; }
+}
+
+body.style-shonen .shonen-school-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fef9c3;
+  font-size: 11px;
+  font-weight: 900;
+  border: 1.5px solid #1c1917;
+  vertical-align: middle;
+}
+
+/* ================= BATTLE ARENA: 2D CEL-SHADED WEBP STAGES & CLASSROOM READABILITY ================= */
+body.style-shonen .arena-stage {
+  flex: 0 0 45%;
+  border-bottom: 4px solid #1c1917;
+  background: linear-gradient(180deg, #0284c7 0%, #38bdf8 55%, #fef08a 100%);
+}
+
+/* Top HUD Scrim covering ALL 4 Shonen stages including stage-pvp to prevent projector washout */
+body.style-shonen .arena-stage::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 112px;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.68) 0%, rgba(15, 23, 42, 0.32) 64%, rgba(15, 23, 42, 0) 100%);
+}
+
+/* Hide legacy CSS gradient floor & pillars because the 2D cel-shaded WebP stage provides ground */
+body.style-shonen .arena-stage.stage-shonen .arena-floor,
+body.style-shonen .arena-stage.stage-shonen .arena-pillars {
+  display: none;
+}
+
+/* Ensure crisp white HUD text over all sunlit skies (both normal & daylight) */
+body.style-shonen .arena-hud {
+  z-index: 14;
+}
+
+body.style-shonen .hud-top-row,
+body.style-shonen .hud-status-row {
+  color: #ffffff;
+  text-shadow: 0 2px 4px rgba(15, 23, 42, 0.92), 0 0 2px #1c1917;
+}
+
+/* Enlarged HP Bar (26-28px) & Energy Gems (18-20px) for 5m classroom projector readability */
+body.style-shonen .hp-shell {
+  height: 27px;
+  border-radius: 10px;
+  border: 2.5px solid #1c1917;
+  background: rgba(28, 25, 23, 0.82);
+  box-shadow: 0 3px 0 rgba(28, 25, 23, 0.65);
+}
+
+body.style-shonen .hp-text {
+  font-size: 14px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 1px 3px #1c1917;
+}
+
+body.style-shonen .energy-gem {
+  width: 19px;
+  height: 19px;
+  border-radius: 5px;
+  background: rgba(28, 25, 23, 0.78);
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 0 rgba(28, 25, 23, 0.55);
+}
+
+body.style-shonen .energy-gem.filled-p1 {
+  background: linear-gradient(135deg, #fef08a 0%, #f59e0b 55%, #ea580c 100%);
+  border-color: #1c1917;
+  box-shadow: 0 0 0 1.5px #fef08a, 0 2px 0 #1c1917;
+}
+
+body.style-shonen .energy-gem.filled-p2 {
+  background: linear-gradient(135deg, #e0f2fe 0%, #38bdf8 55%, #0284c7 100%);
+  border-color: #1c1917;
+  box-shadow: 0 0 0 1.5px #bae6fd, 0 2px 0 #1c1917;
+}
+
+body.style-shonen .energy-dots.awakened-pulse .energy-gem {
+  animation: shonenEnergyPulseOnce 0.55s ease-out 1;
+}
+
+@keyframes shonenEnergyPulseOnce {
+  0% { transform: rotate(45deg) scale(1); }
+  45% { transform: rotate(45deg) scale(1.38); box-shadow: 0 0 0 3px #fef08a; }
+  100% { transform: rotate(45deg) scale(1); }
+}
+
+body.style-shonen .combo-badge {
+  background: linear-gradient(135deg, #facc15, #f97316);
+  color: #1c1917;
+  border: 2px solid #1c1917;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-weight: 900;
+  text-shadow: none;
+  box-shadow: 0 2px 0 #1c1917;
+}
+
+body.style-shonen .shield-tag {
+  background: rgba(255, 255, 255, 0.94);
+  color: #1c1917;
+  border: 2px solid #1c1917;
+  font-weight: 900;
+  text-shadow: none;
+}
+
+body.style-shonen .vs-pill {
+  background: linear-gradient(135deg, #facc15, #dc2626);
+  color: #ffffff;
+  border: 2.5px solid #1c1917;
+  box-shadow: 0 3px 0 #1c1917;
+  text-shadow: 0 1px 2px #1c1917;
+}
+
+/* Dual-Layer AO Contact Shadow under Chibi Fighters (zero drop-shadow filter cost) */
+body.style-shonen .fighter-aura {
+  width: 112px;
+  height: 22px;
+  bottom: 4px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(28, 25, 23, 0.52) 0%, rgba(28, 25, 23, 0.24) 55%, transparent 76%);
+  filter: none;
+  opacity: 0.95;
+}
+
+body.style-shonen .fighter-wrap.super-ready .fighter-aura {
+  background: radial-gradient(ellipse at center, rgba(28, 25, 23, 0.56) 0%, rgba(245, 158, 11, 0.52) 56%, transparent 80%);
+  animation: none;
+}
+
+/* Visible Budokai White-Ink Gold-Crimson Fighter Nameplates */
+body.style-shonen .cyber-stage-plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  position: absolute;
+  bottom: 8px;
+  z-index: 12;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #fffdf7;
+  border: 2.5px solid #1c1917;
+  box-shadow: 0 3px 0 #1c1917;
+  color: #1c1917;
+  font-weight: 900;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+body.style-shonen .cyber-stage-plate.p1 {
+  left: 14px;
+  border-left: 6px solid #ea580c;
+}
+
+body.style-shonen .cyber-stage-plate.p2 {
+  right: 14px;
+  border-right: 6px solid #0284c7;
+}
+
+/* 30% Awakened Persistent Gold-Crimson Vignette (pure opacity, GPU friendly) */
+body.style-shonen .arena-stage.shonen-awakened::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  box-shadow: inset 0 0 46px rgba(220, 38, 38, 0.58), inset 0 0 18px rgba(250, 204, 21, 0.65);
+}
+
+/* Non-humiliating Chibi Defeat Pose (-18deg unyielding stance instead of -84deg dead gray) */
+body.style-shonen .fighter-wrap.ko .fighter-svg-box {
+  transform: rotate(-18deg) translateY(8px) scale(0.95);
+  filter: grayscale(0.35) brightness(0.92);
+  animation: none;
+}
+
+body.style-shonen .fighter-wrap.p2.ko .fighter-svg-box {
+  transform: scaleX(-1) rotate(-18deg) translateY(8px) scale(0.95);
+}
+
+/* Chibi Squash & Stretch Elastic Lunge / Hurt Feel */
+body.style-shonen .fighter-wrap.hurt .fighter-svg-box {
+  animation: shonenChibiHurt 0.32s cubic-bezier(0.22, 1.5, 0.36, 1);
+}
+
+@keyframes shonenChibiHurt {
+  0% { transform: scale(1, 1); }
+  28% { transform: translateX(-14px) scale(1.16, 0.84) rotate(-8deg); }
+  68% { transform: translateX(4px) scale(0.94, 1.07) rotate(3deg); }
+  100% { transform: scale(1, 1); }
+}
+
+body.style-shonen .fighter-wrap.p2.hurt .fighter-svg-box {
+  animation: shonenChibiHurtP2 0.32s cubic-bezier(0.22, 1.5, 0.36, 1);
+}
+
+@keyframes shonenChibiHurtP2 {
+  0% { transform: scaleX(-1) scale(1, 1); }
+  28% { transform: scaleX(-1) translateX(-14px) scale(1.16, 0.84) rotate(-8deg); }
+  68% { transform: scaleX(-1) translateX(4px) scale(0.94, 1.07) rotate(3deg); }
+  100% { transform: scaleX(-1) scale(1, 1); }
+}
+
+/* ================= CHIBI SHONEN CUT-IN & PUFFY COMIC SFX ================= */
+body.style-shonen .cutin-banner {
+  border-top: 4px solid #1c1917;
+  border-bottom: 4px solid #1c1917;
+  background:
+    repeating-linear-gradient(-18deg, rgba(254, 240, 138, 0.22) 0 18px, transparent 18px 36px),
+    linear-gradient(100deg, #dc2626 0%, #f97316 48%, #facc15 100%);
+  box-shadow: 0 6px 0 rgba(28, 25, 23, 0.75);
+}
+
+body.style-shonen .cutin-banner.p2 {
+  background:
+    repeating-linear-gradient(18deg, rgba(224, 242, 254, 0.24) 0 18px, transparent 18px 36px),
+    linear-gradient(100deg, #0284c7 0%, #0ea5e9 52%, #facc15 100%);
+}
+
+body.style-shonen .cutin-banner.heal {
+  background:
+    repeating-linear-gradient(-18deg, rgba(254, 249, 195, 0.28) 0 18px, transparent 18px 36px),
+    linear-gradient(100deg, #16a34a 0%, #22c55e 52%, #facc15 100%);
+}
+
+body.style-shonen .cutin-title {
+  color: #ffffff;
+  text-shadow: 0 3px 0 #1c1917, 0 0 12px rgba(254, 240, 138, 0.65);
+}
+
+body.style-shonen .cutin-en {
+  color: #fef08a;
+  text-shadow: 0 2px 0 #1c1917;
+}
+
+body.style-shonen .cutin-sfx {
+  position: absolute;
+  right: clamp(16px, 4vw, 44px);
+  bottom: 8px;
+  z-index: 4;
+  font-size: clamp(32px, 5vw, 56px);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: #fef08a;
+  -webkit-text-stroke: 4px #1c1917;
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0 #dc2626, -2px -2px 0 #ffffff;
+  transform: rotate(-9deg);
+  pointer-events: none;
+  animation: shonenSfxBounce 0.34s cubic-bezier(0.2, 1.6, 0.35, 1) forwards;
+}
+
+body.style-shonen .cutin-banner.p2 .cutin-sfx,
+body.style-shonen .cutin-banner.from-p2 .cutin-sfx {
+  right: auto;
+  left: clamp(16px, 4vw, 44px);
+  transform: rotate(9deg);
+}
+
+@keyframes shonenSfxBounce {
+  0% { transform: scale(0.4) rotate(-18deg); opacity: 0; }
+  60% { transform: scale(1.22) rotate(-6deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-9deg); opacity: 1; }
+}
+
+/* ================= QUIZ DECK: EXAM-CLEAN FOCUS & HIGH-CONTRAST TACTILE BUTTONS ================= */
+body.style-shonen .quiz-deck {
+  background: #f0f9ff;
+}
+
+body.style-shonen .quiz-side {
+  background: #fffdf7;
+  border: 2.5px solid #1c1917;
+  box-shadow: 0 4px 0 #1c1917;
+}
+
+body.style-shonen .prompt-box {
+  background: #ffffff;
+  border: 2.5px solid #1c1917;
+  border-top: 5px solid #f59e0b;
+  box-shadow: 0 3px 0 rgba(28, 25, 23, 0.16);
+}
+
+body.style-shonen .quiz-side.p2 .prompt-box {
+  border-top-color: #0284c7;
+}
+
+body.style-shonen .prompt-word {
+  color: #1c1917;
+}
+
+body.style-shonen .opt-btn {
+  background: #ffffff;
+  color: #1c1917;
+  border: 2px solid #1c1917;
+  border-bottom: 4px solid #1c1917;
+  font-weight: 800;
+}
+
+body.style-shonen .opt-btn:hover:not(:disabled) {
+  background: #fef3c7;
+}
+
+body.style-shonen .opt-btn.correct {
+  background: #dcfce7 !important;
+  border-color: #15803d !important;
+  color: #14532d !important;
+}
+
+body.style-shonen .opt-btn.wrong {
+  background: #fee2e2 !important;
+  border-color: #b91c1c !important;
+  color: #7f1d1d !important;
+}
+
+/* Super Trigger: Half-Straddle Position & 1-Time Flash -> Zero-Animation High-Contrast Steady State */
+body.style-shonen .super-dock {
+  top: -22px;
+}
+
+body.style-shonen .super-trigger {
+  animation: none;
+  border: 2.5px solid #1c1917;
+  box-shadow: 0 3px 0 #1c1917;
+  text-shadow: 0 1px 2px rgba(28, 25, 23, 0.65);
+}
+
+body.style-shonen .super-trigger.p1 {
+  background: linear-gradient(135deg, #f59e0b 0%, #dc2626 100%);
+  border-color: #1c1917;
+  box-shadow: 0 0 0 2px #fef08a, 0 3px 0 #1c1917;
+}
+
+body.style-shonen .super-trigger.p2 {
+  background: linear-gradient(135deg, #0ea5e9 0%, #1d4ed8 100%);
+  border-color: #1c1917;
+  box-shadow: 0 0 0 2px #bae6fd, 0 3px 0 #1c1917;
+}
+
+body.style-shonen .super-trigger.heal {
+  background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);
+  border-color: #1c1917;
+  box-shadow: 0 3px 0 #1c1917;
+  font-size: clamp(12px, 1.35vw, 14px);
+}
+
+body.style-shonen .super-dock.just-ready .super-trigger {
+  animation: shonenSuperReadyFlashOnce 0.52s cubic-bezier(0.22, 1.5, 0.36, 1) 1 forwards;
+}
+
+@keyframes shonenSuperReadyFlashOnce {
+  0% { transform: scale(0.84); filter: brightness(1.45); }
+  45% { transform: scale(1.12); filter: brightness(1.25); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+body.style-shonen .battle-footer-hint {
+  background: #e0f2fe;
+  color: #44403c;
+  font-weight: 700;
+}
+
+/* Result Dock & Bright-Surface High-Contrast Ink Guard (Zero Pale-Yellow-on-Light Washout) */
+body.style-shonen .result-dock {
+  background: rgba(255, 253, 247, 0.98);
+  border-top: 4px solid #1c1917;
+  color: #1c1917;
+}
+
+body.style-shonen .result-box,
+body.style-shonen .res-card {
+  background: #ffffff;
+  border: 2.5px solid #1c1917;
+  box-shadow: 0 4px 0 #1c1917;
+  color: #1c1917;
+}
+
+body.style-shonen .home-emblem-caption strong {
+  color: #b45309;
+}
+
+body.style-shonen .badge {
+  background: #f5f5f4;
+  color: #292524;
+  border: 1.5px solid rgba(28, 25, 23, 0.25);
+  font-weight: 800;
+}
+
+body.style-shonen .badge.gold {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1.5px solid #d97706;
+  font-weight: 900;
+}
+
+body.style-shonen .roster-chip {
+  background: #ffffff;
+  color: #1c1917;
+  border: 1.5px solid rgba(28, 25, 23, 0.28);
+}
+
+body.style-shonen .roster-chip.zakk-chip {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #d97706;
+  font-weight: 900;
+}
+
+body.style-shonen .zakk-banner {
+  background: #fef3c7;
+  color: #78350f;
+  border: 2px solid #d97706;
+  font-weight: 800;
+}
+
+body.style-shonen .review-pill {
+  background: #f3e8ff;
+  color: #6b21a8;
+  border-color: #9333ea;
+}
+
+body.style-shonen .golden-pill {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #d97706;
+}
+
+body.style-shonen .memory-card {
+  background: #fffbeb;
+  color: #1c1917;
+  border: 2.5px solid #d97706;
+}
+
+body.style-shonen .memory-card-tag {
+  color: #b45309;
+}
+
+body.style-shonen .memory-card-pair {
+  color: #1c1917;
+}
+
+body.style-shonen .memory-card-pair strong {
+  color: #0369a1;
+}
+
+body.style-shonen .memory-card-pair span {
+  color: #15803d;
+}
+
+body.style-shonen .res-sub-medal {
+  background: #f5f5f4;
+  border-color: rgba(28, 25, 23, 0.22);
+  color: #292524;
+}
+
+body.style-shonen .res-record-ribbon {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #16a34a;
+}
+
+body.style-shonen .res-quote {
+  background: #fefce8;
+  color: #1c1917;
+  border-left: 4px solid #ea580c;
+}
+
+body.style-shonen .wrong-chip {
+  background: #fee2e2;
+  border-color: #ef4444;
+  color: #7f1d1d;
+}
+
+body.style-shonen .wrong-chip.fixed {
+  background: #dcfce7;
+  border-color: #22c55e;
+  color: #166534;
+}
+
+body.style-shonen .res-tip-bar {
+  background: #f5f5f4;
+  color: #44403c;
+  border-color: rgba(28, 25, 23, 0.22);
+}
+
+body.style-shonen .res-tip-bar.active {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #78350f;
+}
+
+/* Deepen Top HUD Scrim & Combo Callout Outline over Bright Sunlit Skies */
+body.style-shonen .arena-stage::before {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.78) 0%, rgba(15, 23, 42, 0.44) 68%, rgba(15, 23, 42, 0) 100%);
+}
+
+body.style-shonen .combo-callout {
+  top: 108px;
+  -webkit-text-stroke: 2px #1c1917;
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 #1c1917, 0 0 12px rgba(28, 25, 23, 0.65);
+}
+
+/* Art QA Fixes: High-Contrast Stage Nameplate Badge, Hero Role Pill, Super Dock Clearance, Mini Controls & Footer */
+body.style-shonen .shonen-plate-school {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #1c1917;
+  color: #fef08a !important;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+
+body.style-shonen .shonen-plate-name {
+  color: #1c1917;
+  font-weight: 900;
+}
+
+body.style-shonen .hero-role-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #1c1917;
+  color: #fef08a !important;
+  font-size: 12px;
+  font-weight: 900;
+  vertical-align: middle;
+}
+
+body.style-shonen .super-dock {
+  top: -40px;
+}
+
+body.style-shonen .mini-ctrl {
+  background: rgba(28, 25, 23, 0.9);
+  color: #ffffff;
+  border: 2px solid #fef08a;
+  box-shadow: 0 2px 0 #1c1917;
+}
+
+body.style-shonen .home-footer a {
+  color: #0369a1;
+  font-weight: 800;
+}
+
+body.style-shonen .memory-card-tag {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #92400e;
+}
+
+.res-nearmiss-banner {
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #fef3c7, #ffedd5);
+  border: 2px solid #ea580c;
+  color: #9a3412;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.35;
+}
+
+body.style-cyber .res-nearmiss-banner {
+  background: rgba(255, 90, 31, 0.16);
+  border-color: #ff5a1f;
+  color: #fed7aa;
+}
+
+.res-quote.lose-quote {
+  border-left-color: var(--p2);
+  opacity: 0.95;
+}
+
+/* Touch Devices: Hide Keyboard Hints to Reclaim Vertical Space */
+@media (hover: none) and (pointer: coarse) {
+  .battle-footer-hint,
+  .opt-key {
+    display: none !important;
+  }
+}

@@ -131,7 +131,7 @@ ${moduleBlocks.join('\n\n')}
 })();`;
 
   // Inline local WebP/PNG sprites so the single-file offline HTML works 100% standalone over file://
-  bundledJs = bundledJs.replace(/(['"])(assets\/cyber\/[a-z0-9_-]+\.(?:webp|png))\1/gi, (full, q, relPath) => {
+  bundledJs = bundledJs.replace(/(['"])(assets\/(?:cyber|shonen)\/[a-z0-9_-]+\.(?:webp|png))\1/gi, (full, q, relPath) => {
     const abs = path.join(ROOT, relPath);
     if (!fs.existsSync(abs)) return full;
     const ext = path.extname(relPath).toLowerCase() === '.png' ? 'png' : 'webp';
