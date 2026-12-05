@@ -1,6 +1,6 @@
 /* ================= BATTLE ENGINE MODULE (LIFECYCLE & FACADE) ================= */
-import { ZAKK_MECHA_HERO, getHero, renderBattleHeroSvg, preloadHeroSprites } from './heroes.js';
-import { STAGE_THEMES, STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
+import { getHero, renderBattleHeroSvg, preloadHeroSprites, hydrateBattleSprites } from './heroes.js';
+import { STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
 import { ctx, AI_TIERS, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
 import { unlockAudio, SFX, BGM, speakWord, speakZh } from './audio.js';
 import { clearVfx, resizeVfxCanvas, startVfxLoop, vfxEffects, vfxParticles } from './vfx.js';
@@ -186,12 +186,17 @@ function renderArena(setup) {
   $('arena-scene').innerHTML = getStageSceneSvg(stageTheme, artStyle);
 
   resetAttackAnims();
-  preloadHeroSprites(h1, g1);
-  preloadHeroSprites(h2, g2);
   $('fighter-svg-p1').innerHTML = renderBattleHeroSvg(h1, g1);
   $('fighter-svg-p2').innerHTML = renderBattleHeroSvg(h2, g2);
   $('fighter-p1').className = 'fighter-wrap p1 hp-full' + (s1.zakkBuff ? ' zakk-giant zakk-aura' : '');
   $('fighter-p2').className = 'fighter-wrap p2 hp-full' + (stageTheme === 'ai-hard' ? ' boss-aura' : '') + (s2.zakkBuff ? ' zakk-giant zakk-aura' : '');
+
+  // Defer invisible DMG/KO/Cut-In preloading ~950ms into the 3-2-1 countdown so Stage & Standing sprites get exclusive first-second 4G bandwidth
+  scheduleBattleTimer(() => {
+    hydrateBattleSprites($('arena-stage'));
+    preloadHeroSprites(h1, g1);
+    preloadHeroSprites(h2, g2);
+  }, 950, { key: 'preload-sprites' });
 
   renderStagePlate('stage-plate-p1', h1, artStyle);
   renderStagePlate('stage-plate-p2', h2, artStyle);
@@ -207,26 +212,28 @@ function renderBattleLabels(setup) {
     : (p.playMode === 'ai'
         ? `${name2} · ${h2.short}`
         : (rawName2 ? `${s2.zakkBuff ? '👑 ' : ''}${rawName2} · ${h2.short}` : h2.short));
-  $('qlabel-p1').textContent = `1P · ${s1.zakkBuff ? '👑 ' : ''}${rawName1 || h1.short}`;
+  $('qlabel-p1').textContent = rawName1
+    ? `1P · ${s1.zakkBuff ? '👑 ' : ''}${rawName1}`
+    : '🔥 1P';
   $('qlabel-p2').textContent = p.playMode === 'ai'
-    ? `${stageTheme === 'ai-hard' ? '👹 魔王 AI' : `${aiTier.label}級 AI`} · ${h2.short}`
-    : `2P · ${s2.zakkBuff ? '👑 ' : ''}${rawName2 || h2.short}`;
+    ? (stageTheme === 'ai-hard' ? '👹 魔王 AI' : `🤖 ${aiTier.label}級 AI`)
+    : (rawName2 ? `2P · ${s2.zakkBuff ? '👑 ' : ''}${rawName2}` : '❄️ 2P');
 
   const ult1 = Math.round(s1.ult * p.p1DmgMult);
   const ult2 = Math.round(s2.ult * p.p2DmgMult);
   $('btn-super-atk-p1').textContent = `⚡ ${h1.superName} ${ult1}傷 [Q]`;
   $('btn-super-heal-p1').textContent = `💚 補血 +${s1.mag} [W/E]`;
   $('btn-super-atk-p2').textContent = `⚡ ${h2.superName} ${ult2}傷 [P]`;
-  $('btn-super-heal-p2').textContent = `💚 補血 +${s2.mag} [ [ ]`;
+  $('btn-super-heal-p2').textContent = `💚 補血 +${s2.mag} ([)`;
 
   const qLabels = { en2zh: '英→中', zh2en: '中→英', listen: '聽音', mix: '混合題型' };
   $('hud-mode-badge').textContent = `${themeCfg.badge} · ${qLabels[p.qType]}`;
   $('battle-footer-hint').textContent =
     p.playMode === 'turn'
-      ? '輪流作答：輪到亮起的一方作答！集滿能量可二選一發動「⚡必殺技」或「💚補血」'
+      ? '輪流作答：輪到亮起的一方作答！集滿能量可選「⚡必殺技」或「💚補血」'
       : (p.playMode === 'ai'
-          ? '單人對戰 AI：A/S/D/F 或 1/2/3/4 答題 ｜ 滿能量按 Q/空白鍵 放必殺技，按 W/E 補血'
-          : '雙人對戰 ｜ 1P：A/S/D/F，滿能量 Q 必殺 / W·E 補血 ｜ 2P：J/K/L/;，滿能量 P 必殺 / [ 鍵補血');
+          ? '單人挑戰 AI：A/S/D/F 或 1/2/3/4 答題 ｜ 滿能量 Q/空白鍵 必殺，W/E 補血'
+          : '雙人對戰 ｜ 1P：A/S/D/F，滿能量 Q 必殺 / W/E 補血 ｜ 2P：J/K/L/;，滿能量 P 必殺 / [ 鍵補血');
 }
 
 export function startBattle(overrideAi = false) {

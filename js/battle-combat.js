@@ -31,8 +31,8 @@ export function getComboMeta(combo) {
   const c = Math.max(1, Number(combo) || 1);
   const isCyber = ctx.state?.policy?.artStyle === 'style2';
   if (isCyber) {
-    if (c >= 10) return { tier: 6, stars: '✦★★★★★✦', title: '極限超載！！', shortTitle: '極限超載', shakeCls: 'shake-6', marks: '!!!' };
-    if (c >= 6)  return { tier: 5, stars: '★★★★★', title: '賽博破界！！！！', shortTitle: '賽博破界', shakeCls: 'shake-5', marks: '!!!' };
+    if (c >= 10) return { tier: 6, stars: '✦★★★★★✦', title: '極限超載！！！', shortTitle: '極限超載', shakeCls: 'shake-6', marks: '!!!' };
+    if (c >= 6)  return { tier: 5, stars: '★★★★★', title: '賽博破界！！！', shortTitle: '賽博破界', shakeCls: 'shake-5', marks: '!!!' };
     if (c >= 4)  return { tier: 4, stars: '★★★★', title: '墨影狂襲！！！', shortTitle: '墨影狂襲', shakeCls: 'shake-4', marks: '!!' };
     if (c === 3) return { tier: 3, stars: '★★★', title: '電光突刺！！', shortTitle: '電光突刺', shakeCls: 'shake-3', marks: '!!' };
     if (c === 2) return { tier: 2, stars: '★★', title: '霓虹二連！', shortTitle: '霓虹二連', shakeCls: 'shake-2', marks: '!' };
@@ -153,8 +153,8 @@ function applyRevengeReward(pl, q, side) {
   spawnFloatText(
     side,
     healed > 0
-      ? (revHealCrit ? `✨ 錯題再考暴擊 +2能 +${healed}血!` : `⚔️ 錯題再考 +2能 +${healed}血`)
-      : '⚔️ 錯題再考 +2能！',
+      ? (revHealCrit ? `✨ 再考暴擊 +${healed}血!` : `⚔️ +2能 +${healed}血`)
+      : '⚔️ 再考 +2能！',
     revHealCrit ? '#fde047' : '#4ade80',
     -28
   );
@@ -436,11 +436,11 @@ export function triggerSuperMove(side, mode = 'attack') {
     // Phase 1 (0~720ms): Full top-half-screen anime Cut-In close-up!
     if (banner) {
       banner.className = `cutin-banner heal${side === 2 ? ' from-p2' : ''}`;
-      if (enEl) enEl.textContent = isHealCrit ? 'MIRACLE SANCTUARY' : 'HOLY HEAL';
-      $('cutin-title').textContent = isHealCrit ? '✨💚 奇蹟聖光暴擊！！' : '💚 聖光補血！';
+      if (enEl) enEl.textContent = isHealCrit ? 'MIRACLE HEAL' : 'SUPER HEAL';
+      $('cutin-title').textContent = isHealCrit ? '✨ 奇蹟大補血！' : '💚 全力補血！';
       $('cutin-sub').textContent = isHealCrit
-        ? `回血暴擊 1.5 倍！狂補 +${actualHeal > 0 ? actualHeal : healAmt} 血！！`
-        : `法術治癒 · 回復 +${actualHeal > 0 ? actualHeal : healAmt} 血`;
+        ? `1.5 倍暴擊 · 補血 +${actualHeal > 0 ? actualHeal : healAmt} 血`
+        : `補血 +${actualHeal > 0 ? actualHeal : healAmt} 血`;
       if (sfxEl) {
         sfxEl.textContent = copy.cutinSfxHeal || '';
         sfxEl.classList.toggle('hidden', !copy.cutinSfxHeal);
@@ -468,8 +468,8 @@ export function triggerSuperMove(side, mode = 'attack') {
       spawnFloatText(
         side,
         isHealCrit
-          ? (actualHeal > 0 ? `✨💚 暴擊回血 +${actualHeal} 血!!` : '✨💚 奇蹟滿血聖光!!')
-          : (actualHeal > 0 ? `💚 +${actualHeal} 血!` : '💚 滿血聖光!'),
+          ? (actualHeal > 0 ? `✨ 暴擊 +${actualHeal}血!` : '✨ 奇蹟滿血!')
+          : (actualHeal > 0 ? `💚 +${actualHeal}血!` : '💚 滿血回復!'),
         isHealCrit ? '#fde047' : '#4ade80'
       );
       updateAllHud();
@@ -566,7 +566,7 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfI
       scheduleBattleTimer(() => fInv.classList.remove('invuln'), 1480, { key: `invuln-${target.side}` });
     }
 
-    spawnFloatText(target.side, '🛡️ 1血反擊！滿能！', '#fde047', -16);
+    spawnFloatText(target.side, '🛡️ 1血反擊！', '#fde047', -16);
     if (ctx.state.policy.playMode === 'ai' && target.side === 2) {
       maybeScheduleAiSuper(true);
     }

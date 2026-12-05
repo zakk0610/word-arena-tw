@@ -1,11 +1,11 @@
 /* ================= BATTLE HUD, GAME LOOP, AI & FINISH ================= */
-import { HERO_WIN_QUOTES, HERO_WIN_QUOTES_CYBER, HERO_LOSE_QUOTES, renderHeroPortraitSvg } from './heroes.js';
+import { HERO_WIN_QUOTES, HERO_WIN_QUOTES_CYBER, HERO_LOSE_QUOTES, hydrateBattleSprites } from './heroes.js';
 import { STYLE_COPY } from './stages.js';
 import { ctx, AI_TIERS, saveState } from './state.js';
 import { SFX, BGM } from './audio.js';
-import { stopVfxLoop, getFighterAnchor, vfxParticles } from './vfx.js';
-import { $, escapeHtml, showToast } from './ui.js';
-import { scheduleBattleTimer, clearAllBattleTimers, clearGameplayTimers, cleanupBattleResources } from './battle-timers.js';
+import { getFighterAnchor, vfxParticles } from './vfx.js';
+import { $, escapeHtml } from './ui.js';
+import { scheduleBattleTimer, clearGameplayTimers } from './battle-timers.js';
 import { nextQuestion } from './battle-questions.js';
 import { getComboMeta, getSuperReq, handleAnswer, triggerSuperMove, onWrongOrTimeout } from './battle-combat.js';
 
@@ -107,6 +107,7 @@ export function updateAllHud() {
     }
     const fighterEl = $('fighter-p' + side);
     if (fighterEl) {
+      if (nextStage >= 2 || pl.hp <= 0) hydrateBattleSprites(fighterEl);
       fighterEl.classList.toggle('super-ready', hasFullEnergy && !battle.ended);
       fighterEl.classList.toggle('awakened', pl.awakened && !battle.ended);
       fighterEl.classList.toggle('hp-full', nextStage === 1);
@@ -412,7 +413,7 @@ function recordStudentStats(battle, winnerSide) {
         newRecords[side].push(`🔥 連擊新紀錄 ×${pl.maxCombo}`);
       }
       if (Number.isFinite(pl.fastestMs) && pl.fastestMs > 0 && (!st.bestMs || pl.fastestMs < st.bestMs)) {
-        newRecords[side].push(`⚡ 最快答題 ${(pl.fastestMs / 1000).toFixed(2)}s`);
+        newRecords[side].push(`⚡ 最快答題 ${(pl.fastestMs / 1000).toFixed(2)} 秒`);
         st.bestMs = Math.round(pl.fastestMs);
       }
       if (side === winnerSide && st.wins === 0) {
@@ -437,15 +438,15 @@ export function computeMatchMedals(pl, isWinner) {
     else if (pl.speedCrits >= 3) mainMedal = { icon: '⚡', label: '閃電手速王', cls: 'cyan', tip: '本局達成 3 次以上「1.8 秒內閃電暴擊」答對！' };
     else if (pl.maxCombo >= 5) mainMedal = { icon: '🔥', label: '連斬霸主', cls: 'orange', tip: '本局連續答對達 5 題以上且拿下勝利！' };
     else if (pl.revengeHits >= 2) mainMedal = { icon: '⚔️', label: '錯題再考王者', cls: 'purple', tip: '本局成功訂正答對 2 次以上錯題並贏得勝利！' };
-    else mainMedal = { icon: '🏆', label: '單字制霸勇者', cls: 'gold', tip: '憑穩定作答實力贏得本局勝利！' };
+    else mainMedal = { icon: '🏆', label: '答題制霸勇者', cls: 'gold', tip: '憑穩定作答實力贏得本局勝利！' };
   } else {
     // 敗者保底高光稱號（保護自尊，肯定本局亮點！）
     if (pl.shieldClutched || pl.awakened) mainMedal = { icon: '🛡️', label: '鋼鐵不屈鬥士', cls: 'orange', tip: '殘血覺醒或護盾保命撐到最後一刻，展現永不放棄的精神！' };
-    else if (pl.revengeHits >= 1) mainMedal = { icon: '⚔️', label: '錯題再考達人', cls: 'purple', tip: '本局成功把先前答錯的單字重新答對！' };
+    else if (pl.revengeHits >= 1) mainMedal = { icon: '⚔️', label: '錯題再考達人', cls: 'purple', tip: '本局成功把先前答錯的題目重新答對！' };
     else if (pl.speedCrits >= 2) mainMedal = { icon: '⚡', label: '疾風閃電快手', cls: 'cyan', tip: '本局達成 2 次以上 1.8 秒極速閃電作答！' };
     else if (pl.goldenHits >= 1) mainMedal = { icon: '🌟', label: '黃金加倍獵手', cls: 'gold', tip: '本局成功拿下高傷害黃金加倍題！' };
     else if (pl.maxCombo >= 3) mainMedal = { icon: '🔥', label: '連擊挑戰者', cls: 'orange', tip: '本局達成連續答對 3 題以上的精彩連擊！' };
-    else mainMedal = { icon: '💪', label: '熱血單字戰士', cls: 'cyan', tip: '勇敢完成整場對決，每次練習都在變強！' };
+    else mainMedal = { icon: '💪', label: '熱血挑戰戰士', cls: 'cyan', tip: '勇敢完成整場對決，每次練習都在變強！' };
   }
   const subMedals = [];
   if (pl.speedCrits > 0) subMedals.push({ text: `⚡ 閃電暴擊 ×${pl.speedCrits}`, tip: '1.8 秒內快速答對的次數，每次傷害提升 1.25 倍。' });
@@ -501,12 +502,12 @@ function renderWrongChips(pl) {
     }
     const tipAttr = w.fixed
       ? `原本答錯，後來在錯題再考答對學會了！點擊重聽：${escapeHtml(w.en)}`
-      : `本局答錯單字，點擊聽英語發音再記一次：${escapeHtml(w.en)}`;
+      : `本局答錯題目，點擊聽發音再記一次：${escapeHtml(w.en)}`;
     return `<button type="button" class="wrong-chip speakable${fixedCls}" data-word="${escapeHtml(w.en)}" title="${tipAttr}">${prefix}${escapeHtml(w.en)} · ${escapeHtml(w.zh)}</button>`;
   }).join('');
 }
 
-function renderResultBox(pl, opp, isWin, winQuote, records) {
+function renderResultBox(pl, opp, isWin, records) {
   const { mainMedal, subMedals } = computeMatchMedals(pl, isWin);
   const bestMeta = pl.maxCombo >= 1 ? getComboMeta(pl.maxCombo) : null;
   const comboBadge = bestMeta
@@ -517,8 +518,9 @@ function renderResultBox(pl, opp, isWin, winQuote, records) {
   const nearMissHtml = nearMissText
     ? `<div class="res-nearmiss-banner">${escapeHtml(nearMissText)}</div>`
     : '';
+  // Winner quote already appears prominently in #ko-banner-quote above the dock; show encouraging quote only for runner-up
   const quoteHtml = isWin
-    ? `<div class="res-quote">💬 ${escapeHtml(winQuote)}</div>`
+    ? ''
     : `<div class="res-quote lose-quote">🔥 ${escapeHtml(loseQuote)}</div>`;
   const recordHtml = records.length
     ? `<div class="res-record-ribbon res-tip-target" data-tip="🎉 個人紀錄：與自己過去的歷史成績相比，本局創下全新個人新高！" title="與過去歷史成績相比創下個人新高">🎉 突破個人紀錄：${records.join(' · ')}</div>`
@@ -527,7 +529,7 @@ function renderResultBox(pl, opp, isWin, winQuote, records) {
     ? `<div class="res-sub-medals">${subMedals.map(m => `<button type="button" class="res-sub-medal res-tip-target" data-tip="${escapeHtml(m.text)}：${escapeHtml(m.tip)}" title="${escapeHtml(m.tip)}">${escapeHtml(m.text)}</button>`).join('')}</div>`
     : '';
   const fastStr = Number.isFinite(pl.fastestMs) && pl.fastestMs < 60000
-    ? `${(pl.fastestMs / 1000).toFixed(2)}秒`
+    ? `${(pl.fastestMs / 1000).toFixed(2)} 秒`
     : '-';
   const wrongHtml = renderWrongChips(pl);
   const titleLabel = pl.name === pl.hero.short ? pl.hero.short : `${escapeHtml(pl.name)} · ${pl.hero.short}`;
@@ -550,18 +552,12 @@ function renderResultBox(pl, opp, isWin, winQuote, records) {
       `;
 }
 
-function renderResultPanel(battle, winnerSide, copy, winQuote, aiRecText, newRecords) {
+function renderResultPanel(battle, winnerSide, copy, aiRecText, newRecords) {
   const headline = $('res-headline');
   if (headline) headline.textContent = copy.resHeadline(formatFighterName(battle.players[winnerSide]), aiRecText);
 
   const glossaryEl = $('res-glossary');
   if (glossaryEl) glossaryEl.classList.add('hidden');
-  const tipBarEl = $('res-tip-bar');
-  if (tipBarEl) {
-    tipBarEl.textContent = '🔍 點擊或懸停下方欄位可看說明，或點右上「🔍 欄位說明」。';
-    tipBarEl.classList.remove('active');
-    tipBarEl.classList.add('hidden');
-  }
 
   const grid = $('res-grid');
   if (grid) {
@@ -570,7 +566,6 @@ function renderResultPanel(battle, winnerSide, copy, winQuote, aiRecText, newRec
         battle.players[side],
         battle.players[side === 1 ? 2 : 1],
         side === winnerSide,
-        winQuote,
         newRecords[side]
       ))
       .join('');
@@ -604,7 +599,7 @@ export function finishBattle(winnerSide) {
   SFX.win();
 
   const newRecords = recordStudentStats(battle, winnerSide);
-  renderResultPanel(battle, winnerSide, copy, winQuote, aiRecText, newRecords);
+  renderResultPanel(battle, winnerSide, copy, aiRecText, newRecords);
 
   // Give everyone 1.75 seconds to enjoy the K.O. knockout & victory dance,
   // then slide the result panel into the LOWER half while keeping the top stage visible!

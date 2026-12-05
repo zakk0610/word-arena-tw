@@ -215,6 +215,7 @@ body.daylight .memory-card-pair span { color: #15803d; }
   height: 1.2em;
   line-height: 1.2em;
   text-align: right;
+  font-variant-numeric: tabular-nums;
   contain: strict;
 }
 

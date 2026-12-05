@@ -14,7 +14,7 @@ export const HEROES = [
     defaultGender: 'm',
     superName: '爆炎連擊拳',
     superEn: 'INFERNO RUSH',
-    superSub: '烈焰直擊 · 一口氣貫穿防禦！',
+    superSub: '烈焰破防直擊',
     svg: (gender = 'm') => {
       const u = ++_heroSvgUid;
       const isF = gender === 'f';
@@ -158,7 +158,7 @@ export const HEROES = [
     defaultGender: 'm',
     superName: '極冰千槍陣',
     superEn: 'GLACIER STORM',
-    superSub: '千槍落雪 · 冰封整個戰場！',
+    superSub: '千槍冰封全場',
     svg: (gender = 'm') => {
       const u = ++_heroSvgUid;
       const isF = gender === 'f';
@@ -294,7 +294,7 @@ export const HEROES = [
     defaultGender: 'm',
     superName: '疾雷瞬斬',
     superEn: 'THUNDER BLITZ',
-    superSub: '神速雷閃 · 瞬息一刀兩斷！',
+    superSub: '神速瞬斬破防',
     svg: (gender = 'm') => {
       const u = ++_heroSvgUid;
       const isF = gender === 'f';
@@ -430,7 +430,7 @@ export const HEROES = [
     defaultGender: 'f',
     superName: '星辰萬箭雨',
     superEn: 'STARLIGHT BARRAGE',
-    superSub: '翡翠箭雨 · 疾風連射降臨！',
+    superSub: '翡翠箭雨連射',
     svg: (gender = 'f') => {
       const u = ++_heroSvgUid;
       const isF = gender !== 'm';
@@ -566,7 +566,7 @@ export const HEROES = [
     defaultGender: 'm',
     superName: '裂地重擊波',
     superEn: 'EARTHSHAKER',
-    superSub: '震盪重錘 · 撼動整個擂台！',
+    superSub: '震盪重錘破盾',
     svg: (gender = 'm') => {
       const u = ++_heroSvgUid;
       const isF = gender === 'f';
@@ -711,9 +711,9 @@ export const HEROES = [
     accent: '#fbcfe8',
     vfx: 'star',
     defaultGender: 'f',
-    superName: '曙光星隕炮',
+    superName: '曙光星隕砲',
     superEn: 'COSMIC METEOR',
-    superSub: '星海墜落 · 銀河光束貫穿！',
+    superSub: '星海光束貫穿',
     svg: (gender = 'f') => {
       const u = ++_heroSvgUid;
       const isF = gender !== 'm';
@@ -842,7 +842,7 @@ export const ZAKK_MECHA_HERO = {
   defaultGender: 'm',
   superName: '終極機神殲滅砲',
   superEn: 'OMEGA ANNIHILATION',
-  superSub: '機神出力 1000% · 全場制霸！',
+  superSub: '機神全開破盾',
   svg: () => {
     const u = ++_heroSvgUid;
     return `
@@ -1075,7 +1075,7 @@ export const HERO_WIN_QUOTES = {
     '「見識到爆炎連擊的真正威力了嗎！」'
   ],
   frost: [
-    '「勝負已分。在絕對零度面前，任何破綻都無所遁形。」',
+    '「勝負已分。在絕對零度面前，任何破綻都逃不掉。」',
     '「冷靜與精準，就是貫穿戰場的最強冰槍。」',
     '「這場對決很精彩，期待下次再與你交手。」'
   ],
@@ -1101,7 +1101,7 @@ export const HERO_WIN_QUOTES = {
   ],
   zakk_mecha: [
     '「黃金魂出力 1000%！傳說武神機甲制霸言靈擂台！」',
-    '「三門黃金破邪巨砲齊發——堂堂正正轟碎所有難題！」',
+    '「三門黃金巨砲齊發——堂堂正正轟碎所有難題！」',
     '「機神覺醒！沒有任何題目擋得住這道熱血光芒！」'
   ]
 };
@@ -1157,7 +1157,7 @@ export const CYBER_HERO_META = {
     accent: '#00f0ff',
     superName: '街頭爆炎超載',
     superEn: 'NEON OVERDRIVE',
-    superSub: '液壓爆炎拳套全開 · 貫穿防禦！'
+    superSub: '液壓爆炎破防'
   },
   frost: {
     name: '霜 FROST',
@@ -1168,7 +1168,7 @@ export const CYBER_HERO_META = {
     accent: '#ffffff',
     superName: '極寒軌道穿刺',
     superEn: 'ZERO RAILGUN',
-    superSub: '零度軌道冰槍齊射 · 凍結整座戰場！'
+    superSub: '軌道冰槍凍結'
   },
   volt: {
     name: '霆 VOLT',
@@ -1179,7 +1179,7 @@ export const CYBER_HERO_META = {
     accent: '#00f0ff',
     superName: '高壓雷弧閃斬',
     superEn: 'VOLT PHANTOM',
-    superSub: '暗巷電弧雙刀瞬斬 · 連環雷擊！'
+    superSub: '電弧雙刀連斬'
   },
   sylvia: {
     name: '翠 SYLVIA',
@@ -1190,7 +1190,7 @@ export const CYBER_HERO_META = {
     accent: '#00f0ff',
     superName: '全息星矢齊射',
     superEn: 'HOLO BARRAGE',
-    superSub: '瞄準鏡鎖定座標 · 光能箭雨傾瀉！'
+    superSub: '光能箭雨連射'
   },
   titan: {
     name: '鎧 TITAN',
@@ -1201,7 +1201,7 @@ export const CYBER_HERO_META = {
     accent: '#f8fafc',
     superName: '重裝震爆盾擊',
     superEn: 'AEGIS BREAKER',
-    superSub: '超重裝推進巨盾猛擊 · 震碎全場！'
+    superSub: '推進巨盾震爆'
   },
   nova: {
     name: '星 NOVA',
@@ -1212,7 +1212,7 @@ export const CYBER_HERO_META = {
     accent: '#00f0ff',
     superName: '星隕代碼轟炸',
     superEn: 'CYBER METEOR',
-    superSub: '全息駭客星環啟動 · 數據流星天降！'
+    superSub: '駭客星隕轟炸'
   },
   zakk_mecha: {
     name: '機神',
@@ -1223,7 +1223,7 @@ export const CYBER_HERO_META = {
     accent: '#ff2a85',
     superName: '極光虛空龍吐息',
     superEn: 'OMEGA DRAGON BREATH',
-    superSub: '液態鉑金龍王覺醒 · 極光虛空吐息貫穿全場！'
+    superSub: '極光龍息破盾'
   }
 };
 
@@ -1416,8 +1416,8 @@ export function renderShonenHeroSvg(heroId, gender = 'm', opts = {}) {
   return `
   <svg viewBox="0 0 180 180" width="100%" height="100%" class="${cls}" aria-label="${base.short || heroId}">
     <image class="sprite-main" href="${src}" x="22.5" y="0" width="135" height="180" preserveAspectRatio="xMidYMax meet"/>
-    ${dmgSrc ? `<image class="sprite-dmg" href="${dmgSrc}" x="22.5" y="0" width="135" height="180" preserveAspectRatio="xMidYMax meet"/>` : ''}
-    ${koSrc ? `<image class="sprite-ko" href="${koSrc}" x="2" y="42" width="176" height="138" preserveAspectRatio="xMidYMax meet"/>` : ''}
+    ${dmgSrc ? `<image class="sprite-dmg" data-href="${dmgSrc}" x="22.5" y="0" width="135" height="180" preserveAspectRatio="xMidYMax meet"/>` : ''}
+    ${koSrc ? `<image class="sprite-ko" data-href="${koSrc}" x="2" y="42" width="176" height="138" preserveAspectRatio="xMidYMax meet"/>` : ''}
     <g class="face-normal"></g><g class="face-hurt"></g><g class="face-cast"></g>
   </svg>`;
 }
@@ -1508,8 +1508,8 @@ export function renderCyberHeroSvg(heroId, gender = 'm', opts = {}) {
     return `
     <svg viewBox="0 0 180 180" width="100%" height="100%" class="${cls}" aria-label="${meta.short || heroId}">
       <image class="sprite-main" href="${src}" x="22.5" y="0" width="135" height="180" preserveAspectRatio="xMidYMax meet"/>
-      ${dmgSrc ? `<image class="sprite-dmg" href="${dmgSrc}" x="22.5" y="0" width="135" height="180" preserveAspectRatio="xMidYMax meet"/>` : ''}
-      ${koSrc ? `<image class="sprite-ko" href="${koSrc}" x="2" y="42" width="176" height="138" preserveAspectRatio="xMidYMax meet"/>` : ''}
+      ${dmgSrc ? `<image class="sprite-dmg" data-href="${dmgSrc}" x="22.5" y="0" width="135" height="180" preserveAspectRatio="xMidYMax meet"/>` : ''}
+      ${koSrc ? `<image class="sprite-ko" data-href="${koSrc}" x="2" y="42" width="176" height="138" preserveAspectRatio="xMidYMax meet"/>` : ''}
       <g class="face-normal"></g><g class="face-hurt"></g><g class="face-cast"></g>
     </svg>`;
   }
@@ -2444,5 +2444,17 @@ export function preloadHeroSprites(hero, gender = 'm') {
     _preloadedSpriteUrls.add(url);
     const img = new Image();
     img.src = url;
+  }
+}
+
+export function hydrateBattleSprites(root = typeof document !== 'undefined' ? document : null) {
+  if (!root || typeof root.querySelectorAll !== 'function') return;
+  const nodes = root.querySelectorAll('image[data-href]');
+  for (const el of nodes) {
+    const src = el.getAttribute('data-href');
+    if (src) {
+      el.setAttribute('href', src);
+      el.removeAttribute('data-href');
+    }
   }
 }

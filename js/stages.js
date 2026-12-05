@@ -18,13 +18,13 @@ export const STAGE_THEMES = {
   'ai-normal': {
     stageClass: 'stage-ai-normal stage-shonen',
     badge: '🟡 黃金演武殿',
-    title: '☀️ 黃金演武場・騎士榮耀殿',
+    title: '☀️ 黃金演武殿・騎士準決賽',
     desc: '午後晴空與白玉凱旋拱門，準決賽莊嚴開打'
   },
   'ai-hard': {
     stageClass: 'stage-ai-hard stage-shonen',
     badge: '👹 頂上決戰',
-    title: '🔥 赤陽焚天・魔王頂上決戰',
+    title: '🔥 烈焰火山・魔王頂上決戰',
     desc: '烈焰赤陽與火山決戰高台，全力燃燒終極對決'
   }
 };
@@ -79,22 +79,22 @@ export const STYLE_COPY = {
     brandTitle: '言靈決鬥場 WORD ARENA',
     brandSub: '晴空熱血武道會・雙人單字對決',
     heroTitleHtml: '雙人同螢幕對決！<br />晴空熱血言靈武道會',
-    heroDesc: '左右同時答題出招！連擊集滿能量釋放必殺技或鬥氣回復，支援雙人同螢幕對戰與單人挑戰 AI。',
+    heroDesc: '左右同時搶答出招！連擊集滿能量放必殺技或補血，雙人對決、單人闖關都好玩。',
     ctaStart: '⚔️ 開始對戰',
     ctaQuickAi: '🤖 單人挑戰 AI',
     ctaTeacher: '⚙️ 設定',
     setupHeading: '☀️ 武道會對戰設定',
     launchBtn: '🔥 開始對戰！',
-    card1Title: '⚡ 連擊集能・必殺與回復',
-    card1Desc: '連續答對傷害更高！答錯會顯示記憶卡並「錯題再考」，集滿能量可放必殺技或鬥氣補血。',
+    card1Title: '⚡ 連擊集能・必殺與補血',
+    card1Desc: '連續答對傷害更高！答錯會顯示記憶卡並「錯題再考」，集滿能量可放必殺技或補血。',
     card2Title: '⚙️ 題庫與規則自由設定',
     card2Desc: '可調重點單字機率、左右讓分、聽音題型、輪流作答，並設有 4 位數密碼鎖。',
-    card3Title: '🏅 班級名單與學習統計（選配）',
+    card3Title: '🏅 班級名單與學習統計',
     card3Desc: '免註冊直接開打；開啟班級名單後點選名字即可統計勝場與錯字，課後一鍵匯出 Excel 報表！',
     readySub: '☀️ 武道開擂！看題接招！',
     goSub: '🔥 氣勢全開 · 開戰！',
     freezeAtk: (name) => `⚡ ${name} · 計時暫停`,
-    freezeHeal: (isCrit) => isCrit ? '✨🔥 奇蹟燃魂回復 1.5倍 · 計時暫停' : '💚 鬥氣回復中 · 計時暫停',
+    freezeHeal: (isCrit) => isCrit ? '✨ 奇蹟補血 1.5 倍 · 計時暫停' : '💚 補血中 · 計時暫停',
     cutinSfxAtk: '燃!!',
     cutinSfxHeal: '癒!!',
     koSub: (winName, loseName) => `🏆 ${winName} 擊敗 ${loseName}！`,
@@ -108,22 +108,22 @@ export const STYLE_COPY = {
     brandTitle: '言靈街區 WORD ARENA',
     brandSub: '霓虹賽博漫畫・黑白墨線激戰',
     heroTitleHtml: '霓虹街頭開戰！<br />賽博漫畫言靈決鬥',
-    heroDesc: '踏入黑白墨線與青橘霓虹交錯的未來暗巷！雙人同步搶答、連擊釋放漫畫必殺特寫，支援雙人同螢幕對戰與單人挑戰 AI。',
+    heroDesc: '踏入黑白墨線與青橘霓虹交錯的未來暗巷！左右同步搶答、連擊釋放漫畫必殺特寫，雙人對決、單人闖關都過癮。',
     ctaStart: '⚡ 開始對戰',
     ctaQuickAi: '🤖 單人挑戰 AI',
     ctaTeacher: '⚙️ 設定',
     setupHeading: '⚡ 對戰設定',
     launchBtn: '⚡ 開始對戰！',
     card1Title: '💥 連擊超載・漫畫必殺特寫',
-    card1Desc: '連續答對累積連擊威力！答錯會顯示記憶卡並「錯題再考」，集滿能量可切換漫畫大特寫出招。',
+    card1Desc: '連續答對累積連擊威力！答錯會顯示記憶卡並「錯題再考」，集滿能量可放必殺特寫或補血。',
     card2Title: '🎛️ 題庫與規則自由設定',
     card2Desc: '可自由切換「熱血王道」與「賽博漫畫」、左右分開選題（英文 × 數學／時鐘）、讓分與密碼鎖。',
-    card3Title: '🏅 班級名單與學習統計（選配）',
+    card3Title: '🏅 班級名單與學習統計',
     card3Desc: '免註冊直接開打；開啟班級名單點選名字即可統計勝場與錯字，課後一鍵匯出 Excel 報表！',
     readySub: '⚡ 準備好！鎖定目標 ⚡',
     goSub: '💥 霓虹開戰 · 全力出招！ 💥',
     freezeAtk: (name) => `💥 ${name} · 計時暫停`,
-    freezeHeal: (isCrit) => isCrit ? '✨ 奇蹟補血 1.5倍 · 計時暫停' : '💚 能源補血中 · 計時暫停',
+    freezeHeal: (isCrit) => isCrit ? '✨ 奇蹟補血 1.5 倍 · 計時暫停' : '💚 補血中 · 計時暫停',
     cutinSfxAtk: '轟!!',
     cutinSfxHeal: '癒!!',
     koSub: (winName, loseName) => `⚡ ${winName} 擊敗 ${loseName}！`,
@@ -137,7 +137,7 @@ export function getStageTheme(themeKey, artStyle = 'style1') {
 }
 
 function getWebpStageSceneSvg(src) {
-  return `<img class="arena-scene-img" src="${src}" alt="" decoding="async" aria-hidden="true" />`;
+  return `<img class="arena-scene-img" src="${src}" alt="" fetchpriority="high" decoding="async" aria-hidden="true" />`;
 }
 
 export function getStageSceneSvg(themeKey, artStyle = 'style1') {

@@ -141,7 +141,6 @@ function wireTopbarAndToggles() {
   $('btn-setup-back').onclick = () => showView('home');
   $('btn-quick-ai').onclick = () => startBattle(true);
   $('btn-open-teacher').onclick = openTeacherWithPinCheck;
-  $('btn-setup-manage-wb').onclick = openTeacherWithPinCheck;
   $('btn-teacher-done').onclick = () => showView('setup');
 
   // Global tablet/iPad audio unlock on user gestures (also recovers from iOS interrupted state)
@@ -335,17 +334,6 @@ function wireResultModal() {
 
   const resGrid = $('res-grid');
   if (resGrid) {
-    const showResTip = (target) => {
-      const tip = target?.dataset?.tip;
-      const bar = $('res-tip-bar');
-      if (!tip || !bar) return;
-      bar.textContent = `🔍 ${tip}`;
-      bar.classList.add('active');
-    };
-    resGrid.addEventListener('mouseover', (e) => {
-      const t = e.target?.closest?.('.res-tip-target');
-      if (t) showResTip(t);
-    });
     resGrid.addEventListener('click', (e) => {
       const chip = e.target?.closest?.('.wrong-chip.speakable');
       if (chip && (chip.dataset.speechZh || chip.dataset.word)) {
@@ -353,12 +341,6 @@ function wireResultModal() {
         SFX.uiPop();
         if (chip.dataset.speechZh) speakZh(chip.dataset.speechZh);
         else speakWord(chip.dataset.word);
-        return;
-      }
-      const t = e.target?.closest?.('.res-tip-target');
-      if (t) {
-        SFX.uiPop();
-        showResTip(t);
       }
     });
   }
@@ -474,7 +456,7 @@ function wireRosterActions() {
   $('btn-export-csv').onclick = exportCsvReport;
 
   $('btn-clear-stats').onclick = () => {
-    if (!confirm('確定要清除所有學生的學習統計與錯字紀錄嗎？此動作無法復原（建議先匯出 CSV）。')) return;
+    if (!confirm('確定要清除所有學生的學習統計與錯字紀錄嗎？此動作無法復原（建議先匯出 Excel 報表）。')) return;
     ctx.state.studentStats = {};
     ctx.state.weakWords = {};
     saveState();

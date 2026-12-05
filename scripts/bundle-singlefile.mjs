@@ -122,22 +122,32 @@ function bundle() {
     return transformModule(relId, src);
   });
 
-  let bundledJs = `(function () {
+  // Inline local WebP/PNG sprites (deduplicated via shared lookup table) so offline single-file HTML works over file://
+  const assetTable = new Map();
+  const bodyWithAssets = moduleBlocks.join('\n\n').replace(/(['"])(assets\/(?:cyber|shonen)\/[a-z0-9_-]+\.(?:webp|png))\1/gi, (full, _q, relPath) => {
+    const abs = path.join(ROOT, relPath);
+    if (!fs.existsSync(abs)) return full;
+    if (!assetTable.has(relPath)) {
+      const ext = path.extname(relPath).toLowerCase() === '.png' ? 'png' : 'webp';
+      const b64 = fs.readFileSync(abs).toString('base64');
+      assetTable.set(relPath, `data:image/${ext};base64,${b64}`);
+    }
+    return `__img[${JSON.stringify(relPath)}]`;
+  });
+
+  const imgInit = [...assetTable.entries()]
+    .map(([k, v]) => `  __img[${JSON.stringify(k)}] = ${JSON.stringify(v)};`)
+    .join('\n');
+
+  const bundledJs = `(function () {
   'use strict';
+  const __img = Object.create(null);
+${imgInit}
   const __mod = Object.create(null);
 ${preInit}
 
-${moduleBlocks.join('\n\n')}
+${bodyWithAssets}
 })();`;
-
-  // Inline local WebP/PNG sprites so the single-file offline HTML works 100% standalone over file://
-  bundledJs = bundledJs.replace(/(['"])(assets\/(?:cyber|shonen)\/[a-z0-9_-]+\.(?:webp|png))\1/gi, (full, q, relPath) => {
-    const abs = path.join(ROOT, relPath);
-    if (!fs.existsSync(abs)) return full;
-    const ext = path.extname(relPath).toLowerCase() === '.png' ? 'png' : 'webp';
-    const b64 = fs.readFileSync(abs).toString('base64');
-    return `${q}data:image/${ext};base64,${b64}${q}`;
-  });
 
   // Syntax-check the bundled JS immediately before writing!
   new Function(bundledJs);
