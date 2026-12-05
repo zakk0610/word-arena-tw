@@ -1,5 +1,5 @@
 /* ================= BATTLE ENGINE MODULE (LIFECYCLE & FACADE) ================= */
-import { ZAKK_MECHA_HERO, SHONEN_SCHOOL_TITLES, getHero, renderBattleHeroSvg } from './heroes.js';
+import { ZAKK_MECHA_HERO, getHero, renderBattleHeroSvg } from './heroes.js';
 import { STAGE_THEMES, STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
 import { ctx, AI_TIERS, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
 import { unlockAudio, SFX, BGM, speakWord, speakZh } from './audio.js';
@@ -170,13 +170,6 @@ function renderStagePlate(elId, hero, artStyle) {
     el.innerHTML = `
         <span class="stage-plate-sub" style="background:${hero.color || '#ff5a1f'};">${escapeHtml(hero.titleEn)}</span>
         <span class="stage-plate-main"><strong>${escapeHtml(cnPart)}</strong>${enPart ? `<span class="stage-plate-en">${escapeHtml(enPart)}</span>` : ''}</span>
-      `;
-    el.classList.remove('hidden');
-  } else if (artStyle === 'style1') {
-    const school = SHONEN_SCHOOL_TITLES[hero.id] || '武道選手';
-    el.innerHTML = `
-        <span class="shonen-plate-school">${escapeHtml(school)}</span>
-        <span class="shonen-plate-name">${escapeHtml(hero.short || hero.name)}</span>
       `;
     el.classList.remove('hidden');
   } else {
