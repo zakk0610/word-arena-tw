@@ -1314,6 +1314,114 @@ export const CYBER_SPRITE_ASSETS = {
   }
 };
 
+export const SHONEN_SPRITE_ASSETS = {
+  blaze: {
+    m: 'assets/shonen/blaze_m.webp',
+    f: 'assets/shonen/blaze_f.webp',
+    dmgM: 'assets/shonen/blaze_dmg_m.webp',
+    dmgF: 'assets/shonen/blaze_dmg_f.webp',
+    koM: 'assets/shonen/blaze_ko_m.webp',
+    koF: 'assets/shonen/blaze_ko_f.webp',
+    cutinM: 'assets/shonen/blaze_cutin.webp',
+    cutinF: 'assets/shonen/blaze_cutin_f.webp',
+    portraitVbM: '36 16 108 76',
+    portraitVbF: '36 16 108 76'
+  },
+  frost: {
+    m: 'assets/shonen/frost_m.webp',
+    f: 'assets/shonen/frost_f.webp',
+    dmgM: 'assets/shonen/frost_dmg_m.webp',
+    dmgF: 'assets/shonen/frost_dmg_f.webp',
+    koM: 'assets/shonen/frost_ko_m.webp',
+    koF: 'assets/shonen/frost_ko_f.webp',
+    cutinM: 'assets/shonen/frost_cutin.webp',
+    cutinF: 'assets/shonen/frost_cutin_f.webp',
+    portraitVbM: '36 16 108 76',
+    portraitVbF: '34 15 112 78'
+  },
+  volt: {
+    m: 'assets/shonen/volt_m.webp',
+    f: 'assets/shonen/volt_f.webp',
+    dmgM: 'assets/shonen/volt_dmg_m.webp',
+    dmgF: 'assets/shonen/volt_dmg_f.webp',
+    koM: 'assets/shonen/volt_ko_m.webp',
+    koF: 'assets/shonen/volt_ko_f.webp',
+    cutinM: 'assets/shonen/volt_cutin.webp',
+    cutinF: 'assets/shonen/volt_cutin_f.webp',
+    portraitVbM: '36 16 108 76',
+    portraitVbF: '34 16 112 78'
+  },
+  sylvia: {
+    m: 'assets/shonen/sylvia_m.webp',
+    f: 'assets/shonen/sylvia_f.webp',
+    dmgM: 'assets/shonen/sylvia_dmg_m.webp',
+    dmgF: 'assets/shonen/sylvia_dmg_f.webp',
+    koM: 'assets/shonen/sylvia_ko_m.webp',
+    koF: 'assets/shonen/sylvia_ko_f.webp',
+    cutinM: 'assets/shonen/sylvia_cutin.webp',
+    cutinF: 'assets/shonen/sylvia_cutin_f.webp',
+    portraitVbM: '36 16 108 76',
+    portraitVbF: '36 18 108 76'
+  },
+  titan: {
+    m: 'assets/shonen/titan_m.webp',
+    f: 'assets/shonen/titan_f.webp',
+    dmgM: 'assets/shonen/titan_dmg_m.webp',
+    dmgF: 'assets/shonen/titan_dmg_f.webp',
+    koM: 'assets/shonen/titan_ko_m.webp',
+    koF: 'assets/shonen/titan_ko_f.webp',
+    cutinM: 'assets/shonen/titan_cutin.webp',
+    cutinF: 'assets/shonen/titan_cutin_f.webp',
+    portraitVbM: '36 15 108 76',
+    portraitVbF: '36 22 108 76'
+  },
+  nova: {
+    m: 'assets/shonen/nova_m.webp',
+    f: 'assets/shonen/nova_f.webp',
+    dmgM: 'assets/shonen/nova_dmg_m.webp',
+    dmgF: 'assets/shonen/nova_dmg_f.webp',
+    koM: 'assets/shonen/nova_ko_m.webp',
+    koF: 'assets/shonen/nova_ko_f.webp',
+    cutinM: 'assets/shonen/nova_cutin.webp',
+    cutinF: 'assets/shonen/nova_cutin_f.webp',
+    portraitVbM: '34 10 112 82',
+    portraitVbF: '34 4 112 84'
+  },
+  zakk_mecha: {
+    m: 'assets/shonen/omega_m.webp',
+    f: 'assets/shonen/omega_m.webp',
+    dmgM: 'assets/shonen/omega_dmg_m.webp',
+    dmgF: 'assets/shonen/omega_dmg_m.webp',
+    koM: 'assets/shonen/omega_ko_m.webp',
+    koF: 'assets/shonen/omega_ko_m.webp',
+    cutinM: 'assets/shonen/omega_cutin.webp',
+    cutinF: 'assets/shonen/omega_cutin.webp',
+    portraitVbM: '30 12 120 84',
+    portraitVbF: '30 12 120 84'
+  }
+};
+
+export function renderShonenHeroSvg(heroId, gender = 'm', opts = {}) {
+  const isF = gender === 'f';
+  const hiRes = SHONEN_SPRITE_ASSETS[heroId];
+  const base = heroId === 'zakk_mecha'
+    ? ZAKK_MECHA_HERO
+    : (HEROES.find(h => h.id === heroId) || HEROES[0]);
+  if (!hiRes) return base.svg(gender);
+  const src = isF ? hiRes.f : hiRes.m;
+  const includeStates = Boolean(opts && opts.includeStates);
+  const dmgSrc = includeStates ? (isF ? hiRes.dmgF : hiRes.dmgM) : null;
+  const koSrc = includeStates ? (isF ? hiRes.koF : hiRes.koM) : null;
+  const cls = `hero-manga-svg shonen-hero-svg shonen-hires-svg${dmgSrc ? ' has-dmg-art' : ''}${koSrc ? ' has-ko-art' : ''}`;
+  return `
+  <svg viewBox="0 0 180 180" width="100%" height="100%" class="${cls}" aria-label="${base.short || heroId}">
+    <image class="sprite-main" href="${src}" x="22.5" y="0" width="135" height="180" preserveAspectRatio="xMidYMax meet"/>
+    ${dmgSrc ? `<image class="sprite-dmg" href="${dmgSrc}" x="22.5" y="0" width="135" height="180" preserveAspectRatio="xMidYMax meet"/>` : ''}
+    ${koSrc ? `<image class="sprite-ko" href="${koSrc}" x="2" y="42" width="176" height="138" preserveAspectRatio="xMidYMax meet"/>` : ''}
+    <g class="face-normal"></g><g class="face-hurt"></g><g class="face-cast"></g>
+  </svg>`;
+}
+
 function cyberInkAura(u, mainCol, subCol) {
   return `
     <!-- 黑白漫畫潑墨爆氣與霓虹閃電 (.ki-aura) -->
@@ -1931,6 +2039,14 @@ export function getHero(id, artStyle = 'style1') {
       svg: (gender = base.defaultGender || 'm', opts) => renderCyberHeroSvg(base.id, gender, opts)
     };
   }
+  if (SHONEN_SPRITE_ASSETS[base.id]) {
+    return {
+      ...base,
+      isShonen: true,
+      hasHiResArt: true,
+      svg: (gender = base.defaultGender || 'm', opts) => renderShonenHeroSvg(base.id, gender, opts)
+    };
+  }
   return base;
 }
 
@@ -2065,7 +2181,9 @@ export const CYBER_PORTRAIT_VIEWBOX = {
 };
 
 export function renderHeroPortraitSvg(hero, gender = 'm') {
-  const hiRes = hero.isCyber ? CYBER_SPRITE_ASSETS[hero.id] : null;
+  const hiRes = hero.isCyber
+    ? CYBER_SPRITE_ASSETS[hero.id]
+    : (hero.isShonen ? SHONEN_SPRITE_ASSETS[hero.id] : null);
   const vb = hiRes
     ? (gender === 'f' ? hiRes.portraitVbF : hiRes.portraitVbM)
     : (hero.isCyber
@@ -2080,13 +2198,16 @@ export function renderHeroPortraitSvg(hero, gender = 'm') {
 /* ================= 專屬必殺特寫動作插畫（每位英雄獨立大招變身／武器爆發構圖！） ================= */
 export function renderSuperCutinSvg(hero, gender = 'm', mode = 'attack') {
   const u = ++_heroSvgUid;
-  const hiRes = hero.isCyber ? CYBER_SPRITE_ASSETS[hero.id] : null;
+  const hiRes = hero.isCyber
+    ? CYBER_SPRITE_ASSETS[hero.id]
+    : (hero.isShonen ? SHONEN_SPRITE_ASSETS[hero.id] : null);
   const cutinSrc = hiRes
     ? (gender === 'f' ? (hiRes.cutinF || hiRes.cutinM || hiRes.cutin) : (hiRes.cutinM || hiRes.cutin))
     : null;
   if (cutinSrc && mode !== 'heal') {
+    const styleCls = hero.isCyber ? 'cyber-hires-cutin' : 'shonen-hires-cutin';
     return `
-    <svg viewBox="0 0 320 180" width="100%" height="100%" class="hero-manga-svg cutin-action-svg cyber-hires-cutin" aria-label="${hero.short} 必殺特寫">
+    <svg viewBox="0 0 320 180" width="100%" height="100%" class="hero-manga-svg cutin-action-svg ${styleCls}" aria-label="${hero.short} 必殺特寫">
       <image href="${cutinSrc}" x="0" y="0" width="320" height="180" preserveAspectRatio="xMidYMid slice"/>
     </svg>`;
   }
@@ -2301,4 +2422,27 @@ export function renderBattleHeroSvg(hero, gender) {
   const raw = hero.svg(gender, { includeStates: true });
   const layers = buildHeroDamageLayers(hero, gender);
   return raw.replace('</svg>', layers + '</svg>');
+}
+
+const _preloadedSpriteUrls = new Set();
+
+export function preloadHeroSprites(hero, gender = 'm') {
+  if (typeof Image === 'undefined' || !hero) return;
+  const hiRes = hero.isCyber
+    ? CYBER_SPRITE_ASSETS[hero.id]
+    : (hero.isShonen ? SHONEN_SPRITE_ASSETS[hero.id] : null);
+  if (!hiRes) return;
+  const isF = gender === 'f';
+  const urls = [
+    isF ? hiRes.f : hiRes.m,
+    isF ? hiRes.dmgF : hiRes.dmgM,
+    isF ? hiRes.koF : hiRes.koM,
+    isF ? (hiRes.cutinF || hiRes.cutinM) : hiRes.cutinM
+  ];
+  for (const url of urls) {
+    if (!url || _preloadedSpriteUrls.has(url)) continue;
+    _preloadedSpriteUrls.add(url);
+    const img = new Image();
+    img.src = url;
+  }
 }

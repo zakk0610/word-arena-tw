@@ -1,5 +1,5 @@
 /* ================= BATTLE ENGINE MODULE (LIFECYCLE & FACADE) ================= */
-import { ZAKK_MECHA_HERO, getHero, renderBattleHeroSvg } from './heroes.js';
+import { ZAKK_MECHA_HERO, getHero, renderBattleHeroSvg, preloadHeroSprites } from './heroes.js';
 import { STAGE_THEMES, STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
 import { ctx, AI_TIERS, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
 import { unlockAudio, SFX, BGM, speakWord, speakZh } from './audio.js';
@@ -186,6 +186,8 @@ function renderArena(setup) {
   $('arena-scene').innerHTML = getStageSceneSvg(stageTheme, artStyle);
 
   resetAttackAnims();
+  preloadHeroSprites(h1, g1);
+  preloadHeroSprites(h2, g2);
   $('fighter-svg-p1').innerHTML = renderBattleHeroSvg(h1, g1);
   $('fighter-svg-p2').innerHTML = renderBattleHeroSvg(h2, g2);
   $('fighter-p1').className = 'fighter-wrap p1 hp-full' + (s1.zakkBuff ? ' zakk-giant zakk-aura' : '');
