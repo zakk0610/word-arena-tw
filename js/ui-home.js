@@ -157,7 +157,7 @@ export function renderHomeShowcase() {
           <polygon points="160,71 204,96 197,147 160,173 123,147 116,96" fill="url(#he_shield)" stroke="#fef08a" stroke-width="2" stroke-linejoin="round"/>
           <polygon points="166,80 144,121 159,121 152,162 178,117 162,117" fill="url(#he_gold)" opacity="0.32"/>
           <text x="160" y="124" text-anchor="middle" fill="#fef9c3" stroke="#1c1917" stroke-width="4" paint-order="stroke" font-size="34" font-weight="900" font-family="system-ui, -apple-system, sans-serif" letter-spacing="2">言靈</text>
-          <text x="160" y="145" text-anchor="middle" fill="#fde047" stroke="#1c1917" stroke-width="2.5" paint-order="stroke" font-size="11.5" font-weight="900" font-family="system-ui, sans-serif" letter-spacing="2.2">BUDOKAI ARENA</text>
+          <text x="160" y="145" text-anchor="middle" fill="#fde047" stroke="#1c1917" stroke-width="2.5" paint-order="stroke" font-size="11.5" font-weight="900" font-family="system-ui, sans-serif" letter-spacing="2.2">WORD ARENA</text>
           <polygon points="160,44 164,56 176,59 164,62 160,74 156,62 144,59 156,56" fill="#fef08a" stroke="#1c1917" stroke-width="2"/>
           <text x="258" y="156" text-anchor="middle" fill="#dc2626" stroke="#ffffff" stroke-width="5" paint-order="stroke" font-size="22" font-weight="900" font-style="italic" transform="rotate(-10 258 156)">燃!!</text>
         </g>

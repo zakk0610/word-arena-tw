@@ -1,45 +1,5 @@
 /* ================= STYLE 1: SUNLIT BUDOKAI SHONEN CHIBI THEME (風格 1・晴空金紅熱血王道) ================= */
 
-/* Home Dual-Style Preview Switcher (shared layout, themed per style) */
-.home-style-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
-}
-
-.style-preview-pill {
-  padding: 6px 13px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 900;
-  border: 2px solid var(--border);
-  background: var(--bg-panel-2);
-  color: var(--text-sub);
-  cursor: pointer;
-  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-}
-
-.style-preview-pill:hover {
-  transform: translateY(-1px);
-  color: var(--text-main);
-}
-
-body.style-shonen .style-preview-pill.active {
-  background: linear-gradient(135deg, #facc15, #f97316);
-  color: #1c1917;
-  border-color: #1c1917;
-  box-shadow: 0 3px 0 #1c1917;
-}
-
-body.style-cyber .style-preview-pill.active {
-  background: linear-gradient(135deg, #00f0ff, #ff2a85);
-  color: #05070c;
-  border-color: #ffffff;
-  box-shadow: 3px 3px 0 #00f0ff;
-}
-
 /* Topbar Style 1 Active Button */
 .icon-btn.btn-style-shonen-on {
   border: 2px solid #1c1917 !important;

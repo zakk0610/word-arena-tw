@@ -153,8 +153,8 @@ function applyRevengeReward(pl, q, side) {
   spawnFloatText(
     side,
     healed > 0
-      ? (revHealCrit ? `✨ 錯題暴擊 +2能 +${healed}血!` : `⚔️ 雪恥 +2能 +${healed}血`)
-      : '⚔️ 雪恥 +2能！',
+      ? (revHealCrit ? `✨ 錯題再考暴擊 +2能 +${healed}血!` : `⚔️ 錯題再考 +2能 +${healed}血`)
+      : '⚔️ 錯題再考 +2能！',
     revHealCrit ? '#fde047' : '#4ade80',
     -28
   );

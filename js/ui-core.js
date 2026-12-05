@@ -97,9 +97,6 @@ export function applyThemeAndSoundUI() {
     styleBtn.classList.toggle('btn-style-cyber-on', artStyle === 'style2');
     styleBtn.classList.toggle('btn-style-shonen-on', artStyle === 'style1');
   }
-  document.querySelectorAll('#home-style-switch [data-style]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.style === artStyle);
-  });
 
   // Apply style-specific narrative copy across brand, home, and setup
   const setTxt = (id, val) => { const n = $(id); if (n) n.textContent = val; };

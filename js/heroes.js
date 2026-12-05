@@ -1116,16 +1116,6 @@ export const HERO_LOSE_QUOTES = {
   zakk_mecha: '「黃金核心重新充能中！這場很精彩，下一戰全力以赴！」'
 };
 
-export const SHONEN_SCHOOL_TITLES = {
-  blaze: '烈焰格鬥王',
-  frost: '蒼雪槍聖',
-  volt: '疾風雷刀客',
-  sylvia: '翡翠神射手',
-  titan: '不動鋼鐵壁',
-  nova: '黎明星辰使',
-  zakk_mecha: '傳說黃金武神'
-};
-
 export const HERO_WIN_QUOTES_CYBER = {
   blaze: [
     '「霓虹暗巷裡最滾燙的拳頭——這場街頭局，我收下了！」',

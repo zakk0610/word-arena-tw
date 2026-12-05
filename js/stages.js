@@ -74,7 +74,7 @@ export const STYLE_COPY = {
   style1: {
     id: 'style1',
     label: '熱血王道',
-    shortBtn: '☀️ 風格：熱血王道',
+    shortBtn: '☀️ 風格：熱血',
     brandBadge: '武',
     brandTitle: '言靈決鬥場 WORD ARENA',
     brandSub: '晴空熱血武道會・雙人單字對決',
@@ -103,7 +103,7 @@ export const STYLE_COPY = {
   style2: {
     id: 'style2',
     label: '賽博漫畫',
-    shortBtn: '⚡ 風格：賽博漫畫',
+    shortBtn: '⚡ 風格：賽博',
     brandBadge: '斬',
     brandTitle: '言靈街區 WORD ARENA',
     brandSub: '霓虹賽博漫畫・黑白墨線激戰',

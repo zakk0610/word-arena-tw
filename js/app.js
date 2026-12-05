@@ -206,10 +206,6 @@ function wireTopbarAndToggles() {
     applyArtStyleChoice(ctx.state.policy.artStyle === 'style2' ? 'style1' : 'style2');
   };
 
-  document.querySelectorAll('#home-style-switch [data-style]').forEach(btn => {
-    btn.onclick = () => applyArtStyleChoice(btn.dataset.style);
-  });
-
   $('btn-theme-toggle').onclick = $('btn-battle-theme').onclick = () => {
     ctx.state.policy.daylight = !ctx.state.policy.daylight;
     saveState();
