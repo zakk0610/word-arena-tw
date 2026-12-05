@@ -175,7 +175,7 @@ function renderStagePlate(elId, hero, artStyle) {
   } else if (artStyle === 'style1') {
     const school = SHONEN_SCHOOL_TITLES[hero.id] || '武道選手';
     el.innerHTML = `
-        <span class="shonen-plate-school" style="color:${hero.color || '#ea580c'};">${escapeHtml(school)}</span>
+        <span class="shonen-plate-school">${escapeHtml(school)}</span>
         <span class="shonen-plate-name">${escapeHtml(hero.short || hero.name)}</span>
       `;
     el.classList.remove('hidden');
