@@ -102,7 +102,7 @@ await scenario('two-player battle on one keyboard', { playMode: 'dual', timeLimi
   await page.waitForSelector('#view-setup:not(.hidden)', { timeout: 5000 });
   await page.click('#btn-launch-battle');
   await waitForBattle(page);
-  const facing = await page.evaluate(() => {
+  const facingErr = await page.evaluate(() => {
     const netScaleX = (sel) => {
       let el = document.querySelector(sel);
       if (!el) return null;
@@ -114,10 +114,31 @@ await scenario('two-player battle on one keyboard', { playMode: 'dual', timeLimi
       }
       return sx;
     };
-    return { p1: netScaleX('#fighter-svg-p1 svg'), p2: netScaleX('#fighter-svg-p2 svg') };
+    const states = [
+      ['idle', []], ['attacking', ['attacking']], ['super-attacking', ['super-attacking']],
+      ['anim-dash', ['attacking', 'anim-dash']], ['anim-blink', ['attacking', 'anim-blink']],
+      ['anim-slam', ['attacking', 'anim-slam']], ['anim-slide', ['attacking', 'anim-slide']],
+      ['anim-aerial', ['attacking', 'anim-aerial']], ['anim-hover', ['attacking', 'anim-hover']],
+      ['hurt', ['hurt']], ['healing', ['healing']], ['ko', ['ko']]
+    ];
+    const f1 = document.getElementById('fighter-p1');
+    const f2 = document.getElementById('fighter-p2');
+    const base1 = f1.className;
+    const base2 = f2.className;
+    const bad = [];
+    for (const [name, cls] of states) {
+      f1.className = base1 + (cls.length ? ' ' + cls.join(' ') : '');
+      f2.className = base2 + (cls.length ? ' ' + cls.join(' ') : '');
+      const p1 = netScaleX('#fighter-svg-p1 svg');
+      const p2 = netScaleX('#fighter-svg-p2 svg');
+      if (p1 !== 1 || p2 !== -1) bad.push(`${name}(p1=${p1},p2=${p2})`);
+    }
+    f1.className = base1;
+    f2.className = base2;
+    return bad.join(', ');
   });
-  if (facing.p1 !== 1 || facing.p2 !== -1) {
-    throw new Error(`unexpected fighter facing: p1=${facing.p1}, p2=${facing.p2} (expected p1=1, p2=-1)`);
+  if (facingErr) {
+    throw new Error(`unexpected fighter facing across action states: ${facingErr}`);
   }
   const end = Date.now() + 15000;
   for (let i = 0; Date.now() < end; i++) {

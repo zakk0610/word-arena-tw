@@ -75,3 +75,14 @@ test('2P facing: no CSS rule or keyframe double-flips .fighter-wrap.p2 .fighter-
     }
   }
 });
+
+test('2P facing: Cut-In banner flips 2P portrait with scaleX(-1) across base, Style 1, and Style 2', () => {
+  for (const file of ['battle-animations.css', 'theme-shonen.css', 'theme-cyber.css']) {
+    const css = stripComments(readCss(file));
+    assert.match(
+      css,
+      /\.cutin-banner\.p2[^{]*\.cutin-portrait\s+svg\.cutin-action-svg[^{]*\{[^}]*transform\s*:[^;]*scaleX\(\s*-1\s*\)/,
+      `${file} must flip 2P Cut-In portrait with scaleX(-1)`
+    );
+  }
+});

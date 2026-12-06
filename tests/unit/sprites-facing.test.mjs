@@ -17,23 +17,23 @@ function sha256Short(absPath) {
   return crypto.createHash('sha256').update(fs.readFileSync(absPath)).digest('hex').slice(0, 16);
 }
 
-function listBattleSprites() {
+function listCharacterSprites() {
   const out = [];
   for (const dir of SPRITE_DIRS) {
     const absDir = path.join(ROOT, dir);
     for (const name of fs.readdirSync(absDir).sort()) {
-      if (!name.endsWith('.webp') || name.includes('cutin') || name.startsWith('stage_')) continue;
+      if (!name.endsWith('.webp') || name.startsWith('stage_')) continue;
       out.push(`${dir}/${name}`);
     }
   }
   return out;
 }
 
-test('sprite facing: all Shonen & Cyber battle sprites exist, are valid WebP, and match right-facing manifest', () => {
+test('sprite facing: all 104 Shonen & Cyber sprites (Stand/DMG/KO/Cut-In) exist, are valid WebP, and match right-facing manifest', () => {
   const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
-  const actualSprites = listBattleSprites();
+  const actualSprites = listCharacterSprites();
 
-  // 1. Every sprite on disk must be in the manifest with facing === 'right' and matching hash
+  // 1. Every character sprite on disk must be in the manifest with facing === 'right' and matching hash
   for (const rel of actualSprites) {
     const abs = path.join(ROOT, rel);
     const buf = fs.readFileSync(abs);
@@ -62,13 +62,13 @@ test('sprite facing: all Shonen & Cyber battle sprites exist, are valid WebP, an
   }
 });
 
-test('sprite facing: every sprite referenced by js/heroes.js is covered by the verified manifest', () => {
+test('sprite facing: every character sprite referenced by js/heroes.js is covered by the verified manifest', () => {
   const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
   const heroesSrc = fs.readFileSync(path.join(ROOT, 'js/heroes.js'), 'utf8');
   const refs = [...new Set([...heroesSrc.matchAll(/assets\/(?:shonen|cyber)\/[a-z0-9_-]+\.webp/gi)].map(m => m[0]))]
-    .filter(rel => !rel.includes('cutin') && !path.basename(rel).startsWith('stage_'));
+    .filter(rel => !path.basename(rel).startsWith('stage_'));
 
-  assert.ok(refs.length >= 70, `expected >= 70 sprite refs in js/heroes.js, found ${refs.length}`);
+  assert.ok(refs.length >= 100, `expected >= 100 sprite refs in js/heroes.js, found ${refs.length}`);
   for (const rel of refs) {
     assert.ok(manifest[rel], `js/heroes.js references "${rel}" which is missing from sprite-facing-manifest.json`);
   }

@@ -1,4 +1,12 @@
 {
+  "assets/shonen/blaze_cutin.webp": {
+    "facing": "right",
+    "sha256": "ccdfd94d3cf1874b"
+  },
+  "assets/shonen/blaze_cutin_f.webp": {
+    "facing": "right",
+    "sha256": "bfb2e90ba6f55c0c"
+  },
   "assets/shonen/blaze_dmg_f.webp": {
     "facing": "right",
     "sha256": "250bf2a593ec7551"
@@ -22,6 +30,14 @@
   "assets/shonen/blaze_m.webp": {
     "facing": "right",
     "sha256": "038366264e7b813e"
+  },
+  "assets/shonen/frost_cutin.webp": {
+    "facing": "right",
+    "sha256": "2bec5f42a903751d"
+  },
+  "assets/shonen/frost_cutin_f.webp": {
+    "facing": "right",
+    "sha256": "f3e20e5bf4192e70"
   },
   "assets/shonen/frost_dmg_f.webp": {
     "facing": "right",
@@ -47,6 +63,14 @@
     "facing": "right",
     "sha256": "5810a1798092932b"
   },
+  "assets/shonen/nova_cutin.webp": {
+    "facing": "right",
+    "sha256": "c0ffffe96d2402e1"
+  },
+  "assets/shonen/nova_cutin_f.webp": {
+    "facing": "right",
+    "sha256": "793951b367f36399"
+  },
   "assets/shonen/nova_dmg_f.webp": {
     "facing": "right",
     "sha256": "bc0ae49ab82c1a6e"
@@ -71,6 +95,10 @@
     "facing": "right",
     "sha256": "836fcebb77b2c834"
   },
+  "assets/shonen/omega_cutin.webp": {
+    "facing": "right",
+    "sha256": "0bd9b2d3f7a4c689"
+  },
   "assets/shonen/omega_dmg_m.webp": {
     "facing": "right",
     "sha256": "7e74c4334ea87d52"
@@ -82,6 +110,14 @@
   "assets/shonen/omega_m.webp": {
     "facing": "right",
     "sha256": "14392ffd1ce7d5c3"
+  },
+  "assets/shonen/sylvia_cutin.webp": {
+    "facing": "right",
+    "sha256": "45c452323d791b10"
+  },
+  "assets/shonen/sylvia_cutin_f.webp": {
+    "facing": "right",
+    "sha256": "335421c0f4695c67"
   },
   "assets/shonen/sylvia_dmg_f.webp": {
     "facing": "right",
@@ -107,6 +143,14 @@
     "facing": "right",
     "sha256": "1eeb2807bbba9ccf"
   },
+  "assets/shonen/titan_cutin.webp": {
+    "facing": "right",
+    "sha256": "7afb8f7600a54cf7"
+  },
+  "assets/shonen/titan_cutin_f.webp": {
+    "facing": "right",
+    "sha256": "38c690765a54b0ce"
+  },
   "assets/shonen/titan_dmg_f.webp": {
     "facing": "right",
     "sha256": "c95873f8e7653356"
@@ -130,6 +174,14 @@
   "assets/shonen/titan_m.webp": {
     "facing": "right",
     "sha256": "6b159c993219c600"
+  },
+  "assets/shonen/volt_cutin.webp": {
+    "facing": "right",
+    "sha256": "6834e481f834df79"
+  },
+  "assets/shonen/volt_cutin_f.webp": {
+    "facing": "right",
+    "sha256": "fb2622c48623fc97"
   },
   "assets/shonen/volt_dmg_f.webp": {
     "facing": "right",
@@ -155,6 +207,14 @@
     "facing": "right",
     "sha256": "a36d1982204e725a"
   },
+  "assets/cyber/blaze_cutin.webp": {
+    "facing": "right",
+    "sha256": "3c0df5e81863844d"
+  },
+  "assets/cyber/blaze_cutin_f.webp": {
+    "facing": "right",
+    "sha256": "d0da1176138f2c77"
+  },
   "assets/cyber/blaze_dmg_f.webp": {
     "facing": "right",
     "sha256": "17e09a6b77739c35"
@@ -178,6 +238,14 @@
   "assets/cyber/blaze_m.webp": {
     "facing": "right",
     "sha256": "2786c994f84f9132"
+  },
+  "assets/cyber/frost_cutin.webp": {
+    "facing": "right",
+    "sha256": "aa66c512dbe78637"
+  },
+  "assets/cyber/frost_cutin_f.webp": {
+    "facing": "right",
+    "sha256": "0cd082be9fce6104"
   },
   "assets/cyber/frost_dmg_f.webp": {
     "facing": "right",
@@ -203,6 +271,10 @@
     "facing": "right",
     "sha256": "a923ccac2d07a6b2"
   },
+  "assets/cyber/mecha_cutin.webp": {
+    "facing": "right",
+    "sha256": "c582cfb9d969a62a"
+  },
   "assets/cyber/mecha_dmg.webp": {
     "facing": "right",
     "sha256": "b409d633e73f1771"
@@ -214,6 +286,14 @@
   "assets/cyber/mecha_stand.webp": {
     "facing": "right",
     "sha256": "23dae5fe528efab7"
+  },
+  "assets/cyber/nova_cutin.webp": {
+    "facing": "right",
+    "sha256": "ff9362a14d49dadf"
+  },
+  "assets/cyber/nova_cutin_f.webp": {
+    "facing": "right",
+    "sha256": "e45549d9b165c0ab"
   },
   "assets/cyber/nova_dmg_f.webp": {
     "facing": "right",
@@ -239,6 +319,14 @@
     "facing": "right",
     "sha256": "a4ae77fb65358f53"
   },
+  "assets/cyber/sylvia_cutin.webp": {
+    "facing": "right",
+    "sha256": "2aec24c2175ec67b"
+  },
+  "assets/cyber/sylvia_cutin_f.webp": {
+    "facing": "right",
+    "sha256": "317d554d536cb76b"
+  },
   "assets/cyber/sylvia_dmg_f.webp": {
     "facing": "right",
     "sha256": "06e12ab24d1ec3cd"
@@ -263,6 +351,14 @@
     "facing": "right",
     "sha256": "e8770a100a35fbf1"
   },
+  "assets/cyber/titan_cutin.webp": {
+    "facing": "right",
+    "sha256": "5a565a6f178dc158"
+  },
+  "assets/cyber/titan_cutin_f.webp": {
+    "facing": "right",
+    "sha256": "81fd95c1d922a648"
+  },
   "assets/cyber/titan_dmg_f.webp": {
     "facing": "right",
     "sha256": "ed179683320de38c"
@@ -286,6 +382,14 @@
   "assets/cyber/titan_m.webp": {
     "facing": "right",
     "sha256": "4c406c93e71f6c8b"
+  },
+  "assets/cyber/volt_cutin.webp": {
+    "facing": "right",
+    "sha256": "83ca36c3fa70021e"
+  },
+  "assets/cyber/volt_cutin_f.webp": {
+    "facing": "right",
+    "sha256": "1239641162bf49b5"
   },
   "assets/cyber/volt_dmg_f.webp": {
     "facing": "right",
