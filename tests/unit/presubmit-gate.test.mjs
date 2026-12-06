@@ -1,11 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   evaluatePresubmit,
   lintCopyContent,
+  checkRepoDocIntegrity,
+  parsePorcelainPaths,
   hasRoleSignOff,
   hasDocsChecked
 } from '../../scripts/presubmit-gate.mjs';
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+test('parsePorcelainPaths: preserves leading space on first modified file (no path truncation)', () => {
+  const raw = ' M AGENTS.md\nM  README.md\n?? docs/new.md\n D old.md';
+  assert.deepEqual(parsePorcelainPaths(raw), ['AGENTS.md', 'README.md', 'docs/new.md']);
+});
 
 test('Gate 1 (static copy lint): blocks banned terms & dev jargon in copy files', () => {
   const bad = [
@@ -33,9 +46,30 @@ test('Gate 1 (static copy lint): blocks banned terms & dev jargon in copy files'
   ]);
 });
 
-test('Gate 1 (static copy lint): allows clean Traditional Chinese (Taiwan) copy', () => {
+test('Gate 1 (static copy lint): blocks retired proposal/README terms (錯題復仇, ガガァン, ★3, 大屏, 皆為程式碼即時繪製)', () => {
+  const bad = [
+    '觸控大屏即時對決',
+    '答錯後以錯題復仇再考並標記 ✓ 已復仇學會',
+    '小三 ★3 題庫',
+    '漫畫狀聲詞 ガガァン!!',
+    '所有角色皆為程式碼即時繪製'
+  ].join('\n');
+
+  const violations = lintCopyContent('docs/word_arena_teaching_proposal.md', bad);
+  const ids = violations.map((v) => v.ruleId);
+  assert.deepEqual(ids, [
+    'mainland-daping',
+    'legacy-revenge-term',
+    'legacy-star-grade',
+    'katakana-sfx',
+    'outdated-all-procedural-art'
+  ]);
+});
+
+test('Gate 1 (static copy lint): allows clean Traditional Chinese (Taiwan) copy including 雙風格 112 張', () => {
   const clean = [
     '# 言靈決鬥場 — 賽博漫畫風格角色與舞台圖鑑',
+    '雙風格 112 張原創角色與舞台 WebP',
     '雙人同螢幕對戰',
     '未來全像武道館',
     '隱藏限定頭目',
@@ -72,30 +106,32 @@ test('Gate 2 (specialist sign-off): blocks missing sign-off and accepts PASS or 
   assert.equal(hasRoleSignOff('Skip-Sign-off: professional-copy-reader (   )', 'professional-copy-reader'), false);
 });
 
-test('Gate 2 (specialist routing): audio, perf, gameplay, and art files map to correct roles', () => {
+test('Gate 2 (specialist routing): audio, perf, gameplay, art, and diary files map to correct roles', () => {
   const res = evaluatePresubmit({
-    files: ['js/audio.js', 'js/vfx.js', 'js/battle-combat.js', 'assets/cyber/mecha_stand.webp'],
+    files: ['js/audio.js', 'js/vfx.js', 'js/battle-combat.js', 'assets/cyber/mecha_stand.webp', 'docs/game-dev-diary.md'],
     commitMessage: 'feat: big update'
   });
   const roles = res.missingSignOffs.map((m) => m.role).sort();
   assert.deepEqual(roles, [
     'art-specialist',
     'game-studio-subagents',
+    'professional-copy-reader',
     'web-perf-expert',
     'word-arena-audio-design'
   ]);
 });
 
-test('Gate 3 (co-change docs): feature JS requires proposal/README or Docs-Checked', () => {
+test('Gate 3 (co-change docs): feature JS requires BOTH proposal & README + dev-diary (or Docs-Checked)', () => {
   const blocked = evaluatePresubmit({
     files: ['js/battle-combat.js'],
     commitMessage: 'feat: add overdrive\n\nSign-off: game-studio-subagents (PASS)'
   });
   assert.equal(blocked.ok, false);
-  assert.deepEqual(blocked.missingDocs.map((d) => d.scope), ['proposal']);
+  assert.deepEqual(blocked.missingDocs.map((d) => d.scope), ['proposal', 'dev-diary']);
 
-  const withProposal = evaluatePresubmit({
-    files: ['js/battle-combat.js', 'docs/word_arena_teaching_proposal.md'],
+  // Updating only proposal without README must still flag README.md
+  const onlyProposal = evaluatePresubmit({
+    files: ['js/battle-combat.js', 'docs/word_arena_teaching_proposal.md', 'docs/game-dev-diary.md'],
     commitMessage: [
       'feat: add overdrive',
       '',
@@ -103,7 +139,24 @@ test('Gate 3 (co-change docs): feature JS requires proposal/README or Docs-Check
       'Sign-off: professional-copy-reader (PASS)'
     ].join('\n')
   });
-  assert.equal(withProposal.ok, true);
+  assert.equal(onlyProposal.ok, false);
+  assert.deepEqual(onlyProposal.missingDocs[0].missingRequiredFiles, ['README.md']);
+
+  const withAllDocs = evaluatePresubmit({
+    files: [
+      'js/battle-combat.js',
+      'docs/word_arena_teaching_proposal.md',
+      'README.md',
+      'docs/game-dev-diary.md'
+    ],
+    commitMessage: [
+      'feat: add overdrive',
+      '',
+      'Sign-off: game-studio-subagents (PASS)',
+      'Sign-off: professional-copy-reader (PASS)'
+    ].join('\n')
+  });
+  assert.equal(withAllDocs.ok, true);
 
   const withDocsChecked = evaluatePresubmit({
     files: ['js/battle-combat.js'],
@@ -111,16 +164,17 @@ test('Gate 3 (co-change docs): feature JS requires proposal/README or Docs-Check
       'fix: clamp negative timer',
       '',
       'Sign-off: game-studio-subagents (PASS)',
-      'Docs-Checked: proposal (internal bugfix, no feature change)'
+      'Docs-Checked: proposal (internal bugfix, no feature change)',
+      'Docs-Checked: dev-diary (minor defensive clamp)'
     ].join('\n')
   });
   assert.equal(withDocsChecked.ok, true);
   assert.equal(hasDocsChecked('Docs-Checked: proposal ()', 'proposal'), false);
 });
 
-test('Gate 3 (co-change docs): Cyber & Shonen sprites require matching artbook & gallery updates', () => {
+test('Gate 3 (co-change docs): skills, workflow scripts, and Cyber/Shonen sprites enforce matching docs', () => {
   const cyberMissingGallery = evaluatePresubmit({
-    files: ['assets/cyber/mecha_stand.webp', 'artbook.html'],
+    files: ['assets/cyber/mecha_stand.webp', 'artbook.html', 'docs/game-dev-diary.md'],
     commitMessage: [
       'art: update mecha',
       '',
@@ -132,7 +186,7 @@ test('Gate 3 (co-change docs): Cyber & Shonen sprites require matching artbook &
   assert.deepEqual(cyberMissingGallery.missingDocs[0].missingRequiredFiles, ['assets/cyber/GALLERY.md']);
 
   const cyberComplete = evaluatePresubmit({
-    files: ['assets/cyber/mecha_stand.webp', 'artbook.html', 'assets/cyber/GALLERY.md'],
+    files: ['assets/cyber/mecha_stand.webp', 'artbook.html', 'assets/cyber/GALLERY.md', 'docs/game-dev-diary.md'],
     commitMessage: [
       'art: update mecha',
       '',
@@ -147,5 +201,50 @@ test('Gate 3 (co-change docs): Cyber & Shonen sprites require matching artbook &
     commitMessage: 'art: update shonen blaze\n\nSign-off: art-specialist (PASS)'
   });
   assert.equal(shonenBlocked.ok, false);
-  assert.deepEqual(shonenBlocked.missingDocs.map((d) => d.scope), ['shonen-artbook']);
+  assert.deepEqual(shonenBlocked.missingDocs.map((d) => d.scope), ['shonen-artbook', 'dev-diary']);
+
+  const skillBlocked = evaluatePresubmit({
+    files: ['docs/skills/word-arena-shonen-style/SKILL.md'],
+    commitMessage: 'docs(skills): update shonen bible'
+  });
+  assert.equal(skillBlocked.ok, false);
+  assert.deepEqual(skillBlocked.missingDocs.map((d) => d.scope), ['skills-index', 'dev-diary']);
+
+  const workflowBlocked = evaluatePresubmit({
+    files: ['scripts/presubmit-gate.mjs'],
+    commitMessage: 'chore(presubmit): tighten rules'
+  });
+  assert.equal(workflowBlocked.ok, false);
+  assert.deepEqual(workflowBlocked.missingDocs.map((d) => d.scope), ['workflow-docs', 'dev-diary']);
+});
+
+test('Gate 4 (repo-wide doc integrity): catches missing skills index, unlinked artbooks, broken links, stale diary headers, and wordbank drift', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wa-doc-integrity-'));
+  try {
+    fs.mkdirSync(path.join(tmp, 'docs/skills/alpha'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, 'js'), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'artbook-new.html'), '<html></html>');
+    fs.writeFileSync(path.join(tmp, 'docs/skills/alpha/SKILL.md'), '# alpha');
+    fs.writeFileSync(path.join(tmp, 'docs/skills/README.md'), '# Skills\n');
+    fs.writeFileSync(path.join(tmp, 'README.md'), '# Repo\n內建九大題庫\n[broken](./nope.md)\n');
+    fs.writeFileSync(path.join(tmp, 'docs/word_arena_teaching_proposal.md'), '# Proposal\n內建 10 組題庫\n');
+    fs.writeFileSync(path.join(tmp, 'docs/game-dev-diary.md'), '# Diary\n> 紀錄區間：2026-12-04 ～ 2026-12-06\n');
+    fs.writeFileSync(path.join(tmp, 'docs/ai-agent-skill-dev-diary.md'), '# AI Diary\n> **Timeframe**: 2026-12-04\n');
+    fs.writeFileSync(path.join(tmp, 'js/wordbanks.js'), "export const DEFAULT_WORDBANKS = [\n  { id: 'wb-a' },\n  { id: 'wb-b' }\n];\n");
+
+    const issues = checkRepoDocIntegrity(tmp);
+    const ruleIds = new Set(issues.map((i) => i.ruleId));
+    assert.ok(ruleIds.has('skills-index-missing'));
+    assert.ok(ruleIds.has('artbook-unlinked'));
+    assert.ok(ruleIds.has('broken-md-link'));
+    assert.ok(ruleIds.has('stale-diary-header'));
+    assert.ok(ruleIds.has('wordbank-count-drift'));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('Gate 4 (repo-wide doc integrity): current repository passes with zero doc drift issues', () => {
+  const issues = checkRepoDocIntegrity(REPO_ROOT);
+  assert.deepEqual(issues, []);
 });

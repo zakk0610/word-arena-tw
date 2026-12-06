@@ -11,7 +11,7 @@ Chat rules evaporate across sessions or parallel runs. Push recurring rules into
 | Layer | Mechanism | Scope | What It Solves |
 | :--- | :--- | :--- | :--- |
 | **L1 — Repo Constitution** | Root [`AGENTS.md`](../AGENTS.md) (<80 lines) | Auto-loaded in **every** conversation | Non-negotiable Git workflow, zero-exception test gates, rebase-then-retest, CI watch. |
-| **L2 — Mechanical Guardrails** | `.githooks/pre-push`, CI, invariant unit tests, asset SHA-256 manifests | Enforced by software, **not LLM memory** | Stops "just a 1-line edit" complacency, broken module imports, CSS regressions, and wrong-facing AI sprites. |
+| **L2 — Mechanical Guardrails** | `scripts/presubmit-gate.mjs`, `.githooks/commit-msg` & `pre-push`, CI, invariant unit tests, asset SHA-256 manifests | Enforced by software, **not LLM memory** | Stops "just a 1-line edit" complacency, doc drift, broken module imports, CSS regressions, and wrong-facing AI sprites. |
 | **L3 — Project Domain Skills** | [`docs/skills/word-arena-*`](./skills/) | Loaded on demand per task domain | Encodes project-specific taste (art bibles, copy laws, audio recipes, perf invariants) so fresh sessions never regress to generic AI defaults. |
 | **L4 — Clean-Context Global Subagents** | `web-perf-expert`, `professional-copy-reader`, `game-studio-subagents`, ad-hoc Art QA | Reusable across **all** your repos | Breaks author blindness and LLM sycophancy via fresh-context, adversarial, evidence-driven audits. |
 
@@ -67,19 +67,23 @@ Generating consistent multi-state sprites across contrasting dark and bright the
 ### Lesson 5 — Prototype Non-Visual Systems with Interactive Audition Artifacts
 Before wiring procedural audio, animations, or color themes into production, build a standalone interactive HTML sandbox running the **exact production logic** with side-by-side toggles (see [`word-arena-audio-design`](./skills/word-arena-audio-design/SKILL.md)). Lock human sign-off in the sandbox, then integrate.
 
-### Lesson 6 — Treat Skills Like Versioned Code & Guard Against Doc Drift
+### Lesson 6 — Treat Skills & Docs Like Versioned Code (Enforce Doc Sync in Presubmit)
 - **Split Project vs. Global Skills**: Commit domain-coupled specs (art bibles, copy laws, audio recipes) in-repo under `docs/skills/`; keep project-agnostic auditors (perf, copy, blind playtester) as account-level global skills reusable across every repo.
 - **Grow Skills from Real Failures**: Start lean on Day 0; whenever you correct the agent or fix a recurring mistake, append the exact rule + concrete bad/good example to the right Skill instead of leaving it buried in chat history.
-- **Schedule Doc Hygiene**: Code CI will not catch human-facing doc drift (`README`, proposals, skill indexes). Add a **"Docs & Skill Index Sync"** check at every milestone boundary.
+- **Never Rely on Reminders (or Asking the User) for Doc Sync**: Agents love finishing a feature and asking *"Would you like me to also update README / docs?"*—creating endless doc rot. Enforce proactive co-change mechanically inside a single **4-gate presubmit script** (`scripts/presubmit-gate.mjs` wired to `.githooks/commit-msg`, `.githooks/pre-push`, and CI):
+  1. **Static Copy Lint** on user-facing docs/UI.
+  2. **Specialist Sign-Off Routing** (`Sign-off: <role> (PASS)` whenever files enter a specialist's strike zone).
+  3. **Co-Change Doc Gate** (feature/art/skill/workflow edits must update their paired docs in the same commit without asking, or provide an explicit `Docs-Checked: <scope> (<reason>)`).
+  4. **Repo-Wide Doc Integrity Gate** (verifies skills index completeness, artbook links, zero broken relative markdown links, living-doc header hygiene, and live code-to-doc count parity).
 
 ---
 
 ## 3. Rapid-Bootstrap Playbook for Any New Project
 
 ### Step 1 — Day-0 Repo Setup (~10 minutes)
-1. Add a lean root `AGENTS.md` (<80 lines) using the starter template in §4.
-2. Wire `.githooks/pre-push` via `package.json` (`"prepare": "git config core.hooksPath .githooks || true"`) running fast lint + unit tests (<3s).
-3. Enable CI with lint, unit tests, and at least one headless smoke test that fails on any uncaught runtime error.
+1. Add a lean root `AGENTS.md` (<80 lines) using the starter template in §4 (including the **"update related docs without asking"** rule).
+2. Add a zero-dependency `scripts/presubmit-gate.mjs` + `.githooks/commit-msg` & `.githooks/pre-push` wired via `package.json` (`"prepare": "git config core.hooksPath .githooks || true"`) running presubmit gates, lint, and fast unit tests (<3s).
+3. Enable CI with presubmit gate, lint, unit tests, and at least one headless smoke test that fails on any uncaught runtime error.
 
 ### Step 2 — Feature Loop & Subagent Invocation Matrix
 **Feature loop**: Audition → Small single-topic CLs (use barrel facades when splitting large modules) → Clean-Context Audit (below) → Atomic Rebase & CI Watch → Distill recurring fixes into L2 tests or L3 Skills.
@@ -100,15 +104,17 @@ Before wiring procedural audio, animations, or color themes into production, bui
 ```markdown
 # AGENTS.md — <Project Name> Collaboration Rules
 
-## 1. Git Workflow
+## 1. Git Workflow & Proactive Doc Sync
 - Rebase onto latest `origin/main` (or follow team PR policy); keep CLs small and single-topic.
+- **Update related docs without asking**: whenever code, assets, or skills affect README, specs, indexes, or diaries, update them in the same commit instead of asking the user.
 - Ask for push approval before pushing unless explicitly authorized in the current turn.
 - Never commit build outputs, dependencies, or scratch test artifacts.
 
-## 2. Zero-Exception Verification Gate (Even for 1-Line Data/Copy Edits)
-1. Lint: `<lint command>` (0 errors)
-2. Fast unit tests: `<unit test command>`
-3. E2E / build check: `<e2e or build command>`
+## 2. Zero-Exception Verification & Presubmit Gate (Even for 1-Line Edits)
+1. Presubmit gate: `npm run presubmit` (copy lint, specialist sign-off, co-change docs, repo doc integrity)
+2. Lint: `<lint command>` (0 errors)
+3. Fast unit tests: `<unit test command>`
+4. E2E / build check: `<e2e or build command>`
 
 ## 3. Mandatory Post-Rebase Re-Test & CI Watch
 Never push after a rebase without re-running verification:
