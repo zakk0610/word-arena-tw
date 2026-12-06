@@ -427,7 +427,7 @@ yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;you
 `)
   },
 
-  // ─── 👟 耐吉（29 字）───
+  // ─── 👟 耐吉（38 字）───
   {
     id: 'wb-naiji',
     name: '耐吉',
@@ -462,7 +462,16 @@ yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;you
       { en: 'important', zh: '重要', star: true },
       { en: 'typing', zh: '打字', star: false },
       { en: 'author', zh: '作家', star: true },
-      { en: 'arrive', zh: '到達', star: true }
+      { en: 'arrive', zh: '到達', star: true },
+      { en: 'sausages', zh: '香腸', star: false },
+      { en: 'instead of', zh: '代替', star: true },
+      { en: 'delicious', zh: '美味的', star: true },
+      { en: 'appeared', zh: '出現', star: false },
+      { en: 'disappeared', zh: '消失', star: true },
+      { en: 'spoke', zh: '說', star: false },
+      { en: 'enormous', zh: '巨大的', star: true },
+      { en: 'a pile of', zh: '一堆', star: false },
+      { en: 'laughed', zh: '笑', star: true }
     ]
   },
 
