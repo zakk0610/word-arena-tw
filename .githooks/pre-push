@@ -4,6 +4,9 @@ set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 
+echo "[pre-push] Running presubmit gate (node scripts/presubmit-gate.mjs --ci)..."
+node scripts/presubmit-gate.mjs --ci
+
 echo "[pre-push] Running unit tests (npm run test:unit)..."
 npm run test:unit
 

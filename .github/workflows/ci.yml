@@ -15,6 +15,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: node scripts/presubmit-gate.mjs --ci
       - run: npm run lint
       - run: npm run test:unit
       - run: npx playwright install --with-deps chromium
