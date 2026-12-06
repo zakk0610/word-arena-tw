@@ -102,6 +102,23 @@ await scenario('two-player battle on one keyboard', { playMode: 'dual', timeLimi
   await page.waitForSelector('#view-setup:not(.hidden)', { timeout: 5000 });
   await page.click('#btn-launch-battle');
   await waitForBattle(page);
+  const facing = await page.evaluate(() => {
+    const netScaleX = (sel) => {
+      let el = document.querySelector(sel);
+      if (!el) return null;
+      let sx = 1;
+      while (el && el !== document.body) {
+        const tf = getComputedStyle(el).transform;
+        if (tf && tf !== 'none') sx *= Math.sign(new DOMMatrix(tf).a) || 1;
+        el = el.parentElement;
+      }
+      return sx;
+    };
+    return { p1: netScaleX('#fighter-svg-p1 svg'), p2: netScaleX('#fighter-svg-p2 svg') };
+  });
+  if (facing.p1 !== 1 || facing.p2 !== -1) {
+    throw new Error(`unexpected fighter facing: p1=${facing.p1}, p2=${facing.p2} (expected p1=1, p2=-1)`);
+  }
   const end = Date.now() + 15000;
   for (let i = 0; Date.now() < end; i++) {
     await page.keyboard.press('asdf'[i % 4]);
