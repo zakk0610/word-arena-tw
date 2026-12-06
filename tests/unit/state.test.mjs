@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import {
   ctx,
   DEFAULT_POLICY,
+  DEFAULT_ROSTER,
   STORAGE_KEY,
   QTYPE_LABELS,
+  isZakkName,
   isListenQType,
   sanitizePolicy,
   sanitizeCustomWordbanks,
@@ -122,12 +124,18 @@ test('sanitizeCustomWordbanks: skips builtins, dedupes words, avoids colliding I
   assert.equal(out[0].words[0].en, 'Cat');
 });
 
-test('loadState: migrates legacy wordbank IDs, roster v4 typos, Zakk names, and studentStats keys', () => {
+test('loadState: migrates legacy wordbank IDs, roster v4 typos, Zakk names, custom students, and studentStats keys', () => {
+  assert.ok(Array.isArray(DEFAULT_ROSTER) && DEFAULT_ROSTER.length > 0);
+  const trimmedRoster = DEFAULT_ROSTER.map(n => (typeof n === 'string' ? n.trim() : ''));
+  assert.ok(trimmedRoster.every(Boolean), 'DEFAULT_ROSTER entries must be non-empty strings');
+  assert.equal(new Set(trimmedRoster).size, DEFAULT_ROSTER.length, 'DEFAULT_ROSTER entries must be unique');
+  assert.ok(DEFAULT_ROSTER.every(n => !isZakkName(n)), 'DEFAULT_ROSTER must not contain plain Zakk Easter egg name');
+
   const saved = {
     rosterVersion: 4,
     defaultTimeVersion: 0,
     selectedWbIds: ['wb-g3-u1'],
-    roster: ['11 李東驗', '11 陳雞豪', 'Zakk'],
+    roster: ['11 李東驗', '11 陳雞豪', 'Zakk', '99 王小明'],
     p1Name: 'Zakk',
     p2Name: '11 陳雞豪',
     studentStats: { '11 陳雞豪': { wins: 2 } },
@@ -136,7 +144,7 @@ test('loadState: migrates legacy wordbank IDs, roster v4 typos, Zakk names, and 
   withMockStorage({ [STORAGE_KEY]: JSON.stringify(saved) }, () => {
     const st = loadState();
     assert.deepEqual(st.selectedWbIds, ['wb-star-3']);
-    assert.deepEqual(st.roster, ['00 Hayden', '01 陳先生', '02 卡卡', '03 Jenny', '04 ２akk']);
+    assert.deepEqual(st.roster, [...DEFAULT_ROSTER, '99 王小明']);
     assert.equal(st.p1Name, '');
     assert.equal(st.p2Name, '11 陳❤️豪');
     assert.deepEqual(st.studentStats['11 陳❤️豪'], { wins: 2 });
