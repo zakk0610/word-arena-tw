@@ -46,6 +46,8 @@ export const AI_TIERS = {
 };
 
 export const DEFAULT_ROSTER = [
+  '00 卡卡',
+  '00 陳先生',
   '01 黃振蜓',
   '02 劉已橙',
   '03 林已橙',
@@ -105,7 +107,7 @@ export function sanitizeCustomWordbanks(rawWbs) {
   return out;
 }
 
-const ROSTER_VERSION = 5;
+const ROSTER_VERSION = 6;
 const DEFAULT_TIME_VERSION = 1;
 
 function createDefaultState() {
@@ -202,6 +204,11 @@ function migrateRosterAndNames(parsed, mergedPolicy) {
       nextRoster = parsed.roster
         .filter(n => !isZakkName(n))
         .map(fixRosterName);
+      if (prevVer < 6) {
+        for (const extra of ['00 陳先生', '00 卡卡']) {
+          if (!nextRoster.includes(extra)) nextRoster.unshift(extra);
+        }
+      }
       if (!nextRoster.length) nextRoster = [...DEFAULT_ROSTER];
     } else {
       mergedPolicy.rosterEnabled = true;
