@@ -136,7 +136,7 @@ test('loadState: migrates legacy wordbank IDs, roster v4 typos, Zakk names, and 
   withMockStorage({ [STORAGE_KEY]: JSON.stringify(saved) }, () => {
     const st = loadState();
     assert.deepEqual(st.selectedWbIds, ['wb-star-3']);
-    assert.deepEqual(st.roster, ['10 李咚驗', '11 陳❤️豪']);
+    assert.deepEqual(st.roster, ['00 卡卡', '00 陳先生', '10 李咚驗', '11 陳❤️豪']);
     assert.equal(st.p1Name, '');
     assert.equal(st.p2Name, '11 陳❤️豪');
     assert.deepEqual(st.studentStats['11 陳❤️豪'], { wins: 2 });
