@@ -37,6 +37,25 @@ test('built-in word banks: unique ids, vocab banks have >=4 unique words', () =>
   }
 });
 
+test('American Family and Friends 4 (2nd Ed) banks: 5 review groups, US vocab, distinct zh', () => {
+  const affIds = ['wb-aff4-u1-3', 'wb-aff4-u4-6', 'wb-aff4-u7-9', 'wb-aff4-u10-12', 'wb-aff4-u13-15'];
+  const allEns = new Set();
+  for (const id of affIds) {
+    const wb = DEFAULT_WORDBANKS.find(w => w.id === id);
+    assert.ok(wb, `missing ${id}`);
+    assert.equal(wb.grade, '美語');
+    assert.equal(wb.builtin, true);
+    const zhs = wb.words.map(w => w.zh);
+    assert.equal(new Set(zhs).size, zhs.length, `${id} has duplicate zh definitions`);
+    assert.ok(wb.words.some(w => !w.star), `${id} should include core words`);
+    assert.ok(wb.words.some(w => w.star), `${id} should include starred context words`);
+    wb.words.forEach(w => allEns.add(w.en.toLowerCase()));
+  }
+  for (const usTerm of ['server', 'sneakers', 'traffic circle', 'gas station', 'cell phone', 'tv show', 'chips']) {
+    assert.ok(allEns.has(usTerm), `missing US edition term: ${usTerm}`);
+  }
+});
+
 const mathModes = [...new Set(DEFAULT_WORDBANKS.filter(w => w.kind === 'math').map(w => w.mathMode))];
 
 for (const mode of mathModes) {

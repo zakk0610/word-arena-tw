@@ -427,6 +427,331 @@ yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;you
 `)
   },
 
+  // ─── 📘 美語・American Family and Friends 4 (2nd Edition) 全冊 15 課（依 Review 1–5 拆成 5 組，課文延伸單字標記 ⭐）───
+  {
+    id: 'wb-aff4-u1-3',
+    name: '美語・Family & Friends 4 U1–3',
+    grade: '美語',
+    builtin: true,
+    words: [
+      // Unit 1: The food here is great! (Core)
+      { en: 'server', zh: '服務生', star: false },
+      { en: 'uniform', zh: '制服', star: false },
+      { en: 'menu', zh: '菜單', star: false },
+      { en: 'customer', zh: '顧客', star: false },
+      { en: 'bottle of water', zh: '一瓶水', star: false },
+      { en: 'cup of coffee', zh: '一杯咖啡', star: false },
+      { en: 'glass of milk', zh: '一杯牛奶', star: false },
+      { en: 'bowl of soup', zh: '一碗湯', star: false },
+      { en: 'plate of salad', zh: '一盤沙拉', star: false },
+      // Unit 1: Words in context
+      { en: 'beans', zh: '豆子', star: true },
+      { en: 'olive oil', zh: '橄欖油', star: true },
+      { en: 'toast', zh: '吐司', star: true },
+      { en: 'noodles', zh: '麵條', star: true },
+      { en: 'coconut', zh: '椰子', star: true },
+      { en: 'chili', zh: '辣椒', star: true },
+      { en: 'corn', zh: '玉米', star: true },
+      { en: 'pancake', zh: '煎餅；鬆餅', star: true },
+      // Unit 2: We had a concert (Core)
+      { en: 'concert', zh: '音樂會', star: false },
+      { en: 'drums', zh: '鼓', star: false },
+      { en: 'instruments', zh: '樂器', star: false },
+      { en: 'violin', zh: '小提琴', star: false },
+      { en: 'audience', zh: '觀眾', star: false },
+      { en: 'recorder', zh: '直笛', star: false },
+      { en: 'cheer', zh: '歡呼', star: false },
+      { en: 'stage', zh: '舞台', star: false },
+      { en: 'program', zh: '節目單', star: false },
+      { en: 'trumpet', zh: '小號；喇叭', star: false },
+      // Unit 2: Words in context
+      { en: 'orchestra', zh: '管弦樂團', star: true },
+      { en: 'treat', zh: '樂事；款待', star: true },
+      { en: 'cymbals', zh: '鈸', star: true },
+      { en: 'piece', zh: '樂曲；一首', star: true },
+      { en: 'shining', zh: '閃耀的', star: true },
+      { en: 'burst', zh: '突然響起；爆發', star: true },
+      { en: 'pack up', zh: '收拾打包', star: true },
+      // Unit 3: The dinosaur museum (Core)
+      { en: 'dinosaur', zh: '恐龍', star: false },
+      { en: 'museum', zh: '博物館', star: false },
+      { en: 'model', zh: '模型', star: false },
+      { en: 'skeleton', zh: '骨骼；骷髏', star: false },
+      { en: 'scary', zh: '可怕的', star: false },
+      { en: 'scream', zh: '尖叫', star: false },
+      { en: 'roar', zh: '吼叫', star: false },
+      { en: 'alive', zh: '活著的', star: false },
+      { en: 'dead', zh: '死去的', star: false },
+      { en: 'robot', zh: '機器人', star: false },
+      // Unit 3: Words in context
+      { en: 'Earth', zh: '地球', star: true },
+      { en: 'scientist', zh: '科學家', star: true },
+      { en: 'pattern', zh: '花紋；圖案', star: true },
+      { en: 'skin', zh: '皮膚', star: true },
+      { en: 'disappear', zh: '消失', star: true },
+      { en: 'asteroid', zh: '小行星', star: true },
+      { en: 'fall', zh: '掉落；落下', star: true }
+    ]
+  },
+
+  {
+    id: 'wb-aff4-u4-6',
+    name: '美語・Family & Friends 4 U4–6',
+    grade: '美語',
+    builtin: true,
+    words: [
+      // Unit 4: Whose jacket is this? (Core)
+      { en: 'team', zh: '隊伍；團隊', star: false },
+      { en: 'jacket', zh: '夾克；外套', star: false },
+      { en: 'sneakers', zh: '球鞋；運動鞋', star: false },
+      { en: 'trophy', zh: '獎盃', star: false },
+      { en: 'player', zh: '選手；球員', star: false },
+      { en: 'kick', zh: '踢', star: false },
+      { en: 'score a goal', zh: '進球得分', star: false },
+      { en: 'racket', zh: '球拍', star: false },
+      { en: 'backpack', zh: '後背包', star: false },
+      { en: 'win', zh: '贏得', star: false },
+      // Unit 4: Words in context
+      { en: 'bounce', zh: '彈跳；拍球', star: true },
+      { en: 'invent', zh: '發明', star: true },
+      { en: 'basket', zh: '籃子', star: true },
+      { en: 'court', zh: '球場', star: true },
+      { en: 'point', zh: '分數；得分', star: true },
+      { en: 'hoop', zh: '籃框', star: true },
+      // Unit 5: Go back to the traffic lights (Core)
+      { en: 'read a map', zh: '看地圖', star: false },
+      { en: 'turn left', zh: '左轉', star: false },
+      { en: 'go back', zh: '回去；折返', star: false },
+      { en: 'traffic lights', zh: '紅綠燈', star: false },
+      { en: 'hurry', zh: '趕快；匆忙', star: false },
+      { en: 'traffic circle', zh: '圓環', star: false },
+      { en: 'get lost', zh: '迷路', star: false },
+      { en: 'turn right', zh: '右轉', star: false },
+      { en: 'go straight', zh: '直走', star: false },
+      { en: 'gas station', zh: '加油站', star: false },
+      // Unit 5: Words in context
+      { en: 'shadow', zh: '影子', star: true },
+      { en: 'puppet', zh: '木偶；戲偶', star: true },
+      { en: 'popular', zh: '受歡迎的', star: true },
+      { en: 'event', zh: '活動；事件', star: true },
+      { en: 'stick', zh: '木棒；棍子', star: true },
+      { en: 'screen', zh: '布幕；螢幕', star: true },
+      { en: 'voice', zh: '聲音；嗓音', star: true },
+      { en: 'lift up', zh: '舉起；抬起', star: true },
+      // Unit 6: The best bed! (Core)
+      { en: 'break', zh: '弄壞；打破', star: false },
+      { en: 'repair', zh: '修理', star: false },
+      { en: 'comfortable', zh: '舒適的', star: false },
+      { en: 'hard', zh: '硬的', star: false },
+      { en: 'soft', zh: '軟的', star: false },
+      { en: 'expensive', zh: '昂貴的', star: false },
+      { en: 'cheap', zh: '便宜的', star: false },
+      { en: 'wooden', zh: '木頭的', star: false },
+      { en: 'metal', zh: '金屬的', star: false },
+      { en: 'modern', zh: '現代的', star: false },
+      // Unit 6: Words in context
+      { en: 'enormous', zh: '巨大的', star: true },
+      { en: 'prepare', zh: '準備', star: true },
+      { en: 'worry', zh: '擔心', star: true },
+      { en: 'deep', zh: '深的', star: true },
+      { en: 'share', zh: '分享', star: true },
+      { en: 'lazy', zh: '懶惰的', star: true }
+    ]
+  },
+
+  {
+    id: 'wb-aff4-u7-9',
+    name: '美語・Family & Friends 4 U7–9',
+    grade: '美語',
+    builtin: true,
+    words: [
+      // Unit 7: Will it really happen? (Core)
+      { en: 'the future', zh: '未來', star: false },
+      { en: 'travel', zh: '旅行', star: false },
+      { en: 'satellite', zh: '衛星', star: false },
+      { en: 'the moon', zh: '月亮', star: false },
+      { en: 'the sun', zh: '太陽', star: false },
+      { en: 'planets', zh: '行星', star: false },
+      { en: 'rocket', zh: '火箭', star: false },
+      { en: 'astronaut', zh: '太空人', star: false },
+      { en: 'star', zh: '星星', star: false },
+      { en: 'spaceship', zh: '太空船', star: false },
+      // Unit 7: Words in context
+      { en: 'underwater', zh: '水下的', star: true },
+      { en: 'submarines', zh: '潛水艇', star: true },
+      { en: 'underground', zh: '地下的', star: true },
+      { en: 'control', zh: '控制', star: true },
+      { en: 'energy', zh: '能源；能量', star: true },
+      { en: 'virtual reality', zh: '虛擬實境', star: true },
+      { en: 'pills', zh: '藥丸', star: true },
+      { en: 'power', zh: '電力；動力', star: true },
+      // Unit 8: How much time do we have? (Core)
+      { en: 'money', zh: '錢', star: false },
+      { en: 'passenger', zh: '乘客', star: false },
+      { en: 'arrivals', zh: '入境處；抵達', star: false },
+      { en: 'departures', zh: '出境處；出發', star: false },
+      { en: 'luggage', zh: '行李', star: false },
+      { en: 'passport', zh: '護照', star: false },
+      { en: 'suitcase', zh: '行李箱', star: false },
+      { en: 'magazine', zh: '雜誌', star: false },
+      { en: 'newspaper', zh: '報紙', star: false },
+      { en: 'coin', zh: '硬幣', star: false },
+      // Unit 8: Words in context
+      { en: 'unusual', zh: '不尋常的', star: true },
+      { en: 'journey', zh: '旅程', star: true },
+      { en: 'hotel', zh: '飯店；旅館', star: true },
+      { en: 'disappointed', zh: '失望的', star: true },
+      { en: 'fireworks', zh: '煙火', star: true },
+      { en: 'fair', zh: '遊樂市集；園遊會', star: true },
+      // Unit 9: Something new to watch! (Core)
+      { en: 'cartoon', zh: '卡通', star: false },
+      { en: 'radio', zh: '收音機', star: false },
+      { en: 'camcorder', zh: '攝影機', star: false },
+      { en: 'the news', zh: '新聞', star: false },
+      { en: 'documentary', zh: '紀錄片', star: false },
+      { en: 'channel', zh: '頻道', star: false },
+      { en: 'advertisement', zh: '廣告', star: false },
+      { en: 'remote control', zh: '遙控器', star: false },
+      { en: 'TV show', zh: '電視節目', star: false },
+      { en: 'cell phone', zh: '手機', star: false },
+      // Unit 9: Words in context
+      { en: 'live', zh: '現場直播的', star: true },
+      { en: 'poor', zh: '可憐的；貧窮的', star: true },
+      { en: 'ticket', zh: '門票；票券', star: true },
+      { en: 'stadium', zh: '體育場', star: true },
+      { en: 'play tricks on', zh: '捉弄；惡作劇', star: true },
+      { en: 'explore', zh: '探索', star: true }
+    ]
+  },
+
+  {
+    id: 'wb-aff4-u10-12',
+    name: '美語・Family & Friends 4 U10–12',
+    grade: '美語',
+    builtin: true,
+    words: [
+      // Unit 10: I've printed my homework (Core)
+      { en: 'printer', zh: '印表機', star: false },
+      { en: 'screen', zh: '螢幕', star: false },
+      { en: 'mouse', zh: '滑鼠', star: false },
+      { en: 'log on', zh: '登入', star: false },
+      { en: 'speakers', zh: '喇叭；音響', star: false },
+      { en: 'click on', zh: '點選；點擊', star: false },
+      { en: 'save a document', zh: '儲存文件', star: false },
+      { en: 'memory stick', zh: '隨身碟', star: false },
+      { en: 'search the Internet', zh: '搜尋網路', star: false },
+      // Unit 10: Words in context
+      { en: 'type the email address', zh: '輸入電子郵件地址', star: true },
+      { en: 'subject', zh: '信件主旨', star: true },
+      { en: 'attach a photo', zh: '附加照片', star: true },
+      { en: 'send a message', zh: '傳送訊息', star: true },
+      // Unit 11: Have you ever been…? (Core)
+      { en: 'town', zh: '城鎮', star: false },
+      { en: 'ocean', zh: '海洋', star: false },
+      { en: 'volcano', zh: '火山', star: false },
+      { en: 'village', zh: '村莊', star: false },
+      { en: 'oasis', zh: '綠洲', star: false },
+      { en: 'rainforest', zh: '雨林', star: false },
+      { en: 'capital city', zh: '首都', star: false },
+      { en: 'desert', zh: '沙漠', star: false },
+      { en: 'island', zh: '島嶼', star: false },
+      { en: 'cave', zh: '洞穴', star: false },
+      // Unit 11: Words in context
+      { en: 'location', zh: '位置；地點', star: true },
+      { en: 'height', zh: '高度', star: true },
+      { en: 'oxygen', zh: '氧氣', star: true },
+      { en: 'expedition', zh: '探險隊；遠征', star: true },
+      { en: 'summit', zh: '山頂；頂峰', star: true },
+      { en: 'equipment', zh: '裝備；設備', star: true },
+      { en: 'frozen', zh: '結冰的；冷凍的', star: true },
+      { en: 'melt', zh: '融化', star: true },
+      // Unit 12: What's the matter? (Core)
+      { en: 'a headache', zh: '頭痛', star: false },
+      { en: 'feel sick', zh: '覺得不舒服', star: false },
+      { en: 'feel dizzy', zh: '頭暈', star: false },
+      { en: 'a cold', zh: '感冒', star: false },
+      { en: 'a cough', zh: '咳嗽', star: false },
+      { en: 'an earache', zh: '耳朵痛', star: false },
+      { en: 'a stomach ache', zh: '肚子痛', star: false },
+      { en: 'a sore throat', zh: '喉嚨痛', star: false },
+      { en: 'take medicine', zh: '吃藥', star: false },
+      // Unit 12: Words in context
+      { en: 'healthy', zh: '健康的', star: true },
+      { en: 'fit', zh: '健壯的；體格好的', star: true },
+      { en: 'energy', zh: '活力；能量', star: true },
+      { en: 'chips', zh: '洋芋片', star: true },
+      { en: 'sugar', zh: '糖', star: true },
+      { en: 'cabbage', zh: '高麗菜', star: true },
+      { en: 'calcium', zh: '鈣質', star: true },
+      { en: 'sardine', zh: '沙丁魚', star: true }
+    ]
+  },
+
+  {
+    id: 'wb-aff4-u13-15',
+    name: '美語・Family & Friends 4 U13–15',
+    grade: '美語',
+    builtin: true,
+    words: [
+      // Unit 13: Can you help me? (Core)
+      { en: 'smoothie', zh: '果昔；冰沙', star: false },
+      { en: 'milk', zh: '牛奶', star: false },
+      { en: 'fridge', zh: '冰箱', star: false },
+      { en: 'pour', zh: '倒（液體）', star: false },
+      { en: 'blender', zh: '果汁機', star: false },
+      { en: 'strawberry', zh: '草莓', star: false },
+      { en: 'chop', zh: '切碎；剁', star: false },
+      { en: 'lid', zh: '蓋子', star: false },
+      { en: 'mango', zh: '芒果', star: false },
+      { en: 'peel', zh: '削皮；剝皮', star: false },
+      // Unit 13: Words in context
+      { en: 'hero', zh: '英雄', star: true },
+      { en: 'earthquake', zh: '地震', star: true },
+      { en: 'collapse', zh: '倒塌；崩塌', star: true },
+      { en: 'carry', zh: '搬運；背負', star: true },
+      { en: 'smoke', zh: '煙；煙霧', star: true },
+      { en: 'asleep', zh: '睡著的', star: true },
+      // Unit 14: We were fishing (Core)
+      { en: 'mother-in-law', zh: '婆婆；岳母', star: false },
+      { en: 'father-in-law', zh: '公公；岳父', star: false },
+      { en: 'wife', zh: '妻子', star: false },
+      { en: 'husband', zh: '丈夫', star: false },
+      { en: 'son', zh: '兒子', star: false },
+      { en: 'daughter', zh: '女兒', star: false },
+      { en: 'niece', zh: '姪女；外甥女', star: false },
+      { en: 'nephew', zh: '姪子；外甥', star: false },
+      // Unit 14: Words in context
+      { en: 'relatives', zh: '親戚', star: true },
+      { en: 'toddler', zh: '學步幼兒', star: true },
+      { en: 'normal', zh: '正常的；平常的', star: true },
+      { en: 'cute', zh: '可愛的', star: true },
+      { en: 'squeeze', zh: '擠；壓緊', star: true },
+      { en: 'line', zh: '排隊；隊伍', star: true },
+      { en: 'stay in touch', zh: '保持聯絡', star: true },
+      { en: 'miss someone', zh: '想念某人', star: true },
+      // Unit 15: Good news, bad news (Core)
+      { en: 'boss', zh: '老闆', star: false },
+      { en: 'office', zh: '辦公室', star: false },
+      { en: 'builder', zh: '建築工人', star: false },
+      { en: 'vet', zh: '獸醫', star: false },
+      { en: 'journalist', zh: '記者', star: false },
+      { en: 'secretary', zh: '秘書', star: false },
+      { en: 'dentist', zh: '牙醫', star: false },
+      { en: 'receptionist', zh: '櫃台接待員', star: false },
+      { en: 'mechanic', zh: '修車技師', star: false },
+      { en: 'author', zh: '作家；作者', star: false },
+      // Unit 15: Words in context
+      { en: 'fisherman', zh: '漁夫', star: true },
+      { en: 'speak', zh: '說話', star: true },
+      { en: 'silly', zh: '傻的；愚蠢的', star: true },
+      { en: 'surprised', zh: '驚訝的', star: true },
+      { en: 'sausage', zh: '香腸', star: true },
+      { en: 'delicious', zh: '美味的', star: true },
+      { en: 'wish for', zh: '許願；期盼', star: true },
+      { en: 'pull', zh: '拉', star: true }
+    ]
+  },
+
   // ─── 👶 幼稚園大班・看圖學英文（50 個超大圖示單字，免認國字！）───
   {
     id: 'wb-k-pic',
@@ -786,7 +1111,7 @@ export function generateClockQuestion(dir = 'clock2time', fixedTime = null) {
   };
 }
 
-export const GRADE_LABELS = { '全部': '全部題庫', '大班': '👶 幼兒大班', '小三': '小三', '小四': '小四', '小五': '小五', '小六': '小六', '國中': '國中', '自訂': '自訂題庫' };
+export const GRADE_LABELS = { '全部': '全部題庫', '大班': '👶 幼兒大班', '小三': '小三', '小四': '小四', '小五': '小五', '小六': '小六', '國中': '國中', '美語': '美語', '自訂': '自訂題庫' };
 export const gradeLabel = (g) => GRADE_LABELS[g] || g;
 
 export function parseWordLines(raw) {
