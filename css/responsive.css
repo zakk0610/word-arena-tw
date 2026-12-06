@@ -28,7 +28,7 @@
   }
 }
 
-/* Narrow tablets & mobile viewports: prevent double ZAKK-Ω horizontal overlap */
+/* Narrow tablets & mobile viewports: prevent double ZAKK-Ω horizontal overlap & use 1x4 rectangular option boxes */
 @media (max-width: 760px) {
   .fighters-layer {
     padding: 0 5% 8px;
@@ -41,6 +41,37 @@
     width: clamp(134px, 31vw, 214px);
     height: clamp(134px, 31vw, 214px);
     margin-bottom: -4px;
+  }
+  .quiz-deck {
+    gap: 8px;
+    padding: 8px;
+  }
+  .quiz-side {
+    padding: 8px 8px 10px;
+    border-radius: 12px;
+  }
+  .prompt-box {
+    min-height: 50px;
+    padding: 6px 8px;
+    margin-bottom: 8px;
+  }
+  /* Mobile battle options: 1x4 wide rectangles so word/Chinese choices stay on a single line without wrapping */
+  .options-grid:not(:has(.opt-emoji)):not(:has(.opt-clock)) {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .options-grid:not(:has(.opt-emoji)):not(:has(.opt-clock)) .opt-btn {
+    min-height: 40px;
+    padding: 4px 10px;
+    border-radius: 10px;
+    font-size: clamp(14px, 3.8vw, 18px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .opt-key {
+    display: none;
   }
 }
 
@@ -56,6 +87,11 @@
     width: clamp(118px, 34vw, 168px);
     height: clamp(118px, 34vw, 168px);
     margin-bottom: -3px;
+  }
+  .options-grid:not(:has(.opt-emoji)):not(:has(.opt-clock)) .opt-btn {
+    min-height: 38px;
+    padding: 4px 8px;
+    font-size: clamp(13px, 3.6vw, 16px);
   }
 }
 
