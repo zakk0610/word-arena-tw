@@ -60,14 +60,14 @@
 | **KO 單膝跪地戰敗** | ![星 NOVA 男版 KO](nova_ko_m.webp) | ![星 NOVA 女版 KO](nova_ko_f.webp) |
 | **16:9 必殺大特寫 Cut-In** | ![星 NOVA 男版必殺](nova_cutin.webp) | ![星 NOVA 女版必殺](nova_cutin_f.webp) |
 
-### Ω · `機神`（隱藏限定 SSR · `THE OMEGA DRAGON` · 液態水銀鉑金鱗×曜石黑腹×極光 Z 戰疤×黑白虛空龍吐息）
+### Ω · `機神`（隱藏限定 SSR · `THE OMEGA DRAGON` · 雙足鈦白機甲怪獸 Z×赤紅飾條×右肩金 Z×雙肩六聯飛彈艙×雙管前臂砲×黑白虛空極光背鰭）
 
-| 戰鬥狀態 | 🐉 隱藏機神（單一龍王形態） |
+| 戰鬥狀態 | 🐉 隱藏機神（雙足機甲怪獸 Z 形態） |
 |---|---|
 | **滿血站姿（450×600）** | ![機神站姿](mecha_stand.webp) |
 | **半血戰損（≤ 60% HP）** | ![機神半血戰損](mecha_dmg.webp) |
-| **KO 盤踞戰敗** | ![機神 KO](mecha_ko.webp) |
-| **16:9 必殺大特寫：極光虛空龍吐息** | ![機神必殺龍吐息](mecha_cutin.webp) |
+| **KO 單膝跪地戰敗** | ![機神 KO](mecha_ko.webp) |
+| **16:9 必殺大特寫：全彈發射・虛空極光龍吐息** | ![機神必殺全彈發射](mecha_cutin.webp) |
 
 ---
 
