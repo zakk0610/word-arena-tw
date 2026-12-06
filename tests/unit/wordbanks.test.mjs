@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DEFAULT_WORDBANKS,
+  getWordbankTag,
   parseWordLines,
   generateMathQuestion,
   generateClockQuestion
@@ -66,6 +67,19 @@ test('耐吉 built-in bank: 38 words, distinct zh, corrected spellings', () => {
   for (const expected of ['sauce', 'January', 'February', 'pilgrim', 'arrive', 'instead of', 'disappeared', 'a pile of', 'laughed']) {
     assert.ok(wb.words.some(w => w.en === expected), `missing ${expected}`);
   }
+});
+
+test('wordbank tags: 小學, 進階英文 (耐吉 + 美語 + 1200字), 幼稚園 (大班 + 幼兒數學)', () => {
+  const byTag = (tag) => DEFAULT_WORDBANKS.filter(wb => getWordbankTag(wb) === tag).map(wb => wb.id);
+  assert.deepEqual(byTag('小學'), ['wb-star-3', 'wb-star-4', 'wb-star-5', 'wb-star-6']);
+  assert.deepEqual(byTag('進階英文'), [
+    'wb-moe-1200', 'wb-naiji',
+    'wb-aff4-u1-3', 'wb-aff4-u4-6', 'wb-aff4-u7-9', 'wb-aff4-u10-12', 'wb-aff4-u13-15'
+  ]);
+  assert.deepEqual(byTag('幼稚園'), ['wb-k-pic', 'wb-math-add10', 'wb-math-k', 'wb-clock-k', 'wb-math-20']);
+  const pic = DEFAULT_WORDBANKS.find(w => w.id === 'wb-k-pic');
+  assert.equal(pic.name, '🍎 看圖學英文');
+  assert.ok(!pic.name.includes('免認國字'));
 });
 
 const mathModes = [...new Set(DEFAULT_WORDBANKS.filter(w => w.kind === 'math').map(w => w.mathMode))];

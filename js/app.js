@@ -386,6 +386,9 @@ function wireWordbankEditor() {
     state.wordbanks.unshift(wb);
     if (!state.selectedWbIds.includes(wb.id)) state.selectedWbIds.push(wb.id);
     ctx.editingWbId = wb.id;
+    if (ctx.teacherGradeFilter !== '全部' && ctx.teacherGradeFilter !== '自訂') {
+      ctx.teacherGradeFilter = '自訂';
+    }
     saveState();
     renderTeacherView();
     showToast('📝 已新增自訂題庫！可直接貼上 Excel 兩欄單字');

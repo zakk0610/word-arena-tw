@@ -6,6 +6,7 @@ export const DEFAULT_WORDBANKS = [
     id: 'wb-star-3',
     name: '小三・康軒 3-4 冊',
     grade: '小三',
+    tag: '小學',
     builtin: true,
     words: [
       // 天候與時刻
@@ -66,6 +67,7 @@ export const DEFAULT_WORDBANKS = [
     id: 'wb-star-4',
     name: '小四・康軒 5-6 冊',
     grade: '小四',
+    tag: '小學',
     builtin: true,
     words: [
       // 魔飲與鮮果
@@ -141,6 +143,7 @@ export const DEFAULT_WORDBANKS = [
     id: 'wb-star-5',
     name: '小五・康軒 7-8 冊',
     grade: '小五',
+    tag: '小學',
     builtin: true,
     words: [
       // 列國與疾厄
@@ -212,6 +215,7 @@ export const DEFAULT_WORDBANKS = [
     id: 'wb-star-6',
     name: '小六・翰林 9-10 冊',
     grade: '小六',
+    tag: '小學',
     builtin: true,
     words: [
       // 週末與昨日
@@ -290,8 +294,9 @@ export const DEFAULT_WORDBANKS = [
   // ─── ★7 霸王（教育部 108 課綱・國民中小學最基本 1,200 字詞完整題庫：1210 字）───
   {
     id: 'wb-moe-1200',
-    name: '國中小最基本 1,200 字詞',
+    name: '國中小 1,200 字',
     grade: '國中',
+    tag: '進階英文',
     builtin: true,
     words: (function parseMoe1200(raw) {
       return raw.trim().split(/[\r\n;]+/).filter(Boolean).map(item => {
@@ -432,6 +437,7 @@ yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;you
     id: 'wb-naiji',
     name: '耐吉',
     grade: '美語',
+    tag: '進階英文',
     builtin: true,
     words: [
       { en: 'jam', zh: '果醬', star: false },
@@ -478,8 +484,9 @@ yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;you
   // ─── 📘 美語・American Family and Friends 4 (2nd Edition) 全冊 15 課（依 Review 1–5 拆成 5 組，課文延伸單字標記 ⭐）───
   {
     id: 'wb-aff4-u1-3',
-    name: '美語・Family & Friends 4 U1–3',
+    name: 'Family & Friends 4 U1–3',
     grade: '美語',
+    tag: '進階英文',
     builtin: true,
     words: [
       // Unit 1: The food here is great! (Core)
@@ -544,8 +551,9 @@ yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;you
 
   {
     id: 'wb-aff4-u4-6',
-    name: '美語・Family & Friends 4 U4–6',
+    name: 'Family & Friends 4 U4–6',
     grade: '美語',
+    tag: '進階英文',
     builtin: true,
     words: [
       // Unit 4: Whose jacket is this? (Core)
@@ -609,8 +617,9 @@ yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;you
 
   {
     id: 'wb-aff4-u7-9',
-    name: '美語・Family & Friends 4 U7–9',
+    name: 'Family & Friends 4 U7–9',
     grade: '美語',
+    tag: '進階英文',
     builtin: true,
     words: [
       // Unit 7: Will it really happen? (Core)
@@ -674,8 +683,9 @@ yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;you
 
   {
     id: 'wb-aff4-u10-12',
-    name: '美語・Family & Friends 4 U10–12',
+    name: 'Family & Friends 4 U10–12',
     grade: '美語',
+    tag: '進階英文',
     builtin: true,
     words: [
       // Unit 10: I've printed my homework (Core)
@@ -737,8 +747,9 @@ yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;you
 
   {
     id: 'wb-aff4-u13-15',
-    name: '美語・Family & Friends 4 U13–15',
+    name: 'Family & Friends 4 U13–15',
     grade: '美語',
+    tag: '進階英文',
     builtin: true,
     words: [
       // Unit 13: Can you help me? (Core)
@@ -800,11 +811,12 @@ yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;you
     ]
   },
 
-  // ─── 👶 幼稚園大班・看圖學英文（50 個超大圖示單字，免認國字！）───
+  // ─── 🍎 看圖學英文（50 個大圖示單字）───
   {
     id: 'wb-k-pic',
-    name: '🍎 大班・看圖學英文（免認國字）',
+    name: '🍎 看圖學英文',
     grade: '大班',
+    tag: '幼稚園',
     kind: 'picture',
     builtin: true,
     words: [
@@ -865,11 +877,12 @@ yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;you
     ]
   },
 
-  // ─── ➕ 幼兒數學・1–10 加法（動態無限出題，純加法入門版）───
+  // ─── ➕ 1–10 加法（動態無限出題，純加法入門版）───
   {
     id: 'wb-math-add10',
-    name: '➕ 幼兒數學・1–10 加法',
+    name: '➕ 1–10 加法',
     grade: '大班',
+    tag: '幼稚園',
     kind: 'math',
     mathMode: 'add10',
     builtin: true,
@@ -881,11 +894,12 @@ yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;you
     ]
   },
 
-  // ─── 🔢 幼兒數學・10 以內加減法（動態無限出題，純數字版）───
+  // ─── 🔢 10 以內加減法（動態無限出題，純數字版）───
   {
     id: 'wb-math-k',
-    name: '🔢 幼兒數學・10 以內加減法',
+    name: '🔢 10 以內加減法',
     grade: '大班',
+    tag: '幼稚園',
     kind: 'math',
     mathMode: 'k10',
     builtin: true,
@@ -897,11 +911,12 @@ yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;you
     ]
   },
 
-  // ─── 🕐 大班・認識時鐘（整點與半點・雙向出題）───
+  // ─── 🕐 認識時鐘（整點與半點・雙向出題）───
   {
     id: 'wb-clock-k',
-    name: '🕐 大班・認識時鐘（整點與半點）',
+    name: '🕐 認識時鐘',
     grade: '大班',
+    tag: '幼稚園',
     kind: 'clock',
     clockMode: 'k30',
     builtin: true,
@@ -913,11 +928,12 @@ yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;you
     ]
   },
 
-  // ─── 🔢 進階數學・20 以內加減法（動態無限出題，幼小銜接）───
+  // ─── 🔢 20 以內加減法（動態無限出題，幼小銜接）───
   {
     id: 'wb-math-20',
-    name: '🔢 進階數學・20 以內加減法',
+    name: '🔢 20 以內加減法',
     grade: '大班',
+    tag: '幼稚園',
     kind: 'math',
     mathMode: 'add20',
     builtin: true,
@@ -1159,7 +1175,19 @@ export function generateClockQuestion(dir = 'clock2time', fixedTime = null) {
   };
 }
 
-export const GRADE_LABELS = { '全部': '全部題庫', '大班': '👶 幼兒大班', '小三': '小三', '小四': '小四', '小五': '小五', '小六': '小六', '國中': '國中', '美語': '美語', '自訂': '自訂題庫' };
+export const WORDBANK_TAGS = ['全部', '小學', '進階英文', '幼稚園'];
+
+export function getWordbankTag(wb) {
+  if (!wb) return '小學';
+  if (wb.tag) return wb.tag;
+  const g = wb.grade;
+  if (g === '大班' || g === '幼稚園') return '幼稚園';
+  if (g === '美語' || g === '國中' || g === '進階英文') return '進階英文';
+  if (g === '小三' || g === '小四' || g === '小五' || g === '小六' || g === '小學') return '小學';
+  return '自訂';
+}
+
+export const GRADE_LABELS = { '全部': '全部', '大班': '大班', '小三': '小三', '小四': '小四', '小五': '小五', '小六': '小六', '國中': '國中', '美語': '美語', '自訂': '自訂' };
 export const gradeLabel = (g) => GRADE_LABELS[g] || g;
 
 export function parseWordLines(raw) {

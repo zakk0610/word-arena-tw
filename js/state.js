@@ -1,6 +1,6 @@
 /* ================= STATE, POLICY & STORAGE MODULE ================= */
 import { DEFAULT_HERO_STATS } from './heroes.js';
-import { DEFAULT_WORDBANKS } from './wordbanks.js';
+import { DEFAULT_WORDBANKS, getWordbankTag } from './wordbanks.js';
 
 export const DEFAULT_POLICY = {
   playMode: 'dual',      // dual | ai | turn
@@ -465,7 +465,7 @@ export function getSelectedWb(ids = null) {
 }
 
 export function filterWordbanks(filterVal) {
-  if (filterVal === '全部') return ctx.state.wordbanks;
+  if (!filterVal || filterVal === '全部') return ctx.state.wordbanks;
   if (filterVal === '自訂') return ctx.state.wordbanks.filter(wb => !wb.builtin);
-  return ctx.state.wordbanks.filter(wb => wb.grade === filterVal);
+  return ctx.state.wordbanks.filter(wb => getWordbankTag(wb) === filterVal || wb.grade === filterVal);
 }

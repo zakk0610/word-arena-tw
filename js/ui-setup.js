@@ -1,8 +1,8 @@
 /* ================= SETUP & HERO SELECT UI ================= */
 import { getHero, getHeroes, renderHeroPortraitSvg } from './heroes.js';
-import { gradeLabel } from './wordbanks.js';
+import { WORDBANK_TAGS, gradeLabel } from './wordbanks.js';
 import { getStageTheme, getStageSceneSvg } from './stages.js';
-import { ctx, AI_TIERS, isZakkName, saveState, getHeroStats, getSelectedWb } from './state.js';
+import { ctx, AI_TIERS, isZakkName, saveState, getHeroStats, getSelectedWb, filterWordbanks } from './state.js';
 import { SFX, BGM } from './audio.js';
 import { $, escapeHtml, showToast, syncPillGroup } from './ui-core.js';
 import { renderHomeShowcase } from './ui-home.js';
@@ -62,9 +62,9 @@ export function renderSetupView() {
 
   const fmtSummary = (m) => {
     if (!m.count) return '⚠️ 尚未選擇題庫（請至少勾選 1 個才可開戰）';
-    if (m.isClockOnly) return `已選 ${m.count} 個時鐘題庫 · 看鐘選時間／看時間選鐘`;
+    if (m.isClockOnly) return `已選 ${m.count} 個時鐘題庫 · 看鐘選時間`;
     if (m.isMathOnly) return `已選 ${m.count} 個數學題庫 · 隨機出題`;
-    if (m.isDynamicOnly) return `已選 ${m.count} 個幼兒數學＋時鐘題庫 · 隨機出題`;
+    if (m.isDynamicOnly) return `已選 ${m.count} 個數學＋時鐘題庫 · 隨機出題`;
     const extras = [];
     if (m.mathModes.length) extras.push('數學');
     if (m.clockModes && m.clockModes.length) extras.push('認識時鐘');
@@ -75,13 +75,38 @@ export function renderSetupView() {
     ? `${activeSide === 1 ? '🔥 1P（左側）' : '❄️ 2P（右側）'}：${fmtSummary(merged)}`
     : fmtSummary(merged);
 
-  const allSelected = allWbs.length > 0 && allWbs.every(wb => activeIds.includes(wb.id));
+  const hasCustom = allWbs.some(wb => !wb.builtin);
+  const tagList = hasCustom ? [...WORDBANK_TAGS, '自訂'] : WORDBANK_TAGS;
+  if (!tagList.includes(ctx.setupGradeFilter)) ctx.setupGradeFilter = '全部';
+  const tagsEl = $('setup-wb-tags');
+  if (tagsEl) {
+    tagsEl.innerHTML = '';
+    tagList.forEach(tag => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pill' + (ctx.setupGradeFilter === tag ? ' active' : '');
+      btn.dataset.tag = tag;
+      btn.textContent = tag;
+      btn.onclick = () => {
+        ctx.setupGradeFilter = tag;
+        SFX.uiPop();
+        renderSetupView();
+      };
+      tagsEl.appendChild(btn);
+    });
+  }
+
+  const visibleWbs = filterWordbanks(ctx.setupGradeFilter);
+  const allVisibleSelected = visibleWbs.length > 0 && visibleWbs.every(wb => activeIds.includes(wb.id));
   const selectAllBtn = $('btn-wb-select-all');
-  selectAllBtn.textContent = allSelected ? '☐ 取消全選' : '☑️ 全選';
+  selectAllBtn.textContent = allVisibleSelected ? '☐ 取消全選' : '☑️ 全選';
 
   selectAllBtn.onclick = () => {
-    if (!allWbs.length) return;
-    const nextIds = allSelected ? [] : allWbs.map(w => w.id);
+    if (!visibleWbs.length) return;
+    const visibleIds = new Set(visibleWbs.map(w => w.id));
+    const nextIds = allVisibleSelected
+      ? activeIds.filter(id => !visibleIds.has(id))
+      : [...new Set([...activeIds, ...visibleIds])];
     if (activeSide === 2) state.selectedWbIdsP2 = nextIds;
     else state.selectedWbIds = nextIds;
     saveState();
@@ -98,23 +123,23 @@ export function renderSetupView() {
   // Word banks (Direct 1-click multi-select)
   const listEl = $('setup-wb-list');
   listEl.innerHTML = '';
-  if (!allWbs.length) {
-    listEl.innerHTML = '<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:13.5px;">目前沒有題庫，點右上角「⚙️ 設定」即可新增！</div>';
+  if (!visibleWbs.length) {
+    listEl.innerHTML = '<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:13.5px;">此分類目前沒有題庫。</div>';
   } else {
-    allWbs.forEach(wb => {
+    visibleWbs.forEach(wb => {
       const isSel = activeIds.includes(wb.id);
       const btn = document.createElement('button');
       btn.className = 'wb-item' + (isSel ? ' selected' : '');
       const starCount = wb.words.filter(w => w.star).length;
       const metaText = wb.kind === 'clock'
-        ? '認識時鐘 · 看鐘選時間／看時間選鐘 · 內建'
+        ? '整點與半點 · 看鐘選時間 · 內建'
         : (wb.kind === 'math'
             ? (wb.mathMode === 'add10'
                 ? '隨機出題 · 1–10 純加法 · 內建'
                 : '隨機出題 · 純數字加減 · 內建')
             : (wb.kind === 'picture'
-                ? `${wb.words.length} 字 · 聽音／大圖示免認國字 · 內建`
-                : `${wb.words.length} 字${starCount ? ` · ⭐ ${starCount} 重點單字` : ''}${wb.builtin ? ' · 內建' : ' · 自訂'}`));
+                ? `${wb.words.length} 字 · 看圖聽音 · 內建`
+                : `${wb.words.length} 字${starCount ? ` · ⭐ ${starCount} 重點` : ''}${wb.builtin ? ' · 內建' : ' · 自訂'}`));
       btn.innerHTML = `
         <div style="display:flex; align-items:center; gap:10px; min-width:0;">
           <span class="wb-check">${isSel ? '✓' : ''}</span>

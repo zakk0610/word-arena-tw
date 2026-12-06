@@ -1,7 +1,7 @@
 /* ================= TEACHER & SETTINGS VIEW UI ================= */
 import { getHeroes } from './heroes.js';
-import { gradeLabel, parseWordLines } from './wordbanks.js';
-import { ctx, saveState, getHeroStats } from './state.js';
+import { WORDBANK_TAGS, gradeLabel, parseWordLines } from './wordbanks.js';
+import { ctx, saveState, getHeroStats, filterWordbanks } from './state.js';
 import { SFX, speakWord } from './audio.js';
 import { $, escapeHtml, showToast, showView } from './ui-core.js';
 
@@ -84,11 +84,33 @@ export function renderTeacherWordbanks() {
   const el = $('teacher-wb-list');
   el.innerHTML = '';
   const allWbs = ctx.state.wordbanks;
-  if (!allWbs.length) {
-    el.innerHTML = '<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:13.5px;">目前沒有題庫，請點右上角「＋ 新增自訂題庫」。</div>';
+  const hasCustom = allWbs.some(wb => !wb.builtin);
+  const tagList = hasCustom ? [...WORDBANK_TAGS, '自訂'] : WORDBANK_TAGS;
+  if (!tagList.includes(ctx.teacherGradeFilter)) ctx.teacherGradeFilter = '全部';
+  const tagsEl = $('teacher-wb-tags');
+  if (tagsEl) {
+    tagsEl.innerHTML = '';
+    tagList.forEach(tag => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pill' + (ctx.teacherGradeFilter === tag ? ' active' : '');
+      btn.dataset.tag = tag;
+      btn.textContent = tag;
+      btn.onclick = () => {
+        ctx.teacherGradeFilter = tag;
+        SFX.uiPop();
+        renderTeacherWordbanks();
+      };
+      tagsEl.appendChild(btn);
+    });
+  }
+
+  const visibleWbs = filterWordbanks(ctx.teacherGradeFilter);
+  if (!visibleWbs.length) {
+    el.innerHTML = '<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:13.5px;">此分類目前沒有題庫。</div>';
     return;
   }
-  allWbs.forEach(wb => {
+  visibleWbs.forEach(wb => {
     const btn = document.createElement('button');
     btn.className = 'wb-item' + (wb.id === ctx.editingWbId ? ' selected' : '');
     const kindMeta = wb.kind === 'clock'
