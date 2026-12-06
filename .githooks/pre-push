@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+echo "[pre-push] Running unit tests (npm run test:unit)..."
+npm run test:unit
+
+if [ -x "$ROOT/node_modules/.bin/eslint" ]; then
+  echo "[pre-push] Running lint (npm run lint)..."
+  npm run lint
+else
+  echo "[pre-push] Skipping eslint (node_modules not installed; run 'npm ci' to enable full lint check)."
+fi
+
+echo "[pre-push] All pre-push checks passed."
