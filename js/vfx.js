@@ -1566,22 +1566,37 @@ export function startVfxLoop() {
       ctx.restore();
     }
 
-    // 4. Floating damage / heal texts (bold manga style)
-    for (let i = vfxFloats.length - 1; i >= 0; i--) {
-      const f = vfxFloats[i];
-      f.y -= 1.25 * step;
-      f.life -= 0.022 * step;
-      if (f.life <= 0) { vfxFloats.splice(i, 1); continue; }
+    // 4. Floating damage / heal texts (bold manga style, clamped inside canvas bounds)
+    if (vfxFloats.length > 0) {
+      const isNarrow = canvas.width < 520;
+      const floatSize = isNarrow ? 22 : 28;
+      const strokeW = isNarrow ? 5 : 6;
+      const padX = 12;
       ctx.save();
-      ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.4));
-      ctx.font = '900 28px system-ui, sans-serif';
+      ctx.font = `900 ${floatSize}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 6;
+      ctx.lineWidth = strokeW;
       ctx.lineJoin = 'round';
-      ctx.strokeText(f.text, f.x, f.y);
-      ctx.fillStyle = f.color;
-      ctx.fillText(f.text, f.x, f.y);
+      for (let i = vfxFloats.length - 1; i >= 0; i--) {
+        const f = vfxFloats[i];
+        f.y -= 1.25 * step;
+        f.life -= 0.022 * step;
+        if (f.life <= 0) { vfxFloats.splice(i, 1); continue; }
+        if (f._measuredFont !== floatSize) {
+          f._measuredFont = floatSize;
+          f._measuredW = ctx.measureText(f.text).width;
+        }
+        const halfW = (f._measuredW || 0) * 0.5 + strokeW * 0.5;
+        const minX = padX + halfW;
+        const maxX = canvas.width - padX - halfW;
+        const drawX = minX > maxX ? (canvas.width * 0.5) : Math.max(minX, Math.min(maxX, f.x));
+        const drawY = Math.max(floatSize + 8, f.y);
+        ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.4));
+        ctx.strokeText(f.text, drawX, drawY);
+        ctx.fillStyle = f.color;
+        ctx.fillText(f.text, drawX, drawY);
+      }
       ctx.restore();
     }
 

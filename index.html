@@ -133,7 +133,8 @@
         <div id="setup-solomode-wrap" class="hidden">
           <span class="field-label">單人玩法</span>
           <div class="pill-group" id="setup-solomode">
-            <button class="pill" data-val="solo">🗺️ 闖關練習</button>
+            <button class="pill" data-val="solo">🗺️ 三關闖關</button>
+            <button class="pill" data-val="endless">♾️ 無限闖關</button>
             <button class="pill" data-val="ai">⚡ 搶答 AI</button>
           </div>
         </div>
@@ -584,6 +585,14 @@
       <div class="countdown-overlay hidden" id="countdown-overlay" aria-live="polite"></div>
     </div>
 
+    <!-- Endless Tower 5-Floor Boss Blessing Overlay -->
+    <div class="endless-blessing-overlay hidden" id="endless-blessing-overlay">
+      <div class="endless-blessing-card">
+        <h3 class="endless-blessing-title" id="endless-blessing-title">🏆 魔王突破！選一項強化</h3>
+        <div class="endless-blessing-choices" id="endless-blessing-choices"></div>
+      </div>
+    </div>
+
     <!-- Bottom Dual Quiz Deck -->
     <div class="quiz-deck" id="quiz-deck">
       <div class="quiz-freeze-pill hidden" id="quiz-freeze-pill">⚡ 必殺演出中 · 計時暫停</div>
@@ -649,6 +658,7 @@
       <div style="display:grid; gap:10px;">
         <button class="btn-primary" id="btn-resume" style="justify-content:center;">▶ 繼續對戰</button>
         <button class="btn-secondary" id="btn-restart" style="justify-content:center;">🔄 重新開始</button>
+        <button class="btn-accent hidden" id="btn-endless-finish" style="justify-content:center;">🏁 結束並看成果</button>
         <button class="btn-secondary" id="btn-quit-battle" style="justify-content:center;">⚙️ 返回對戰設定</button>
       </div>
     </div>

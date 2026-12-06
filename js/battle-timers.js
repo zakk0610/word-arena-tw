@@ -166,6 +166,10 @@ export function clearAllBattleTimers(targetBattle = ctx.battle) {
     cancelAnimationFrame(targetBattle.rafId);
     targetBattle.rafId = null;
   }
+  if (targetBattle.cutinRafId) {
+    if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(targetBattle.cutinRafId);
+    targetBattle.cutinRafId = null;
+  }
 }
 
 export function resetAttackAnims() {
@@ -199,6 +203,10 @@ export function cleanupBattleResources() {
     prev.turnTransitioning = false;
     prev._stageMetrics = null;
     prev._hudCache = null;
+    if (prev.solo) {
+      prev.solo.awaitingBlessing = false;
+      prev.solo.stageAdvancing = false;
+    }
     clearAllBattleTimers(prev);
   }
   cancelSpeech();
@@ -206,11 +214,16 @@ export function cleanupBattleResources() {
 
   const stage = $('arena-stage');
   if (stage) {
-    stage.classList.remove('hit-stop', 'super-active', ...SHAKE_CLASSES);
+    stage.classList.remove('hit-stop', 'super-active', 'shonen-awakened', 'endless-deep-1', 'endless-deep-2', ...SHAKE_CLASSES);
   }
   [1, 2].forEach(side => {
     const fEl = $('fighter-p' + side);
-    if (fEl) fEl.classList.remove('hurt', 'healing', 'invuln', 'ko', 'winner-dance', 'super-ready', 'awakened');
+    if (fEl) {
+      fEl.classList.remove('hurt', 'healing', 'invuln', 'ko', 'winner-dance', 'super-ready', 'awakened', 'boss-aura');
+      for (const cls of [...fEl.classList]) {
+        if (cls.startsWith('mut-')) fEl.classList.remove(cls);
+      }
+    }
     const callout = $('combo-callout-p' + side);
     if (callout) callout.classList.remove('show');
     const qSide = $('quiz-side-p' + side);
@@ -228,6 +241,10 @@ export function cleanupBattleResources() {
   $('quiz-freeze-pill')?.classList.add('hidden');
   $('boss-charge-p1')?.classList.add('hidden');
   $('btn-solo-hint')?.classList.add('hidden');
+  $('endless-blessing-overlay')?.classList.add('hidden');
+  const blessChoices = $('endless-blessing-choices');
+  if (blessChoices) blessChoices.innerHTML = '';
+  $('btn-endless-finish')?.classList.add('hidden');
   const ov = $('countdown-overlay');
   if (ov) {
     ov.classList.add('hidden');

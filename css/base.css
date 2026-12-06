@@ -1063,11 +1063,16 @@ body.daylight .hero-live-stage {
 
 .stat-bar-row {
   display: grid;
-  grid-template-columns: 74px 1fr 54px;
+  grid-template-columns: 74px minmax(0, 1fr) minmax(64px, auto);
   align-items: center;
   gap: 8px;
   font-size: 12px;
   font-weight: 700;
+}
+
+.stat-bar-row > span:last-child,
+.stat-bar-val {
+  white-space: nowrap;
 }
 
 .stat-bar-track {

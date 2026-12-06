@@ -1,0 +1,823 @@
+// Behavioral regression unit tests locking every bug class discovered & fixed
+// during Endless Tower development, clean-subagent playtesting, and Presubmit QA:
+// 1. SFX.* call-site existence invariant across all js/*.js modules
+// 2. Cross-stage super-move energy reset, dock gating & stale cutinRafId cancellation
+// 3. continueFromSoloMemoryCard() guard while #memory-card-p1 is still hidden
+// 4. 1-HP shield clutch vs beginSuperFreeze (non-shortening, in-flight pierce, no double-count invuln)
+// 5. Boss blessing pool filtering (full_heal / hint_cap) & pause-state click/focus lock
+// 6. Chained Endless Wrong Drill (playMode preservation, drillRemaining count, soloRecord isolation)
+// 7. 0-answer early cash-out & K.O./cleanup overlay + transient class teardown
+// 8. User-facing Hero/Stage Taiwan copy invariant (no Mainland "全息")
+// Run: npm run test:unit
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  ctx,
+  DEFAULT_POLICY,
+  SOLO_STAGES,
+  generateEndlessFloor,
+  getHeroStats,
+  allocateMatchId
+} from '../../js/state.js';
+import { HEROES, getHero } from '../../js/heroes.js';
+import { STAGE_THEMES, getStageTheme } from '../../js/stages.js';
+import { SFX, cancelSpeech } from '../../js/audio.js';
+import { DEFAULT_WORDBANKS } from '../../js/wordbanks.js';
+import {
+  createPlayerState,
+  clearAllBattleTimers,
+  flushPendingSaveState,
+  cleanupBattleResources,
+  advanceSoloStage,
+  continueFromSoloMemoryCard,
+  canSideUseSuper,
+  triggerSuperMove,
+  beginSuperFreeze,
+  applyDamage,
+  updateAllHud,
+  finishBattle,
+  finishEndlessEarly,
+  startSoloWrongDrill,
+  togglePause
+} from '../../js/battle.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const JS_DIR = path.join(ROOT, 'js');
+
+const TEST_WORDS = [
+  { en: 'apple', zh: '蘋果', star: false },
+  { en: 'banana', zh: '香蕉', star: false },
+  { en: 'cat', zh: '貓', star: false },
+  { en: 'dog', zh: '狗', star: false },
+  { en: 'egg', zh: '蛋', star: false },
+  { en: 'fish', zh: '魚', star: false }
+];
+
+const TEST_WB = {
+  count: 1,
+  name: 'Test Bank',
+  words: TEST_WORDS,
+  mathModes: [],
+  clockModes: [],
+  isMathOnly: false,
+  isClockOnly: false,
+  isDynamicOnly: false,
+  hasPicture: false,
+  regularCount: 1
+};
+
+function createMockElement(tag = 'div', id = '') {
+  const classes = new Set();
+  const attrs = new Map();
+  const el = {
+    tagName: tag.toUpperCase(),
+    id,
+    disabled: false,
+    parentElement: null,
+    dataset: {},
+    children: [],
+    textContent: '',
+    _innerHTML: '',
+    clientWidth: 900,
+    offsetWidth: 150,
+    onclick: null,
+    blurred: false,
+    blur() { this.blurred = true; },
+    getBoundingClientRect() { return { width: 900, height: 320 }; },
+    style: {
+      setProperty(k, v) { this[k] = v; }
+    },
+    classList: {
+      add(...names) { names.filter(Boolean).forEach(n => classes.add(n)); },
+      remove(...names) { names.forEach(n => classes.delete(n)); },
+      toggle(name, force) {
+        if (force === undefined) {
+          if (classes.has(name)) { classes.delete(name); return false; }
+          classes.add(name); return true;
+        }
+        if (force) classes.add(name);
+        else classes.delete(name);
+        return !!force;
+      },
+      contains(name) { return classes.has(name); },
+      [Symbol.iterator]() { return classes.values(); }
+    },
+    get className() { return [...classes].join(' '); },
+    set className(val) {
+      classes.clear();
+      String(val || '').split(/\s+/).filter(Boolean).forEach(c => classes.add(c));
+    },
+    get innerHTML() { return this._innerHTML; },
+    set innerHTML(val) {
+      this._innerHTML = String(val ?? '');
+      this.children.forEach(c => { c.parentElement = null; });
+      this.children = [];
+      // Parse rendered <button ...> nodes (e.g. .blessing-choice-btn) so real onclick handlers bind & fire
+      const btnRe = /<button\b([^>]*)>([\s\S]*?)<\/button>/g;
+      for (const m of this._innerHTML.matchAll(btnRe)) {
+        const rawAttrs = m[1];
+        const btn = createMockElement('button');
+        const clsMatch = rawAttrs.match(/class="([^"]+)"/);
+        if (clsMatch) btn.className = clsMatch[1];
+        const idMatch = rawAttrs.match(/id="([^"]+)"/);
+        if (idMatch) btn.id = idMatch[1];
+        for (const dm of rawAttrs.matchAll(/data-([a-z0-9-]+)="([^"]*)"/g)) {
+          const camel = dm[1].replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+          btn.dataset[camel] = dm[2];
+        }
+        btn.textContent = m[2].replace(/<[^>]+>/g, '').trim();
+        this.appendChild(btn);
+      }
+    },
+    get lastChild() { return this.children[this.children.length - 1] || null; },
+    appendChild(child) {
+      child.parentElement = this;
+      this.children.push(child);
+      return child;
+    },
+    remove() {
+      if (!this.parentElement) return;
+      const idx = this.parentElement.children.indexOf(this);
+      if (idx >= 0) this.parentElement.children.splice(idx, 1);
+      this.parentElement = null;
+    },
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+    removeAttribute(k) { attrs.delete(k); },
+    matches(selector) {
+      return selector.split(',').map(s => s.trim()).some(part => {
+        if (part.startsWith('#')) return this.id === part.slice(1);
+        const tokens = part.split('.').filter(Boolean);
+        return tokens.length > 0 && tokens.every(cls => classes.has(cls));
+      });
+    },
+    querySelectorAll(selector) {
+      const out = [];
+      const walk = (node) => {
+        for (const child of node.children) {
+          if (child.matches(selector)) out.push(child);
+          walk(child);
+        }
+      };
+      walk(this);
+      return out;
+    },
+    querySelector(selector) {
+      return this.querySelectorAll(selector)[0] || null;
+    }
+  };
+  return el;
+}
+
+function withBattleHarness(opts, fn) {
+  const prevState = ctx.state;
+  const prevBattle = ctx.battle;
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+  const prevPerf = globalThis.performance;
+  const prevSetTimeout = globalThis.setTimeout;
+  const prevClearTimeout = globalThis.clearTimeout;
+  const prevRaf = globalThis.requestAnimationFrame;
+  const prevCancelRaf = globalThis.cancelAnimationFrame;
+  const prevStorage = globalThis.localStorage;
+  const prevUtterance = globalThis.SpeechSynthesisUtterance;
+
+  let fakeNow = 20000;
+  let nextTimerId = 1;
+  const timers = new Map();
+  let nextRafId = 1;
+  const rafs = new Map();
+
+  globalThis.performance = { now: () => fakeNow };
+  globalThis.setTimeout = (cb, ms = 0) => {
+    const id = nextTimerId++;
+    timers.set(id, { id, at: fakeNow + Math.max(0, Number(ms) || 0), cb });
+    return id;
+  };
+  globalThis.clearTimeout = (id) => { timers.delete(id); };
+  globalThis.requestAnimationFrame = (cb) => {
+    const id = nextRafId++;
+    rafs.set(id, cb);
+    return id;
+  };
+  globalThis.cancelAnimationFrame = (id) => { rafs.delete(id); };
+
+  const flushRafs = () => {
+    const batch = [...rafs.entries()];
+    rafs.clear();
+    for (const [, cb] of batch) cb(fakeNow);
+  };
+
+  const advance = (ms) => {
+    const target = fakeNow + ms;
+    while (true) {
+      let earliest = null;
+      for (const entry of timers.values()) {
+        if (entry.at <= target && (!earliest || entry.at < earliest.at || (entry.at === earliest.at && entry.id < earliest.id))) {
+          earliest = entry;
+        }
+      }
+      if (!earliest) break;
+      timers.delete(earliest.id);
+      fakeNow = earliest.at;
+      earliest.cb();
+    }
+    fakeNow = target;
+  };
+
+  globalThis.SpeechSynthesisUtterance = class SpeechSynthesisUtterance {
+    constructor(text) { this.text = text; this.lang = ''; this.rate = 1; }
+  };
+  globalThis.window = {
+    speechSynthesis: { speaking: false, pending: false, speak() {}, cancel() {} },
+    focus() {}
+  };
+
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => { store.set(k, String(v)); },
+    removeItem: (k) => { store.delete(k); }
+  };
+
+  const byId = new Map();
+  const reg = (id, tag = 'div', initialClasses = []) => {
+    const el = createMockElement(tag, id);
+    if (initialClasses.length) el.classList.add(...initialClasses);
+    byId.set(id, el);
+    return el;
+  };
+
+  for (const v of ['home', 'setup', 'teacher', 'battle']) {
+    reg(`view-${v}`, 'section', v === 'battle' ? [] : ['hidden']);
+  }
+  reg('arena-stage');
+  reg('arena-scene');
+  reg('quiz-deck');
+  reg('quiz-freeze-pill', 'div', ['hidden']);
+  reg('cutin-banner');
+  reg('cutin-portrait');
+  reg('cutin-en', 'span');
+  reg('cutin-title', 'span');
+  reg('cutin-sub', 'span');
+  reg('cutin-sfx', 'span', ['hidden']);
+  reg('hud-mode-badge');
+  reg('battle-footer-hint');
+  reg('toast', 'div', ['hidden']);
+  reg('modal-pause', 'div', ['hidden']);
+  reg('modal-result', 'div', ['hidden']);
+  reg('ko-banner', 'div', ['hidden']);
+  reg('ko-banner-sub');
+  reg('ko-banner-quote');
+  reg('res-headline');
+  reg('res-glossary', 'div', ['hidden']);
+  reg('res-grid');
+  reg('btn-solo-retry-stage', 'button', ['hidden']);
+  reg('btn-solo-drill-wrong', 'button', ['hidden']);
+  reg('btn-rematch', 'button');
+  reg('btn-endless-finish', 'button', ['hidden']);
+  reg('endless-blessing-overlay', 'div', ['hidden']);
+  reg('endless-blessing-title');
+  reg('endless-blessing-choices');
+  reg('boss-charge-p1', 'span', ['hidden']);
+  reg('btn-solo-hint', 'button', ['hidden']);
+  reg('countdown-overlay', 'div', ['hidden']);
+
+  for (const s of [1, 2]) {
+    reg(`quiz-side-p${s}`);
+    reg(`super-dock-p${s}`, 'div', ['hidden']);
+    reg(`btn-super-atk-p${s}`, 'button');
+    reg(`btn-super-heal-p${s}`, 'button');
+    reg(`hp-fill-p${s}`);
+    reg(`hp-trail-p${s}`);
+    reg(`hp-text-p${s}`);
+    reg(`hud-p${s}-name`);
+    reg(`hud-p${s}-combo`);
+    reg(`shield-p${s}`);
+    reg(`energy-p${s}`);
+    reg(`fighter-p${s}`);
+    reg(`fighter-svg-p${s}`);
+    reg(`stage-plate-p${s}`, 'div', ['hidden']);
+    reg(`combo-callout-p${s}`);
+    reg(`timer-bar-p${s}`);
+    reg(`timer-text-p${s}`);
+    reg(`prompt-p${s}`);
+    reg(`qtype-p${s}`);
+    reg(`qlabel-p${s}`);
+    reg(`speak-p${s}`, 'button');
+    reg(`options-p${s}`);
+    reg(`memory-card-p${s}`, 'div', ['hidden']);
+  }
+
+  const bodyEl = createMockElement('body');
+  const doc = {
+    body: bodyEl,
+    activeElement: null,
+    getElementById: (id) => byId.get(id) || null,
+    createElement: (tag) => createMockElement(tag),
+    querySelectorAll: () => [],
+    querySelector: () => null
+  };
+  globalThis.document = doc;
+
+  const playMode = opts.playMode || 'endless';
+  const defaultWbId = DEFAULT_WORDBANKS[0]?.id || 'starter_a';
+  ctx.state = {
+    policy: {
+      ...DEFAULT_POLICY,
+      playMode,
+      artStyle: opts.artStyle || 'style1',
+      autoTts: false,
+      bgmOn: false,
+      sfxOn: false,
+      shieldEnabled: true,
+      rosterEnabled: false,
+      soloTimeLimit: 0,
+      ...(opts.policy || {})
+    },
+    p1Hero: 'blaze',
+    p2Hero: 'frost',
+    p1Gender: 'm',
+    p2Gender: 'f',
+    p1Name: '',
+    p2Name: '',
+    selectedWbIds: [defaultWbId],
+    selectedWbIdsP2: [defaultWbId],
+    wordbanks: DEFAULT_WORDBANKS,
+    customWordbanks: [],
+    roster: [],
+    studentStats: {},
+    soloRecord: { clears: 0, bestStage: 0, wordsReviewed: 0 },
+    endlessRecord: { bestFloor: 0, totalFloors: 0, bestRunWords: 0 }
+  };
+
+  const h1 = getHero('blaze', ctx.state.policy.artStyle);
+  const h2 = getHero('frost', ctx.state.policy.artStyle);
+  const s1 = getHeroStats(h1.id, '');
+  const s2 = getHeroStats(h2.id, '');
+  const p1 = createPlayerState(1, h1.short, h1, s1, 2000, 0, 1, 'm', 0, '');
+  const p2 = createPlayerState(2, h2.short, h2, s2, opts.p2Hp ?? 1000, 0, 1, 'f', 0, '');
+  p2.shield = !!opts.p2Shield;
+
+  let solo = null;
+  if (playMode === 'endless' && !opts.isDrill) {
+    const floorNum = opts.floor || 1;
+    const floorCfg = generateEndlessFloor(floorNum, { p1HeroId: 'blaze', hpScale: 1 });
+    p2.maxHp = opts.p2Hp ?? floorCfg.hp;
+    p2.hp = p2.maxHp;
+    p2.shield = opts.p2Shield !== undefined ? !!opts.p2Shield : !!floorCfg.hasShield;
+    solo = {
+      isEndless: true,
+      floor: floorNum,
+      clearedFloors: Math.max(0, floorNum - 1),
+      stageIdx: floorNum - 1,
+      totalStages: Infinity,
+      isDrill: false,
+      drillTotal: 0,
+      drillRemaining: [],
+      lineup: [floorCfg],
+      currentFloorCfg: floorCfg,
+      recentHeroIds: [floorCfg.heroId],
+      recentMutations: floorCfg.mutationId && floorCfg.mutationId !== 'void' ? [floorCfg.mutationId] : [],
+      blessings: { atkBonus: 0, ultBonus: 0, maxHints: opts.maxHints ?? 2 },
+      awaitingBlessing: false,
+      phantomShield: !!floorCfg.phantomShield,
+      voltHits: 0,
+      hintsLeft: opts.maxHints ?? 2,
+      bossHits: 0,
+      bossCharged: false,
+      awaitingContinue: false,
+      stageAdvancing: false,
+      seenWords: new Set()
+    };
+  } else if (opts.isDrill) {
+    const drillWords = (opts.drillWords || TEST_WORDS.slice(0, 4)).map(w => ({ ...w }));
+    solo = {
+      isEndless: false,
+      stageIdx: 0,
+      totalStages: 1,
+      isDrill: true,
+      drillTotal: drillWords.length,
+      drillRemaining: drillWords,
+      lineup: [{ stage: 1, theme: 'ai-normal', hp: 800, counterDmg: 140, label: '錯題特訓', title: '錯題特訓', boss: false, heroId: 'frost', gender: 'f' }],
+      awaitingBlessing: false,
+      hintsLeft: 2,
+      bossHits: 0,
+      bossCharged: false,
+      awaitingContinue: false,
+      stageAdvancing: false,
+      seenWords: new Set()
+    };
+  } else if (playMode === 'solo') {
+    const lineup = SOLO_STAGES.map((st, idx) => ({
+      ...st,
+      heroId: ['frost', 'volt', 'titan'][idx % 3],
+      gender: 'f'
+    }));
+    solo = {
+      isEndless: false,
+      stageIdx: 0,
+      totalStages: lineup.length,
+      isDrill: false,
+      drillTotal: 0,
+      drillRemaining: [],
+      lineup,
+      awaitingBlessing: false,
+      hintsLeft: 2,
+      bossHits: 0,
+      bossCharged: false,
+      awaitingContinue: false,
+      stageAdvancing: false,
+      seenWords: new Set()
+    };
+  }
+
+  ctx.battle = {
+    matchId: allocateMatchId(),
+    wb: TEST_WB,
+    wbs: { 1: TEST_WB, 2: TEST_WB },
+    solo,
+    stageTheme: 'ai-normal',
+    artStyle: ctx.state.policy.artStyle,
+    active: true,
+    paused: false,
+    pausedAt: 0,
+    superFreeze: false,
+    superFreezeAt: 0,
+    superFreezeUntil: 0,
+    ended: false,
+    turnSide: 1,
+    turnTransitioning: false,
+    turnRound: 1,
+    turnSpeedStage: 0,
+    _pendingTurnSpeakSide: 0,
+    _stageMetrics: null,
+    _hudCache: null,
+    baseTimeLimit: 0,
+    modeBadgeBase: '第 1 層 · 英→中',
+    lastTick: fakeNow,
+    rafId: null,
+    cutinRafId: null,
+    aiTimer: null,
+    timers: new Set(),
+    players: { 1: p1, 2: p2 }
+  };
+
+  try {
+    return fn({
+      battle: ctx.battle,
+      p1,
+      p2,
+      doc,
+      el: (id) => byId.get(id),
+      advance,
+      flushRafs,
+      now: () => fakeNow,
+      pendingRafCount: () => rafs.size
+    });
+  } finally {
+    if (ctx.battle) clearAllBattleTimers(ctx.battle);
+    flushPendingSaveState();
+    cancelSpeech();
+    ctx.battle = prevBattle;
+    ctx.state = prevState;
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+    globalThis.performance = prevPerf;
+    globalThis.setTimeout = prevSetTimeout;
+    globalThis.clearTimeout = prevClearTimeout;
+    globalThis.requestAnimationFrame = prevRaf;
+    globalThis.cancelAnimationFrame = prevCancelRaf;
+    globalThis.localStorage = prevStorage;
+    globalThis.SpeechSynthesisUtterance = prevUtterance;
+  }
+}
+
+/* ================= 1. SFX.* CALL-SITE INVARIANT ================= */
+test('SFX call-site invariant: every SFX.<method>(...) referenced in js/*.js exists on SFX', () => {
+  const validMethods = new Set(
+    Object.keys(SFX).filter(k => typeof SFX[k] === 'function')
+  );
+  const jsFiles = fs.readdirSync(JS_DIR).filter(f => f.endsWith('.js'));
+  const missing = [];
+
+  for (const file of jsFiles) {
+    const src = fs.readFileSync(path.join(JS_DIR, file), 'utf8');
+    const clean = src
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\/\/.*$/gm, '');
+    for (const m of clean.matchAll(/\bSFX\.([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/g)) {
+      if (!validMethods.has(m[1])) {
+        missing.push(`${file}: SFX.${m[1]}()`);
+      }
+    }
+  }
+
+  assert.deepEqual(
+    missing,
+    [],
+    `Found calls to undefined SFX methods: ${missing.join(', ')}`
+  );
+});
+
+/* ================= 2. CROSS-STAGE SUPER RESET & DOCK GATING ================= */
+for (const mode of ['solo', 'endless']) {
+  test(`super carryover (${mode}): advanceSoloStage resets P1 energy, gates dock & cancels stale cutinRafId`, () => {
+    withBattleHarness({ playMode: mode, floor: 1 }, ({ battle, p1, el, advance, flushRafs }) => {
+      // Build full P1 energy and verify dock becomes ready
+      p1.energy = 3;
+      updateAllHud();
+      assert.equal(el('super-dock-p1').classList.contains('hidden'), false);
+      assert.equal(canSideUseSuper(battle, ctx.state.policy, 1), true);
+
+      // P2 must never show super-ready aura in solo/endless
+      battle.players[2].energy = 3;
+      updateAllHud();
+      assert.equal(el('fighter-p2').classList.contains('super-ready'), false);
+
+      // Simulate an in-flight Super rAF queued right as P2 drops to 0 HP
+      assert.equal(triggerSuperMove(1, 'attack'), true);
+      assert.ok(battle.cutinRafId, 'triggerSuperMove should schedule cutinRafId');
+
+      // Refill energy as if a lingering hit granted energy before stage advance
+      p1.energy = 3;
+      advanceSoloStage();
+
+      // Immediately during stageAdvancing: energy=0, dock hidden, cutinRafId cancelled, super blocked
+      assert.equal(p1.energy, 0);
+      assert.equal(p1._wasSuperReady, false);
+      assert.equal(battle.cutinRafId, null);
+      assert.equal(el('super-dock-p1').classList.contains('hidden'), true);
+      assert.equal(canSideUseSuper(battle, ctx.state.policy, 1), false);
+
+      // Flushing any remaining rAFs must NOT re-add .show on #cutin-banner
+      flushRafs();
+      assert.equal(el('cutin-banner').classList.contains('show'), false);
+
+      // Advance past stage transition timer (1450ms) into Stage 2 / Floor 2
+      advance(1600);
+      assert.equal(battle.solo.stageAdvancing, false);
+      assert.equal(p1.energy, 0, 'P1 energy must stay 0 upon entering next stage/floor');
+      assert.equal(el('super-dock-p1').classList.contains('hidden'), true);
+      assert.equal(canSideUseSuper(battle, ctx.state.policy, 1), false);
+    });
+  });
+}
+
+test('super dock gating: awaitingContinue hides #super-dock-p1 while preserving P1 energy', () => {
+  withBattleHarness({ playMode: 'endless', floor: 1 }, ({ battle, p1, el }) => {
+    p1.energy = 3;
+    updateAllHud();
+    assert.equal(el('super-dock-p1').classList.contains('hidden'), false);
+
+    // Entering memory card review hides dock and blocks Super, without wiping energy
+    battle.solo.awaitingContinue = true;
+    updateAllHud();
+    assert.equal(el('super-dock-p1').classList.contains('hidden'), true);
+    assert.equal(el('fighter-p1').classList.contains('super-ready'), false);
+    assert.equal(canSideUseSuper(battle, ctx.state.policy, 1), false);
+    assert.equal(p1.energy, 3, 'Energy must stay intact during memory card pause');
+
+    // Leaving memory card restores dock immediately
+    el('memory-card-p1').classList.remove('hidden');
+    assert.equal(continueFromSoloMemoryCard(), true);
+    assert.equal(el('super-dock-p1').classList.contains('hidden'), false);
+    assert.equal(canSideUseSuper(battle, ctx.state.policy, 1), true);
+  });
+});
+
+/* ================= 3. MEMORY CARD CONTINUE GUARD ================= */
+test('continueFromSoloMemoryCard() refuses to skip while #memory-card-p1 is still hidden (counterattack impactDelay)', () => {
+  withBattleHarness({ playMode: 'endless', floor: 1 }, ({ battle, el }) => {
+    battle.solo.awaitingContinue = true;
+    el('memory-card-p1').classList.add('hidden');
+
+    // Pressing Space/Enter during counterattack impactDelay must be ignored
+    assert.equal(continueFromSoloMemoryCard(), false);
+    assert.equal(battle.solo.awaitingContinue, true);
+
+    // Once the memory card is rendered and unhidden, continuing works cleanly
+    el('memory-card-p1').classList.remove('hidden');
+    assert.equal(continueFromSoloMemoryCard(), true);
+    assert.equal(battle.solo.awaitingContinue, false);
+    assert.equal(el('memory-card-p1').classList.contains('hidden'), true);
+  });
+});
+
+/* ================= 4. 1-HP SHIELD CLUTCH VS SUPER FREEZE & INVULN ================= */
+test('1-HP shield clutch during active 1520ms Super freeze never shortens freeze and lets in-flight Super pierce', () => {
+  withBattleHarness({ playMode: 'endless', floor: 10, p2Hp: 120, p2Shield: true }, ({ battle, p2, el, now }) => {
+    const startNow = now();
+    beginSuperFreeze(battle, 1520, '⚡ 炎龍衝鋒演出中！');
+    const origUntil = battle.superFreezeUntil;
+    assert.equal(origUntil, startNow + 1520);
+
+    // Earlier normal attack residual hits P2 and triggers 1-HP shield clutch while Super is frozen
+    applyDamage(p2, 200, false, 1);
+    assert.equal(p2.hp, 1);
+    assert.equal(p2.shield, false);
+    assert.equal(p2._invulnDuringSuperCast, true);
+    assert.equal(battle.superFreezeUntil, origUntil, '280ms clutch must NOT shorten active 1520ms Super freeze');
+    assert.equal(el('quiz-freeze-pill').textContent, '⚡ 炎龍衝鋒演出中！', 'Shorter clutch must NOT overwrite Super freeze pill');
+
+    // Another normal hit during invuln is still blocked
+    applyDamage(p2, 200, false, 1);
+    assert.equal(p2.hp, 1, 'Normal attack must stay blocked by invuln');
+
+    // In-flight Super pierces _invulnDuringSuperCast and KOs P2 (advancing F10 -> stageAdvancing)
+    applyDamage(p2, 350, true, 1);
+    assert.equal(p2.hp, 0, 'In-flight Super must pierce clutch triggered during its cast');
+    assert.equal(battle.solo.stageAdvancing, true);
+  });
+});
+
+test('standalone 1-HP shield clutch aligns invulnUntil & .invuln class to 1480ms total (no 280ms double-count)', () => {
+  withBattleHarness({ playMode: 'endless', floor: 10, p2Hp: 120, p2Shield: true }, ({ battle, p2, el, advance, now }) => {
+    const startNow = now();
+    applyDamage(p2, 200, false, 1);
+
+    assert.equal(p2.hp, 1);
+    assert.equal(Boolean(p2._invulnDuringSuperCast), false);
+    assert.equal(p2.invulnUntil, startNow + 1200, 'Pre-freeze base invulnUntil must be 1200ms');
+    assert.equal(el('fighter-p2').classList.contains('invuln'), true);
+
+    // At 280ms endSuperFreeze shifts invulnUntil by 280ms -> total 1480ms (not 1760ms!)
+    advance(280);
+    assert.equal(battle.superFreeze, false);
+    assert.equal(p2.invulnUntil, startNow + 1480);
+    assert.equal(el('fighter-p2').classList.contains('invuln'), true);
+
+    // At 1479ms (1ms before expiry) visual .invuln is still active and normal hit is blocked
+    advance(1199);
+    assert.equal(el('fighter-p2').classList.contains('invuln'), true);
+    applyDamage(p2, 50, false, 1);
+    assert.equal(p2.hp, 1);
+
+    // At 1480ms+ both logical invuln and visual .invuln expire together
+    advance(2);
+    assert.equal(el('fighter-p2').classList.contains('invuln'), false);
+    applyDamage(p2, 50, false, 1);
+    assert.equal(p2.hp, 0, 'Post-invuln damage must land immediately once .invuln disappears');
+  });
+});
+
+/* ================= 5. BLESSING POOL FILTERING & PAUSE GUARD ================= */
+test('F5 Boss blessing excludes full_heal when P1 is >=90% HP after boss clear heal, and excludes hint_cap at maxHints=4', () => {
+  // Run multiple trials to defeat shuffle randomness
+  for (let trial = 0; trial < 20; trial++) {
+    withBattleHarness({ playMode: 'endless', floor: 5, maxHints: 2 }, ({ p1, el, advance }) => {
+      p1.hp = Math.round(p1.maxHp * 0.70); // +30% boss clear heal -> 100% (>= 90%)
+      advanceSoloStage();
+      advance(1200); // opens blessing overlay at 1150ms
+
+      const btns = el('endless-blessing-choices').querySelectorAll('.blessing-choice-btn');
+      assert.equal(btns.length, 2);
+      const ids = btns.map(b => b.dataset.blessing);
+      assert.equal(ids.includes('full_heal'), false, 'full_heal must never appear at >=90% HP');
+    });
+  }
+
+  let sawFullHeal = false;
+  for (let trial = 0; trial < 30; trial++) {
+    withBattleHarness({ playMode: 'endless', floor: 5, maxHints: 4 }, ({ p1, el, advance }) => {
+      p1.hp = Math.round(p1.maxHp * 0.30); // +30% boss clear heal -> 60% (< 90%)
+      advanceSoloStage();
+      advance(1200);
+
+      const btns = el('endless-blessing-choices').querySelectorAll('.blessing-choice-btn');
+      assert.equal(btns.length, 2);
+      const ids = btns.map(b => b.dataset.blessing);
+      assert.equal(ids.includes('hint_cap'), false, 'hint_cap must never appear once maxHints === 4');
+      if (ids.includes('full_heal')) sawFullHeal = true;
+    });
+  }
+  assert.equal(sawFullHeal, true, 'full_heal should be offered when P1 HP < 90%');
+});
+
+test('blessing modal ignores clicks while paused and togglePause(true) blurs focused element', () => {
+  withBattleHarness({ playMode: 'endless', floor: 5 }, ({ battle, p1, doc, el, advance }) => {
+    p1.hp = Math.round(p1.maxHp * 0.50);
+    advanceSoloStage();
+    advance(1200);
+
+    const ov = el('endless-blessing-overlay');
+    const btns = el('endless-blessing-choices').querySelectorAll('.blessing-choice-btn');
+    assert.equal(ov.classList.contains('hidden'), false);
+    assert.equal(battle.solo.awaitingBlessing, true);
+    assert.equal(btns.length, 2);
+
+    // Simulate keyboard focus on first blessing button, then pause
+    doc.activeElement = btns[0];
+    togglePause(true);
+    assert.equal(btns[0].blurred, true, 'togglePause(true) must blur focused blessing button');
+    assert.equal(battle.paused, true);
+
+    // Firing onclick while paused must be completely ignored
+    btns[0].onclick();
+    assert.equal(battle.solo.awaitingBlessing, true);
+    assert.equal(ov.classList.contains('hidden'), false);
+
+    // Unpause -> click resolves cleanly
+    togglePause(false);
+    btns[0].onclick();
+    assert.equal(battle.solo.awaitingBlessing, false);
+    assert.equal(ov.classList.contains('hidden'), true);
+  });
+});
+
+/* ================= 6. CHAINED ENDLESS WRONG DRILL ================= */
+test('losing an Endless Wrong Drill preserves playMode="endless", full drillRemaining count, and does not pollute soloRecord', () => {
+  const drillWords = TEST_WORDS.slice(0, 4);
+  withBattleHarness({ playMode: 'endless', isDrill: true, drillWords }, ({ battle, p1, el }) => {
+    // Player lost after attempting only 2 of 4 words
+    p1.wrongList = [
+      { en: 'apple', zh: '蘋果', fixed: false },
+      { en: 'banana', zh: '香蕉', fixed: false }
+    ];
+    battle.solo.seenWords.add('apple');
+    battle.solo.seenWords.add('banana');
+    const prevSoloWords = ctx.state.soloRecord.wordsReviewed;
+
+    finishBattle(2);
+
+    // Result panel must show ALL 4 unreached drillRemaining words, endless rematch label, and untouched soloRecord
+    assert.equal(el('btn-solo-drill-wrong').classList.contains('hidden'), false);
+    assert.equal(el('btn-solo-drill-wrong').textContent, '⚔️ 重練錯題（4 題）');
+    assert.equal(el('btn-rematch').textContent, '♾️ 再闖一次');
+    assert.equal(ctx.state.soloRecord.wordsReviewed, prevSoloWords, 'Endless drill must not increment soloRecord.wordsReviewed');
+
+    // Chaining startSoloWrongDrill() must keep playMode === 'endless' and carry all 4 remaining words
+    startSoloWrongDrill();
+    assert.equal(ctx.state.policy.playMode, 'endless');
+    assert.equal(ctx.battle.solo.isDrill, true);
+    assert.equal(ctx.battle.solo.drillTotal, 4);
+    assert.deepEqual(
+      ctx.battle.solo.drillRemaining.map(w => w.en),
+      drillWords.map(w => w.en)
+    );
+  });
+});
+
+/* ================= 7. 0-ANSWER EARLY CASH-OUT & CLEANUP ================= */
+test('finishEndlessEarly() with 0 answers shows "本局尚未作答", hides countdown, and strips transient battle classes', () => {
+  withBattleHarness({ playMode: 'endless', floor: 1 }, ({ battle, el }) => {
+    // Pollute overlays & transient classes as if cashing out mid-countdown / mid-hit
+    el('countdown-overlay').classList.remove('hidden');
+    el('countdown-overlay').innerHTML = '<div>READY</div>';
+    el('arena-stage').classList.add('hit-stop', 'super-active', 'shonen-awakened');
+    el('fighter-p1').classList.add('hurt');
+    el('fighter-p2').classList.add('hurt');
+    el('endless-blessing-choices').innerHTML = '<button class="blessing-choice-btn" data-blessing="atk_up">ATK</button>';
+    battle.cutinRafId = requestAnimationFrame(() => {});
+
+    finishEndlessEarly();
+
+    assert.equal(battle.ended, true);
+    assert.equal(el('countdown-overlay').classList.contains('hidden'), true);
+    assert.equal(el('countdown-overlay').innerHTML, '');
+    assert.equal(el('arena-stage').classList.contains('hit-stop'), false);
+    assert.equal(el('arena-stage').classList.contains('super-active'), false);
+    assert.equal(el('arena-stage').classList.contains('shonen-awakened'), false);
+    assert.equal(el('fighter-p1').classList.contains('hurt'), false);
+    assert.equal(el('fighter-p2').classList.contains('hurt'), false);
+    assert.equal(el('res-headline').textContent, '🏁 無限闖關結算！抵達第 1 層');
+    assert.match(el('res-grid').innerHTML, /本局尚未作答/);
+    assert.doesNotMatch(el('res-grid').innerHTML, /本局全對/);
+
+    // cleanupBattleResources clears stale blessing buttons and cancels pending cutinRafId
+    battle.cutinRafId = requestAnimationFrame(() => {});
+    cleanupBattleResources();
+    assert.equal(battle.cutinRafId, null);
+    assert.equal(el('endless-blessing-choices').innerHTML, '');
+  });
+});
+
+/* ================= 8. USER-FACING TAIWAN COPY INVARIANT ================= */
+test('Taiwan copy invariant: Hero and Stage user-facing strings contain zero Mainland phrasing ("全息")', () => {
+  const offenders = [];
+
+  for (const style of ['style1', 'style2']) {
+    for (const base of HEROES) {
+      const h = getHero(base.id, style);
+      for (const field of ['name', 'short', 'superName', 'superSub', 'role', 'desc']) {
+        if (typeof h[field] === 'string' && h[field].includes('全息')) {
+          offenders.push(`hero:${base.id}:${style}.${field}="${h[field]}"`);
+        }
+      }
+    }
+    for (const themeKey of Object.keys(STAGE_THEMES)) {
+      const st = getStageTheme(themeKey, style);
+      for (const field of ['title', 'desc', 'badge']) {
+        if (typeof st[field] === 'string' && st[field].includes('全息')) {
+          offenders.push(`stage:${themeKey}:${style}.${field}="${st[field]}"`);
+        }
+      }
+    }
+  }
+
+  assert.deepEqual(offenders, [], `Found Mainland phrasing "全息" in: ${offenders.join(', ')}`);
+});

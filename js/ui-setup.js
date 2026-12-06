@@ -13,8 +13,10 @@ export function renderSetupView() {
   const allWbs = state.wordbanks;
   const weakWb = buildWeakWordbank(state.weakWords);
   const isSoloMode = state.policy.playMode === 'solo';
+  const isEndlessMode = state.policy.playMode === 'endless';
+  const isSoloLike = isSoloMode || isEndlessMode;
   const isAiMode = state.policy.playMode === 'ai';
-  const isSinglePlayer = isSoloMode || isAiMode;
+  const isSinglePlayer = isSoloLike || isAiMode;
   const isSplit = !isSinglePlayer && !!state.policy.splitWb;
   if (!Array.isArray(state.selectedWbIdsP2) || !state.selectedWbIdsP2.length) {
     state.selectedWbIdsP2 = allWbs.some(w => w.id === 'wb-math-k') ? ['wb-math-k'] : [allWbs[0].id];
@@ -168,7 +170,8 @@ export function renderSetupView() {
   syncPillGroup('setup-playmode', isSinglePlayer ? 'solo' : 'pvp', (val) => {
     if (val === 'solo') {
       if (!isSinglePlayer) ctx._lastPvpMode = state.policy.playMode;
-      state.policy.playMode = ctx._lastSingleMode === 'ai' ? 'ai' : 'solo';
+      const lastSingle = ctx._lastSingleMode;
+      state.policy.playMode = (lastSingle === 'ai' || lastSingle === 'endless') ? lastSingle : 'solo';
     } else {
       if (isSinglePlayer) ctx._lastSingleMode = state.policy.playMode;
       state.policy.playMode = ctx._lastPvpMode === 'turn' ? 'turn' : 'dual';
@@ -184,8 +187,8 @@ export function renderSetupView() {
     renderSetupView();
   });
   $('setup-solomode-wrap')?.classList.toggle('hidden', !isSinglePlayer);
-  syncPillGroup('setup-solomode', isAiMode ? 'ai' : 'solo', (val) => {
-    state.policy.playMode = val === 'ai' ? 'ai' : 'solo';
+  syncPillGroup('setup-solomode', isAiMode ? 'ai' : (isEndlessMode ? 'endless' : 'solo'), (val) => {
+    state.policy.playMode = (val === 'ai' || val === 'endless') ? val : 'solo';
     ctx._lastSingleMode = state.policy.playMode;
     saveState();
     renderSetupView();
@@ -200,9 +203,9 @@ export function renderSetupView() {
     state.policy.qType = val;
     saveState();
   });
-  const activeTimeVal = isSoloMode ? (state.policy.soloTimeLimit ?? 0) : state.policy.timeLimit;
+  const activeTimeVal = isSoloLike ? (state.policy.soloTimeLimit ?? 0) : state.policy.timeLimit;
   syncPillGroup('setup-time', String(activeTimeVal), (val) => {
-    if (isSoloMode) state.policy.soloTimeLimit = Number(val);
+    if (isSoloLike) state.policy.soloTimeLimit = Number(val);
     else state.policy.timeLimit = Number(val);
     saveState();
   });
@@ -211,7 +214,7 @@ export function renderSetupView() {
     saveState();
     renderHeroStatsCard(1);
     renderHeroStatsCard(2);
-    if (isSoloMode) renderSetupView();
+    if (isSoloLike) renderSetupView();
   });
 
   const aiTier = AI_TIERS[state.policy.aiLevel] || AI_TIERS.normal;
@@ -219,9 +222,10 @@ export function renderSetupView() {
     dual: '雙人 · 同時搶答',
     ai: `單人 · ${aiTier.label} AI`,
     turn: '雙人 · 輪流作答',
-    solo: '單人 · 闖關練習'
+    solo: '單人 · 三關闖關',
+    endless: '單人 · 無限闖關'
   };
-  $('policy-summary-badge').textContent = modeNames[state.policy.playMode] + (state.policy.wrongReview ? ' · 錯題再考' : '');
+  $('policy-summary-badge').textContent = (modeNames[state.policy.playMode] || modeNames.dual) + (state.policy.wrongReview ? ' · 錯題再考' : '');
 
   // Player names & roster quick chips
   const namePh = state.policy.rosterEnabled
@@ -232,15 +236,17 @@ export function renderSetupView() {
   $('input-p2-name').value = isAiMode ? `${aiTier.label}級 AI` : state.p2Name;
   $('input-p2-name').placeholder = namePh;
   $('input-p2-name').disabled = isAiMode;
-  $('p2-card-label').textContent = isSoloMode
-    ? '🗺️ 闖關路線'
-    : (isAiMode
-        ? (state.policy.aiLevel === 'hard'
-            ? '👹 AI 對手（魔王級）'
-            : `🤖 AI 對手（${aiTier.label}級）`)
-        : '❄️ 2P（右側）');
+  $('p2-card-label').textContent = isEndlessMode
+    ? '♾️ 無限闖關情報'
+    : (isSoloMode
+        ? '🗺️ 闖關路線'
+        : (isAiMode
+            ? (state.policy.aiLevel === 'hard'
+                ? '👹 AI 對手（魔王級）'
+                : `🤖 AI 對手（${aiTier.label}級）`)
+            : '❄️ 2P（右側）'));
 
-  // Update P2 Setup card: Solo 3-stage gauntlet preview vs AI/2P picker
+  // Update P2 Setup card: Solo 3-stage / Endless preview vs AI/2P picker
   const p2Card = $('p2-player-card');
   const previewEl = $('ai-stage-preview');
   const soloRouteEl = $('solo-route-preview');
@@ -248,10 +254,43 @@ export function renderSetupView() {
   const randP2Btn = $('btn-rand-p2');
   const artStyle = state.policy.artStyle === 'style2' ? 'style2' : 'style1';
   p2Card.classList.remove('ai-tier-easy', 'ai-tier-normal', 'ai-tier-hard', 'solo-route-card');
-  if (randP2Btn) randP2Btn.classList.toggle('hidden', isSoloMode);
-  if (p2PickerBody) p2PickerBody.classList.toggle('hidden', isSoloMode);
+  if (randP2Btn) randP2Btn.classList.toggle('hidden', isSoloLike);
+  if (p2PickerBody) p2PickerBody.classList.toggle('hidden', isSoloLike);
 
-  if (isSoloMode) {
+  if (isEndlessMode) {
+    p2Card.classList.add('solo-route-card');
+    if (previewEl) { previewEl.classList.add('hidden'); previewEl.innerHTML = ''; }
+    if (soloRouteEl) {
+      const rec = state.endlessRecord || { bestFloor: 0, totalFloors: 0, bestRunWords: 0 };
+      const recLine = (rec.bestFloor > 0 || rec.totalFloors > 0)
+        ? `<div class="solo-record-pill">🏆 最高第 ${rec.bestFloor} 層 · 累計突破 ${rec.totalFloors} 層</div>`
+        : '';
+      const isCyber = artStyle === 'style2';
+      const mutWord = isCyber ? '黑化異變' : '魔化異變';
+      const bossWord = isCyber ? '深淵魔王' : '魔神降臨';
+      const endlessTiers = [
+        { theme: 'ai-easy', heading: '🟢 第 1–2 層 · 暖身起手', desc: '熟悉節奏與手感 · 過關自動補血', boss: false },
+        { theme: 'ai-normal', heading: `⚡ 第 3 層起 · ${mutWord}`, desc: '6 種異變形態隨機登場 · 越深越強', boss: false },
+        { theme: 'ai-hard', heading: `🌌 每 5 層 · ${bossWord}`, desc: '魔王蓄力重擊 · 擊破 2 選 1 強化', boss: true }
+      ];
+      soloRouteEl.innerHTML = `
+        <p class="solo-route-intro">答對出招、答錯看記憶卡再繼續，隨時可暫停結算最高層數！</p>
+        ${recLine}
+        <div class="solo-stage-list">
+          ${endlessTiers.map(tier => `
+            <div class="solo-stage-row${tier.boss ? ' is-boss' : ''}">
+              <div class="solo-stage-thumb">${getStageSceneSvg(tier.theme, artStyle)}</div>
+              <div class="solo-stage-info">
+                <strong>${tier.heading}</strong>
+                <span>${tier.desc}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      soloRouteEl.classList.remove('hidden');
+    }
+  } else if (isSoloMode) {
     p2Card.classList.add('solo-route-card');
     if (previewEl) { previewEl.classList.add('hidden'); previewEl.innerHTML = ''; }
     if (soloRouteEl) {
@@ -326,7 +365,7 @@ export function renderSetupView() {
   renderRosterQuick('roster-quick-p1', 1);
   renderRosterQuick('roster-quick-p2', 2);
   renderHeroGrid('hero-grid-p1', 1);
-  if (!isSoloMode) renderHeroGrid('hero-grid-p2', 2);
+  if (!isSoloLike) renderHeroGrid('hero-grid-p2', 2);
 }
 
 let _lastHoverTick = 0;

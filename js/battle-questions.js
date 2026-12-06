@@ -146,7 +146,7 @@ export function speakQuestionPrompt(side, opts = {}) {
 
   if (!battle.active || battle.paused || battle.ended || battle.superFreeze) return false;
   const { policy } = ctx.state;
-  const isHumanSide = side === 1 || (policy.playMode !== 'ai' && policy.playMode !== 'solo');
+  const isHumanSide = side === 1 || (policy.playMode !== 'ai' && policy.playMode !== 'solo' && policy.playMode !== 'endless');
   if (!isHumanSide) return false;
   if (policy.playMode === 'turn' && battle.turnSide !== side) return false;
 
@@ -173,7 +173,19 @@ export function syncSoloQuizHeader() {
   const bossPill = $('boss-charge-p1');
 
   if (bossPill) {
-    bossPill.classList.toggle('hidden', !(isSolo && battle.solo.bossCharged));
+    const showCharge = !!(isSolo && battle.solo.bossCharged);
+    bossPill.classList.toggle('hidden', !showCharge);
+    if (showCharge) {
+      const stageCfg = battle.solo.isEndless ? battle.solo.currentFloorCfg : battle.solo.lineup[battle.solo.stageIdx];
+      if (stageCfg?.boss) {
+        bossPill.textContent = '⚡ 魔王蓄力 · 答對斷招！';
+      } else {
+        const mut = stageCfg?.mutation;
+        const isCyber = battle.artStyle === 'style2';
+        const prefix = mut ? (isCyber ? mut.prefix2 : mut.prefix1) : (isCyber ? '超載' : '雷煞');
+        bossPill.textContent = `⚡ ${prefix}蓄力 · 答對斷招！`;
+      }
+    }
   }
   if (hintBtn) {
     hintBtn.classList.toggle('hidden', !isSolo);
@@ -184,6 +196,8 @@ export function syncSoloQuizHeader() {
         && !battle.ended
         && !battle.superFreeze
         && !battle.solo.awaitingContinue
+        && !battle.solo.stageAdvancing
+        && !battle.solo.awaitingBlessing
         && battle.solo.hintsLeft > 0
         && q
         && !q.answered
@@ -208,7 +222,7 @@ export function syncSoloQuizHeader() {
 export function useSoloHint() {
   const battle = ctx.battle;
   if (!battle || !battle.solo || !battle.active || battle.paused || battle.ended || battle.superFreeze) return false;
-  if (battle.solo.awaitingContinue || battle.solo.hintsLeft <= 0) return false;
+  if (battle.solo.awaitingContinue || battle.solo.stageAdvancing || battle.solo.awaitingBlessing || battle.solo.hintsLeft <= 0) return false;
   const pl = battle.players[1];
   const q = pl?.currentQ;
   if (!q || q.answered || q.hintUsed || !Array.isArray(q.choices) || q.choices.length < 4) return false;

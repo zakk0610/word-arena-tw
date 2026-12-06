@@ -388,6 +388,97 @@ await scenario('Style 2 Cyber + Daylight contrast + Dynamic math/clock subject b
   }
 });
 
+await scenario('Regression: cross-stage super energy resets to 0 without carryover into Stage 2', {
+  policy: { playMode: 'solo', qType: 'en2zh', maxHp: 2000, superReq: 2, soloTimeLimit: 0, wrongReview: false, autoTts: false },
+  selectedWbIds: ['wb-star-3']
+}, async (page) => {
+  await page.click('#btn-quick-ai');
+  await waitBattleActive(page);
+
+  let sawFullSuperOnStage1 = false;
+  let checkedDuringTransition = false;
+  let reachedStage2 = false;
+
+  const end = Date.now() + 25000;
+  while (Date.now() < end) {
+    const transitionState = await page.evaluate(() => {
+      const ov = document.getElementById('countdown-overlay');
+      const ovVisible = !!ov && !ov.classList.contains('hidden');
+      const ovText = ov?.textContent || '';
+      const dockHidden = !!document.getElementById('super-dock-p1')?.classList.contains('hidden');
+      const filledGems = document.querySelectorAll('#energy-p1 .energy-gem.filled-p1').length;
+      return { ovVisible, ovText, dockHidden, filledGems };
+    });
+
+    if (transitionState.ovVisible && transitionState.ovText.includes('第 1 關突破')) {
+      checkedDuringTransition = true;
+      if (!transitionState.dockHidden) {
+        throw new Error('super-dock-p1 remained visible during Stage 1 -> Stage 2 transition');
+      }
+      if (transitionState.filledGems !== 0) {
+        throw new Error(`expected 0 filled energy gems during transition, got ${transitionState.filledGems}`);
+      }
+      await sleep(120);
+      continue;
+    }
+
+    const st = await waitQuestionReady(page, 2500);
+    if (st === 'result') throw new Error('match ended unexpectedly before reaching Stage 2');
+    if (st === 'timeout') continue;
+
+    const badge = (await page.textContent('#hud-mode-badge')) || '';
+    if (badge.includes('第 2/3 關')) {
+      reachedStage2 = true;
+      break;
+    }
+
+    const s1Super = await page.evaluate(() => ({
+      dockVisible: !document.getElementById('super-dock-p1')?.classList.contains('hidden'),
+      filledGems: document.querySelectorAll('#energy-p1 .energy-gem.filled-p1').length
+    }));
+    if (s1Super.dockVisible && s1Super.filledGems >= 2) {
+      sawFullSuperOnStage1 = true;
+    }
+
+    // Defeat Stage 1 without firing super so full energy would carry over if regression occurred
+    await pickOption(page, true);
+    await sleep(180);
+  }
+
+  if (!sawFullSuperOnStage1) {
+    throw new Error('expected P1 to reach full super energy (#super-dock-p1 visible) on Stage 1 before KO');
+  }
+  if (!checkedDuringTransition) {
+    throw new Error('did not observe Stage 1 -> Stage 2 transition overlay to verify super dock hiding');
+  }
+  if (!reachedStage2) {
+    throw new Error('failed to reach Stage 2');
+  }
+
+  // On Stage 2 entry: energy must be 0, super dock hidden, and pressing Q/Space cannot fire super
+  const s2Before = await page.evaluate(() => ({
+    dockHidden: !!document.getElementById('super-dock-p1')?.classList.contains('hidden'),
+    filledGems: document.querySelectorAll('#energy-p1 .energy-gem.filled-p1').length,
+    p2HpText: document.getElementById('hp-text-p2')?.textContent?.trim() || ''
+  }));
+  if (!s2Before.dockHidden || s2Before.filledGems !== 0) {
+    throw new Error(`leftover super carried over into Stage 2: ${JSON.stringify(s2Before)}`);
+  }
+
+  await page.keyboard.press('q');
+  await page.keyboard.press(' ');
+  await sleep(300);
+
+  const s2After = await page.evaluate(() => ({
+    dockHidden: !!document.getElementById('super-dock-p1')?.classList.contains('hidden'),
+    cutinShown: !!document.getElementById('cutin-banner')?.classList.contains('show'),
+    p2HpText: document.getElementById('hp-text-p2')?.textContent?.trim() || ''
+  }));
+  if (!s2After.dockHidden || s2After.cutinShown || s2After.p2HpText !== s2Before.p2HpText) {
+    throw new Error(`super move fired unexpectedly on Stage 2 entry: before=${JSON.stringify(s2Before)}, after=${JSON.stringify(s2After)}`);
+  }
+});
+
 await browser.close();
 server.close();
 if (failures.length) {

@@ -68,12 +68,14 @@ body.style-cyber.daylight {
   --text-main: #090d16;
   --text-sub: #1e293b;
   --text-muted: #475569;
-  --p1: #ff4d00;
-  --p1-soft: rgba(255, 77, 0, 0.14);
-  --p2: #0099cc;
-  --p2-soft: rgba(0, 153, 204, 0.14);
+  --p1: #c2410c;
+  --p1-soft: rgba(194, 65, 12, 0.14);
+  --p2: #0369a1;
+  --p2-soft: rgba(3, 105, 161, 0.14);
   --gold: #e11d74;
   --gold-bright: #be125d;
+  --ok: #166534;
+  --err: #be123c;
   --btn-bg: #ffffff;
   --btn-hover: #e0f7ff;
   --btn-text: #090d16;
@@ -378,6 +380,12 @@ body.style-cyber .hero-option.just-picked .hero-pick-badge {
 /* 2) Per-Hero 4-Layer Arknights/Persona Showcase Backdrop + 3A Arcade Entrance Motion */
 body.style-cyber .hero-stats-body {
   grid-template-columns: 164px 1fr;
+}
+
+@media (max-width: 440px) {
+  body.style-cyber .hero-stats-body {
+    grid-template-columns: 1fr;
+  }
 }
 
 body.style-cyber .hero-live-stage {
@@ -859,8 +867,7 @@ body.style-cyber .arena-stage.stage-pvp .fighter-aura {
   flex-direction: column;
   gap: 4px;
   padding: 5px 12px 6px;
-  background: rgba(5, 7, 12, 0.76);
-  backdrop-filter: blur(4px);
+  background: rgba(5, 7, 12, 0.88);
   border-radius: 3px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
   pointer-events: none;
@@ -917,6 +924,11 @@ body.style-cyber .arena-stage.stage-pvp .fighter-aura {
   .cyber-stage-plate { display: none; }
 }
 
+body:has(#modal-result:not(.hidden)) .cyber-stage-plate {
+  opacity: 0;
+  pointer-events: none;
+}
+
 body.style-cyber .fighter-svg-box:has(.cyber-hires-svg) {
   transform-origin: bottom center;
 }
@@ -951,15 +963,63 @@ body.style-cyber.daylight .home-word-chip {
   border-color: #090d16;
   color: #090d16;
 }
-body.style-cyber.daylight .btn-style-cyber-on {
+body.style-cyber.daylight .icon-btn.btn-style-cyber-on {
+  background: #090d16 !important;
+  color: #00f0ff !important;
+  border-color: #090d16 !important;
+  box-shadow: 3px 3px 0 #ff2a85;
+}
+body.style-cyber.daylight .hero-title-en {
   background: #090d16;
-  color: #00f0ff;
   border-color: #090d16;
+  color: #fde047;
+}
+body.style-cyber.daylight .hero-role-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #090d16;
+  vertical-align: middle;
+}
+body.style-cyber.daylight .res-nearmiss-banner {
+  background: #ffedd5;
+  border-color: #ea580c;
+  color: #9a3412;
+}
+body.style-cyber.daylight .combo-badge {
+  color: #fde047;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.92);
+}
+body.style-cyber.daylight .combo-badge.tier-2 { color: #7dd3fc; }
+body.style-cyber.daylight .combo-badge.tier-3 { color: #fde047; }
+body.style-cyber.daylight .combo-badge.tier-4 { color: #fb923c; }
+body.style-cyber.daylight .combo-badge.tier-5 {
+  color: #fca5a5;
+  text-shadow: 0 0 10px rgba(239, 68, 68, 0.9), 0 2px 4px #000;
+}
+body.style-cyber.daylight .combo-badge.tier-6 {
+  color: #ffffff;
+  text-shadow: 0 0 12px #fde047, 0 2px 6px #000;
 }
 body.style-cyber.daylight .shield-tag {
   background: #fef3c7;
   color: #92400e;
   border-color: #d97706;
+}
+body.style-cyber.daylight .badge.gold {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #d97706;
+}
+body.style-cyber.daylight .roster-chip.zakk-chip {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #d97706;
+}
+body.style-cyber.daylight .roster-chip.active {
+  background: #be125d;
+  border-color: #090d16;
+  color: #ffffff;
 }
 
 /* Sleek Editorial Quiz Deck in Style 2 (Harmonized Visual Weight with 49% Upper Stage!) */

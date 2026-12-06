@@ -26,13 +26,13 @@ body.style-shonen {
   --text-main: #1c1917;
   --text-sub: #44403c;
   --text-muted: #57534e;
-  --p1: #ea580c;
-  --p1-soft: rgba(234, 88, 12, 0.16);
-  --p2: #0284c7;
-  --p2-soft: rgba(2, 132, 199, 0.16);
+  --p1: #c2410c;
+  --p1-soft: rgba(194, 65, 12, 0.16);
+  --p2: #0369a1;
+  --p2-soft: rgba(3, 105, 161, 0.16);
   --gold: #d97706;
-  --gold-bright: #f59e0b;
-  --ok: #16a34a;
+  --gold-bright: #92400e;
+  --ok: #15803d;
   --err: #dc2626;
   --btn-bg: #ffffff;
   --btn-hover: #fef3c7;
@@ -293,6 +293,12 @@ body.style-shonen .hero-stats-body {
   grid-template-columns: 164px 1fr;
 }
 
+@media (max-width: 440px) {
+  body.style-shonen .hero-stats-body {
+    grid-template-columns: 1fr;
+  }
+}
+
 body.style-shonen .hero-live-stage {
   width: 164px;
   height: 210px;
@@ -435,6 +441,10 @@ body.style-shonen .combo-badge {
   font-weight: 900;
   text-shadow: none;
   box-shadow: 0 2px 0 #1c1917;
+}
+
+body.style-shonen .combo-badge:empty {
+  display: none;
 }
 
 body.style-shonen .shield-tag {
@@ -857,19 +867,19 @@ body.style-shonen .super-trigger {
 }
 
 body.style-shonen .super-trigger.p1 {
-  background: linear-gradient(135deg, #f59e0b 0%, #dc2626 100%);
+  background: linear-gradient(135deg, #b45309 0%, #b91c1c 100%);
   border-color: #1c1917;
   box-shadow: 0 0 0 2px #fef08a, 0 3px 0 #1c1917;
 }
 
 body.style-shonen .super-trigger.p2 {
-  background: linear-gradient(135deg, #0ea5e9 0%, #1d4ed8 100%);
+  background: linear-gradient(135deg, #0369a1 0%, #1d4ed8 100%);
   border-color: #1c1917;
   box-shadow: 0 0 0 2px #bae6fd, 0 3px 0 #1c1917;
 }
 
 body.style-shonen .super-trigger.heal {
-  background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);
+  background: linear-gradient(135deg, #047857 0%, #15803d 100%);
   border-color: #1c1917;
   box-shadow: 0 3px 0 #1c1917;
   font-size: clamp(12px, 1.35vw, 14px);
@@ -906,13 +916,18 @@ body.style-shonen .res-card {
   color: #1c1917;
 }
 
+body.style-shonen .res-combo-badge:not(.tier-6) {
+  color: #78350f;
+  background: #fef3c7;
+  border-color: #b45309;
+}
 body.style-shonen .res-combo-badge.tier-1 {
-  color: #1e293b;
+  color: #0f172a;
   background: #f1f5f9;
-  border-color: #64748b;
+  border-color: #475569;
 }
 body.style-shonen .res-combo-badge.tier-2 {
-  color: #92400e;
+  color: #78350f;
   background: #fef3c7;
   border-color: #d97706;
 }
@@ -920,6 +935,16 @@ body.style-shonen .res-combo-badge.tier-3 {
   color: #9a3412;
   background: #ffedd5;
   border-color: #ea580c;
+}
+body.style-shonen .res-combo-badge.tier-4 {
+  color: #831843;
+  background: #fce7f3;
+  border-color: #db2777;
+}
+body.style-shonen .res-combo-badge.tier-5 {
+  color: #7f1d1d;
+  background: linear-gradient(90deg, #fee2e2, #f3e8ff);
+  border-color: #b91c1c;
 }
 body.style-shonen .btn-accent {
   border: 2.5px solid #1c1917;

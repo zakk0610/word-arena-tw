@@ -1188,7 +1188,7 @@ export const CYBER_HERO_META = {
     titleEn: 'THE NEON ARCHER',
     color: '#00f5a0',
     accent: '#00f0ff',
-    superName: '全息星矢齊射',
+    superName: '全像星矢齊射',
     superEn: 'HOLO BARRAGE',
     superSub: '光能箭雨連射'
   },
@@ -2418,10 +2418,102 @@ export function renderSuperCutinSvg(hero, gender = 'm', mode = 'attack') {
   </svg>`;
 }
 
-export function renderBattleHeroSvg(hero, gender) {
-  const raw = hero.svg(gender, { includeStates: true });
+function buildMutationOverlayParts(mutationId, isCyber = false) {
+  const cyH = isCyber ? 46 : 58;
+  const hIn = isCyber ? 74 : 70;
+  const hOut = isCyber ? 46 : 44;
+  const hY = isCyber ? 22 : 34;
+  const hTip = isCyber ? 2 : 8;
+  const map = {
+    demon: {
+      bg:
+        `<path d="M${hIn} ${hY}C${hOut + 10} ${hY - 4} ${hOut - 2} ${hY - 12} ${hOut + 4} ${hTip}c6 9 16 12 32 14zM${180 - hIn} ${hY}C${170 - hOut} ${hY - 4} ${182 - hOut} ${hY - 12} ${176 - hOut} ${hTip}c-6 9-16 12-32 14z" fill="#813" stroke="#102" stroke-width="2"/>` +
+        `<path d="M${hIn - 2} ${hY - 4}C${hOut + 12} ${hY - 7} ${hOut + 4} ${hY - 11} ${hOut + 6} ${hTip + 3}M${182 - hIn} ${hY - 4}C${168 - hOut} ${hY - 7} ${176 - hOut} ${hY - 11} ${174 - hOut} ${hTip + 3}" fill="none" stroke="#f78" stroke-width="1.4"/>` +
+        '<path class="mut-part-flicker" d="M36 164C20 138 22 98 38 72c2 20 12 24 16 10 8-20 22-36 36-44 14 8 28 24 36 44 4 14 14 10 16-10 16 26 18 66 2 92-18 10-90 10-108 0z" fill="#62a" opacity=".42" stroke="#f46" stroke-opacity=".65" stroke-width="1.4"/>',
+      fg:
+        '<path class="mut-part-flicker" d="M22 144c-10-16-4-34 6-46-2 14 5 22 3 38zM158 142c10-16 4-34-6-46 2 14-5 22-3 38z" fill="#62a" opacity=".82" stroke="#f46" stroke-width="1.3"/>' +
+        '<g class="mut-part-float" fill="#c8f"><circle cx="26" cy="64" r="2.2"/><circle cx="154" cy="58" r="2"/></g>'
+    },
+    inferno: {
+      bg:
+        '<g class="mut-part-flicker">' +
+        '<path d="M34 162C18 132 24 88 40 60c2 16 10 18 14 4 8-24 22-46 36-58 14 12 28 34 36 58 4 14 12 12 14-4 16 28 22 72 6 102-20 10-92 10-112 0z" fill="#f71" opacity=".52" stroke="#f97316" stroke-opacity=".7" stroke-width="1.5"/>' +
+        '<path d="M46 158c-8-26 2-56 14-76 4 12 10 10 14-4 6-18 10-32 16-44 6 12 10 26 16 44 4 14 10 16 14 4 12 20 22 50 14 76-18 8-70 8-88 0z" fill="#fe8" opacity=".44"/></g>',
+      fg:
+        '<path class="mut-part-float" d="M24 54l4 6-4 6-4-6zM156 46l4 6-4 6-4-6zM18 112l3 5-3 5-3-5zM162 104l3 5-3 5-3-5z" fill="#fe8" stroke="#f71"/>'
+    },
+    frost: {
+      bg:
+        `<circle cx="90" cy="${cyH + 10}" r="58" fill="none" stroke="#bef" stroke-width="2" stroke-dasharray="10 6" opacity=".85"/>` +
+        `<path class="mut-part-float" d="M90 2l8 18-8 10-8-10zM30 42l16 10-6 14-14-12zM150 42l-16 10 6 14 14-12zM22 92l18 4-8 14-14-8zM158 92l-18 4 8 14 14-8z" fill="#bef" opacity=".86" stroke="#08c" stroke-width="1.4"/>`,
+      fg:
+        '<path class="mut-part-float" d="M26 62l5 10-6 10-5-10zM154 62l5 10-6 10-5-10zM22 120l4 8-4 7-4-7zM158 118l4 8-4 7-4-7z" fill="#e0f2fe" stroke="#08c" stroke-width="1.2"/>' +
+        '<path class="mut-part-twinkle" d="M36 24l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM144 24l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff"/>'
+    },
+    volt: {
+      bg:
+        '<circle cx="90" cy="88" r="68" fill="none" stroke="#2de" stroke-width="1.6" stroke-dasharray="12 10" opacity=".55"/>' +
+        '<path class="mut-part-zap" d="M44 20l18-10 12 10 16-14 16 14 12-10 18 10" fill="none" stroke="#fc1" stroke-width="2.4"/>',
+      fg:
+        '<g class="mut-part-zap" fill="none">' +
+        '<path d="M18 44l16 12-10 12 14 16-12 14M158 132l-14-8 6 16" stroke="#2de" stroke-width="3"/>' +
+        '<path d="M162 38l-16 16 12 10-16 20 12 12M22 134l14-8-6 16" stroke="#fc1" stroke-width="2.5"/>' +
+        '<path d="M18 44l16 12-10 12 14 16-12 14M162 38l-16 16 12 10-16 20 12 12" stroke="#fff"/></g>'
+    },
+    phantom: {
+      bg:
+        '<ellipse cx="90" cy="118" rx="76" ry="18" fill="none" stroke="#a5f" stroke-width="2.2" stroke-dasharray="14 8" opacity=".78" transform="rotate(-9 90 118)"/>' +
+        '<ellipse cx="90" cy="64" rx="66" ry="14" fill="none" stroke="#3d9" stroke-width="1.8" stroke-dasharray="10 10" opacity=".72" transform="rotate(8 90 64)"/>',
+      fg:
+        '<path class="mut-part-float" d="M24 54c-6-10 2-20 6-28 2 10 8 18 2 28-3 4-5 4-8 0z" fill="#3d9" stroke="#054"/>' +
+        '<path class="mut-part-float" d="M152 76c-6-10 2-20 6-28 2 10 8 18 2 28-3 4-5 4-8 0zM22 124c-4-7 1-14 4-20 1 7 5 13 1 20-2 3-3 3-5 0z" fill="#c8f" stroke="#306"/>'
+    },
+    golden: {
+      bg:
+        '<g class="mut-golden-halo" fill="none">' +
+        `<circle cx="90" cy="${cyH}" r="54" stroke="#fc1" stroke-width="2.8" stroke-dasharray="12 5"/>` +
+        `<circle cx="90" cy="${cyH}" r="44" stroke="#fe8" stroke-width="1.6" opacity=".82"/>` +
+        `<path d="M90 ${cyH - 60}v10M44 ${cyH - 42}l8 8M136 ${cyH - 42}l-8 8M26 ${cyH}h10M154 ${cyH}h-10" stroke="#fd4" stroke-width="2"/></g>`,
+      fg:
+        '<path class="mut-part-twinkle" d="M26 30l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM154 28l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM22 108l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM158 104l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffc" stroke="#c80"/>'
+    },
+    void: {
+      bg:
+        '<g class="mut-void-sigil">' +
+        '<circle cx="90" cy="88" r="76" fill="none" stroke="#c8f" stroke-width="2.2" stroke-dasharray="14 6 4 6"/>' +
+        '<circle cx="90" cy="88" r="66" fill="none" stroke="#f46" stroke-width="1.5" stroke-dasharray="6 8"/>' +
+        '<path d="M90 4l4 10-4 4-4-4zM90 172l4-10-4-4-4 4zM6 88l10-4 4 4-4 4zM174 88l-10-4-4 4 4 4z" fill="#c8f"/>' +
+        '<path d="M36 30l4 4-4 4-4-4zM144 30l4 4-4 4-4-4zM36 138l4 4-4 4-4-4zM144 138l4 4-4 4-4-4z" fill="#f78"/></g>' +
+        `<path d="M${hIn} ${hY + 2}C${hOut + 4} ${hY - 2} ${hOut - 10} ${hY - 12} ${hOut - 4} ${hTip}c8 9 20 12 38 14zM${180 - hIn} ${hY + 2}C${176 - hOut} ${hY - 2} ${190 - hOut} ${hY - 12} ${184 - hOut} ${hTip}c-8 9-20 12-38 14z" fill="#419" stroke="#101" stroke-width="2.2"/>` +
+        `<path d="M${hIn - 2} ${hY - 2}C${hOut + 8} ${hY - 5} ${hOut - 2} ${hY - 10} ${hOut} ${hTip + 3}M${182 - hIn} ${hY - 2}C${172 - hOut} ${hY - 5} ${182 - hOut} ${hY - 10} ${180 - hOut} ${hTip + 3}" fill="none" stroke="#f46" stroke-width="1.6"/>`,
+      fg:
+        '<path class="mut-part-twinkle" d="M24 44l3 6 6 3-6 3-3 6-3-6-6-3 6-3zM156 44l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" fill="#f78" stroke="#fe8"/>' +
+        '<path class="mut-part-float" d="M20 124l4-8 4 8-4 6zM160 124l4-8 4 8-4 6z" fill="#c8f" stroke="#419"/>'
+    }
+  };
+  const entry = mutationId && map[mutationId];
+  if (!entry) return null;
+  return {
+    bg: `<g class="mutation-fx-bg mut-${mutationId}">${entry.bg}</g>`,
+    fg: `<g class="mutation-fx mut-${mutationId}">${entry.fg}</g>`
+  };
+}
+
+export function renderBattleHeroSvg(hero, gender, mutationId = null) {
+  let out = hero.svg(gender, { includeStates: true });
+  if (!/<svg[^>]*\bpreserveAspectRatio=/i.test(out)) {
+    out = out.replace('viewBox="0 0 180 180"', 'viewBox="0 0 180 180" preserveAspectRatio="xMidYMax meet"');
+  }
   const layers = buildHeroDamageLayers(hero, gender);
-  return raw.replace('</svg>', layers + '</svg>');
+  const mutParts = buildMutationOverlayParts(mutationId, Boolean(hero && hero.isCyber));
+  if (mutParts) {
+    if (out.includes('<image')) {
+      out = out.replace('<image', mutParts.bg + '\n    <image');
+    } else {
+      out = out.replace(/(<svg[^>]*>)/, `$1${mutParts.bg}`);
+    }
+  }
+  return out.replace('</svg>', layers + (mutParts ? mutParts.fg : '') + '</svg>');
 }
 
 const _preloadedSpriteUrls = new Set();

@@ -1,7 +1,7 @@
 /* ================= BATTLE ENGINE MODULE (LIFECYCLE & FACADE) ================= */
 import { HEROES, getHero, renderBattleHeroSvg, preloadHeroSprites, hydrateBattleSprites } from './heroes.js';
 import { STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
-import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
+import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, generateEndlessFloor, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
 import { unlockAudio, SFX, BGM, cancelSpeech } from './audio.js';
 import { clearVfx, resizeVfxCanvas, startVfxLoop, vfxEffects, vfxParticles } from './vfx.js';
 import { $, escapeHtml, shuffle, showToast, showView } from './ui.js';
@@ -14,7 +14,7 @@ import {
   cleanupBattleResources
 } from './battle-timers.js';
 import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt } from './battle-questions.js';
-import { updateAllHud, updateTurnVisual, battleTick, scheduleAiMove } from './battle-hud.js';
+import { updateAllHud, updateTurnVisual, battleTick, scheduleAiMove, finishBattle } from './battle-hud.js';
 
 export * from './battle-timers.js';
 export * from './battle-questions.js';
@@ -71,7 +71,7 @@ const isValidWb = (w) => w && w.count > 0 && (w.mathModes.length > 0 || (w.clock
 
 // Returns { wb1, wb2 } or null (after showing the reason) when the selected banks can't start a match
 function validateSelectedWordbanks(state) {
-  const isSingle = state.policy.playMode === 'ai' || state.policy.playMode === 'solo';
+  const isSingle = state.policy.playMode === 'ai' || state.policy.playMode === 'solo' || state.policy.playMode === 'endless';
   const useSplit = !isSingle && !!state.policy.splitWb;
   const wb1 = getSelectedWb(state.selectedWbIds);
   const wb2 = useSplit ? getSelectedWb(state.selectedWbIdsP2) : wb1;
@@ -127,7 +127,9 @@ function buildSoloLineup(p1HeroId, hpScale, soloOpts) {
 function resolveMatchSetup(state, soloOpts = null) {
   const p = state.policy;
   const artStyle = p.artStyle === 'style2' ? 'style2' : 'style1';
-  const isSolo = p.playMode === 'solo';
+  const isDrill = !!(soloOpts?.drillWords?.length);
+  const isEndless = p.playMode === 'endless' && !isDrill;
+  const isSolo = p.playMode === 'solo' || p.playMode === 'endless';
   const hpScale = (p.maxHp || 2000) / 2000;
   const baseH1 = getHero(state.p1Hero, artStyle);
   const g1 = state.p1Gender || baseH1.defaultGender || 'm';
@@ -138,6 +140,39 @@ function resolveMatchSetup(state, soloOpts = null) {
   const mechaHero = getHero('zakk_mecha', artStyle);
   const h1 = s1.zakkBuff ? mechaHero : baseH1;
 
+  if (isEndless) {
+    const floor1 = generateEndlessFloor(1, {
+      p1HeroId: baseH1.id,
+      hpScale,
+      recentHeroIds: [],
+      recentMutations: [],
+      heroIds: HEROES.map(h => h.id)
+    });
+    const h2 = getHero(floor1.heroId, artStyle);
+    const g2 = floor1.gender || h2.defaultGender || 'f';
+    const s2 = getHeroStats(h2.id, '');
+    const mut = floor1.mutation;
+    const prefix = mut ? (artStyle === 'style2' ? mut.prefix2 : mut.prefix1) : '';
+    return {
+      p,
+      isSolo: true,
+      isEndless: true,
+      isDrill: false,
+      soloLineup: [floor1],
+      soloStartIdx: 0,
+      activeStage: floor1,
+      artStyle,
+      aiTier,
+      stageTheme: floor1.theme,
+      themeCfg: getStageTheme(floor1.theme, artStyle),
+      h1, h2, g1, g2, s1, s2,
+      rawName1,
+      rawName2: '',
+      name1: rawName1 || h1.short,
+      name2: mut ? `${prefix}・${h2.short}` : h2.short
+    };
+  }
+
   if (isSolo) {
     const soloLineup = buildSoloLineup(baseH1.id, hpScale, soloOpts);
     const startIdx = soloOpts?.retryFrom ? Math.min(soloLineup.length - 1, Math.max(0, soloOpts.retryFrom.stageIdx || 0)) : 0;
@@ -146,10 +181,10 @@ function resolveMatchSetup(state, soloOpts = null) {
     const g2 = activeStage.gender || h2.defaultGender || 'f';
     const s2 = getHeroStats(h2.id, '');
     const stageTheme = activeStage.theme;
-    const isDrill = !!(soloOpts?.drillWords?.length);
     return {
       p,
       isSolo: true,
+      isEndless: false,
       isDrill,
       soloLineup,
       soloStartIdx: startIdx,
@@ -174,6 +209,7 @@ function resolveMatchSetup(state, soloOpts = null) {
   return {
     p,
     isSolo: false,
+    isEndless: false,
     isDrill: false,
     artStyle,
     aiTier,
@@ -188,24 +224,52 @@ function resolveMatchSetup(state, soloOpts = null) {
 }
 
 function createBattleState(setup, wb1, wb2, soloOpts = null) {
-  const { p, isSolo, isDrill, h1, h2, g1, g2, s1, s2, rawName1, rawName2 } = setup;
+  const { p, isSolo, isEndless, isDrill, h1, h2, g1, g2, s1, s2, rawName1, rawName2 } = setup;
   const hpScale = (p.maxHp || 2000) / 2000;
   const baseTime = isSolo ? (p.soloTimeLimit ?? 0) : (p.timeLimit || 0);
   const p1 = createPlayerState(1, setup.name1, h1, s1, Math.round(s1.hp * hpScale), baseTime, p.p1DmgMult, g1, p.p1BonusTime || 0, rawName1);
   const p2MaxHp = isSolo ? setup.activeStage.hp : Math.round(s2.hp * hpScale);
   const p2 = createPlayerState(2, setup.name2, h2, s2, p2MaxHp, baseTime, p.p2DmgMult, g2, p.p2BonusTime || 0, rawName2);
-  if (isSolo) p2.shield = false;
+  if (isSolo) p2.shield = isEndless ? !!setup.activeStage?.hasShield : false;
 
   let solo = null;
-  if (isSolo) {
+  if (isEndless) {
+    const floor1 = setup.activeStage;
+    solo = {
+      isEndless: true,
+      floor: floor1.floor || 1,
+      clearedFloors: 0,
+      stageIdx: 0,
+      totalStages: Infinity,
+      isDrill: false,
+      drillTotal: 0,
+      drillRemaining: [],
+      lineup: [floor1],
+      currentFloorCfg: floor1,
+      recentHeroIds: [floor1.heroId],
+      recentMutations: floor1.mutationId && floor1.mutationId !== 'void' ? [floor1.mutationId] : [],
+      blessings: { atkBonus: 0, ultBonus: 0, maxHints: 2 },
+      awaitingBlessing: false,
+      phantomShield: !!floor1.phantomShield,
+      voltHits: 0,
+      hintsLeft: 2,
+      bossHits: 0,
+      bossCharged: false,
+      awaitingContinue: false,
+      stageAdvancing: false,
+      seenWords: new Set()
+    };
+  } else if (isSolo) {
     const drillRemaining = isDrill ? soloOpts.drillWords.map(w => ({ ...w })) : [];
     solo = {
+      isEndless: false,
       stageIdx: setup.soloStartIdx,
       totalStages: setup.soloLineup.length,
       isDrill,
       drillTotal: drillRemaining.length,
       drillRemaining,
       lineup: setup.soloLineup,
+      awaitingBlessing: false,
       hintsLeft: 2,
       bossHits: 0,
       bossCharged: false,
@@ -263,6 +327,8 @@ function resetBattleOverlays() {
   }
   window.focus?.();
   $('modal-pause').classList.add('hidden');
+  $('btn-endless-finish')?.classList.add('hidden');
+  $('endless-blessing-overlay')?.classList.add('hidden');
   $('modal-result').classList.add('hidden');
   $('ko-banner').classList.add('hidden');
   $('combo-callout-p1').classList.remove('show');
@@ -289,17 +355,20 @@ function renderStagePlate(elId, hero, artStyle) {
 
 // Apply stage background theme, panoramic vector scene and gendered fighters with battle-damage layers
 function renderArena(setup) {
-  const { artStyle, stageTheme, themeCfg, h1, h2, g1, g2, s1, s2, isSolo, activeStage } = setup;
+  const { artStyle, stageTheme, themeCfg, h1, h2, g1, g2, s1, s2, isSolo, isEndless, activeStage } = setup;
   const stageEl = $('arena-stage');
-  stageEl.className = `arena-stage ${themeCfg.stageClass}`;
+  const deepCls = (isEndless && activeStage?.deepStage) ? ` endless-deep-${activeStage.deepStage}` : '';
+  stageEl.className = `arena-stage ${themeCfg.stageClass}${deepCls}`;
   $('arena-scene').innerHTML = getStageSceneSvg(stageTheme, artStyle);
 
   resetAttackAnims();
+  const mutId = isEndless ? (activeStage?.mutationId || null) : null;
   $('fighter-svg-p1').innerHTML = renderBattleHeroSvg(h1, g1);
-  $('fighter-svg-p2').innerHTML = renderBattleHeroSvg(h2, g2);
+  $('fighter-svg-p2').innerHTML = renderBattleHeroSvg(h2, g2, mutId);
   $('fighter-p1').className = 'fighter-wrap p1 hp-full' + (s1.zakkBuff ? ' zakk-giant zakk-aura' : '');
   const isBoss = isSolo ? !!activeStage?.boss : stageTheme === 'ai-hard';
-  $('fighter-p2').className = 'fighter-wrap p2 hp-full' + (isBoss ? ' boss-aura' : '') + (s2.zakkBuff ? ' zakk-giant zakk-aura' : '');
+  const mutCls = mutId ? ` mut-${mutId}` : '';
+  $('fighter-p2').className = 'fighter-wrap p2 hp-full' + (isBoss ? ' boss-aura' : '') + mutCls + (s2.zakkBuff ? ' zakk-giant zakk-aura' : '');
 
   // Defer invisible DMG/KO/Cut-In preloading ~950ms into the 3-2-1 countdown so Stage & Standing sprites get exclusive first-second 4G bandwidth
   scheduleBattleTimer(() => {
@@ -320,11 +389,19 @@ function resolveSubjectLabel(wb, qType) {
 }
 
 function renderBattleLabels(setup) {
-  const { p, isSolo, isDrill, activeStage, soloStartIdx, soloLineup, aiTier, stageTheme, themeCfg, h1, h2, s1, s2, rawName1, rawName2, name2 } = setup;
+  const { p, isSolo, isEndless, isDrill, activeStage, soloStartIdx, soloLineup, aiTier, stageTheme, themeCfg, artStyle, h1, h2, s1, s2, rawName1, rawName2, name2 } = setup;
   $('hud-p1-name').textContent = rawName1
     ? `${s1.zakkBuff ? '👑 ' : ''}${rawName1} · ${h1.short}`
     : h1.short;
-  if (isSolo) {
+  if (isEndless) {
+    const mut = activeStage?.mutation;
+    if (mut) {
+      const prefix = artStyle === 'style2' ? mut.prefix2 : mut.prefix1;
+      $('hud-p2-name').textContent = `${mut.icon} ${prefix}・${h2.short}`;
+    } else {
+      $('hud-p2-name').textContent = `🟢 ${h2.short}`;
+    }
+  } else if (isSolo) {
     $('hud-p2-name').textContent = isDrill
       ? `⚔️ ${h2.short}`
       : (activeStage?.boss
@@ -365,20 +442,24 @@ function renderBattleLabels(setup) {
   });
 
   const subjLbl = resolveSubjectLabel(ctx.battle?.wb, p.qType);
-  const modeBadgeBase = isSolo
-    ? (isDrill
-        ? `⚔️ 錯題特訓 · 剩 ${ctx.battle?.solo?.drillRemaining?.length || 0} 題`
-        : `第 ${soloStartIdx + 1}/${soloLineup.length} 關 · ${subjLbl}`)
-    : `${themeCfg.badge} · ${subjLbl}`;
+  const modeBadgeBase = isEndless
+    ? `第 ${activeStage?.floor || 1} 層 · ${subjLbl}`
+    : (isSolo
+        ? (isDrill
+            ? `⚔️ 錯題特訓 · 剩 ${ctx.battle?.solo?.drillRemaining?.length || 0} 題`
+            : `第 ${soloStartIdx + 1}/${soloLineup.length} 關 · ${subjLbl}`)
+        : `${themeCfg.badge} · ${subjLbl}`);
   if (ctx.battle) ctx.battle.modeBadgeBase = modeBadgeBase;
   $('hud-mode-badge').textContent = modeBadgeBase;
-  $('battle-footer-hint').textContent = isSolo
-    ? '單人闖關：A/S/D/F 或 1-4 答題 ｜ 滿能量 Q/空白 必殺 · W/E 補血 ｜ H 提示'
-    : (p.playMode === 'turn'
-        ? '輪流作答：輪到亮起的一方作答！集滿能量可選「⚡必殺技」或「💚補血」'
-        : (p.playMode === 'ai'
-            ? '單人挑戰 AI：A/S/D/F 或 1/2/3/4 答題 ｜ 滿能量 Q/空白鍵 必殺，W/E 補血'
-            : '雙人對戰 ｜ 1P：A/S/D/F，滿能量 Q 必殺 / W/E 補血 ｜ 2P：J/K/L/;，滿能量 P 必殺 / [ 鍵補血'));
+  $('battle-footer-hint').textContent = isEndless
+    ? '無限闖關：A/S/D/F 或 1-4 答題 ｜ 滿能量 Q/空白 必殺 · W/E 補血 ｜ H 提示'
+    : (isSolo
+        ? '單人闖關：A/S/D/F 或 1-4 答題 ｜ 滿能量 Q/空白 必殺 · W/E 補血 ｜ H 提示'
+        : (p.playMode === 'turn'
+            ? '輪流作答：輪到亮起的一方作答！集滿能量可選「⚡必殺技」或「💚補血」'
+            : (p.playMode === 'ai'
+                ? '單人挑戰 AI：A/S/D/F 或 1/2/3/4 答題 ｜ 滿能量 Q/空白鍵 必殺，W/E 補血'
+                : '雙人對戰 ｜ 1P：A/S/D/F，滿能量 Q 必殺 / W/E 補血 ｜ 2P：J/K/L/;，滿能量 P 必殺 / [ 鍵補血')));
 
   // Sync initial timer text immediately before READY countdown so unlimited solo never flashes "10.0s"
   [1, 2].forEach(side => {
@@ -403,8 +484,8 @@ export function startBattle(modeOverride = false, soloOpts = null) {
   unlockAudio();
 
   const { state } = ctx;
-  if (modeOverride === 'solo') {
-    state.policy.playMode = 'solo';
+  if (modeOverride === 'solo' || modeOverride === 'endless') {
+    state.policy.playMode = modeOverride;
     saveState();
   } else if (modeOverride === true) {
     state.policy.playMode = 'ai';
@@ -438,8 +519,8 @@ export function startBattle(modeOverride = false, soloOpts = null) {
 
 export function retrySoloCurrentStage() {
   const prev = ctx.battle;
-  if (!prev || !prev.solo || prev.solo.isDrill) {
-    startBattle('solo');
+  if (!prev || !prev.solo || prev.solo.isDrill || prev.solo.isEndless) {
+    startBattle(prev?.solo?.isEndless ? 'endless' : 'solo');
     return;
   }
   const p1 = prev.players[1];
@@ -462,20 +543,38 @@ export function retrySoloCurrentStage() {
 export function startSoloWrongDrill() {
   const prev = ctx.battle;
   if (!prev || !prev.players?.[1]) return;
-  const unfixed = (prev.players[1].wrongList || [])
-    .filter(w => !w.fixed)
-    .map(w => w.rawWord || { en: w.en, zh: w.zh, isMath: !!w.isMath, isClock: !!w.isClock });
+  const targetMode = (prev.solo?.isEndless || ctx.state.policy.playMode === 'endless') ? 'endless' : 'solo';
+  const unfixed = prev.solo?.isDrill
+    ? (prev.solo.drillRemaining || []).map(w => ({ ...w }))
+    : (prev.players[1].wrongList || [])
+        .filter(w => !w.fixed)
+        .map(w => w.rawWord || { en: w.en, zh: w.zh, isMath: !!w.isMath, isClock: !!w.isClock });
   if (!unfixed.length) {
-    startBattle('solo');
+    startBattle(targetMode);
     return;
   }
-  startBattle('solo', { drillWords: unfixed });
+  startBattle(targetMode, { drillWords: unfixed });
+}
+
+export function finishEndlessEarly() {
+  const battle = ctx.battle;
+  if (!battle || battle.ended || !battle.solo?.isEndless) return;
+  battle.paused = false;
+  battle.pausedAt = 0;
+  battle.solo.awaitingBlessing = false;
+  $('modal-pause')?.classList.add('hidden');
+  $('btn-endless-finish')?.classList.add('hidden');
+  $('endless-blessing-overlay')?.classList.add('hidden');
+  finishBattle(1, { earlyCashOut: true });
 }
 
 export function togglePause(forcePaused) {
   const battle = ctx.battle;
   if (!battle || battle.ended) {
-    if (forcePaused === false) $('modal-pause')?.classList.add('hidden');
+    if (forcePaused === false) {
+      $('modal-pause')?.classList.add('hidden');
+      $('btn-endless-finish')?.classList.add('hidden');
+    }
     return;
   }
 
@@ -487,6 +586,9 @@ export function togglePause(forcePaused) {
   if (nextPaused) {
     battle.paused = true;
     battle.pausedAt = now;
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
     BGM.stop();
     cancelSpeech();
     if (battle.aiTimer) {
@@ -502,6 +604,7 @@ export function togglePause(forcePaused) {
         }
       }
     }
+    $('btn-endless-finish')?.classList.toggle('hidden', !(battle.solo?.isEndless && !battle.ended));
     $('modal-pause')?.classList.remove('hidden');
   } else {
     unlockAudio();
@@ -523,6 +626,7 @@ export function togglePause(forcePaused) {
     if (battle.superFreeze && battle.superFreezeAt > 0) battle.superFreezeAt += pauseDur;
     if (battle.superFreeze && battle.superFreezeUntil > 0) battle.superFreezeUntil += pauseDur;
 
+    $('btn-endless-finish')?.classList.add('hidden');
     $('modal-pause')?.classList.add('hidden');
 
     if (battle.timers) {

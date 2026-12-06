@@ -85,9 +85,9 @@ export function getSuperReq(pl) {
 
 export function canSideUseSuper(battle, policy, side, opts = {}) {
   if (!battle || !battle.active || battle.paused || battle.superFreeze || battle.ended) return false;
-  if (battle.solo && (battle.solo.awaitingContinue || battle.solo.stageAdvancing)) return false;
+  if (battle.solo && (battle.solo.awaitingContinue || battle.solo.stageAdvancing || battle.solo.awaitingBlessing)) return false;
   const playMode = policy?.playMode;
-  if (playMode === 'solo' && side === 2) return false;
+  if ((playMode === 'solo' || playMode === 'endless') && side === 2) return false;
   if (playMode === 'ai' && side === 2 && !opts.allowAi) return false;
   const pl = battle.players?.[side];
   if (!pl || pl.energy < getSuperReq(pl)) return false;
@@ -176,7 +176,7 @@ function applyRevengeReward(pl, q, side) {
 
 function speakCorrectAnswer(q, side) {
   const { policy } = ctx.state;
-  const humanSide = side === 1 || (policy.playMode !== 'ai' && policy.playMode !== 'solo');
+  const humanSide = side === 1 || (policy.playMode !== 'ai' && policy.playMode !== 'solo' && policy.playMode !== 'endless');
   const speechOpts = policy.playMode === 'dual' ? { coalesceMs: 90 } : {};
   if (policy.autoTts && !q.isMath && !q.isClock && !isListenQType(q.dir) && humanSide) {
     speakWord(q.word.en, speechOpts);
@@ -185,18 +185,24 @@ function speakCorrectAnswer(q, side) {
   }
 }
 
+function getMutPrefix(battle, mut, fallback1, fallback2) {
+  const isCyber = battle?.artStyle === 'style2';
+  if (mut) return isCyber ? mut.prefix2 : mut.prefix1;
+  return isCyber ? fallback2 : fallback1;
+}
+
 export function continueFromSoloMemoryCard() {
   const battle = ctx.battle;
   if (!battle || !battle.solo || !battle.solo.awaitingContinue || battle.ended || battle.paused) return false;
-  battle.solo.awaitingContinue = false;
   const memEl = $('memory-card-p1');
-  if (memEl) {
-    memEl.classList.add('hidden');
-    memEl.classList.remove('solo-interactive');
-  }
+  if (!memEl || memEl.classList.contains('hidden')) return false;
+  battle.solo.awaitingContinue = false;
+  memEl.classList.add('hidden');
+  memEl.classList.remove('solo-interactive');
   const p1 = battle.players[1];
   if (p1) p1.lockUntil = 0;
   SFX.uiPop();
+  updateAllHud();
   nextQuestion(1);
   return true;
 }
@@ -219,25 +225,39 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl, onImpactDo
   }
   let { speedCrit, luckyCrit, bonusMult, critTag } = rollCritBonus(pl, q, elapsedMs);
 
-  // 第 3 關魔王破招機制：蓄力回合答對直接斷招、+2 能量並提升傷害
+  const stageCfg = solo ? (solo.isEndless ? solo.currentFloorCfg : solo.lineup[solo.stageIdx]) : null;
+  const mutId = (solo && solo.isEndless) ? (stageCfg?.mutationId || null) : null;
+
+  // 魔王（每 2 擊）與無限雷煞（每 3 擊）破招機制：蓄力回合答對直接斷招、+2 能量並提升傷害
   let bossBroken = false;
   if (solo && !solo.isDrill) {
-    const stageCfg = solo.lineup[solo.stageIdx];
-    if (stageCfg?.boss) {
+    const canCharge = !!(stageCfg?.boss || mutId === 'volt');
+    if (canCharge) {
+      const hitsNeeded = stageCfg?.boss ? 2 : 3;
       if (solo.bossCharged) {
         solo.bossCharged = false;
         solo.bossHits = 0;
+        solo.voltHits = 0;
         bossBroken = true;
         bonusMult = Math.min(2.5, bonusMult * 1.6);
         critTag = '💥 破招暴擊';
       } else {
-        solo.bossHits = (solo.bossHits || 0) + 1;
-        if (solo.bossHits >= 2) {
+        if (stageCfg?.boss) {
+          solo.bossHits = (solo.bossHits || 0) + 1;
+        } else {
+          solo.voltHits = (solo.voltHits || 0) + 1;
+        }
+        const curHits = stageCfg?.boss ? solo.bossHits : solo.voltHits;
+        if (curHits >= hitsNeeded) {
           solo.bossHits = 0;
+          solo.voltHits = 0;
           solo.bossCharged = true;
+          const voltPrefix = getMutPrefix(battle, stageCfg?.mutation, '雷煞', '超載');
+          const chargeText = stageCfg?.boss ? '🔥 魔王蓄力！' : `⚡ ${voltPrefix}蓄力！`;
+          const chargeColor = stageCfg?.boss ? '#fb923c' : '#38bdf8';
           scheduleBattleTimer(() => {
             if (ctx.battle && !ctx.battle.ended && ctx.battle.solo?.bossCharged) {
-              spawnFloatText(2, '🔥 魔王蓄力！', '#fb923c', -52);
+              spawnFloatText(2, chargeText, chargeColor, -52);
             }
           }, 420, { key: 'boss-charge-float' });
         }
@@ -266,7 +286,13 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl, onImpactDo
 
   const baseDmg = pl.combo >= 3 ? 220 : (pl.combo === 2 ? 150 : 100);
   const overdriveMult = getTurnOverdriveDmgMult(battle ? (battle.turnSpeedStage || 0) : 0);
-  let dmg = Math.round(baseDmg * (pl.stats.atk / 100) * pl.dmgMult * bonusMult * overdriveMult);
+  const atkBonusMult = (solo && solo.isEndless) ? (1 + (solo.blessings?.atkBonus || 0)) : 1;
+  let dmg = Math.round(baseDmg * (pl.stats.atk / 100) * pl.dmgMult * bonusMult * overdriveMult * atkBonusMult);
+
+  // 無限「霜獄／極寒」冰甲減傷：一般攻擊 -10%（必殺技無視）
+  if (mutId === 'frost') {
+    dmg = Math.max(10, Math.round(dmg * 0.9));
+  }
 
   // 單人錯題特訓收尾關：每答對 1 題即從剩餘清單移除，最後 1 題清零即過關
   if (solo && solo.isDrill) {
@@ -321,7 +347,7 @@ function resolveWrongAnswer(side, pl, opp, q, btnEl) {
 export function handleAnswer(side, choiceIdx, btnEl = null) {
   const battle = ctx.battle;
   if (!battle || !battle.active || battle.paused || battle.superFreeze || battle.ended) return;
-  if (battle.solo && (battle.solo.awaitingContinue || battle.solo.stageAdvancing)) return;
+  if (battle.solo && (battle.solo.awaitingContinue || battle.solo.stageAdvancing || battle.solo.awaitingBlessing)) return;
   const isTurnMode = ctx.state.policy.playMode === 'turn';
   if (isTurnMode && (battle.turnSide !== side || battle.turnTransitioning)) return;
 
@@ -377,7 +403,7 @@ export function handleAnswer(side, choiceIdx, btnEl = null) {
     // #6 答錯停留 1000ms 正解記憶卡（AI 側維持快速節奏 420ms）
     const delayMs = isCorrect ? 220 : (isAiSide ? 420 : 1000);
     scheduleBattleTimer(() => {
-      if (ctx.battle?.solo?.stageAdvancing || ctx.battle?.solo?.awaitingContinue) return;
+      if (ctx.battle?.solo?.stageAdvancing || ctx.battle?.solo?.awaitingContinue || ctx.battle?.solo?.awaitingBlessing) return;
       nextQuestion(side);
     }, delayMs, { key: `nextq-${side}` });
   }
@@ -459,18 +485,43 @@ export function onWrongOrTimeout(pl, opp, word) {
   // 單人闖關：敵方趁機發動反擊，並停留互動記憶卡讓孩子看懂再按「下一題 →」
   if (solo) {
     solo.awaitingContinue = true;
-    const stageCfg = solo.lineup[solo.stageIdx];
+    const stageCfg = solo.isEndless ? solo.currentFloorCfg : solo.lineup[solo.stageIdx];
+    const mutId = solo.isEndless ? (stageCfg?.mutationId || null) : null;
     const wasBossCharged = !!solo.bossCharged;
     if (wasBossCharged) {
       solo.bossCharged = false;
       solo.bossHits = 0;
+      solo.voltHits = 0;
     }
-    const baseCounter = solo.isDrill ? 140 : (stageCfg?.counterDmg || 200);
+    const baseCounter = solo.isDrill
+      ? 140
+      : (mutId === 'demon' ? (stageCfg?.counterDmg ?? 220) : (stageCfg?.baseCounterDmg ?? stageCfg?.counterDmg ?? 200));
     const counterDmg = wasBossCharged ? Math.round(baseCounter * 1.4) : baseCounter;
-    const impactDelay = triggerAttackAnimation(2, counterDmg, false, 1, wasBossCharged);
+    const counterTag = wasBossCharged
+      ? (stageCfg?.boss ? '🔥 魔王重擊' : `⚡ ${getMutPrefix(battle, stageCfg?.mutation, '雷煞', '超載')}重擊`)
+      : (mutId === 'demon' ? `😈 ${getMutPrefix(battle, stageCfg?.mutation, '魔化', '黑化')}重擊` : '');
+    const impactDelay = triggerAttackAnimation(2, counterDmg, false, 1, wasBossCharged || mutId === 'demon');
     const runCounter = () => {
       if (!ctx.battle || ctx.battle.ended) return;
-      applyDamage(pl, counterDmg, false, 1, wasBossCharged ? '🔥 魔王重擊' : '');
+      applyDamage(pl, counterDmg, false, 1, counterTag);
+      // 無限「狂焰／過熱」反擊灼傷（依血量倍率縮放，預設 -40，尊重 1 血爆盾與無敵）
+      if (!ctx.battle.ended && mutId === 'inferno') {
+        const burnDmg = stageCfg?.infernoBurn ?? 40;
+        const nowBurn = performance.now();
+        if (!(pl.invulnUntil && nowBurn < pl.invulnUntil)) {
+          if (pl.hp <= burnDmg && pl.shield) {
+            applyDamage(pl, burnDmg, false, 1, '🔥 灼傷');
+          } else {
+            pl.hp = Math.max(0, pl.hp - burnDmg);
+            spawnFloatText(pl.side, `🔥 灼傷 -${burnDmg}`, '#fb923c', -34);
+            if (pl.hp <= 0) {
+              const koPt = getFighterAnchor(pl.side);
+              triggerHitStop('#ffffff', koPt.x, koPt.y - 12, 160, true);
+              finishBattle(2);
+            }
+          }
+        }
+      }
       updateAllHud();
       if (!ctx.battle.ended && ctx.battle.solo?.awaitingContinue) {
         const memEl = $('memory-card-p1');
@@ -524,6 +575,9 @@ export function beginSuperFreeze(battle, durationMs, labelText) {
   const dur = Math.max(0, Number(durationMs) || 0);
   const targetUntil = now + dur;
   const alreadyFrozen = !!battle.superFreeze;
+  const prevUntil = alreadyFrozen ? (battle.superFreezeUntil || 0) : 0;
+  const extendsFreeze = !alreadyFrozen || targetUntil > prevUntil;
+
   battle.superFreeze = true;
   if (!alreadyFrozen || !battle.superFreezeAt) {
     battle.superFreezeAt = now;
@@ -539,12 +593,12 @@ export function beginSuperFreeze(battle, durationMs, labelText) {
   }
   $('quiz-deck')?.classList.add('super-frozen');
   const pill = $('quiz-freeze-pill');
-  if (pill && (!alreadyFrozen || targetUntil >= (battle.superFreezeUntil || 0))) {
+  if (pill && (!alreadyFrozen || targetUntil >= prevUntil)) {
     pill.textContent = labelText || '⚡ 必殺演出中 · 計時暫停';
     pill.classList.remove('hidden');
   }
   // Never let a shorter micro-freeze (e.g. 280ms shield clutch) cut short an active 1520ms Super Cut-In
-  if (!alreadyFrozen || targetUntil > (battle.superFreezeUntil || 0)) {
+  if (extendsFreeze) {
     battle.superFreezeUntil = targetUntil;
     scheduleBattleTimer(() => {
       endSuperFreeze();
@@ -572,6 +626,7 @@ function endSuperFreeze() {
     [1, 2].forEach(s => {
       const p = battle.players[s];
       if (!p) return;
+      p._invulnDuringSuperCast = false;
       if (p.qStartTime) {
         p.qStartTime = p.qStartTime >= freezeStart ? now : Math.min(now, p.qStartTime + frozenMs);
       }
@@ -582,7 +637,23 @@ function endSuperFreeze() {
           p.lockUntil = 0;
         }
       }
-      if (p.invulnUntil && p.invulnUntil > freezeStart) p.invulnUntil += frozenMs;
+      if (p.invulnUntil && p.invulnUntil > freezeStart) {
+        p.invulnUntil += frozenMs;
+        const remInvuln = Math.max(0, p.invulnUntil - now);
+        const fInv = $('fighter-p' + s);
+        if (fInv) {
+          if (remInvuln > 0) {
+            fInv.classList.add('invuln');
+            scheduleBattleTimer(() => fInv.classList.remove('invuln'), remInvuln, { key: `invuln-${s}` });
+          } else {
+            fInv.classList.remove('invuln');
+          }
+        }
+      }
+    });
+  } else {
+    [1, 2].forEach(s => {
+      if (battle.players?.[s]) battle.players[s]._invulnDuringSuperCast = false;
     });
   }
   if (!battle.ended && !battle.paused && battle.active && ctx.state.policy.playMode === 'turn' && battle._pendingTurnSpeakSide === battle.turnSide) {
@@ -617,6 +688,31 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
     portraitEl.innerHTML = renderSuperCutinSvg(pl.hero, pl.gender || 'm', mode);
   }
 
+  const scheduleCutinShow = () => {
+    const showBanner = () => {
+      battle.cutinRafId = null;
+      if (
+        ctx.battle &&
+        ctx.battle.matchId === battle.matchId &&
+        ctx.battle.superFreeze &&
+        !ctx.battle.ended &&
+        !ctx.battle.solo?.stageAdvancing &&
+        !ctx.battle.solo?.awaitingBlessing
+      ) {
+        banner.classList.add('show');
+      }
+    };
+    if (battle.cutinRafId && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(battle.cutinRafId);
+      battle.cutinRafId = null;
+    }
+    if (typeof requestAnimationFrame === 'function') {
+      battle.cutinRafId = requestAnimationFrame(showBanner);
+    } else {
+      showBanner();
+    }
+  };
+
   if (mode === 'heal') {
     const isHealCrit = Math.random() < 0.10;
     const healAmt = isHealCrit ? Math.round(pl.stats.mag * 1.5) : pl.stats.mag;
@@ -648,11 +744,7 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
         sfxEl.textContent = copy.cutinSfxHeal || '';
         sfxEl.classList.toggle('hidden', !copy.cutinSfxHeal);
       }
-      const showBanner = () => {
-        if (ctx.battle && ctx.battle.matchId === battle.matchId && !ctx.battle.ended) banner.classList.add('show');
-      };
-      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(showBanner);
-      else showBanner();
+      scheduleCutinShow();
       scheduleBattleTimer(() => banner.classList.remove('show'), 720, { key: 'cutin' });
     }
 
@@ -686,7 +778,10 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
   const cutinMs = isCyberCutin ? 920 : 880;
   const phase2Ms = isCyberCutin ? 960 : 920;
   const hitMs = isCyberCutin ? 1240 : 1160;
-  const dmg = Math.round(pl.stats.ult * pl.dmgMult * getTurnOverdriveDmgMult(battle.turnSpeedStage || 0));
+  const ultBonusMult = (battle.solo?.isEndless && side === 1)
+    ? (1 + (battle.solo.blessings?.ultBonus || 0))
+    : 1;
+  const dmg = Math.round(pl.stats.ult * pl.dmgMult * getTurnOverdriveDmgMult(battle.turnSpeedStage || 0) * ultBonusMult);
   const freezeMs = isCyberCutin ? 1580 : 1520;
   beginSuperFreeze(battle, freezeMs, copy.freezeAtk(pl.hero.superName));
   SFX.superCast(pl.hero.id, hitMs / 1000);
@@ -701,11 +796,7 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
       sfxEl.textContent = copy.cutinSfxAtk || '';
       sfxEl.classList.toggle('hidden', !copy.cutinSfxAtk);
     }
-    const showBanner = () => {
-      if (ctx.battle && ctx.battle.matchId === battle.matchId && !ctx.battle.ended) banner.classList.add('show');
-    };
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(showBanner);
-    else showBanner();
+    scheduleCutinShow();
     scheduleBattleTimer(() => banner.classList.remove('show'), cutinMs, { key: 'cutin' });
   }
 
@@ -728,29 +819,50 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfI
   const battle = ctx.battle;
   if (!battle || battle.ended) return;
   const now = performance.now();
-  // #2 真・爆盾 1.2 秒無敵反攻視窗保護
+  // #2 真・爆盾 1.2 秒無敵反攻視窗保護（若在必殺演出中途被前一擊殘影觸發爆盾，讓該發進行中的必殺技直接貫穿不浪費能量）
   if (target.invulnUntil && now < target.invulnUntil) {
-    SFX.shield();
-    spawnFloatText(target.side, '✨ 無敵反攻中！', '#fde047');
-    return;
+    if (isSuper && target._invulnDuringSuperCast) {
+      target._invulnDuringSuperCast = false;
+      target.invulnUntil = 0;
+      $('fighter-p' + target.side)?.classList.remove('invuln');
+    } else {
+      SFX.shield();
+      spawnFloatText(target.side, '✨ 無敵反攻中！', '#fde047');
+      return;
+    }
   }
 
   const c = Math.max(1, combo || 1);
   const defPct = (!isSuper && target.stats && target.stats.def > 0) ? target.stats.def : 0;
-  const actual = defPct >= 100
+  let actual = defPct >= 100
     ? 1
     : (defPct > 0 ? Math.max(10, Math.round(dmg * (1 - defPct / 100))) : dmg);
+
+  // 無限「幽影／幻影」開場薄盾：首下一般攻擊減半並破盾；必殺技直接全額破盾
+  if (target.side === 2 && battle.solo?.isEndless && battle.solo.phantomShield) {
+    battle.solo.phantomShield = false;
+    if (!isSuper) {
+      actual = Math.max(10, Math.round(actual * 0.5));
+    }
+    const phPrefix = getMutPrefix(battle, battle.solo.currentFloorCfg?.mutation, '幽影', '幻影');
+    spawnFloatText(target.side, `👻 ${phPrefix}破盾！`, '#c084fc', -34);
+  }
 
   let justClutched = false;
   if (target.hp - actual <= 0 && target.shield && !isSuper && !selfInflicted) {
     // #2 真・1 HP 爆盾反殺：先 280ms 微凍結給認知緩衝，結束後起算 1.2 秒無敵反攻！
+    const wasAlreadySuperFrozen = !!battle.superFreeze;
     target.shield = false;
     target.hp = 1;
     target.shieldClutched = true;
     target.hadLowHp = true;
     target.awakened = true;
     target.energy = getSuperReq(target);
-    target.invulnUntil = now + 1480;
+    // Base 1200ms post-freeze invuln; endSuperFreeze() shifts invulnUntil by the 280ms clutch freeze and reschedules visual .invuln in lockstep
+    target.invulnUntil = now + 1200;
+    if (wasAlreadySuperFrozen) {
+      target._invulnDuringSuperCast = true;
+    }
     justClutched = true;
 
     beginSuperFreeze(battle, 280, '🛡️ 1血爆盾反擊！');
@@ -839,7 +951,7 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfI
     }
     const koPt = getFighterAnchor(target.side);
     triggerHitStop('#ffffff', koPt.x, koPt.y - 12, 160, true);
-    if (battle.solo && target.side === 2 && !battle.solo.isDrill && battle.solo.stageIdx + 1 < battle.solo.totalStages) {
+    if (battle.solo && target.side === 2 && !battle.solo.isDrill && (battle.solo.isEndless || battle.solo.stageIdx + 1 < battle.solo.totalStages)) {
       advanceSoloStage();
     } else {
       finishBattle(target.side === 1 ? 2 : 1);

@@ -1,5 +1,6 @@
 /* ================= BATTLE HUD, GAME LOOP, AI & FINISH ================= */
 import {
+  HEROES,
   getHero,
   renderBattleHeroSvg,
   preloadHeroSprites,
@@ -13,6 +14,8 @@ import {
   ctx,
   AI_TIERS,
   QTYPE_LABELS,
+  ENDLESS_BLESSINGS,
+  generateEndlessFloor,
   saveState,
   getHeroStats,
   getTurnOverdriveStage,
@@ -22,7 +25,7 @@ import {
 } from './state.js';
 import { SFX, BGM } from './audio.js';
 import { getFighterAnchor, vfxParticles } from './vfx.js';
-import { $, escapeHtml, showToast } from './ui.js';
+import { $, escapeHtml, shuffle, showToast } from './ui.js';
 import { scheduleBattleTimer, cancelTimerEntry, resetAttackAnims, clearGameplayTimers, restartAnimClass, flushPendingSaveState } from './battle-timers.js';
 import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt, syncPlayerTimerDom } from './battle-questions.js';
 import { getComboMeta, getSuperReq, handleAnswer, triggerSuperMove, onWrongOrTimeout } from './battle-combat.js';
@@ -32,6 +35,8 @@ export function syncSuperDocks() {
   if (!battle) return;
   const { policy } = ctx.state;
   const isTurn = policy.playMode === 'turn';
+  const isSingleMode = policy.playMode === 'ai' || policy.playMode === 'solo' || policy.playMode === 'endless';
+  const transitionBlocked = !!(battle.solo && (battle.solo.stageAdvancing || battle.solo.awaitingBlessing || battle.solo.awaitingContinue));
   [1, 2].forEach(side => {
     const pl = battle.players[side];
     if (!pl) return;
@@ -39,8 +44,9 @@ export function syncSuperDocks() {
     const hasFullEnergy = pl.energy >= req;
     const turnBlocked = isTurn && (battle.turnSide !== side || battle.turnTransitioning || !!pl.currentQ?.answered);
     const ready = !battle.ended
+      && !transitionBlocked
       && hasFullEnergy
-      && !((policy.playMode === 'ai' || policy.playMode === 'solo') && side === 2)
+      && !(isSingleMode && side === 2)
       && !turnBlocked;
     const dockEl = $('super-dock-p' + side);
     if (dockEl) {
@@ -59,6 +65,7 @@ export function updateAllHud() {
   if (!battle) return;
   const { state } = ctx;
   if (!battle._hudCache) battle._hudCache = { 1: {}, 2: {} };
+  const transitionBlocked = !!(battle.solo && (battle.solo.stageAdvancing || battle.solo.awaitingBlessing || battle.solo.awaitingContinue));
   [1, 2].forEach(side => {
     const pl = battle.players[side];
     const cache = battle._hudCache[side] || (battle._hudCache[side] = {});
@@ -143,7 +150,10 @@ export function updateAllHud() {
 
     const sh = $('shield-p' + side);
     if (sh) {
-      const hideShield = !state.policy.shieldEnabled || (!!battle.solo && side === 2);
+      const showEndlessBossShield = !!(battle.solo?.isEndless && side === 2 && battle.solo.currentFloorCfg?.hasShield);
+      const hideShield = showEndlessBossShield
+        ? false
+        : (!state.policy.shieldEnabled || (!!battle.solo && side === 2));
       sh.classList.toggle('hidden', hideShield);
       sh.classList.toggle('broken', !pl.shield);
     }
@@ -165,10 +175,11 @@ export function updateAllHud() {
     }
 
     const hasFullEnergy = pl.energy >= req;
+    const isSoloSide2 = !!(battle.solo && side === 2);
     const fighterEl = $('fighter-p' + side);
     if (fighterEl) {
       if (nextStage >= 2 || pl.hp <= 0) hydrateBattleSprites(fighterEl);
-      fighterEl.classList.toggle('super-ready', hasFullEnergy && !battle.ended);
+      fighterEl.classList.toggle('super-ready', hasFullEnergy && !battle.ended && !transitionBlocked && !isSoloSide2);
       fighterEl.classList.toggle('awakened', pl.awakened && !battle.ended);
       fighterEl.classList.toggle('hp-full', nextStage === 1);
       fighterEl.classList.toggle('hp-mid', nextStage === 2);
@@ -226,7 +237,7 @@ export function advanceTurnAndSync(battle, finishedSide) {
 
     const effBase = getEffectiveTimeLimit(battle.baseTimeLimit, 0, nextStage, false);
     const dmgPct = nextStage >= 2 ? 30 : 15;
-    SFX.superReady();
+    SFX.awakening();
     showToast(`${tag}！限時 ${effBase}s・傷害 +${dmgPct}%`);
   }
 
@@ -288,7 +299,7 @@ export function battleTick() {
     };
   }
 
-  if (battle.active && !battle.paused && !battle.superFreeze && !battle.solo?.stageAdvancing) {
+  if (battle.active && !battle.paused && !battle.superFreeze && !battle.solo?.stageAdvancing && !battle.solo?.awaitingBlessing) {
     for (let side = 1; side <= 2; side++) {
       if (battle.ended) break;
       if (battle.solo && side === 2) continue;
@@ -475,7 +486,7 @@ export function scheduleAiMove() {
 }
 
 /* ================= MATCH FINISH (IDEMPOTENT DOUBLE-KO SAFE) ================= */
-const formatFighterName = (pl) => pl.name === pl.hero.short ? pl.hero.short : `${pl.name} · ${pl.hero.short}`;
+const formatFighterName = (pl) => (!pl.name || pl.name.includes(pl.hero.short)) ? (pl.name || pl.hero.short) : `${pl.name} · ${pl.hero.short}`;
 
 function stopBattleLoops(battle) {
   BGM.stop();
@@ -490,9 +501,26 @@ function stopBattleLoops(battle) {
   }
 }
 
-// Hide floating super docks, pause modal & active combo callouts on K.O.
+// Hide floating super docks, pause modal, active combo callouts & transient combat classes on K.O.
 function hideBattleOverlays(battle) {
+  if (battle.cutinRafId) {
+    cancelAnimationFrame(battle.cutinRafId);
+    battle.cutinRafId = null;
+  }
+  resetAttackAnims();
+  $('arena-stage')?.classList.remove('hit-stop', 'super-active', 'shonen-awakened');
+  [1, 2].forEach(side => {
+    $('fighter-p' + side)?.classList.remove('hurt', 'healing', 'invuln', 'super-ready', 'awakened');
+  });
   $('modal-pause')?.classList.add('hidden');
+  $('btn-endless-finish')?.classList.add('hidden');
+  $('endless-blessing-overlay')?.classList.add('hidden');
+  $('cutin-banner')?.classList.remove('show');
+  const cdOv = $('countdown-overlay');
+  if (cdOv) {
+    cdOv.classList.add('hidden');
+    cdOv.innerHTML = '';
+  }
   $('quiz-deck')?.classList.remove('super-frozen');
   $('quiz-freeze-pill')?.classList.add('hidden');
   battle.superFreeze = false;
@@ -514,15 +542,239 @@ function hideBattleOverlays(battle) {
       mem.classList.remove('solo-interactive');
     }
   });
-  if (battle.solo) battle.solo.awaitingContinue = false;
+  if (battle.solo) {
+    battle.solo.awaitingContinue = false;
+    battle.solo.awaitingBlessing = false;
+  }
+}
+
+function getSoloSubjectLabel(wb) {
+  if (wb?.isMathOnly) return '數學';
+  if (wb?.isClockOnly) return '時鐘';
+  if (wb?.isDynamicOnly) return '數學／時鐘';
+  return QTYPE_LABELS[ctx.state.policy.qType] || '英→中';
+}
+
+function updateP2StagePlate(h2, artStyle) {
+  const plate2 = $('stage-plate-p2');
+  if (!plate2) return;
+  if (artStyle === 'style2' && h2.titleEn) {
+    const parts = String(h2.short || h2.name).split(/\s+/);
+    const cnPart = parts[0] || '';
+    const enPart = parts.slice(1).join(' ');
+    plate2.innerHTML = `
+      <span class="stage-plate-sub" style="background:${h2.color || '#06b6d4'};">${escapeHtml(h2.titleEn)}</span>
+      <span class="stage-plate-main"><strong>${escapeHtml(cnPart)}</strong>${enPart ? `<span class="stage-plate-en">${escapeHtml(enPart)}</span>` : ''}</span>
+    `;
+    plate2.classList.remove('hidden');
+  } else {
+    plate2.innerHTML = '';
+    plate2.classList.add('hidden');
+  }
+}
+
+function formatEndlessEnemyBannerInfo(floorCfg, artStyle) {
+  const h2 = getHero(floorCfg.heroId, artStyle);
+  const mut = floorCfg.mutation;
+  if (!mut) return { enemyName: h2.short, traitHint: '' };
+  const prefix = artStyle === 'style2' ? mut.prefix2 : mut.prefix1;
+  return {
+    enemyName: `${mut.icon} ${prefix}・${h2.short}`,
+    traitHint: `（${mut.traitShort}）`
+  };
+}
+
+function enterEndlessFloor(curBattle, nextFloorCfg) {
+  if (!curBattle || curBattle.ended || !curBattle.solo) return;
+  const solo = curBattle.solo;
+  const artStyle = curBattle.artStyle === 'style2' ? 'style2' : 'style1';
+  const themeCfg = getStageTheme(nextFloorCfg.theme, artStyle);
+  const h2 = getHero(nextFloorCfg.heroId, artStyle);
+  const s2 = getHeroStats(h2.id, '');
+  const p1 = curBattle.players[1];
+  const p2 = curBattle.players[2];
+  const mut = nextFloorCfg.mutation;
+  const mutId = nextFloorCfg.mutationId || null;
+  const prefix = mut ? (artStyle === 'style2' ? mut.prefix2 : mut.prefix1) : '';
+
+  solo.floor = nextFloorCfg.floor;
+  solo.stageIdx = nextFloorCfg.floor - 1;
+  solo.currentFloorCfg = nextFloorCfg;
+  solo.lineup = [nextFloorCfg];
+  solo.recentHeroIds = [...(solo.recentHeroIds || []), nextFloorCfg.heroId].slice(-3);
+  if (mutId && mutId !== 'void') {
+    solo.recentMutations = [...(solo.recentMutations || []), mutId].slice(-2);
+  }
+  solo.phantomShield = !!nextFloorCfg.phantomShield;
+  solo.voltHits = 0;
+  solo.bossHits = 0;
+  solo.bossCharged = false;
+  solo.hintsLeft = solo.blessings?.maxHints || 2;
+
+  // Enforce zero super carryover on floor entry
+  p1.energy = 0;
+  p1._wasSuperReady = false;
+  $('super-dock-p1')?.classList.add('hidden');
+
+  curBattle.stageTheme = nextFloorCfg.theme;
+  curBattle._stageMetrics = null;
+  curBattle._hudCache = null;
+  p2.hero = h2;
+  p2.gender = nextFloorCfg.gender || h2.defaultGender || 'f';
+  p2.stats = s2;
+  p2.name = mut ? `${prefix}・${h2.short}` : h2.short;
+  p2.maxHp = nextFloorCfg.hp;
+  p2.hp = nextFloorCfg.hp;
+  p2.hpStage = 1;
+  p2.shield = !!nextFloorCfg.hasShield;
+  p2.energy = 0;
+  p2.combo = 0;
+  p2.awakened = false;
+  p2.invulnUntil = 0;
+
+  resetAttackAnims();
+  const stageEl = $('arena-stage');
+  if (stageEl) {
+    const deepCls = nextFloorCfg.deepStage ? ` endless-deep-${nextFloorCfg.deepStage}` : '';
+    stageEl.className = `arena-stage ${themeCfg.stageClass}${deepCls}`;
+  }
+  const sceneEl = $('arena-scene');
+  if (sceneEl) sceneEl.innerHTML = getStageSceneSvg(nextFloorCfg.theme, artStyle);
+
+  const f1El = $('fighter-p1');
+  if (f1El) f1El.classList.remove('winner-dance', 'hurt');
+  const f2El = $('fighter-p2');
+  if (f2El) {
+    const mutCls = mutId ? ` mut-${mutId}` : '';
+    f2El.className = 'fighter-wrap p2 hp-full' + (nextFloorCfg.boss ? ' boss-aura' : '') + mutCls;
+    const svg2 = $('fighter-svg-p2');
+    if (svg2) svg2.innerHTML = renderBattleHeroSvg(h2, p2.gender, mutId);
+    hydrateBattleSprites(f2El);
+    preloadHeroSprites(h2, p2.gender);
+  }
+
+  updateP2StagePlate(h2, artStyle);
+
+  if ($('hud-p2-name')) {
+    $('hud-p2-name').textContent = mut ? `${mut.icon} ${prefix}・${h2.short}` : `🟢 ${h2.short}`;
+  }
+
+  const subjLbl = getSoloSubjectLabel(curBattle.wb);
+  const badgeBase = `第 ${nextFloorCfg.floor} 層 · ${subjLbl}`;
+  curBattle.modeBadgeBase = badgeBase;
+  if ($('hud-mode-badge')) $('hud-mode-badge').textContent = badgeBase;
+
+  const ov = $('countdown-overlay');
+  if (ov) {
+    ov.classList.add('hidden');
+    ov.innerHTML = '';
+  }
+  solo.awaitingBlessing = false;
+  solo.stageAdvancing = false;
+  curBattle.active = true;
+  curBattle.lastTick = performance.now();
+  if (ctx.state.policy.bgmOn && !curBattle.paused) BGM.start();
+  SFX.go();
+  updateAllHud();
+  nextQuestion(1);
+  syncSoloQuizHeader();
+}
+
+function showEndlessBlessingOverlay(battle, clearedFloor, nextFloorCfg) {
+  const solo = battle.solo;
+  const ov = $('endless-blessing-overlay');
+  const titleEl = $('endless-blessing-title');
+  const choicesEl = $('endless-blessing-choices');
+  if (!ov || !choicesEl) {
+    enterEndlessFloor(battle, nextFloorCfg);
+    return;
+  }
+
+  solo.awaitingBlessing = true;
+  const p1 = battle.players[1];
+  const nearFullHp = p1.hp >= Math.round(p1.maxHp * 0.90);
+  const pool = ENDLESS_BLESSINGS.filter(b => {
+    if (b.id === 'hint_cap' && (solo.blessings?.maxHints || 2) >= 4) return false;
+    if (b.id === 'full_heal' && nearFullHp) return false;
+    return true;
+  });
+  const pickedList = shuffle([...pool]).slice(0, 2);
+
+  if (titleEl) titleEl.textContent = `🏆 第 ${clearedFloor} 層魔王突破！選一項強化`;
+  choicesEl.innerHTML = pickedList.map(b => `
+    <button type="button" class="blessing-choice-btn" data-blessing="${b.id}">
+      <span class="blessing-icon">${b.icon}</span>
+      <strong class="blessing-name">${escapeHtml(b.title)}</strong>
+      <span class="blessing-desc">${escapeHtml(b.desc)}</span>
+    </button>
+  `).join('');
+
+  let resolved = false;
+  choicesEl.querySelectorAll('.blessing-choice-btn').forEach(btn => {
+    btn.onclick = () => {
+      if (resolved || !ctx.battle || ctx.battle.matchId !== battle.matchId || ctx.battle.ended || ctx.battle.paused) return;
+      resolved = true;
+      const bid = btn.dataset.blessing;
+      solo.awaitingBlessing = false;
+      ov.classList.add('hidden');
+      choicesEl.innerHTML = '';
+
+      if (bid === 'full_heal') {
+        p1.hp = p1.maxHp;
+        showToast('❤️ 血量已回滿至 100%！');
+      } else if (bid === 'atk_up') {
+        solo.blessings.atkBonus = +((solo.blessings.atkBonus || 0) + 0.15).toFixed(2);
+        showToast('⚔️ 本輪一般攻擊傷害 +15%！');
+      } else if (bid === 'hint_cap') {
+        solo.blessings.maxHints = Math.min(4, (solo.blessings.maxHints || 2) + 1);
+        solo.hintsLeft = solo.blessings.maxHints;
+        showToast(`💡 每層提示上限提升至 ×${solo.blessings.maxHints}！`);
+      } else if (bid === 'ult_up') {
+        solo.blessings.ultBonus = +((solo.blessings.ultBonus || 0) + 0.25).toFixed(2);
+        const ultBtn = $('btn-super-atk-p1');
+        if (ultBtn) {
+          const boostedUlt = Math.round(p1.stats.ult * p1.dmgMult * (1 + solo.blessings.ultBonus));
+          ultBtn.textContent = `⚡ ${p1.hero.superName} ${boostedUlt}傷 [Q]`;
+        }
+        showToast('⚡ 本輪必殺技傷害 +25%！');
+      }
+      SFX.goldenHit();
+      updateAllHud();
+
+      const artStyle = battle.artStyle === 'style2' ? 'style2' : 'style1';
+      const { enemyName, traitHint } = formatEndlessEnemyBannerInfo(nextFloorCfg, artStyle);
+      const cdOv = $('countdown-overlay');
+      if (cdOv) {
+        cdOv.innerHTML = `
+          <div class="countdown-stage phase-go">
+            <div class="countdown-ribbon"></div>
+            <div class="countdown-ring"></div>
+            <div class="countdown-word" data-text="第 ${nextFloorCfg.floor} 層">第 ${nextFloorCfg.floor} 層</div>
+            <div class="countdown-sub">迎接對手 · ${escapeHtml(enemyName)}${escapeHtml(traitHint)}</div>
+          </div>
+        `;
+        cdOv.classList.remove('hidden');
+      }
+      scheduleBattleTimer(() => {
+        const curBattle = ctx.battle;
+        if (!curBattle || curBattle.matchId !== battle.matchId || curBattle.ended) return;
+        enterEndlessFloor(curBattle, nextFloorCfg);
+      }, 950, { key: 'solo-stage-next' });
+    };
+  });
+
+  ov.classList.remove('hidden');
+  updateAllHud();
+  syncSoloQuizHeader();
 }
 
 export function advanceSoloStage() {
   const battle = ctx.battle;
   if (!battle || !battle.solo || battle.ended || battle.solo.stageAdvancing) return;
   const solo = battle.solo;
+  const isEndless = !!solo.isEndless;
   const nextIdx = solo.stageIdx + 1;
-  if (nextIdx >= solo.totalStages) {
+  if (!isEndless && nextIdx >= solo.totalStages) {
     finishBattle(1);
     return;
   }
@@ -531,22 +783,126 @@ export function advanceSoloStage() {
   solo.awaitingContinue = false;
   battle.active = false;
 
-  // Cancel any pending question or super-freeze timers cleanly
+  // Cancel any pending question, super-freeze, cutin, or delayed super-hit timers cleanly
   if (battle.timers) {
     for (const entry of [...battle.timers]) {
-      if (entry.key === 'nextq-1' || entry.key === 'super-freeze' || entry.key === 'cutin') {
+      if (
+        entry.key === 'nextq-1' ||
+        entry.key === 'super-freeze' ||
+        entry.key === 'cutin' ||
+        entry.key === 'super-anim-1' ||
+        entry.key === 'super-hit-1' ||
+        entry.key === 'heal-vfx-1' ||
+        entry.key === 'boss-charge-float'
+      ) {
         cancelTimerEntry(battle, entry);
       }
     }
   }
+  if (battle.cutinRafId) {
+    cancelAnimationFrame(battle.cutinRafId);
+    battle.cutinRafId = null;
+  }
   battle.superFreeze = false;
   battle.superFreezeAt = 0;
   battle.superFreezeUntil = 0;
+  if (battle.players?.[1]) battle.players[1]._invulnDuringSuperCast = false;
+  if (battle.players?.[2]) battle.players[2]._invulnDuringSuperCast = false;
   $('quiz-deck')?.classList.remove('super-frozen');
   $('quiz-freeze-pill')?.classList.add('hidden');
   $('cutin-banner')?.classList.remove('show');
+  $('boss-charge-p1')?.classList.add('hidden');
+  const mem1 = $('memory-card-p1');
+  if (mem1) {
+    mem1.classList.add('hidden');
+    mem1.classList.remove('solo-interactive');
+  }
 
+  // CRITICAL BUG FIX: reset P1 super energy so leftover super never carries over to next stage/floor
   const p1 = battle.players[1];
+  p1.energy = 0;
+  p1._wasSuperReady = false;
+  $('super-dock-p1')?.classList.add('hidden');
+
+  if (isEndless) {
+    const clearedFloor = solo.floor || 1;
+    solo.clearedFloors = clearedFloor;
+    const curCfg = solo.currentFloorCfg;
+    const isBossClear = clearedFloor % 5 === 0;
+    const isGolden = curCfg?.mutationId === 'golden';
+
+    let healPct = isBossClear ? 0.30 : (clearedFloor <= 5 ? 0.25 : (clearedFloor <= 10 ? 0.20 : 0.15));
+    if (isGolden) healPct += 0.25;
+    const healAmt = Math.round(p1.maxHp * healPct);
+    const beforeHp = p1.hp;
+    p1.hp = Math.min(p1.maxHp, p1.hp + healAmt);
+    const actualHeal = p1.hp - beforeHp;
+    p1.shield = ctx.state.policy.shieldEnabled;
+    solo.hintsLeft = solo.blessings?.maxHints || 2;
+    solo.bossHits = 0;
+    solo.voltHits = 0;
+    solo.bossCharged = false;
+
+    const hpScale = (ctx.state.policy.maxHp || 2000) / 2000;
+    const nextFloorCfg = generateEndlessFloor(clearedFloor + 1, {
+      p1HeroId: p1.hero.id,
+      hpScale,
+      recentHeroIds: solo.recentHeroIds || [],
+      recentMutations: solo.recentMutations || [],
+      heroIds: HEROES.map(h => h.id)
+    });
+    const artStyle = battle.artStyle === 'style2' ? 'style2' : 'style1';
+    const { enemyName, traitHint } = formatEndlessEnemyBannerInfo(nextFloorCfg, artStyle);
+
+    $('fighter-p2')?.classList.add('ko');
+    $('fighter-p1')?.classList.add('winner-dance');
+    spawnVictoryConfetti(1, p1);
+    SFX.win();
+    updateAllHud();
+
+    const goldPrefix = curCfg?.mutation
+      ? (artStyle === 'style2' ? curCfg.mutation.prefix2 : curCfg.mutation.prefix1)
+      : (artStyle === 'style2' ? '極金' : '黃金');
+    const healNote = actualHeal > 0
+      ? (isGolden ? `👑 ${goldPrefix}補血 +${actualHeal} · ` : `💚 補血 +${actualHeal} · `)
+      : '💚 滿血 · ';
+    const ov = $('countdown-overlay');
+    if (ov) {
+      const headline = isBossClear ? `第 ${clearedFloor} 層魔王突破！` : `第 ${clearedFloor} 層突破！`;
+      const subline = isBossClear
+        ? `${healNote}準備選擇強化！`
+        : `${healNote}前往第 ${nextFloorCfg.floor} 層 · ${escapeHtml(enemyName)}${escapeHtml(traitHint)}`;
+      ov.innerHTML = `
+        <div class="countdown-stage phase-go">
+          <div class="countdown-ribbon"></div>
+          <div class="countdown-ring"></div>
+          <div class="countdown-word" data-text="${escapeHtml(headline)}">${escapeHtml(headline)}</div>
+          <div class="countdown-sub">${subline}</div>
+        </div>
+      `;
+      ov.classList.remove('hidden');
+    }
+
+    if (isBossClear) {
+      scheduleBattleTimer(() => {
+        const curBattle = ctx.battle;
+        if (!curBattle || curBattle.matchId !== battle.matchId || curBattle.ended) return;
+        if (ov) {
+          ov.classList.add('hidden');
+          ov.innerHTML = '';
+        }
+        showEndlessBlessingOverlay(curBattle, clearedFloor, nextFloorCfg);
+      }, 1150, { key: 'endless-blessing-open' });
+    } else {
+      scheduleBattleTimer(() => {
+        const curBattle = ctx.battle;
+        if (!curBattle || curBattle.matchId !== battle.matchId || curBattle.ended) return;
+        enterEndlessFloor(curBattle, nextFloorCfg);
+      }, 1450, { key: 'solo-stage-next' });
+    }
+    return;
+  }
+
   const curCfg = solo.lineup[solo.stageIdx];
   const nextCfg = solo.lineup[nextIdx];
 
@@ -590,6 +946,11 @@ export function advanceSoloStage() {
     const s2 = getHeroStats(h2.id, '');
     const p2 = curBattle.players[2];
 
+    // Enforce zero super carryover on new stage entry
+    p1.energy = 0;
+    p1._wasSuperReady = false;
+    $('super-dock-p1')?.classList.add('hidden');
+
     curBattle.stageTheme = nextCfg.theme;
     curBattle._stageMetrics = null;
     curBattle._hudCache = null;
@@ -623,22 +984,7 @@ export function advanceSoloStage() {
       preloadHeroSprites(h2, p2.gender);
     }
 
-    const plate2 = $('stage-plate-p2');
-    if (plate2) {
-      if (artStyle === 'style2' && h2.titleEn) {
-        const parts = String(h2.short || h2.name).split(/\s+/);
-        const cnPart = parts[0] || '';
-        const enPart = parts.slice(1).join(' ');
-        plate2.innerHTML = `
-          <span class="stage-plate-sub" style="background:${h2.color || '#06b6d4'};">${escapeHtml(h2.titleEn)}</span>
-          <span class="stage-plate-main"><strong>${escapeHtml(cnPart)}</strong>${enPart ? `<span class="stage-plate-en">${escapeHtml(enPart)}</span>` : ''}</span>
-        `;
-        plate2.classList.remove('hidden');
-      } else {
-        plate2.innerHTML = '';
-        plate2.classList.add('hidden');
-      }
-    }
+    updateP2StagePlate(h2, artStyle);
 
     if ($('hud-p2-name')) {
       $('hud-p2-name').textContent = nextCfg.boss
@@ -646,10 +992,7 @@ export function advanceSoloStage() {
         : `${nextCfg.stage === 2 ? '🟡' : '🟢'} ${h2.short}`;
     }
 
-    const wb = curBattle.wb;
-    const subjLbl = wb?.isMathOnly
-      ? '數學'
-      : (wb?.isClockOnly ? '時鐘' : (wb?.isDynamicOnly ? '數學／時鐘' : (QTYPE_LABELS[ctx.state.policy.qType] || '英→中')));
+    const subjLbl = getSoloSubjectLabel(curBattle.wb);
     const badgeBase = `第 ${nextIdx + 1}/${solo.totalStages} 關 · ${subjLbl}`;
     curBattle.modeBadgeBase = badgeBase;
     if ($('hud-mode-badge')) $('hud-mode-badge').textContent = badgeBase;
@@ -661,6 +1004,7 @@ export function advanceSoloStage() {
     solo.stageAdvancing = false;
     curBattle.active = true;
     curBattle.lastTick = performance.now();
+    if (ctx.state.policy.bgmOn && !curBattle.paused) BGM.start();
     SFX.go();
     updateAllHud();
     nextQuestion(1);
@@ -683,10 +1027,24 @@ function recordAiTally(winnerSide) {
 }
 
 function recordSoloTally(battle, winnerSide) {
-  if (!battle.solo) return;
+  if (!battle.solo) return { endlessNewBest: false, clearedFloors: 0 };
   const { state } = ctx;
-  if (!state.soloRecord) state.soloRecord = { clears: 0, bestStage: 0, wordsReviewed: 0 };
   const reviewed = battle.solo.seenWords ? battle.solo.seenWords.size : 0;
+  if (battle.solo.isEndless) {
+    if (!state.endlessRecord) state.endlessRecord = { bestFloor: 0, totalFloors: 0, bestRunWords: 0 };
+    const clearedFloors = Math.max(0, battle.solo.clearedFloors ?? ((battle.solo.floor || 1) - 1));
+    const prevBest = state.endlessRecord.bestFloor || 0;
+    const endlessNewBest = clearedFloors > 0 && clearedFloors > prevBest;
+    state.endlessRecord.bestFloor = Math.max(prevBest, clearedFloors);
+    state.endlessRecord.totalFloors = (state.endlessRecord.totalFloors || 0) + clearedFloors;
+    state.endlessRecord.bestRunWords = Math.max(state.endlessRecord.bestRunWords || 0, reviewed);
+    saveState();
+    return { endlessNewBest, clearedFloors };
+  }
+  if (battle.solo.isDrill && state.policy.playMode === 'endless') {
+    return { endlessNewBest: false, clearedFloors: 0 };
+  }
+  if (!state.soloRecord) state.soloRecord = { clears: 0, bestStage: 0, wordsReviewed: 0 };
   state.soloRecord.wordsReviewed = (state.soloRecord.wordsReviewed || 0) + reviewed;
   if (!battle.solo.isDrill) {
     const clearedStages = winnerSide === 1 ? battle.solo.totalStages : battle.solo.stageIdx;
@@ -694,6 +1052,7 @@ function recordSoloTally(battle, winnerSide) {
     if (winnerSide === 1) state.soloRecord.clears = (state.soloRecord.clears || 0) + 1;
   }
   saveState();
+  return { endlessNewBest: false, clearedFloors: 0 };
 }
 
 // Show dramatic K.O. banner + Hero Victory Declaration Quote on stage
@@ -724,13 +1083,16 @@ function spawnVictoryConfetti(winnerSide, winP) {
 }
 
 // Update roster career stats; personal record breakthroughs are computed BEFORE the stats are updated
-function recordStudentStats(battle, winnerSide) {
+function recordStudentStats(battle, winnerSide, opts = {}) {
   const { state } = ctx;
   const newRecords = { 1: [], 2: [] };
   if (!state.policy.rosterEnabled) return newRecords;
+  const isSingleSide2 = state.policy.playMode === 'ai' || state.policy.playMode === 'solo' || state.policy.playMode === 'endless';
+  const clearedFloors = opts.clearedFloors || 0;
   [1, 2].forEach(side => {
-    if ((state.policy.playMode === 'ai' || state.policy.playMode === 'solo') && side === 2) return;
+    if (isSingleSide2 && side === 2) return;
     const pl = battle.players[side];
+    const countedWin = opts.earlyCashOut ? (side === 1 && clearedFloors > 0) : (side === winnerSide);
     if (pl.name && pl.name !== pl.hero.short && pl.name !== 'P1' && pl.name !== 'P2') {
       const prev = state.studentStats[pl.name];
       if (!prev) {
@@ -744,11 +1106,11 @@ function recordStudentStats(battle, winnerSide) {
         newRecords[side].push(`⚡ 最快答題 ${(pl.fastestMs / 1000).toFixed(2)} 秒`);
         st.bestMs = Math.round(pl.fastestMs);
       }
-      if (side === winnerSide && st.wins === 0) {
+      if (countedWin && st.wins === 0) {
         newRecords[side].push('🏆 生涯首勝達成！');
       }
       st.games++;
-      if (side === winnerSide) st.wins++;
+      if (countedWin) st.wins++;
       st.correct += pl.correct;
       st.wrong += pl.wrong;
       st.maxCombo = Math.max(st.maxCombo || 0, pl.maxCombo);
@@ -810,6 +1172,9 @@ function computeNearMissHighlight(pl, opp) {
 function renderWrongChips(pl, maxCount = 8) {
   const sortedWrong = [...pl.wrongList].sort((a, b) => Number(!!a.fixed) - Number(!!b.fixed));
   if (!sortedWrong.length) {
+    if (!pl.correct && !pl.wrong) {
+      return '<span style="color:var(--text-muted); font-size:13px; font-weight:700;">本局尚未作答</span>';
+    }
     return '<span style="color:var(--ok); font-size:13px; font-weight:700;">🌟 本局全對・零失誤！</span>';
   }
   return sortedWrong.slice(0, maxCount).map(w => {
@@ -880,28 +1245,43 @@ function renderResultBox(pl, opp, isWin, records) {
       `;
 }
 
-function renderSoloResultBox(battle, winnerSide, records) {
+function renderSoloResultBox(battle, winnerSide, records, opts = {}) {
   const pl = battle.players[1];
   const opp = battle.players[2];
-  const isWin = winnerSide === 1;
   const solo = battle.solo;
+  const earlyCashOut = !!opts.earlyCashOut;
+  const clearedFloors = opts.clearedFloors || 0;
+  const endlessNewBest = !!opts.endlessNewBest;
+  const isWin = solo.isEndless ? (earlyCashOut && clearedFloors > 0) : (winnerSide === 1);
   const { mainMedal, subMedals } = computeMatchMedals(pl, isWin);
   const bestMeta = pl.maxCombo >= 1 ? getComboMeta(pl.maxCombo) : null;
   const comboBadge = bestMeta
     ? `<span class="res-combo-badge tier-${bestMeta.tier}">${bestMeta.stars} ${bestMeta.shortTitle} ×${pl.maxCombo}</span>`
     : '<span>無連擊 (×0)</span>';
   const loseQuote = HERO_LOSE_QUOTES[pl.hero.id] || HERO_LOSE_QUOTES.blaze;
-  const quoteHtml = isWin ? '' : `<div class="res-quote lose-quote">🔥 ${escapeHtml(loseQuote)}</div>`;
+  const quoteHtml = (isWin || earlyCashOut) ? '' : `<div class="res-quote lose-quote">🔥 ${escapeHtml(loseQuote)}</div>`;
+  const endlessBestHtml = endlessNewBest
+    ? `<div class="res-record-ribbon">🎉 刷新最高紀錄：第 ${clearedFloors} 層！</div>`
+    : '';
   const recordHtml = records.length
     ? `<div class="res-record-ribbon">🎉 突破個人紀錄：${records.join(' · ')}</div>`
     : '';
   const subMedalHtml = subMedals.length
     ? `<div class="res-sub-medals">${subMedals.map(m => `<button type="button" class="res-sub-medal">${escapeHtml(m.text)}</button>`).join('')}</div>`
     : '';
-  const progressLabel = solo.isDrill ? '⚔️ 特訓進度' : '🗺️ 闖關進度';
-  const stageText = solo.isDrill
-    ? (isWin ? `${solo.drillTotal} / ${solo.drillTotal} 題全清` : `剩餘 ${solo.drillRemaining.length} / ${solo.drillTotal} 題`)
-    : (isWin ? `${solo.totalStages} / ${solo.totalStages} 關` : `第 ${solo.stageIdx + 1} / ${solo.totalStages} 關（剩 ${opp.hp} 血）`);
+  const progressLabel = solo.isDrill
+    ? '⚔️ 特訓進度'
+    : (solo.isEndless ? '♾️ 闖關進度' : '🗺️ 闖關進度');
+  let stageText;
+  if (solo.isDrill) {
+    stageText = isWin ? `${solo.drillTotal} / ${solo.drillTotal} 題全清` : `剩餘 ${solo.drillRemaining.length} / ${solo.drillTotal} 題`;
+  } else if (solo.isEndless) {
+    stageText = earlyCashOut
+      ? `突破 ${clearedFloors} 層（抵達第 ${solo.floor} 層）`
+      : `突破 ${clearedFloors} 層（止步第 ${solo.floor} 層 · 剩 ${opp.hp} 血）`;
+  } else {
+    stageText = isWin ? `${solo.totalStages} / ${solo.totalStages} 關` : `第 ${solo.stageIdx + 1} / ${solo.totalStages} 關（剩 ${opp.hp} 血）`;
+  }
   const seenCount = solo.seenWords ? solo.seenWords.size : pl.correct;
   const hasDynamic = !!(battle.wb?.isDynamicOnly || battle.wb?.mathModes?.length || battle.wb?.clockModes?.length);
   const practiceLabel = hasDynamic ? '本局練習題數' : '本局複習單字';
@@ -914,6 +1294,7 @@ function renderSoloResultBox(battle, winnerSide, records) {
             <span style="font-size:17px; font-weight:900;">${isWin ? '👑 ' : '💫 '}${titleLabel}</span>
             <span class="res-medal ${mainMedal.cls}">${mainMedal.icon} ${mainMedal.label}</span>
           </div>
+          ${endlessBestHtml}
           ${recordHtml}
           ${quoteHtml}
           ${subMedalHtml}
@@ -928,7 +1309,7 @@ function renderSoloResultBox(battle, winnerSide, records) {
       `;
 }
 
-function renderResultPanel(battle, winnerSide, copy, aiRecText, newRecords) {
+function renderResultPanel(battle, winnerSide, copy, aiRecText, newRecords, opts = {}) {
   const headline = $('res-headline');
   const glossaryEl = $('res-glossary');
   if (glossaryEl) glossaryEl.classList.add('hidden');
@@ -940,11 +1321,19 @@ function renderResultPanel(battle, winnerSide, copy, aiRecText, newRecords) {
 
   if (battle.solo) {
     const p1 = battle.players[1];
-    const unfixed = (p1.wrongList || []).filter(w => !w.fixed);
-    const showRetry = winnerSide === 2 && !battle.solo.isDrill && battle.solo.stageIdx > 0;
+    const unfixed = battle.solo.isDrill
+      ? (battle.solo.drillRemaining || [])
+      : (p1.wrongList || []).filter(w => !w.fixed);
+    const isEndless = !!battle.solo.isEndless;
+    const earlyCashOut = !!opts.earlyCashOut;
+    const showRetry = !isEndless && winnerSide === 2 && !battle.solo.isDrill && battle.solo.stageIdx > 0;
     if (headline) {
       if (battle.solo.isDrill) {
         headline.textContent = winnerSide === 1 ? '🌟 錯題特訓全清！' : '💪 錯題特訓差一點，再試一次！';
+      } else if (isEndless) {
+        headline.textContent = earlyCashOut
+          ? `🏁 無限闖關結算！抵達第 ${battle.solo.floor} 層`
+          : `♾️ 無限闖關止步於第 ${battle.solo.floor} 層`;
       } else if (winnerSide === 1) {
         headline.textContent = '🏆 3 關全破！';
       } else {
@@ -959,10 +1348,15 @@ function renderResultPanel(battle, winnerSide, copy, aiRecText, newRecords) {
       drillBtn.classList.toggle('hidden', !showDrill);
       if (showDrill) drillBtn.textContent = `⚔️ 重練錯題（${unfixed.length} 題）`;
     }
-    if (rematchBtn) rematchBtn.textContent = showRetry ? '🗺️ 從頭闖關' : '🗺️ 再闖一次';
+    if (rematchBtn) {
+      const isEndlessOrigin = isEndless || ctx.state.policy.playMode === 'endless';
+      rematchBtn.textContent = isEndlessOrigin
+        ? '♾️ 再闖一次'
+        : (showRetry ? '🗺️ 從頭闖關' : '🗺️ 再闖一次');
+    }
     if (grid) {
       grid.classList.add('solo-result-grid');
-      grid.innerHTML = renderSoloResultBox(battle, winnerSide, newRecords[1]);
+      grid.innerHTML = renderSoloResultBox(battle, winnerSide, newRecords[1], opts);
     }
     return;
   }
@@ -985,7 +1379,7 @@ function renderResultPanel(battle, winnerSide, copy, aiRecText, newRecords) {
   }
 }
 
-export function finishBattle(winnerSide) {
+export function finishBattle(winnerSide, opts = {}) {
   const battle = ctx.battle;
   if (!battle || battle.ended) return; // Idempotency guard against simultaneous Double-KO!
   battle.ended = true;
@@ -994,6 +1388,7 @@ export function finishBattle(winnerSide) {
   stopBattleLoops(battle);
   flushPendingSaveState();
 
+  const earlyCashOut = !!(opts && opts.earlyCashOut && battle.solo?.isEndless);
   const artStyle = battle.artStyle === 'style2' ? 'style2' : 'style1';
   const copy = STYLE_COPY[artStyle] || STYLE_COPY.style1;
   const loserSide = winnerSide === 1 ? 2 : 1;
@@ -1003,18 +1398,39 @@ export function finishBattle(winnerSide) {
   const quotes = quoteBank[winP.hero.id] || quoteBank.blaze;
   const winQuote = quotes[Math.floor(Math.random() * quotes.length)];
 
-  $('fighter-p' + loserSide)?.classList.add('ko');
-  $('fighter-p' + winnerSide)?.classList.add('winner-dance');
   hideBattleOverlays(battle);
 
   const aiRecText = recordAiTally(winnerSide);
-  recordSoloTally(battle, winnerSide);
-  showKoBanner(copy, winP, loseP, winQuote);
-  spawnVictoryConfetti(winnerSide, winP);
-  SFX.win();
+  const soloTally = recordSoloTally(battle, winnerSide);
+  const finishOpts = {
+    earlyCashOut,
+    endlessNewBest: !!soloTally?.endlessNewBest,
+    clearedFloors: soloTally?.clearedFloors || 0
+  };
 
-  const newRecords = recordStudentStats(battle, winnerSide);
-  renderResultPanel(battle, winnerSide, copy, aiRecText, newRecords);
+  if (earlyCashOut) {
+    if (finishOpts.clearedFloors > 0) {
+      $('fighter-p1')?.classList.add('winner-dance');
+      spawnVictoryConfetti(1, winP);
+      SFX.win();
+    } else {
+      SFX.uiPop();
+    }
+  } else {
+    $('fighter-p' + loserSide)?.classList.add('ko');
+    $('fighter-p' + winnerSide)?.classList.add('winner-dance');
+    showKoBanner(copy, winP, loseP, winQuote);
+    spawnVictoryConfetti(winnerSide, winP);
+    SFX.win();
+  }
+
+  const newRecords = recordStudentStats(battle, winnerSide, finishOpts);
+  renderResultPanel(battle, winnerSide, copy, aiRecText, newRecords, finishOpts);
+
+  if (earlyCashOut) {
+    $('modal-result')?.classList.remove('hidden');
+    return;
+  }
 
   // Give everyone 1.75 seconds to enjoy the K.O. knockout & victory dance,
   // then slide the result panel into the LOWER half while keeping the top stage visible!

@@ -46,7 +46,7 @@ export const STAGE_THEMES_CYBER = {
   'ai-easy': {
     stageClass: 'stage-ai-easy stage-cyber',
     badge: '🟢 武道館',
-    title: '⚡ 未來全息武道館・新兵試煉',
+    title: '⚡ 未來全像武道館・新兵試煉',
     desc: '左橘右青對稱競技光軸，適合暖身暖手熟悉節奏'
   },
   'ai-normal': {

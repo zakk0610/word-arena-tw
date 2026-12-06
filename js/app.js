@@ -36,6 +36,7 @@ import {
   startSoloWrongDrill,
   useSoloHint,
   continueFromSoloMemoryCard,
+  finishEndlessEarly,
   handleAnswer,
   triggerSuperMove,
   togglePause,
@@ -97,7 +98,7 @@ export function createBattleDeckInputHandler({
     if (btn.classList?.contains?.('opt-eliminated')) return false;
 
     const mode = getPlayMode();
-    const isSingle = mode === 'ai' || mode === 'solo';
+    const isSingle = mode === 'ai' || mode === 'solo' || mode === 'endless';
 
     if (btn.classList?.contains?.('opt-btn')) {
       const side = resolveSide(btn);
@@ -228,11 +229,13 @@ function wireKeyboardControls() {
     const battle = ctx.battle;
     if (!battle || !battle.active || battle.paused || battle.ended) return;
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (battle.solo?.awaitingBlessing) return;
 
     const { policy } = ctx.state;
     const code = e.code || '';
     const k = (e.key || '').toLowerCase();
-    const isSingle = policy.playMode === 'ai' || policy.playMode === 'solo';
+    const isSoloLike = policy.playMode === 'solo' || policy.playMode === 'endless';
+    const isSingle = policy.playMode === 'ai' || isSoloLike;
 
     // 單人闖關停在正解記憶卡時，按 Enter 或空白鍵進入下一題
     if (battle.solo?.awaitingContinue) {
@@ -255,7 +258,7 @@ function wireKeyboardControls() {
       e.preventDefault(); triggerSuperMove(1, 'attack');
     } else if (code === 'KeyW' || k === 'w' || k === 'ㄊ' || code === 'KeyE' || k === 'e' || k === 'ㄍ') {
       e.preventDefault(); triggerSuperMove(1, 'heal');
-    } else if (policy.playMode === 'solo' && (code === 'KeyH' || k === 'h' || k === 'ㄘ')) {
+    } else if (isSoloLike && (code === 'KeyH' || k === 'h' || k === 'ㄘ')) {
       e.preventDefault(); useSoloHint();
     } else if (isSingle && code in numCodes) {
       e.preventDefault(); handleAnswer(1, numCodes[code]);
@@ -432,6 +435,9 @@ function wireBattleControls() {
   $('btn-battle-pause').onclick = () => togglePause(true);
   $('btn-resume').onclick = () => togglePause(false);
   $('btn-restart').onclick = () => startBattle(false);
+  if ($('btn-endless-finish')) {
+    $('btn-endless-finish').onclick = () => finishEndlessEarly();
+  }
   $('btn-quit-battle').onclick = () => {
     cleanupBattleResources();
     showView('setup');

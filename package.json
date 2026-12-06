@@ -7,7 +7,8 @@
     "presubmit": "node scripts/presubmit-gate.mjs --check",
     "test:unit": "node --test \"tests/unit/*.test.mjs\"",
     "test:solo": "node tests/e2e/solo-challenge.mjs",
-    "test:e2e": "node tests/e2e/smoke.mjs && node tests/e2e/solo-challenge.mjs",
+    "test:endless": "node tests/e2e/endless.mjs",
+    "test:e2e": "node tests/e2e/smoke.mjs && node tests/e2e/solo-challenge.mjs && node tests/e2e/endless.mjs",
     "test": "npm run lint && npm run test:unit && npm run test:e2e",
     "hooks:install": "git config core.hooksPath .githooks && chmod +x .githooks/*",
     "prepare": "command -v git >/dev/null 2>&1 && git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true"

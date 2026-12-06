@@ -3,7 +3,7 @@ import { DEFAULT_HERO_STATS } from './heroes.js';
 import { DEFAULT_WORDBANKS, getWordbankTag } from './wordbanks.js';
 
 export const DEFAULT_POLICY = {
-  playMode: 'dual',      // dual | ai | turn | solo
+  playMode: 'dual',      // dual | ai | turn | solo | endless
   qType: 'en2zh',        // en2zh | zh2en | listen | listen2en | mix
   timeLimit: 10,         // seconds, 0 = unlimited
   soloTimeLimit: 0,      // seconds for solo challenge mode, 0 = unlimited (default)
@@ -38,6 +38,121 @@ export const SOLO_STAGES = [
   { stage: 2, theme: 'ai-normal', hp: 1500, counterDmg: 240, label: '第 2 關', title: '進階強敵', boss: false },
   { stage: 3, theme: 'ai-hard',   hp: 2200, counterDmg: 300, label: '魔王關',  title: '終極魔王', boss: true }
 ];
+
+export const ENDLESS_MUTATIONS = [
+  { id: 'demon',   icon: '😈', prefix1: '魔化', prefix2: '黑化', traitShort: '反擊更痛',   cssClass: 'mut-demon' },
+  { id: 'inferno', icon: '🔥', prefix1: '狂焰', prefix2: '過熱', traitShort: '反擊灼傷',   cssClass: 'mut-inferno' },
+  { id: 'frost',   icon: '❄️', prefix1: '霜獄', prefix2: '極寒', traitShort: '冰甲減傷',   cssClass: 'mut-frost' },
+  { id: 'volt',    icon: '⚡', prefix1: '雷煞', prefix2: '超載', traitShort: '三擊蓄力',   cssClass: 'mut-volt' },
+  { id: 'phantom', icon: '👻', prefix1: '幽影', prefix2: '幻影', traitShort: '開場薄盾',   cssClass: 'mut-phantom' },
+  { id: 'golden',  icon: '👑', prefix1: '黃金', prefix2: '極金', traitShort: '擊敗大補血', cssClass: 'mut-golden' },
+  { id: 'void',    icon: '🌌', prefix1: '魔神', prefix2: '深淵', traitShort: '蓄力重擊',   cssClass: 'mut-void' }
+];
+
+export const ENDLESS_BLESSINGS = [
+  { id: 'full_heal', icon: '❤️', title: '血量全滿',   desc: '立即回復至 100% 血量' },
+  { id: 'atk_up',    icon: '⚔️', title: '攻擊 +15%',  desc: '本輪一般攻擊傷害 +15%' },
+  { id: 'hint_cap',  icon: '💡', title: '提示上限 +1', desc: '每層提示次數 +1（上限 ×4）' },
+  { id: 'ult_up',    icon: '⚡', title: '必殺 +25%',  desc: '本輪必殺技傷害 +25%' }
+];
+
+export function getEndlessMutation(id) {
+  if (!id) return null;
+  return ENDLESS_MUTATIONS.find(m => m.id === id) || null;
+}
+
+const DEFAULT_ENDLESS_HERO_IDS = ['blaze', 'frost', 'volt', 'sylvia', 'titan', 'nova'];
+
+export function generateEndlessFloor(floorNum, opts = {}) {
+  const rawFloor = Number(floorNum);
+  const floor = Number.isFinite(rawFloor) ? Math.max(1, Math.floor(rawFloor)) : 1;
+  const {
+    p1HeroId = '',
+    hpScale = 1,
+    recentHeroIds = [],
+    recentMutations = [],
+    heroIds = DEFAULT_ENDLESS_HERO_IDS
+  } = opts;
+  const safeScale = (Number.isFinite(Number(hpScale)) && Number(hpScale) > 0) ? Number(hpScale) : 1;
+  const dmgScale = Math.max(0.5, Math.min(1.5, safeScale));
+  const isBoss = floor % 5 === 0;
+  const tier = Math.floor(floor / 5);
+
+  let mutationId = null;
+  if (isBoss) {
+    mutationId = 'void';
+  } else if (floor >= 3) {
+    const eligible = ENDLESS_MUTATIONS
+      .filter(m => m.id !== 'void' && (m.id !== 'golden' || floor >= 7))
+      .map(m => m.id);
+    const recentMuts = Array.isArray(recentMutations) ? recentMutations.slice(-2) : [];
+    const pool = eligible.filter(id => !recentMuts.includes(id));
+    const pickFrom = pool.length ? pool : eligible;
+    mutationId = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+  }
+  const mutation = getEndlessMutation(mutationId);
+
+  const validHeroes = (Array.isArray(heroIds) && heroIds.length) ? heroIds : DEFAULT_ENDLESS_HERO_IDS;
+  const recentH = Array.isArray(recentHeroIds) ? recentHeroIds.slice(-3) : [];
+  let heroPool = validHeroes.filter(id => !recentH.includes(id));
+  if (floor === 1 && p1HeroId) {
+    const noMirror = heroPool.filter(id => id !== p1HeroId);
+    if (noMirror.length) heroPool = noMirror;
+  }
+  if (!heroPool.length) {
+    heroPool = validHeroes.filter(id => id !== recentH[recentH.length - 1]);
+  }
+  if (!heroPool.length) heroPool = validHeroes;
+  const heroId = heroPool[Math.floor(Math.random() * heroPool.length)];
+  const gender = floor % 2 === 1 ? 'f' : 'm';
+
+  let baseHp;
+  if (isBoss) {
+    baseHp = 2000 + (tier - 1) * 550;
+  } else if (floor <= 10) {
+    baseHp = 900 + (floor - 1) * 150;
+  } else {
+    baseHp = 2250 + (floor - 10) * 110;
+  }
+  if (mutationId === 'golden') {
+    baseHp = Math.round(baseHp * 1.15);
+  }
+  const hp = Math.max(300, Math.round(baseHp * safeScale));
+
+  const rawBaseCounter = isBoss
+    ? Math.min(540, 290 + tier * 50)
+    : Math.min(480, 150 + floor * 18);
+  const baseCounterDmg = Math.max(60, Math.round(rawBaseCounter * dmgScale));
+  const demonCap = Math.round(520 * dmgScale);
+  const counterDmg = mutationId === 'demon'
+    ? Math.min(demonCap, Math.round(baseCounterDmg * 1.15))
+    : baseCounterDmg;
+  const infernoBurn = Math.max(15, Math.round(40 * dmgScale));
+
+  const mod = ((floor - 1) % 5) + 1;
+  const theme = mod <= 2 ? 'ai-easy' : (mod <= 4 ? 'ai-normal' : 'ai-hard');
+  const deepStage = floor >= 11 ? 2 : (floor >= 6 ? 1 : 0);
+
+  return {
+    floor,
+    stage: floor,
+    theme,
+    deepStage,
+    hp,
+    baseCounterDmg,
+    counterDmg,
+    infernoBurn,
+    label: `第 ${floor} 層`,
+    title: isBoss ? '魔神降臨' : (mutation ? mutation.traitShort : '暖身試煉'),
+    boss: isBoss,
+    heroId,
+    gender,
+    mutationId,
+    mutation,
+    hasShield: isBoss && floor >= 10,
+    phantomShield: mutationId === 'phantom'
+  };
+}
 
 export const AI_TIERS = {
   easy:   { label: '史萊姆', min: 3200, max: 4900, acc: 0.64, superHesitate: 0.35, randomSkill: 0.45, checkLethal: false },
@@ -113,6 +228,7 @@ function createDefaultState() {
     weakWords: {},
     aiRecord: { easy: { w: 0, l: 0 }, normal: { w: 0, l: 0 }, hard: { w: 0, l: 0 } },
     soloRecord: { clears: 0, bestStage: 0, wordsReviewed: 0 },
+    endlessRecord: { bestFloor: 0, totalFloors: 0, bestRunWords: 0 },
     p1Hero: 'blaze',
     p2Hero: 'frost',
     p1Gender: 'm',
@@ -275,8 +391,18 @@ export function isListenQType(qType) {
   return qType === 'listen' || qType === 'listen2en';
 }
 
+export function sanitizeEndlessRecord(rawRec) {
+  const out = { bestFloor: 0, totalFloors: 0, bestRunWords: 0 };
+  if (rawRec && typeof rawRec === 'object') {
+    out.bestFloor = Math.max(0, Math.round(Number(rawRec.bestFloor) || 0));
+    out.totalFloors = Math.max(0, Math.round(Number(rawRec.totalFloors) || 0));
+    out.bestRunWords = Math.max(0, Math.round(Number(rawRec.bestRunWords) || 0));
+  }
+  return out;
+}
+
 const POLICY_ENUMS = {
-  playMode: new Set(['dual', 'ai', 'turn', 'solo']),
+  playMode: new Set(['dual', 'ai', 'turn', 'solo', 'endless']),
   qType: new Set(['en2zh', 'zh2en', 'listen', 'listen2en', 'mix']),
   wrongRule: new Set(['heal_opp', 'hurt_self', 'streak_only']),
   aiLevel: new Set(['easy', 'normal', 'hard']),
@@ -390,6 +516,7 @@ export function loadState() {
         weakWords: (parsed.weakWords && typeof parsed.weakWords === 'object') ? parsed.weakWords : {},
         aiRecord: sanitizeAiRecord(parsed.aiRecord),
         soloRecord: sanitizeSoloRecord(parsed.soloRecord),
+        endlessRecord: sanitizeEndlessRecord(parsed.endlessRecord),
         p1Hero: parsed.p1Hero || 'blaze',
         p2Hero: parsed.p2Hero || 'frost',
         p1Gender: parsed.p1Gender === 'f' ? 'f' : 'm',

@@ -156,3 +156,67 @@ test('iPad touch UX: every .opt-btn:hover rule is scoped inside @media (hover: h
   assert.match(ui, /\.quiz-side\.p1\.turn-active\s*\{/, 'battle-ui.css must style .quiz-side.p1.turn-active');
   assert.match(ui, /\.quiz-side\.p2\.turn-active\s*\{/, 'battle-ui.css must style .quiz-side.p2.turn-active');
 });
+
+test('Endless performance invariants: no backdrop-filter on blessing overlay or stage plates, and no CSS animations on SVG .mutation-fx nodes', () => {
+  const ui = stripComments(readCss('battle-ui.css'));
+  const cyber = stripComments(readCss('theme-cyber.css'));
+  const shonen = stripComments(readCss('theme-shonen.css'));
+  const arena = stripComments(readCss('battle-arena.css'));
+
+  const ruleRe = /([^{}@]+)\{([^{}]+)\}/g;
+  for (const [file, css] of [['battle-ui.css', ui], ['theme-cyber.css', cyber], ['theme-shonen.css', shonen]]) {
+    for (const m of css.matchAll(ruleRe)) {
+      const sel = m[1].trim();
+      const body = m[2];
+      if (/\.endless-blessing-overlay\b/.test(sel) || /\.cyber-stage-plate\b/.test(sel)) {
+        assert.equal(
+          /backdrop-filter\s*:/i.test(body),
+          false,
+          `${file}: rule "${sel}" must not use backdrop-filter (causes severe FPS drop on Canvas/SVG arena)`
+        );
+      }
+    }
+  }
+
+  for (const m of arena.matchAll(ruleRe)) {
+    const sel = m[1].trim();
+    const body = m[2];
+    if (/\.mutation-fx\b|\.mutation-fx-bg\b/.test(sel)) {
+      assert.equal(
+        /\banimation(?:-name)?\s*:/i.test(body),
+        false,
+        `battle-arena.css: rule "${sel}" must not animate SVG .mutation-fx child nodes (triggers 40–60 Layouts/s)`
+      );
+    }
+  }
+});
+
+test('Endless HUD, contrast & responsive invariants: F10+ boss shield visibility, Style 1 empty combo & tier-4/5, Style 2 Daylight contrast, and <=440px hero stats stacking', () => {
+  const ui = stripComments(readCss('battle-ui.css'));
+  const shonen = stripComments(readCss('theme-shonen.css'));
+  const cyber = stripComments(readCss('theme-cyber.css'));
+
+  assert.match(
+    ui,
+    /#view-battle\.solo-battle\s+\.hud-side\.p2\s+#shield-p2:not\(\.hidden\)\s*\{[^}]*visibility\s*:\s*visible/,
+    'battle-ui.css must make #shield-p2:not(.hidden) visible in .solo-battle so F10+ Void Boss shield shows'
+  );
+  assert.match(
+    shonen,
+    /body\.style-shonen\s+\.combo-badge:empty\s*\{[^}]*display\s*:\s*none/,
+    'theme-shonen.css must hide empty .combo-badge:empty so no stray dash renders'
+  );
+  assert.match(shonen, /body\.style-shonen\s+\.res-combo-badge\.tier-4\s*\{/, 'theme-shonen.css must define high-contrast .res-combo-badge.tier-4');
+  assert.match(shonen, /body\.style-shonen\s+\.res-combo-badge\.tier-5\s*\{/, 'theme-shonen.css must define high-contrast .res-combo-badge.tier-5');
+  assert.match(cyber, /body\.style-cyber\.daylight\s+\.res-nearmiss-banner\s*\{/, 'theme-cyber.css must style .res-nearmiss-banner in Daylight');
+  assert.match(cyber, /body\.style-cyber\.daylight\s+\.hero-role-tag\s*\{/, 'theme-cyber.css must style .hero-role-tag in Daylight');
+
+  for (const [file, css] of [['theme-shonen.css', shonen], ['theme-cyber.css', cyber]]) {
+    assert.match(
+      css,
+      /@media\s*\(\s*max-width\s*:\s*440px\s*\)\s*\{[^}]*\.hero-stats-body\s*\{[^}]*grid-template-columns\s*:\s*1fr/,
+      `${file} must stack .hero-stats-body to 1fr at <=440px`
+    );
+  }
+});
+
