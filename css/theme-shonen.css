@@ -455,12 +455,27 @@ body.style-shonen .vs-pill {
 
 /* Battle Stage Grounding & Generous SD Chibi Fighter Presence */
 body.style-shonen .fighters-layer {
-  padding: 0 clamp(6%, 11vw, 15%) clamp(14px, 2.8dvh, 24px);
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  padding: 0 clamp(6%, 11vw, 15%) clamp(10px, 2dvh, 18px);
 }
 
 body.style-shonen .fighter-wrap:not(.zakk-giant) {
-  width: clamp(148px, 27dvh, 246px);
-  height: clamp(190px, 35dvh, 320px);
+  width: clamp(134px, 23.5dvh, 218px);
+  height: clamp(176px, 31dvh, 286px);
+}
+
+/* Ω 蒼銀烈金機甲龍王 Z：實戰體型放大約 1.31 倍（雙腳穩踩舞台地基、巨獸身形高聳鎮壓全場） */
+body.style-shonen .fighter-wrap.zakk-giant {
+  width: clamp(176px, 31dvh, 286px);
+  height: clamp(232px, 40.5dvh, 376px);
+  margin-bottom: -4px;
+  z-index: 6;
+}
+
+body.style-shonen .fighter-wrap.zakk-aura .fighter-svg-box {
+  filter: none;
 }
 
 /* Dual-Layer AO Contact Shadow under Chibi Fighters (zero drop-shadow filter cost) */

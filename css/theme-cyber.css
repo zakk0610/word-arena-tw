@@ -765,12 +765,22 @@ body.style-cyber .battle-hud {
 }
 
 body.style-cyber .fighters-layer {
-  padding: 0 clamp(6%, 11vw, 15%) clamp(12px, 2.8dvh, 24px);
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  padding: 0 clamp(6%, 11vw, 15%) clamp(10px, 2dvh, 18px);
 }
 
 body.style-cyber .fighter-wrap:not(.zakk-giant) {
-  width: clamp(142px, 27dvh, 252px);
-  height: clamp(188px, 36dvh, 332px);
+  width: clamp(134px, 24dvh, 224px);
+  height: clamp(176px, 31.5dvh, 294px);
+}
+
+body.style-cyber .fighter-wrap.zakk-giant {
+  width: clamp(174px, 31dvh, 292px);
+  height: clamp(230px, 41dvh, 384px);
+  margin-bottom: -4px;
+  z-index: 6;
 }
 
 /* Double-Layer AO Contact Shadow (Eliminates Floating Sticker Look!) */
