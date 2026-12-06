@@ -536,15 +536,6 @@ body.style-shonen .fighter-wrap:not(.hurt):not(.attacking):not(.super-attacking)
   50% { transform: scaleY(1.02) scaleX(0.99); }
 }
 
-body.style-shonen .fighter-wrap.p2:not(.hurt):not(.attacking):not(.super-attacking):not(.healing):not(.ko) .fighter-svg-box:has(.shonen-hires-svg) {
-  animation: shonenChibiIdleP2 2s ease-in-out infinite;
-}
-
-@keyframes shonenChibiIdleP2 {
-  0%, 100% { transform: scaleX(-1) scaleY(1); }
-  50% { transform: scaleX(-1.01) scaleY(1.02); }
-}
-
 /* Visible Budokai White-Ink Gold-Crimson Fighter Nameplates */
 body.style-shonen .cyber-stage-plate {
   display: inline-flex;
@@ -592,7 +583,7 @@ body.style-shonen .fighter-wrap.ko .fighter-svg-box {
 }
 
 body.style-shonen .fighter-wrap.p2.ko .fighter-svg-box {
-  transform: scaleX(-1) rotate(-18deg) translateY(8px) scale(0.95);
+  transform: rotate(18deg) translateY(8px) scale(0.95);
 }
 
 /* Dedicated Upright Sitting Cute Dizzy KO WebP (Zero Rotation, Pure GPU Bounce) */
@@ -604,14 +595,9 @@ body.style-shonen .fighter-wrap.p2.ko:has(.shonen-hires-svg.has-ko-art) {
   animation: shonenKoSitDrop 0.42s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
 }
 
-body.style-shonen .fighter-wrap.ko:has(.shonen-hires-svg.has-ko-art) .fighter-svg-box {
-  transform: none;
-  filter: none;
-  animation: none;
-}
-
+body.style-shonen .fighter-wrap.ko:has(.shonen-hires-svg.has-ko-art) .fighter-svg-box,
 body.style-shonen .fighter-wrap.p2.ko:has(.shonen-hires-svg.has-ko-art) .fighter-svg-box {
-  transform: scaleX(-1);
+  transform: none;
   filter: none;
   animation: none;
 }
@@ -649,10 +635,10 @@ body.style-shonen .fighter-wrap.p2.hurt .fighter-svg-box {
 }
 
 @keyframes shonenChibiHurtP2 {
-  0% { transform: scaleX(-1) scale(1, 1); }
-  28% { transform: scaleX(-1) translateX(-14px) scale(1.16, 0.84) rotate(-8deg); }
-  68% { transform: scaleX(-1) translateX(4px) scale(0.94, 1.07) rotate(3deg); }
-  100% { transform: scaleX(-1) scale(1, 1); }
+  0% { transform: scale(1, 1); }
+  28% { transform: translateX(14px) scale(1.16, 0.84) rotate(8deg); }
+  68% { transform: translateX(-4px) scale(0.94, 1.07) rotate(-3deg); }
+  100% { transform: scale(1, 1); }
 }
 
 /* ================= CHIBI SHONEN 16:9 CUT-IN & PUFFY COMIC SFX ================= */
