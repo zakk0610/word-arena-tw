@@ -1,0 +1,122 @@
+# AI Agent, Subagent & Skill Engineering Diary — Field Playbook
+
+> Project-agnostic AI agent, subagent, and Skill engineering patterns distilled from building [Word Arena TW](./game-dev-diary.md). Continuously updated as recurring failure modes are converted into permanent guardrails.
+
+---
+
+## 1. The 4-Layer Agent Governance Stack
+
+Chat rules evaporate across sessions or parallel runs. Push recurring rules into a **4-Layer Governance Stack**:
+
+| Layer | Mechanism | Scope | What It Solves |
+| :--- | :--- | :--- | :--- |
+| **L1 — Repo Constitution** | Root [`AGENTS.md`](../AGENTS.md) (<80 lines) | Auto-loaded in **every** conversation | Non-negotiable Git workflow, zero-exception test gates, rebase-then-retest, CI watch. |
+| **L2 — Mechanical Guardrails** | `.githooks/pre-push`, CI, invariant unit tests, asset SHA-256 manifests | Enforced by software, **not LLM memory** | Stops "just a 1-line edit" complacency, broken module imports, CSS regressions, and wrong-facing AI sprites. |
+| **L3 — Project Domain Skills** | [`docs/skills/word-arena-*`](./skills/) | Loaded on demand per task domain | Encodes project-specific taste (art bibles, copy laws, audio recipes, perf invariants) so fresh sessions never regress to generic AI defaults. |
+| **L4 — Clean-Context Global Subagents** | `web-perf-expert`, `professional-copy-reader`, `game-studio-subagents`, ad-hoc Art QA | Reusable across **all** your repos | Breaks author blindness and LLM sycophancy via fresh-context, adversarial, evidence-driven audits. |
+
+**Rule of Thumb**: When a bug happens twice, push enforcement as close to **L2** as possible. Prose rules (L1/L3) degrade under long context; mechanical checks (L2) do not.
+
+---
+
+## 2. Hard-Won Lessons (Real Failures → Reusable Patterns)
+
+### Lesson 1 — Never Trust LLM Discipline on "Tiny Edits" or Parallel Rebases
+- **Incident**: Parallel conversations edited a single-line default data list and a new quiz mode; `main` CI broke twice in one day (`ae791a6` → `fa1bdef`).
+- **Root cause**: Agents rationalize that 1-line data/copy tweaks don't need tests, and assume pre-rebase green results stay valid after `git rebase origin/main`.
+- **Permanent fix (`ded50d8`, `57d41b4`, `2b49d1e`)**:
+  1. Chain rebase + test + push into one atomic command in `AGENTS.md`:
+     ```bash
+     git fetch && git rebase origin/main && npm run test:unit && ([ ! -d node_modules ] || npm run lint) && git push origin main
+     ```
+  2. Enforce it mechanically with `.githooks/pre-push` (auto-enabled via `package.json`'s `prepare` script), and require `gh run watch <run-id> --exit-status` after every push.
+  3. Decouple fragile tests from volatile user data so legitimate 1-line updates stop causing false-positive test failures.
+
+### Lesson 2 — Syntax Checks (`node --check`) Are Blind to Modular Bugs
+- **Incident (PR #1)**: A duplicate `import` broke the entire zero-build ES Module graph and hid 4 missing cross-module `export`s (`ReferenceError` at runtime), while single-file syntax checks reported green.
+- **Minimum verification pyramid (`9812ad9`)**:
+  1. **ESLint (`sourceType: "module"`, `no-undef`)** — catches missing imports/exports in <1s.
+  2. **Zero-dependency unit suite (`node:test`)** — runs in <1s so verification stays cheap enough to execute on every edit.
+  3. **Headless browser E2E smoke test** — fails hard on *any* `pageerror` or console error across real user journeys. *(Cloud VM tip: when Playwright Chromium downloads are blocked, pass `CHROME_PATH=/usr/bin/google-chrome`.)*
+
+### Lesson 3 — Clean-Context Subagents Beat Self-Review
+Self-review in the same session rubber-stamps its own blind spots and sunk-cost bias. Delegate pre-ship audits to **fresh-context, narrowly-scoped specialist subagents**:
+
+1. **Empirical Performance Specialist (`web-perf-expert`)**:
+   - Demand **measured runtime telemetry** (Playwright + CDP metrics, rAF frame histograms, 4G RTT throttling, 2×2 isolation tests, GC heap checks)—never speculative code opinions.
+   - *Proof ([game-dev-diary.md](./game-dev-diary.md))*: Surfaced a 3.67× first-paint bottleneck, +99% low-end FPS gain, -1.7 MB offline bundle bloat, and a frozen CSS animation—none caught by static review.
+2. **Subtraction-First Copy Auditor (`professional-copy-reader`)**:
+   - Counter AI **Additive Bias** (constantly piling on pills, badges, subtitles, duplicate buttons, and dev jargon). Run strictly **read-only** (`enable_write_tools: false`) with three checks: the **Subtract-First Test** (*"If we delete this text, does comprehension suffer? If not, DELETE it"*), **One-Screen Zero-Duplication**, and a mandatory **Post-Edit Final Diff Gate**.
+   - *Proof ([game-dev-diary.md](./game-dev-diary.md))*: Stripped duplicate toggles, dead DOM widgets, redundant labels, leftover foreign SFX, and mixed terminology across multiple pre-ship passes.
+3. **Blind Playtester (`game-studio-subagents`)**:
+   - **Never give `blind_playtester` the design doc or PR summary.** Hand them only the runnable app so they uncover genuine onboarding friction that unit and E2E tests miss.
+4. **Subagent Permission & Token Hygiene**:
+   - Default reviewers to `enable_write_tools: false`. When profiling/simulation roles need shell execution (`enable_write_tools: true`), explicitly forbid editing tracked repo files (scratch scripts live in `/tmp` and get deleted).
+   - Never point subagents at giant generated outputs (e.g., base64-inlined single-file bundles); always target clean modular source paths.
+
+### Lesson 4 — Turn AI Image Generation into an Engineering Pipeline
+Generating consistent multi-state sprites across contrasting dark and bright themes required burning through hundreds of early drafts until we replaced subjective prompts with quantifiable gates (full art bibles: [`word-arena-cyber-style`](./skills/word-arena-cyber-style/SKILL.md), [`word-arena-shonen-style`](./skills/word-arena-shonen-style/SKILL.md); case studies in [game-dev-diary.md](./game-dev-diary.md)):
+
+1. **Quantified Automated Gates**: Enforce grayscale `25%` squint tests on **all** live stage backgrounds, adjacent value-delta thresholds (`|ΔV| ≥ 20%`), alpha-mask dark-pixel caps (`≤ 30%`), and body-height normalization (**sole-to-crown**, never weapon bounding box) for `±5%` head-size/eye-line parity.
+2. **Explicit Environment Laws**: Write opposite contrast specs for dark stages (high-key neutrals + `V ≥ 26%` cloth floor + `2–4px` hard cel rim-light) vs. bright stages (`4–5px` dark outlines + dark grounding anchors + white buffers against matching skies).
+3. **Base-Pose Sign-Off + Single-Anchor Continuity**: Never batch-generate variants (`DMG`, `KO`, `Cut-In`) until 100% of base poses pass QA; then pass each locked base sprite as the reference anchor to every derived state.
+4. **Explicit Negative Specs**: Enumerate strictly forbidden AI failure modes in tables (gender/expression drift, extra anatomy, commercial IP tropes, weapon-face clipping, stray text in cut-ins, duplicate accessory slots, hue bleed across characters).
+5. **Deterministic Chroma-Key Pipeline**: Ban airbrush haze/fog inside prompts so 2D edges extract cleanly; match backdrop color to avoid palette collision (magenta for green characters, green for others) and run deterministic BFS flood-fill + 2px border despill.
+6. **Lock Visual Fixes in Unit Tests**: Encode recurring visual bugs as L2 tests—static CSS double-flip assertions ([`css-invariants.test.mjs`](../tests/unit/css-invariants.test.mjs)) and a SHA-256 asset-facing manifest ([`sprites-facing.test.mjs`](../tests/unit/sprites-facing.test.mjs)) so any regenerated asset fails CI until facing is re-verified.
+
+### Lesson 5 — Prototype Non-Visual Systems with Interactive Audition Artifacts
+Before wiring procedural audio, animations, or color themes into production, build a standalone interactive HTML sandbox running the **exact production logic** with side-by-side toggles (see [`word-arena-audio-design`](./skills/word-arena-audio-design/SKILL.md)). Lock human sign-off in the sandbox, then integrate.
+
+### Lesson 6 — Treat Skills Like Versioned Code & Guard Against Doc Drift
+- **Split Project vs. Global Skills**: Commit domain-coupled specs (art bibles, copy laws, audio recipes) in-repo under `docs/skills/`; keep project-agnostic auditors (perf, copy, blind playtester) as account-level global skills reusable across every repo.
+- **Grow Skills from Real Failures**: Start lean on Day 0; whenever you correct the agent or fix a recurring mistake, append the exact rule + concrete bad/good example to the right Skill instead of leaving it buried in chat history.
+- **Schedule Doc Hygiene**: Code CI will not catch human-facing doc drift (`README`, proposals, skill indexes). Add a **"Docs & Skill Index Sync"** check at every milestone boundary.
+
+---
+
+## 3. Rapid-Bootstrap Playbook for Any New Project
+
+### Step 1 — Day-0 Repo Setup (~10 minutes)
+1. Add a lean root `AGENTS.md` (<80 lines) using the starter template in §4.
+2. Wire `.githooks/pre-push` via `package.json` (`"prepare": "git config core.hooksPath .githooks || true"`) running fast lint + unit tests (<3s).
+3. Enable CI with lint, unit tests, and at least one headless smoke test that fails on any uncaught runtime error.
+
+### Step 2 — Feature Loop & Subagent Invocation Matrix
+**Feature loop**: Audition → Small single-topic CLs (use barrel facades when splitting large modules) → Clean-Context Audit (below) → Atomic Rebase & CI Watch → Distill recurring fixes into L2 tests or L3 Skills.
+
+| When You Are Doing… | Summon / Load | Permission Mode | Key Output to Demand |
+| :--- | :--- | :--- | :--- |
+| Any code, data, test, or copy edit | Repo `AGENTS.md` + `<project>-dev-workflow` | Normal | Zero-error lint, unit, E2E, green CI |
+| UI changes, new screens, or docs | `professional-copy-reader` + `<project>-copy-guidelines` | Read-only (`write: false`) | Subtract-first deletion list + Post-Edit Final Diff Gate |
+| Pre-launch perf check or lag reports | `web-perf-expert` | Scratch exec (`write: true`, no repo edits) | Measured ms / KB / FPS / 2×2 isolation numbers |
+| Gameplay loop, onboarding UX, or balance | `game-studio-subagents` (`blind_playtester`, `economy_analyst`, `game_director`) | Read-only (or scratch exec for playtest/sim) | Unbiased friction log / balance report |
+| AI-generated art batches | `<project>-art-style` Skill + Clean-Context Art QA | Read-only QA + deterministic post-proc | Base-pose sign-off, telemetry gates, SHA-256 manifest |
+| Procedural audio, shaders, or themes | `<project>-audio-design` (Audition-First) | Interactive HTML artifact | Side-by-side toggles running exact prod code |
+
+---
+
+## 4. Minimal `AGENTS.md` Starter Template
+
+```markdown
+# AGENTS.md — <Project Name> Collaboration Rules
+
+## 1. Git Workflow
+- Rebase onto latest `origin/main` (or follow team PR policy); keep CLs small and single-topic.
+- Ask for push approval before pushing unless explicitly authorized in the current turn.
+- Never commit build outputs, dependencies, or scratch test artifacts.
+
+## 2. Zero-Exception Verification Gate (Even for 1-Line Data/Copy Edits)
+1. Lint: `<lint command>` (0 errors)
+2. Fast unit tests: `<unit test command>`
+3. E2E / build check: `<e2e or build command>`
+
+## 3. Mandatory Post-Rebase Re-Test & CI Watch
+Never push after a rebase without re-running verification:
+  git fetch && git rebase origin/main && <fast tests + lint> && git push
+After pushing, verify CI reaches `success` (`gh run watch <id> --exit-status`).
+
+## 4. Project Skills
+- Workflow & perf invariants: `docs/skills/<project>-dev-workflow/SKILL.md`
+- Copy guidelines: `docs/skills/<project>-copy-guidelines/SKILL.md`
+- Domain / art / audio specs: `docs/skills/...`
+```
