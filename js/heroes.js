@@ -1285,8 +1285,8 @@ export const CYBER_SPRITE_ASSETS = {
     koF: 'assets/cyber/titan_ko_f.webp',
     cutinM: 'assets/cyber/titan_cutin.webp',
     cutinF: 'assets/cyber/titan_cutin_f.webp',
-    portraitVbM: '62 2 86 57',
-    portraitVbF: '62 2 86 57'
+    portraitVbM: '32 2 86 57',
+    portraitVbF: '32 2 86 57'
   },
   nova: {
     m: 'assets/cyber/nova_m.webp',
