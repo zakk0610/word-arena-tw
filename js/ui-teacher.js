@@ -167,6 +167,7 @@ export function renderPolicyControls() {
   const p = ctx.state.policy;
   bindSwitch('pol-review', p.wrongReview, v => p.wrongReview = v);
   bindSwitch('pol-tts', p.autoTts, v => p.autoTts = v);
+  bindSwitch('pol-turn-speedup', p.turnSpeedup, v => p.turnSpeedup = v);
   bindSwitch('pol-shield', p.shieldEnabled, v => p.shieldEnabled = v);
   bindSwitch('pol-pin-enabled', p.pinEnabled, v => {
     p.pinEnabled = v;

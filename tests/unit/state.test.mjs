@@ -8,7 +8,11 @@ import {
   sanitizePolicy,
   sanitizeCustomWordbanks,
   loadState,
-  saveState
+  saveState,
+  getTurnOverdriveStage,
+  getTurnOverdriveDmgMult,
+  isAudioQuestion,
+  getEffectiveTimeLimit
 } from '../../js/state.js';
 
 function withMockStorage(initial, fn) {
@@ -160,4 +164,51 @@ test('saveState: omits built-in wordbanks from localStorage while keeping custom
   } finally {
     ctx.state = prevState;
   }
+});
+
+test('turn overdrive: stage thresholds, damage multipliers, 4s floor, bonusTime & audio buffer', () => {
+  // Stage thresholds: R1-6 -> 0, R7-10 -> 1, R11+ -> 2; disabled -> 0
+  assert.equal(getTurnOverdriveStage(1, true), 0);
+  assert.equal(getTurnOverdriveStage(6, true), 0);
+  assert.equal(getTurnOverdriveStage(7, true), 1);
+  assert.equal(getTurnOverdriveStage(10, true), 1);
+  assert.equal(getTurnOverdriveStage(11, true), 2);
+  assert.equal(getTurnOverdriveStage(15, false), 0);
+
+  // Damage multipliers
+  assert.equal(getTurnOverdriveDmgMult(0), 1);
+  assert.equal(getTurnOverdriveDmgMult(1), 1.15);
+  assert.equal(getTurnOverdriveDmgMult(2), 1.3);
+
+  // Effective time limits (10s base)
+  assert.equal(getEffectiveTimeLimit(10, 0, 0, false), 10);
+  assert.equal(getEffectiveTimeLimit(10, 0, 1, false), 7);
+  assert.equal(getEffectiveTimeLimit(10, 0, 2, false), 5);
+
+  // 15s / 8s / 5s bases with 0.5s ceiling and 4s hard floor
+  assert.equal(getEffectiveTimeLimit(15, 0, 1, false), 10.5);
+  assert.equal(getEffectiveTimeLimit(15, 0, 2, false), 7.5);
+  assert.equal(getEffectiveTimeLimit(8, 0, 1, false), 6);
+  assert.equal(getEffectiveTimeLimit(8, 0, 2, false), 4);
+  assert.equal(getEffectiveTimeLimit(5, 0, 1, false), 4);
+  assert.equal(getEffectiveTimeLimit(5, 0, 2, false), 4);
+
+  // Handicap bonusTime preserved 100%, audio buffer +1.5s only in overdrive
+  assert.equal(getEffectiveTimeLimit(10, 3, 0, true), 13);
+  assert.equal(getEffectiveTimeLimit(10, 3, 1, false), 10);
+  assert.equal(getEffectiveTimeLimit(10, 3, 1, true), 11.5);
+  assert.equal(getEffectiveTimeLimit(10, 5, 2, true), 11.5);
+
+  // Unlimited timeLimit (0) stays 0
+  assert.equal(getEffectiveTimeLimit(0, 5, 2, true), 0);
+
+  // Audio question detection
+  assert.equal(isAudioQuestion({ dir: 'listen' }), true);
+  assert.equal(isAudioQuestion({ isClock: true, clockDir: 'time2clock' }), true);
+  assert.equal(isAudioQuestion({ isMath: true, speechZh: '一加一' }, 'listen'), true);
+  assert.equal(isAudioQuestion({ dir: 'en2zh' }), false);
+
+  // sanitizePolicy preserves turnSpeedup boolean
+  assert.equal(sanitizePolicy({ turnSpeedup: false }).turnSpeedup, false);
+  assert.equal(sanitizePolicy({ turnSpeedup: 'nope' }).turnSpeedup, true);
 });

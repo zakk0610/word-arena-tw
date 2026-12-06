@@ -26,7 +26,8 @@ export const DEFAULT_POLICY = {
   bgmTrack: 'auto',      // auto | random | 1A | 1B | 1C | 2A | 2B | 2C
   bgmOn: true,
   soundOn: true,
-  daylight: false
+  daylight: false,
+  turnSpeedup: true
 };
 
 export const AI_TIERS = {
@@ -221,8 +222,39 @@ const POLICY_ENUMS = {
 const ALLOWED_TIME_LIMITS = new Set([0, 5, 8, 10, 15]);
 const POLICY_BOOLEANS = [
   'wrongReview', 'autoTts', 'shieldEnabled', 'pinEnabled',
-  'rosterEnabled', 'splitWb', 'bgmOn', 'soundOn', 'daylight'
+  'rosterEnabled', 'splitWb', 'bgmOn', 'soundOn', 'daylight', 'turnSpeedup'
 ];
+
+export function getTurnOverdriveStage(turnRound, enabled) {
+  if (!enabled) return 0;
+  if (turnRound >= 11) return 2;
+  if (turnRound >= 7) return 1;
+  return 0;
+}
+
+export function getTurnOverdriveDmgMult(stage) {
+  if (stage >= 2) return 1.3;
+  if (stage === 1) return 1.15;
+  return 1;
+}
+
+export function isAudioQuestion(q, qType = '') {
+  if (!q) return false;
+  if (q.dir === 'listen') return true;
+  if (q.isClock && q.clockDir === 'time2clock') return true;
+  if (q.isMath && q.speechZh && qType === 'listen') return true;
+  return false;
+}
+
+export function getEffectiveTimeLimit(baseTimeLimit, bonusTime = 0, stage = 0, isAudio = false) {
+  if (!baseTimeLimit || baseTimeLimit <= 0) return 0;
+  const mult = stage >= 2 ? 0.5 : (stage === 1 ? 0.7 : 1);
+  const scaled = stage > 0
+    ? Math.min(baseTimeLimit, Math.max(4, Math.ceil(baseTimeLimit * mult * 2) / 2))
+    : baseTimeLimit;
+  const audioBuf = (stage > 0 && isAudio) ? 1.5 : 0;
+  return scaled + (bonusTime || 0) + audioBuf;
+}
 
 export function sanitizePolicy(rawPolicy) {
   const src = (rawPolicy && typeof rawPolicy === 'object') ? rawPolicy : {};

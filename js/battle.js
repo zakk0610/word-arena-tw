@@ -21,7 +21,8 @@ export * from './battle-questions.js';
 export * from './battle-combat.js';
 export * from './battle-hud.js';
 
-export function createPlayerState(side, name, hero, stats, maxHp, timeLimit, dmgMult, gender = 'm') {
+export function createPlayerState(side, name, hero, stats, maxHp, baseTimeLimit, dmgMult, gender = 'm', bonusTime = 0) {
+  const initialTimeLimit = baseTimeLimit > 0 ? baseTimeLimit + bonusTime : 0;
   return {
     side,
     name,
@@ -42,8 +43,10 @@ export function createPlayerState(side, name, hero, stats, maxHp, timeLimit, dmg
     wordBag: [],
     recentEns: [],
     currentQ: null,
-    timeLeft: timeLimit,
-    timeLimit,
+    baseTimeLimit: baseTimeLimit || 0,
+    bonusTime: bonusTime || 0,
+    timeLeft: initialTimeLimit,
+    timeLimit: initialTimeLimit,
     dmgMult,
     lockUntil: 0,
     activePointerId: null,
@@ -137,13 +140,17 @@ function createBattleState(setup, wb1, wb2) {
     superFreezeAt: 0,
     ended: false,
     turnSide: 1, // used in single-touch 'turn' mode
+    turnRound: 1,
+    turnSpeedStage: 0,
+    baseTimeLimit: p.timeLimit || 0,
+    modeBadgeBase: '',
     lastTick: performance.now(),
     rafId: null,
     aiTimer: null,
     timers: new Set(),
     players: {
-      1: createPlayerState(1, setup.name1, h1, s1, Math.round(s1.hp * hpScale), p.timeLimit ? p.timeLimit + p.p1BonusTime : 0, p.p1DmgMult, g1),
-      2: createPlayerState(2, setup.name2, h2, s2, Math.round(s2.hp * hpScale), p.timeLimit ? p.timeLimit + p.p2BonusTime : 0, p.p2DmgMult, g2)
+      1: createPlayerState(1, setup.name1, h1, s1, Math.round(s1.hp * hpScale), p.timeLimit || 0, p.p1DmgMult, g1, p.p1BonusTime || 0),
+      2: createPlayerState(2, setup.name2, h2, s2, Math.round(s2.hp * hpScale), p.timeLimit || 0, p.p2DmgMult, g2, p.p2BonusTime || 0)
     }
   };
 }
@@ -227,7 +234,9 @@ function renderBattleLabels(setup) {
   $('btn-super-heal-p2').textContent = `💚 補血 +${s2.mag} ([)`;
 
   const qLabels = { en2zh: '英→中', zh2en: '中→英', listen: '聽音', mix: '混合題型' };
-  $('hud-mode-badge').textContent = `${themeCfg.badge} · ${qLabels[p.qType]}`;
+  const modeBadgeBase = `${themeCfg.badge} · ${qLabels[p.qType]}`;
+  if (ctx.battle) ctx.battle.modeBadgeBase = modeBadgeBase;
+  $('hud-mode-badge').textContent = modeBadgeBase;
   $('battle-footer-hint').textContent =
     p.playMode === 'turn'
       ? '輪流作答：輪到亮起的一方作答！集滿能量可選「⚡必殺技」或「💚補血」'

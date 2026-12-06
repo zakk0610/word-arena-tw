@@ -1,10 +1,18 @@
 /* ================= BATTLE HUD, GAME LOOP, AI & FINISH ================= */
 import { HERO_WIN_QUOTES, HERO_WIN_QUOTES_CYBER, HERO_LOSE_QUOTES, hydrateBattleSprites } from './heroes.js';
 import { STYLE_COPY } from './stages.js';
-import { ctx, AI_TIERS, saveState } from './state.js';
+import {
+  ctx,
+  AI_TIERS,
+  saveState,
+  getTurnOverdriveStage,
+  getTurnOverdriveDmgMult,
+  getEffectiveTimeLimit,
+  isAudioQuestion
+} from './state.js';
 import { SFX, BGM } from './audio.js';
 import { getFighterAnchor, vfxParticles } from './vfx.js';
-import { $, escapeHtml } from './ui.js';
+import { $, escapeHtml, showToast } from './ui.js';
 import { scheduleBattleTimer, clearGameplayTimers } from './battle-timers.js';
 import { nextQuestion } from './battle-questions.js';
 import { getComboMeta, getSuperReq, handleAnswer, triggerSuperMove, onWrongOrTimeout } from './battle-combat.js';
@@ -127,6 +135,49 @@ export function updateTurnVisual() {
   $('quiz-side-p2')?.classList.toggle('turn-wait', isTurn && battle.turnSide !== 2);
 }
 
+export function advanceTurnAndSync(battle, finishedSide) {
+  if (!battle || ctx.state.policy.playMode !== 'turn') return;
+  battle.turnSide = finishedSide === 1 ? 2 : 1;
+  if (finishedSide === 2) {
+    battle.turnRound = (battle.turnRound || 1) + 1;
+  }
+
+  const enabled = ctx.state.policy.turnSpeedup !== false && (battle.baseTimeLimit || 0) > 0;
+  const nextStage = getTurnOverdriveStage(battle.turnRound || 1, enabled);
+  if (nextStage > (battle.turnSpeedStage || 0)) {
+    battle.turnSpeedStage = nextStage;
+    const nextPl = battle.players[battle.turnSide];
+    if (nextPl) {
+      const audio = isAudioQuestion(nextPl.currentQ, ctx.state.policy.qType);
+      nextPl.timeLimit = getEffectiveTimeLimit(nextPl.baseTimeLimit, nextPl.bonusTime, nextStage, audio);
+      nextPl.timeLeft = nextPl.timeLimit;
+    }
+
+    const dmgMult = getTurnOverdriveDmgMult(nextStage);
+    const p1 = battle.players[1];
+    const p2 = battle.players[2];
+    if (p1 && $('btn-super-atk-p1')) {
+      $('btn-super-atk-p1').textContent = `⚡ ${p1.hero.superName} ${Math.round(p1.stats.ult * p1.dmgMult * dmgMult)}傷 [Q]`;
+    }
+    if (p2 && $('btn-super-atk-p2')) {
+      $('btn-super-atk-p2').textContent = `⚡ ${p2.hero.superName} ${Math.round(p2.stats.ult * p2.dmgMult * dmgMult)}傷 [P]`;
+    }
+
+    const tag = nextStage >= 2 ? '🔥 極限驟死' : '⚡ 加速對決';
+    const badgeEl = $('hud-mode-badge');
+    if (badgeEl && battle.modeBadgeBase) {
+      badgeEl.textContent = `${battle.modeBadgeBase} · ${tag}`;
+    }
+
+    const effBase = getEffectiveTimeLimit(battle.baseTimeLimit, 0, nextStage, false);
+    const dmgPct = nextStage >= 2 ? 30 : 15;
+    SFX.superReady();
+    showToast(`${tag}！限時 ${effBase}s・傷害 +${dmgPct}%`);
+  }
+
+  updateTurnVisual();
+}
+
 export function battleTick() {
   const battle = ctx.battle;
   if (!battle || battle.ended) return;
@@ -177,8 +228,7 @@ export function battleTick() {
           updateAllHud();
           if (!battle.ended) {
             if (ctx.state.policy.playMode === 'turn') {
-              battle.turnSide = side === 1 ? 2 : 1;
-              updateTurnVisual();
+              advanceTurnAndSync(battle, side);
             }
             scheduleBattleTimer(() => {
               nextQuestion(side);

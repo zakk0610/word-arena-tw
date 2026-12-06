@@ -2,7 +2,7 @@
 import { renderSuperCutinSvg } from './heroes.js';
 import { renderClockSvg } from './wordbanks.js';
 import { STYLE_COPY } from './stages.js';
-import { ctx, saveState } from './state.js';
+import { ctx, saveState, getTurnOverdriveDmgMult } from './state.js';
 import { SFX, speakWord, speakZh } from './audio.js';
 import {
   vfxEffects,
@@ -24,7 +24,7 @@ import {
   resetAttackAnims
 } from './battle-timers.js';
 import { nextQuestion } from './battle-questions.js';
-import { updateAllHud, updateTurnVisual, scheduleAiMove, maybeScheduleAiSuper, finishBattle } from './battle-hud.js';
+import { updateAllHud, advanceTurnAndSync, scheduleAiMove, maybeScheduleAiSuper, finishBattle } from './battle-hud.js';
 
 /* ================= COMBO, ANSWER & COMBAT RESOLUTION ================= */
 export function getComboMeta(combo) {
@@ -199,7 +199,8 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl) {
   }
 
   const baseDmg = pl.combo >= 3 ? 220 : (pl.combo === 2 ? 150 : 100);
-  const dmg = Math.round(baseDmg * (pl.stats.atk / 100) * pl.dmgMult * bonusMult);
+  const overdriveMult = getTurnOverdriveDmgMult(ctx.battle ? (ctx.battle.turnSpeedStage || 0) : 0);
+  const dmg = Math.round(baseDmg * (pl.stats.atk / 100) * pl.dmgMult * bonusMult * overdriveMult);
 
   SFX.correct(pl.combo);
   speakCorrectAnswer(q, side);
@@ -269,8 +270,7 @@ export function handleAnswer(side, choiceIdx, btnEl = null) {
 
   if (!battle.ended) {
     if (ctx.state.policy.playMode === 'turn') {
-      battle.turnSide = side === 1 ? 2 : 1;
-      updateTurnVisual();
+      advanceTurnAndSync(battle, side);
     }
     // #6 答錯停留 1000ms 正解記憶卡（AI 側維持快速節奏 420ms）
     const delayMs = isCorrect ? 220 : (isAiSide ? 420 : 1000);
@@ -483,7 +483,7 @@ export function triggerSuperMove(side, mode = 'attack') {
   const cutinMs = isCyberCutin ? 920 : 880;
   const phase2Ms = isCyberCutin ? 960 : 920;
   const hitMs = isCyberCutin ? 1240 : 1160;
-  const dmg = Math.round(pl.stats.ult * pl.dmgMult);
+  const dmg = Math.round(pl.stats.ult * pl.dmgMult * getTurnOverdriveDmgMult(battle.turnSpeedStage || 0));
   const freezeMs = isCyberCutin ? 1580 : 1520;
   beginSuperFreeze(battle, freezeMs, copy.freezeAtk(pl.hero.superName));
   SFX.superCast(pl.hero.id, hitMs / 1000);

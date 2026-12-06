@@ -1,6 +1,6 @@
 /* ================= BATTLE SHUFFLE BAG & QUESTION RENDERING ================= */
 import { generateMathQuestion, generateClockQuestion, renderClockSvg } from './wordbanks.js';
-import { ctx } from './state.js';
+import { ctx, getEffectiveTimeLimit, isAudioQuestion } from './state.js';
 import { unlockAudio, speakWord, speakZh } from './audio.js';
 import { $, escapeHtml, shuffle } from './ui.js';
 import { scheduleBattleTimer } from './battle-timers.js';
@@ -93,6 +93,15 @@ function resolveClockDir(pl) {
   return turn % 2 === 1 ? 'time2clock' : 'clock2time';
 }
 
+function resetQuestionTimer(battle, pl) {
+  const stage = battle ? (battle.turnSpeedStage || 0) : 0;
+  const audio = isAudioQuestion(pl.currentQ, ctx.state.policy.qType);
+  pl.timeLimit = getEffectiveTimeLimit(pl.baseTimeLimit, pl.bonusTime, stage, audio);
+  pl.timeLeft = pl.timeLimit;
+  pl.qStartTime = performance.now();
+  pl.activePointerId = null;
+}
+
 export function nextQuestion(side) {
   const battle = ctx.battle;
   if (!battle || battle.ended) return;
@@ -113,18 +122,14 @@ export function nextQuestion(side) {
     if (item.word && item.word.isMath) {
       const mq = rebuildMathReviewQuestion(item.word);
       pl.currentQ = { ...mq, dir: 'math', isReview: true, isGolden: false };
-      pl.timeLeft = pl.timeLimit;
-      pl.qStartTime = performance.now();
-      pl.activePointerId = null;
+      resetQuestionTimer(battle, pl);
       renderQuestion(side);
       return;
     }
     if (item.word && item.word.isClock) {
       const cq = generateClockQuestion(item.word.clockDir || resolveClockDir(pl), item.word);
       pl.currentQ = { ...cq, dir: cq.clockDir, isReview: true, isGolden: false };
-      pl.timeLeft = pl.timeLimit;
-      pl.qStartTime = performance.now();
-      pl.activePointerId = null;
+      resetQuestionTimer(battle, pl);
       renderQuestion(side);
       return;
     }
@@ -150,9 +155,7 @@ export function nextQuestion(side) {
     const mode = wb.mathModes[Math.floor(Math.random() * wb.mathModes.length)];
     const mq = generateMathQuestion(mode);
     pl.currentQ = { ...mq, dir: 'math', isReview: false, isGolden };
-    pl.timeLeft = pl.timeLimit;
-    pl.qStartTime = performance.now();
-    pl.activePointerId = null;
+    resetQuestionTimer(battle, pl);
     renderQuestion(side);
     return;
   }
@@ -161,9 +164,7 @@ export function nextQuestion(side) {
   if (clockW > 0 && (roll < clockW || !canWord)) {
     const cq = generateClockQuestion(resolveClockDir(pl));
     pl.currentQ = { ...cq, dir: cq.clockDir, isReview: false, isGolden };
-    pl.timeLeft = pl.timeLimit;
-    pl.qStartTime = performance.now();
-    pl.activePointerId = null;
+    resetQuestionTimer(battle, pl);
     renderQuestion(side);
     return;
   }
@@ -218,9 +219,7 @@ function buildAndRenderWordQuestion(pl, wb, side, word, isReview, isGolden) {
     choices,
     correctIdx: choices.findIndex(c => c.en === word.en)
   };
-  pl.timeLeft = pl.timeLimit;
-  pl.qStartTime = performance.now();
-  pl.activePointerId = null;
+  resetQuestionTimer(ctx.battle, pl);
   renderQuestion(side);
 }
 
