@@ -113,3 +113,7 @@
 ### 輪流必殺防鎖死與 iPad 雙人同時觸控優化（`932ab46`）
 - **輪流模式必殺流程修復**：限定僅當前回合玩家可顯示並觸發必殺／補血且保留放招後作答權，消除 `superFreeze` 與爆盾觸發時的鎖死及時序衝突；對手快速作答時立即換題、輪到時重置計時起點，並在必殺演出結束後再播放聽音題語音。
 - **iPad 雙人多點觸控優化**：統一 `#quiz-deck` 採用非 passive `touchstart`（追蹤 `changedTouches`）搭配 `pointerdown` 備援；就地重用選項按鈕節點、移除換題鎖定空窗、合併短時間重複的 TTS 朗讀、限制 VFX 爆發粒子上限，並補上觸控／GPU 轉場 CSS 測試、`turn-mode.test.mjs`、`dual-ipad-input.test.mjs` 與輪流模式 E2E 案例。
+
+### Presubmit 自動把關與設定集／企劃文件全面同步（`9a23bd6`、`fc740a5`）
+- **Presubmit 閘門上線（`9a23bd6`）**：新增 `scripts/presubmit-gate.mjs` 與 `.githooks/commit-msg`、CI 整合，以靜態文本快篩、專員背書檢查與連動文件檢查自動把關；同步以專員雙審完成賽博漫畫設定集與 `assets/cyber/GALLERY.md` 文案及 Ω 四態預覽圖對齊（`fc740a5`）。
+- **全站文件補齊同步**：將教案企劃書、`README.md`、`LICENSE` 與 `docs/skills/README.md` 全面對齊現行 16 組題庫、單人闖關、聽音選英與 112 張原創 WebP 美術資產，並強化 Presubmit 閘門納入全專案文件一致性檢查與自動同步規範。
