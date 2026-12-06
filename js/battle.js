@@ -1,7 +1,7 @@
 /* ================= BATTLE ENGINE MODULE (LIFECYCLE & FACADE) ================= */
 import { HEROES, getHero, renderBattleHeroSvg, preloadHeroSprites, hydrateBattleSprites } from './heroes.js';
 import { STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
-import { ctx, AI_TIERS, SOLO_STAGES, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
+import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, isListenQType, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
 import { unlockAudio, SFX, BGM, speakWord, speakZh } from './audio.js';
 import { clearVfx, resizeVfxCanvas, startVfxLoop, vfxEffects, vfxParticles } from './vfx.js';
 import { $, escapeHtml, shuffle, showToast, showView } from './ui.js';
@@ -311,8 +311,7 @@ function resolveSubjectLabel(wb, qType) {
   if (wb?.isMathOnly) return '數學';
   if (wb?.isClockOnly) return '時鐘';
   if (wb?.isDynamicOnly) return '數學／時鐘';
-  const qLabels = { en2zh: '英→中', zh2en: '中→英', listen: '聽音', mix: '混合題型' };
-  return qLabels[qType] || '英→中';
+  return QTYPE_LABELS[qType] || '英→中';
 }
 
 function renderBattleLabels(setup) {
@@ -637,11 +636,12 @@ export function runCountdown() {
     b.players[2].qStartTime = now;
     if (ctx.state.policy.bgmOn && !b.paused) BGM.start();
     const q1 = b.players[1]?.currentQ;
-    if (q1 && !q1.isMath && !q1.isClock && (q1.dir === 'listen' || (q1.isPicture && q1.dir !== 'zh2en' && ctx.state.policy.autoTts))) {
+    const isListenMode = isListenQType(ctx.state.policy.qType);
+    if (q1 && !q1.isMath && !q1.isClock && (isListenQType(q1.dir) || (q1.isPicture && q1.dir !== 'zh2en' && ctx.state.policy.autoTts))) {
       speakWord(q1.word.en);
-    } else if (q1 && q1.isClock && q1.clockDir === 'time2clock' && (ctx.state.policy.autoTts || ctx.state.policy.qType === 'listen') && q1.speechZh) {
+    } else if (q1 && q1.isClock && q1.clockDir === 'time2clock' && (ctx.state.policy.autoTts || isListenMode) && q1.speechZh) {
       speakZh(q1.speechZh);
-    } else if (q1 && q1.isMath && ctx.state.policy.qType === 'listen' && q1.speechZh) {
+    } else if (q1 && q1.isMath && isListenMode && q1.speechZh) {
       speakZh(q1.speechZh);
     }
     syncSoloQuizHeader();

@@ -1,6 +1,6 @@
 /* ================= BATTLE SHUFFLE BAG & QUESTION RENDERING ================= */
 import { generateMathQuestion, generateClockQuestion, renderClockSvg } from './wordbanks.js';
-import { ctx, getEffectiveTimeLimit, isAudioQuestion } from './state.js';
+import { ctx, getEffectiveTimeLimit, isAudioQuestion, isListenQType } from './state.js';
 import { unlockAudio, SFX, speakWord, speakZh } from './audio.js';
 import { $, escapeHtml, shuffle } from './ui.js';
 import { handleAnswer } from './battle-combat.js';
@@ -86,7 +86,7 @@ function rebuildMathReviewQuestion(w) {
 
 function resolveClockDir(pl) {
   const qt = ctx.state.policy.qType;
-  if (qt === 'zh2en' || qt === 'listen') return 'time2clock';
+  if (qt === 'zh2en' || isListenQType(qt)) return 'time2clock';
   // Default ('en2zh') & 'mix': alternate cleanly starting with 數位時間顯示題目 (time2clock) -> 看時鐘選時間 (clock2time)
   const turn = pl ? (pl._clockTurn = (pl._clockTurn || 0) + 1) : 1;
   return turn % 2 === 1 ? 'time2clock' : 'clock2time';
@@ -271,13 +271,13 @@ export function nextQuestion(side) {
 function buildAndRenderWordQuestion(pl, wb, side, word, isReview, isGolden) {
   let dir = ctx.state.policy.qType;
   if (dir === 'mix') {
-    const dirs = ['en2zh', 'zh2en', 'listen'];
+    const dirs = ['en2zh', 'zh2en', 'listen', 'listen2en'];
     dir = dirs[Math.floor(Math.random() * dirs.length)];
   }
 
-  // If this word has a picture icon, prefer picture distractors so all 4 buttons show big clean icons!
+  // If this word has a picture icon and options will show icons, prefer picture distractors so all 4 buttons show big clean icons!
   let distractorPool = wb.words.filter(w => w.en !== word.en);
-  if (word.icon) {
+  if (word.icon && dir !== 'zh2en' && dir !== 'listen2en') {
     const iconPool = distractorPool.filter(w => !!w.icon);
     if (iconPool.length >= 3) distractorPool = iconPool;
   }
@@ -339,6 +339,7 @@ export function renderQuestion(side) {
   $('golden-p' + side).classList.toggle('hidden', !q.isGolden);
 
   const isHumanSide = side === 1 || (ctx.state.policy.playMode !== 'ai' && ctx.state.policy.playMode !== 'solo');
+  const isListenMode = isListenQType(ctx.state.policy.qType);
 
   pEl.className = 'prompt-word';
   if (q.isClock) {
@@ -350,7 +351,7 @@ export function renderQuestion(side) {
       pEl.innerHTML = `<span class="clock-digital-badge">${escapeHtml(q.word.timeStr)}</span>`;
       pEl.classList.add('prompt-clock-time');
       spEl.classList.remove('hidden');
-      if (battle.active && !battle.paused && (ctx.state.policy.autoTts || ctx.state.policy.qType === 'listen') && q.speechZh && isHumanSide) {
+      if (battle.active && !battle.paused && (ctx.state.policy.autoTts || isListenMode) && q.speechZh && isHumanSide) {
         speakZh(q.speechZh);
       }
     }
@@ -358,8 +359,14 @@ export function renderQuestion(side) {
     pEl.textContent = q.prompt;
     pEl.classList.add(q.promptStyle === 'count' ? 'prompt-count' : 'prompt-math');
     spEl.classList.toggle('hidden', !q.speechZh);
-    if (battle.active && !battle.paused && ctx.state.policy.qType === 'listen' && q.speechZh && isHumanSide) {
+    if (battle.active && !battle.paused && isListenMode && q.speechZh && isHumanSide) {
       speakZh(q.speechZh);
+    }
+  } else if (q.dir === 'listen2en') {
+    pEl.textContent = '🎧 聽發音選英文';
+    spEl.classList.remove('hidden');
+    if (battle.active && !battle.paused && isHumanSide) {
+      speakWord(q.word.en);
     }
   } else if (q.isPicture && q.dir === 'zh2en') {
     pEl.textContent = q.word.icon;
@@ -378,7 +385,7 @@ export function renderQuestion(side) {
     pEl.textContent = q.word.zh;
     spEl.classList.add('hidden');
   } else {
-    pEl.textContent = '🎧 聽發音選答案';
+    pEl.textContent = '🎧 聽發音選中文';
     spEl.classList.remove('hidden');
     if (battle.active && !battle.paused && isHumanSide) {
       speakWord(q.word.en);
@@ -389,7 +396,7 @@ export function renderQuestion(side) {
   const grid = $('options-p' + side);
   grid.innerHTML = '';
 
-  const showEmojiOpt = !q.isMath && !q.isClock && q.isPicture && q.dir !== 'zh2en';
+  const showEmojiOpt = !q.isMath && !q.isClock && q.isPicture && q.dir !== 'zh2en' && q.dir !== 'listen2en';
 
   q.choices.forEach((choice, idx) => {
     const btn = document.createElement('button');
@@ -412,7 +419,7 @@ export function renderQuestion(side) {
       btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-emoji-icon">${escapeHtml(choice.icon)}</span>`;
       btn.setAttribute('aria-label', choice.en);
     } else {
-      const label = q.dir === 'zh2en' ? choice.en : choice.zh;
+      const label = (q.dir === 'zh2en' || q.dir === 'listen2en') ? choice.en : choice.zh;
       btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span>${escapeHtml(label)}</span>`;
     }
 

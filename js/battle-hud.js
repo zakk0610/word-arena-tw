@@ -12,6 +12,7 @@ import { STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
 import {
   ctx,
   AI_TIERS,
+  QTYPE_LABELS,
   saveState,
   getHeroStats,
   getTurnOverdriveStage,
@@ -549,11 +550,10 @@ export function advanceSoloStage() {
         : `${nextCfg.stage === 2 ? '🟡' : '🟢'} ${h2.short}`;
     }
 
-    const qLabels = { en2zh: '英→中', zh2en: '中→英', listen: '聽音', mix: '混合題型' };
     const wb = curBattle.wb;
     const subjLbl = wb?.isMathOnly
       ? '數學'
-      : (wb?.isClockOnly ? '時鐘' : (wb?.isDynamicOnly ? '數學／時鐘' : (qLabels[ctx.state.policy.qType] || '英→中')));
+      : (wb?.isClockOnly ? '時鐘' : (wb?.isDynamicOnly ? '數學／時鐘' : (QTYPE_LABELS[ctx.state.policy.qType] || '英→中')));
     const badgeBase = `第 ${nextIdx + 1}/${solo.totalStages} 關 · ${subjLbl}`;
     curBattle.modeBadgeBase = badgeBase;
     if ($('hud-mode-badge')) $('hud-mode-badge').textContent = badgeBase;

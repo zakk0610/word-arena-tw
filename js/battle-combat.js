@@ -2,7 +2,7 @@
 import { renderSuperCutinSvg } from './heroes.js';
 import { renderClockSvg } from './wordbanks.js';
 import { STYLE_COPY } from './stages.js';
-import { ctx, saveState, getTurnOverdriveDmgMult } from './state.js';
+import { ctx, saveState, getTurnOverdriveDmgMult, isListenQType } from './state.js';
 import { unlockAudio, SFX, speakWord, speakZh } from './audio.js';
 import {
   vfxEffects,
@@ -164,7 +164,7 @@ function applyRevengeReward(pl, q, side) {
 function speakCorrectAnswer(q, side) {
   const { policy } = ctx.state;
   const humanSide = side === 1 || (policy.playMode !== 'ai' && policy.playMode !== 'solo');
-  if (policy.autoTts && !q.isMath && !q.isClock && q.dir !== 'listen' && humanSide) {
+  if (policy.autoTts && !q.isMath && !q.isClock && !isListenQType(q.dir) && humanSide) {
     speakWord(q.word.en);
   } else if (policy.autoTts && q.isClock && q.clockDir === 'clock2time' && q.word?.zhFull && humanSide) {
     speakZh(q.word.zhFull);

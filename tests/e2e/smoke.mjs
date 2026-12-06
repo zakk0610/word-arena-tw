@@ -224,6 +224,91 @@ await scenario('two-player battle on one keyboard', { playMode: 'dual', timeLimi
   }
 });
 
+await scenario('listening quiz modes: listen (聽音選中) and listen2en (聽音選英)', { playMode: 'solo', soloTimeLimit: 0, maxHp: 1000 }, async (page) => {
+  await page.click('#btn-start-setup');
+  await page.waitForSelector('#view-setup:not(.hidden)', { timeout: 5000 });
+
+  // Verify setup pill labels
+  const pillLabels = await page.evaluate(() => ({
+    listen: document.querySelector('#setup-qtype .pill[data-val="listen"]')?.textContent?.trim(),
+    listen2en: document.querySelector('#setup-qtype .pill[data-val="listen2en"]')?.textContent?.trim()
+  }));
+  if (pillLabels.listen !== '聽音選中' || pillLabels.listen2en !== '聽音選英') {
+    throw new Error(`unexpected listening pill labels: ${JSON.stringify(pillLabels)}`);
+  }
+
+  // 1) Test 聽音選中 (listen): HUD badge 聽音→中, prompt 🎧 聽發音選中文, Chinese options
+  await page.click('#setup-qtype .pill[data-val="listen"]');
+  await page.click('#btn-launch-battle');
+  await waitForBattle(page);
+  const listenState = await page.evaluate(() => ({
+    badge: document.getElementById('hud-mode-badge')?.textContent?.trim(),
+    prompt: document.getElementById('prompt-p1')?.textContent?.trim(),
+    speakVisible: !document.getElementById('speak-p1')?.classList.contains('hidden'),
+    opts: [...document.querySelectorAll('#options-p1 .opt-btn span:last-child')].map(el => el.textContent.trim())
+  }));
+  if (
+    !listenState.badge?.includes('聽音→中')
+    || listenState.prompt !== '🎧 聽發音選中文'
+    || !listenState.speakVisible
+    || listenState.opts.length !== 4
+    || !listenState.opts.every(t => /[\u4e00-\u9fff]/.test(t))
+  ) {
+    throw new Error(`unexpected listen (zh) battle state: ${JSON.stringify(listenState)}`);
+  }
+
+  // Return to setup via pause modal
+  await page.click('#btn-battle-pause');
+  await page.waitForSelector('#modal-pause:not(.hidden)', { timeout: 3000 });
+  await page.click('#btn-quit-battle');
+  await page.waitForSelector('#view-setup:not(.hidden)', { timeout: 5000 });
+
+  // 2) Test 聽音選英 (listen2en): HUD badge 聽音→英, prompt 🎧 聽發音選英文, English options
+  await page.click('#setup-qtype .pill[data-val="listen2en"]');
+  await page.click('#btn-launch-battle');
+  await waitForBattle(page);
+  const listenEnState = await page.evaluate(() => ({
+    badge: document.getElementById('hud-mode-badge')?.textContent?.trim(),
+    prompt: document.getElementById('prompt-p1')?.textContent?.trim(),
+    speakVisible: !document.getElementById('speak-p1')?.classList.contains('hidden'),
+    opts: [...document.querySelectorAll('#options-p1 .opt-btn span:last-child')].map(el => el.textContent.trim())
+  }));
+  if (
+    !listenEnState.badge?.includes('聽音→英')
+    || listenEnState.prompt !== '🎧 聽發音選英文'
+    || !listenEnState.speakVisible
+    || listenEnState.opts.length !== 4
+    || !listenEnState.opts.every(t => /^[A-Za-z][A-Za-z\s'-]*$/.test(t))
+  ) {
+    throw new Error(`unexpected listen2en battle state: ${JSON.stringify(listenEnState)}`);
+  }
+  await page.keyboard.press('a');
+  await sleep(300);
+
+  // 3) Test picture wordbank (wb-k-pic) under listen2en: should still show English word buttons (not emojis)
+  await page.click('#btn-battle-pause');
+  await page.waitForSelector('#modal-pause:not(.hidden)', { timeout: 3000 });
+  await page.click('#btn-quit-battle');
+  await page.waitForSelector('#view-setup:not(.hidden)', { timeout: 5000 });
+  await page.click('#btn-wb-clear');
+  await page.locator('#setup-wb-list .wb-item', { hasText: '看圖學英文' }).click();
+  await page.click('#btn-launch-battle');
+  await waitForBattle(page);
+  const picListenEnState = await page.evaluate(() => ({
+    prompt: document.getElementById('prompt-p1')?.textContent?.trim(),
+    emojiOptCount: document.querySelectorAll('#options-p1 .opt-btn.opt-emoji').length,
+    opts: [...document.querySelectorAll('#options-p1 .opt-btn span:last-child')].map(el => el.textContent.trim())
+  }));
+  if (
+    picListenEnState.prompt !== '🎧 聽發音選英文'
+    || picListenEnState.emojiOptCount !== 0
+    || picListenEnState.opts.length !== 4
+    || !picListenEnState.opts.every(t => /^[A-Za-z][A-Za-z\s'-]*$/.test(t))
+  ) {
+    throw new Error(`unexpected picture listen2en state: ${JSON.stringify(picListenEnState)}`);
+  }
+});
+
 await browser.close();
 server.close();
 if (failures.length) {
