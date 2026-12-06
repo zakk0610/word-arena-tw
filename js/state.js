@@ -46,22 +46,11 @@ export const AI_TIERS = {
 };
 
 export const DEFAULT_ROSTER = [
-  '00 卡卡',
-  '00 陳先生',
-  '01 黃振蜓',
-  '02 劉已橙',
-  '03 林已橙',
-  '04 簡紫燕',
-  '05 黃尾達',
-  '06 溫蟻任',
-  '07 白踝天',
-  '08 淋千雨',
-  '09 鄧脖瑞',
-  '10 李咚驗',
-  '11 陳❤️豪',
-  '12 陳剩勳',
-  '13 宋沉羊',
-  '14 李城鉛'
+  '00 Hayden',
+  '01 陳先生',
+  '02 卡卡',
+  '03 Jenny',
+  '04 ２akk'
 ];
 
 export const STORAGE_KEY = 'word_arena_tw_state_v1';
@@ -107,7 +96,7 @@ export function sanitizeCustomWordbanks(rawWbs) {
   return out;
 }
 
-const ROSTER_VERSION = 6;
+const ROSTER_VERSION = 7;
 const DEFAULT_TIME_VERSION = 1;
 
 function createDefaultState() {
@@ -204,10 +193,14 @@ function migrateRosterAndNames(parsed, mergedPolicy) {
       nextRoster = parsed.roster
         .filter(n => !isZakkName(n))
         .map(fixRosterName);
-      if (prevVer < 6) {
-        for (const extra of ['00 陳先生', '00 卡卡']) {
-          if (!nextRoster.includes(extra)) nextRoster.unshift(extra);
-        }
+      if (prevVer < 7) {
+        const legacyDefaults = new Set([
+          '00 卡卡', '00 陳先生', '01 黃振蜓', '02 劉已橙', '03 林已橙', '04 簡紫燕',
+          '05 黃尾達', '06 溫蟻任', '07 白踝天', '08 淋千雨', '09 鄧脖瑞', '10 李咚驗',
+          '11 陳❤️豪', '12 陳剩勳', '13 宋沉羊', '14 李城鉛'
+        ]);
+        const customOnly = nextRoster.filter(n => !legacyDefaults.has(n) && !DEFAULT_ROSTER.includes(n));
+        nextRoster = [...DEFAULT_ROSTER, ...customOnly];
       }
       if (!nextRoster.length) nextRoster = [...DEFAULT_ROSTER];
     } else {
