@@ -105,8 +105,8 @@ function buildSoloLineup(p1HeroId, hpScale, soloOpts) {
       theme: 'ai-normal',
       hp: Math.max(400, soloOpts.drillWords.length * 200),
       counterDmg: 140,
-      label: '錯字特訓',
-      title: '錯字特訓',
+      label: '錯題特訓',
+      title: '錯題特訓',
       boss: false,
       heroId: rivals[0] || 'frost',
       gender: Math.random() < 0.5 ? 'm' : 'f'
@@ -162,7 +162,7 @@ function resolveMatchSetup(state, soloOpts = null) {
       rawName1,
       rawName2: '',
       name1: rawName1 || h1.short,
-      name2: isDrill ? `錯字特訓 · ${h2.short}` : `${activeStage.label} · ${h2.short}`
+      name2: (!isDrill && activeStage.boss) ? '魔王' : h2.short
     };
   }
 
@@ -307,16 +307,25 @@ function renderArena(setup) {
   renderStagePlate('stage-plate-p2', h2, artStyle);
 }
 
+function resolveSubjectLabel(wb, qType) {
+  if (wb?.isMathOnly) return '數學';
+  if (wb?.isClockOnly) return '時鐘';
+  if (wb?.isDynamicOnly) return '數學／時鐘';
+  const qLabels = { en2zh: '英→中', zh2en: '中→英', listen: '聽音', mix: '混合題型' };
+  return qLabels[qType] || '英→中';
+}
+
 function renderBattleLabels(setup) {
   const { p, isSolo, isDrill, activeStage, soloStartIdx, soloLineup, aiTier, stageTheme, themeCfg, h1, h2, s1, s2, rawName1, rawName2, name2 } = setup;
   $('hud-p1-name').textContent = rawName1
     ? `${s1.zakkBuff ? '👑 ' : ''}${rawName1} · ${h1.short}`
     : h1.short;
   if (isSolo) {
-    const p2Prefix = isDrill
-      ? '⚔️ 錯字特訓'
-      : (activeStage?.boss ? '👹 魔王' : (activeStage?.stage === 2 ? '🟡 第 2 關' : '🟢 第 1 關'));
-    $('hud-p2-name').textContent = `${p2Prefix} · ${h2.short}`;
+    $('hud-p2-name').textContent = isDrill
+      ? `⚔️ ${h2.short}`
+      : (activeStage?.boss
+          ? `👹 魔王 · ${h2.short}`
+          : `${activeStage?.stage === 2 ? '🟡' : '🟢'} ${h2.short}`);
   } else {
     $('hud-p2-name').textContent = stageTheme === 'ai-hard'
       ? `👹 魔王 AI · ${h2.short}`
@@ -324,9 +333,9 @@ function renderBattleLabels(setup) {
           ? `${name2} · ${h2.short}`
           : (rawName2 ? `${s2.zakkBuff ? '👑 ' : ''}${rawName2} · ${h2.short}` : h2.short));
   }
-  $('qlabel-p1').textContent = rawName1
-    ? `1P · ${s1.zakkBuff ? '👑 ' : ''}${rawName1}`
-    : '🔥 1P';
+  $('qlabel-p1').textContent = isSolo
+    ? ''
+    : (rawName1 ? `1P · ${s1.zakkBuff ? '👑 ' : ''}${rawName1}` : '🔥 1P');
   $('qlabel-p2').textContent = p.playMode === 'ai'
     ? (stageTheme === 'ai-hard' ? '👹 魔王 AI' : `🤖 ${aiTier.label}級 AI`)
     : (rawName2 ? `2P · ${s2.zakkBuff ? '👑 ' : ''}${rawName2}` : '❄️ 2P');
@@ -338,21 +347,39 @@ function renderBattleLabels(setup) {
   $('btn-super-atk-p2').textContent = `⚡ ${h2.superName} ${ult2}傷 [P]`;
   $('btn-super-heal-p2').textContent = `💚 補血 +${s2.mag} ([)`;
 
-  const qLabels = { en2zh: '英→中', zh2en: '中→英', listen: '聽音', mix: '混合題型' };
+  const subjLbl = resolveSubjectLabel(ctx.battle?.wb, p.qType);
   const modeBadgeBase = isSolo
     ? (isDrill
-        ? `⚔️ 錯字特訓 · 剩 ${ctx.battle?.solo?.drillRemaining?.length || 0} 題`
-        : `第 ${soloStartIdx + 1}/${soloLineup.length} 關 · ${qLabels[p.qType]}`)
-    : `${themeCfg.badge} · ${qLabels[p.qType]}`;
+        ? `⚔️ 錯題特訓 · 剩 ${ctx.battle?.solo?.drillRemaining?.length || 0} 題`
+        : `第 ${soloStartIdx + 1}/${soloLineup.length} 關 · ${subjLbl}`)
+    : `${themeCfg.badge} · ${subjLbl}`;
   if (ctx.battle) ctx.battle.modeBadgeBase = modeBadgeBase;
   $('hud-mode-badge').textContent = modeBadgeBase;
   $('battle-footer-hint').textContent = isSolo
-    ? '單人闖關：A/S/D/F 或 1/2/3/4 答題 ｜ 滿能量 Q/空白鍵 必殺，W/E 補血 ｜ H 提示'
+    ? '單人闖關：A/S/D/F 或 1-4 答題 ｜ 滿能量 Q/空白 必殺 · W/E 補血 ｜ H 提示'
     : (p.playMode === 'turn'
         ? '輪流作答：輪到亮起的一方作答！集滿能量可選「⚡必殺技」或「💚補血」'
         : (p.playMode === 'ai'
             ? '單人挑戰 AI：A/S/D/F 或 1/2/3/4 答題 ｜ 滿能量 Q/空白鍵 必殺，W/E 補血'
             : '雙人對戰 ｜ 1P：A/S/D/F，滿能量 Q 必殺 / W/E 補血 ｜ 2P：J/K/L/;，滿能量 P 必殺 / [ 鍵補血'));
+
+  // Sync initial timer text immediately before READY countdown so unlimited solo never flashes "10.0s"
+  [1, 2].forEach(side => {
+    const pl = ctx.battle?.players?.[side];
+    const tEl = $('timer-text-p' + side);
+    const bEl = $('timer-bar-p' + side);
+    if (!pl) return;
+    const initTxt = pl.timeLimit > 0 ? pl.timeLimit.toFixed(1) + 's' : '不限時';
+    if (tEl) {
+      tEl.textContent = initTxt;
+      pl._lastTimerTxt = initTxt;
+    }
+    if (bEl) {
+      bEl.style.transform = 'scaleX(1)';
+      bEl.className = 'timer-bar';
+      pl._lastTimerCls = pl.timeLimit > 0 ? 'timer-bar' : 'timer-bar-unlimited';
+    }
+  });
 }
 
 export function startBattle(modeOverride = false, soloOpts = null) {

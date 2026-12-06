@@ -1024,8 +1024,18 @@ body.style-shonen .solo-record-pill {
 
 .solo-res-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 6px 18px;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 6px 22px;
+}
+
+.solo-res-stats .stat-line {
+  gap: 10px;
+  align-items: center;
+}
+
+.solo-res-stats .stat-lbl,
+.solo-res-stats strong {
+  white-space: nowrap;
 }
 
 

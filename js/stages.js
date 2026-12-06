@@ -108,7 +108,7 @@ export const STYLE_COPY = {
     brandTitle: '言靈街區 WORD ARENA',
     brandSub: '霓虹賽博漫畫・黑白墨線激戰',
     heroTitleHtml: '霓虹街頭開戰！<br />賽博漫畫言靈決鬥',
-    heroDesc: '踏入黑白墨線與青橘霓虹交錯的未來暗巷！左右同步搶答、連擊釋放漫畫必殺特寫，雙人對決、單人闖關都過癮。',
+    heroDesc: '左右同時搶答出招！連擊釋放漫畫必殺特寫或補血，雙人對決、單人闖關都過癮。',
     ctaStart: '⚡ 開始對戰',
     ctaQuickAi: '🗺️ 單人闖關',
     ctaTeacher: '⚙️ 設定',

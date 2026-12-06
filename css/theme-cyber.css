@@ -946,12 +946,30 @@ body.style-cyber .home-word-chip {
 }
 body.style-cyber .home-word-chip.tone-purple { box-shadow: 3px 3px 0 #ff2a85; }
 body.style-cyber .home-word-chip.tone-fire { box-shadow: 3px 3px 0 #ff5a1f; }
+body.style-cyber.daylight .home-word-chip {
+  background: #ffffff;
+  border-color: #090d16;
+  color: #090d16;
+}
+body.style-cyber.daylight .btn-style-cyber-on {
+  background: #090d16;
+  color: #00f0ff;
+  border-color: #090d16;
+}
+body.style-cyber.daylight .shield-tag {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #d97706;
+}
 
 /* Sleek Editorial Quiz Deck in Style 2 (Harmonized Visual Weight with 49% Upper Stage!) */
 body.style-cyber .quiz-deck {
   padding: 8px 12px 10px;
   gap: 10px;
   background: #070a10;
+}
+body.style-cyber.daylight .quiz-deck {
+  background: #f4f6fa;
 }
 
 body.style-cyber .quiz-side {
@@ -960,6 +978,12 @@ body.style-cyber .quiz-side {
   padding: 8px 12px 9px;
   background: #0e131d;
   box-shadow: none;
+}
+body.style-cyber.daylight .quiz-side {
+  background: #ffffff;
+  border-color: #090d16;
+  color: #090d16;
+  box-shadow: 4px 4px 0 #090d16;
 }
 body.style-cyber .quiz-side.p1 {
   border-color: rgba(255, 90, 31, 0.55);
@@ -984,8 +1008,14 @@ body.style-cyber .quiz-side.p2 .opt-btn {
 }
 body.style-cyber.daylight .quiz-side.p1 .opt-btn,
 body.style-cyber.daylight .quiz-side.p2 .opt-btn {
+  background: #ffffff;
+  color: #090d16;
   border-color: #090d16;
   box-shadow: 3px 3px 0 #090d16;
+}
+body.style-cyber.daylight .quiz-side.p1 .opt-btn:hover,
+body.style-cyber.daylight .quiz-side.p2 .opt-btn:hover {
+  background: #e0f7ff;
 }
 
 body.style-cyber .prompt-box {

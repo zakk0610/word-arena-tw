@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>言靈決鬥場 WORD ARENA｜雙人英語單字對戰</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23f97316'/><text x='32' y='45' text-anchor='middle' fill='%23fff' font-size='36' font-weight='900'>武</text></svg>" />
   <meta name="description" content="雙人同螢幕英語單字對戰競技場！左右同時出題對決、連擊集滿能量放必殺技，內建大班至國中英語單字、基礎數學與認識時鐘題庫。" />
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/battle-arena.css" />
@@ -133,7 +134,7 @@
           <span class="field-label">單人玩法</span>
           <div class="pill-group" id="setup-solomode">
             <button class="pill" data-val="solo">🗺️ 闖關練習</button>
-            <button class="pill" data-val="ai">⚡ 即時搶答 AI</button>
+            <button class="pill" data-val="ai">⚡ 搶答 AI</button>
           </div>
         </div>
 
@@ -595,7 +596,7 @@
             <span id="qlabel-p1" style="color:var(--p1);">焰拳赤陽</span>
             <span class="review-pill hidden" id="review-p1">⚔️ 錯題再考</span>
             <span class="golden-pill hidden" id="golden-p1">🌟 黃金加倍</span>
-            <span class="boss-charge-pill hidden" id="boss-charge-p1">🔥 破招機會</span>
+            <span class="boss-charge-pill hidden" id="boss-charge-p1">⚡ 魔王蓄力 · 答對斷招！</span>
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
             <button type="button" class="solo-hint-btn hidden" id="btn-solo-hint" title="刪去兩個錯誤選項 [H]">💡 提示 ×2</button>
@@ -659,8 +660,8 @@
         <h3 class="modal-title" id="res-headline" style="text-align:left; margin:0;">🏆 1P 奪得勝利！</h3>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="icon-btn" id="btn-res-help" style="padding:10px 13px; font-size:13.5px;" title="查看所有結算欄位與稱號含義">🔍 欄位說明</button>
-          <button class="btn-accent hidden" id="btn-solo-drill-wrong" style="padding:10px 15px; font-size:13.5px;">⚔️ 重練錯字</button>
-          <button class="btn-primary hidden" id="btn-solo-retry-stage" style="padding:10px 16px; font-size:14px;">💪 本關再挑戰</button>
+          <button class="btn-accent hidden" id="btn-solo-drill-wrong" style="padding:10px 15px; font-size:13.5px;">⚔️ 重練錯題</button>
+          <button class="btn-primary hidden" id="btn-solo-retry-stage" style="padding:10px 16px; font-size:14px;">💪 再戰本關</button>
           <button class="btn-primary" id="btn-rematch" style="padding:10px 18px; font-size:14px;">🔥 再戰一局！</button>
           <button class="btn-secondary" id="btn-res-setup" style="padding:10px 14px; font-size:13.5px;">🔄 返回設定</button>
           <button class="btn-secondary" id="btn-res-home" style="padding:10px 14px; font-size:13.5px;">🏠 返回首頁</button>
@@ -673,7 +674,7 @@
         </div>
         <div class="res-glossary-grid">
           <div><strong>👑 榮譽稱號</strong>：依本局表現自動頒發的亮點稱號（勝敗雙方都會獲得肯定）。</div>
-          <div><strong>⚡ 閃電暴擊</strong>：1.8 秒內快速答對，該次攻擊傷害變為 1.25 倍。</div>
+          <div><strong>⚡ 閃電暴擊</strong>：1.8 秒內（單人闖關 2.5 秒內）快速答對，該次傷害變為 1.25 倍。</div>
           <div><strong>🌟 黃金加倍題</strong>：答對黃金加倍題，傷害變為 1.8 倍並直接 +2 能量。</div>
           <div><strong>⚔️ 錯題再考</strong>：本局答錯的題目稍後再考答對，額外 +2 能量並補血 +80。</div>
           <div><strong>✨ 暴擊回血</strong>：補血時 10% 機率觸發奇蹟暴擊，補血量變成 1.5 倍。</div>

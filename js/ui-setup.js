@@ -245,7 +245,7 @@ export function renderSetupView() {
   $('input-p2-name').placeholder = namePh;
   $('input-p2-name').disabled = isAiMode;
   $('p2-card-label').textContent = isSoloMode
-    ? '🗺️ 三關闖關路線'
+    ? '🗺️ 闖關路線'
     : (isAiMode
         ? (state.policy.aiLevel === 'hard'
             ? '👹 AI 對手（魔王級）'
@@ -270,21 +270,26 @@ export function renderSetupView() {
       const hpScale = (state.policy.maxHp || 2000) / 2000;
       const rec = state.soloRecord || { clears: 0, bestStage: 0, wordsReviewed: 0 };
       const recLine = (rec.clears > 0 || rec.wordsReviewed > 0)
-        ? `<div class="solo-record-pill">🏆 通關 ${rec.clears} 次 · 累計複習 ${rec.wordsReviewed} 字</div>`
+        ? `<div class="solo-record-pill">🏆 通關 ${rec.clears} 次 · 累計練習 ${rec.wordsReviewed} 題</div>`
         : '';
       soloRouteEl.innerHTML = `
-        <p class="solo-route-intro">你出招敵人才反擊，答錯停留記憶卡看懂再繼續，三關共用洗牌包從容複習！</p>
+        <p class="solo-route-intro">答對出招、答錯看記憶卡再繼續，三關不重複出題！</p>
         ${recLine}
         <div class="solo-stage-list">
           ${SOLO_STAGES.map(st => {
             const cfg = getStageTheme(st.theme, artStyle);
             const scaledHp = Math.round(st.hp * hpScale);
-            const desc = st.boss ? `${scaledHp} 血 · 蓄力破招` : `${scaledHp} 血 · 過關補血回復`;
+            const icon = st.boss ? '👹' : (st.stage === 2 ? '🟡' : '🟢');
+            const stageName = String(cfg.badge || '').replace(/^[^\u4e00-\u9fffA-Za-z0-9]+\s*/, '');
+            const heading = st.boss && stageName.includes('魔王')
+              ? `${icon} 第 3 關 · ${stageName}`
+              : `${icon} ${st.label} · ${stageName}`;
+            const desc = st.boss ? `${scaledHp} 血 · 魔王會蓄力` : `${scaledHp} 血 · 過關補血`;
             return `
               <div class="solo-stage-row${st.boss ? ' is-boss' : ''}">
                 <div class="solo-stage-thumb">${getStageSceneSvg(st.theme, artStyle)}</div>
                 <div class="solo-stage-info">
-                  <strong>${st.label} · ${cfg.badge}</strong>
+                  <strong>${heading}</strong>
                   <span>${desc}</span>
                 </div>
               </div>

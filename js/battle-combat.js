@@ -218,10 +218,14 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl) {
         critTag = '💥 破招暴擊';
       } else {
         solo.bossHits = (solo.bossHits || 0) + 1;
-        if (solo.bossHits >= 3) {
+        if (solo.bossHits >= 2) {
           solo.bossHits = 0;
           solo.bossCharged = true;
-          spawnFloatText(2, '🔥 魔王蓄力！', '#fb923c', -34);
+          scheduleBattleTimer(() => {
+            if (ctx.battle && !ctx.battle.ended && ctx.battle.solo?.bossCharged) {
+              spawnFloatText(2, '🔥 魔王蓄力！', '#fb923c', -52);
+            }
+          }, 420, { key: 'boss-charge-float' });
         }
       }
     }
@@ -250,13 +254,13 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl) {
   const overdriveMult = getTurnOverdriveDmgMult(battle ? (battle.turnSpeedStage || 0) : 0);
   let dmg = Math.round(baseDmg * (pl.stats.atk / 100) * pl.dmgMult * bonusMult * overdriveMult);
 
-  // 單人錯字特訓收尾關：每答對 1 個錯字即從剩餘清單移除，最後 1 字清零即過關
+  // 單人錯題特訓收尾關：每答對 1 題即從剩餘清單移除，最後 1 題清零即過關
   if (solo && solo.isDrill) {
     const idx = solo.drillRemaining.findIndex(w => w.en === q.word.en);
     if (idx >= 0) solo.drillRemaining.splice(idx, 1);
     const rem = solo.drillRemaining.length;
     const badgeEl = $('hud-mode-badge');
-    if (badgeEl) badgeEl.textContent = rem > 0 ? `⚔️ 錯字特訓 · 剩 ${rem} 題` : '⚔️ 錯字特訓 · 全清！';
+    if (badgeEl) badgeEl.textContent = rem > 0 ? `⚔️ 錯題特訓 · 剩 ${rem} 題` : '⚔️ 錯題特訓 · 全清！';
     if (rem === 0) {
       dmg = opp.hp + 500;
     } else {
@@ -367,7 +371,7 @@ function renderSoloMemoryCard(memEl, word, wrongReview) {
     ${pairHtml}
     <div class="memory-card-actions">
       ${canSpeak ? '<button type="button" class="icon-btn memory-speak-btn" id="btn-mem-speak">🔊 重聽</button>' : ''}
-      <button type="button" class="btn-primary memory-next-btn" id="btn-mem-next">下一題 →</button>
+      <button type="button" class="btn-primary memory-next-btn" id="btn-mem-next">下一題 → [Enter]</button>
     </div>
   `;
   memEl.classList.add('solo-interactive');

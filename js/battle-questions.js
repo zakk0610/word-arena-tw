@@ -130,16 +130,12 @@ export function syncSoloQuizHeader() {
     }
   }
   if (isSolo && $('qlabel-p1')) {
-    const p1 = battle.players[1];
-    const baseName = p1?.rawName
-      ? `1P · ${p1.stats?.zakkBuff ? '👑 ' : ''}${p1.rawName}`
-      : '🔥 1P';
     if (battle.solo.isDrill) {
-      $('qlabel-p1').textContent = `${baseName} · 剩 ${battle.solo.drillRemaining.length} 題`;
+      $('qlabel-p1').textContent = '';
     } else if (battle.solo.seenWords && battle.solo.seenWords.size > 0) {
-      $('qlabel-p1').textContent = `${baseName} · 已練 ${battle.solo.seenWords.size} 字`;
+      $('qlabel-p1').textContent = `📘 已練 ${battle.solo.seenWords.size} 題`;
     } else {
-      $('qlabel-p1').textContent = baseName;
+      $('qlabel-p1').textContent = '';
     }
   }
 }
@@ -337,8 +333,9 @@ export function renderQuestion(side) {
   }
 
   sideBox.classList.toggle('golden-mode', !!q.isGolden);
-  sideBox.classList.toggle('revenge-mode', !!q.isReview);
-  $('review-p' + side).classList.toggle('hidden', !q.isReview);
+  const showReviewBadge = !!q.isReview && !(battle.solo?.isDrill);
+  sideBox.classList.toggle('revenge-mode', showReviewBadge);
+  $('review-p' + side).classList.toggle('hidden', !showReviewBadge);
   $('golden-p' + side).classList.toggle('hidden', !q.isGolden);
 
   const isHumanSide = side === 1 || (ctx.state.policy.playMode !== 'ai' && ctx.state.policy.playMode !== 'solo');

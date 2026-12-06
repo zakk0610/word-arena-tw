@@ -881,7 +881,7 @@ body.style-shonen .battle-footer-hint {
 
 /* Result Dock & Bright-Surface High-Contrast Ink Guard (Zero Pale-Yellow-on-Light Washout) */
 body.style-shonen .result-dock {
-  background: rgba(255, 253, 247, 0.98);
+  background: #fffdf7;
   border-top: 4px solid #1c1917;
   color: #1c1917;
 }
@@ -892,6 +892,26 @@ body.style-shonen .res-card {
   border: 2.5px solid #1c1917;
   box-shadow: 0 4px 0 #1c1917;
   color: #1c1917;
+}
+
+body.style-shonen .res-combo-badge.tier-1 {
+  color: #1e293b;
+  background: #f1f5f9;
+  border-color: #64748b;
+}
+body.style-shonen .res-combo-badge.tier-2 {
+  color: #92400e;
+  background: #fef3c7;
+  border-color: #d97706;
+}
+body.style-shonen .res-combo-badge.tier-3 {
+  color: #9a3412;
+  background: #ffedd5;
+  border-color: #ea580c;
+}
+body.style-shonen .btn-accent {
+  border: 2.5px solid #1c1917;
+  box-shadow: 0 3px 0 #1c1917;
 }
 
 body.style-shonen .home-emblem-caption strong {

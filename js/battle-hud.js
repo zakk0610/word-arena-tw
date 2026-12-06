@@ -111,7 +111,7 @@ export function updateAllHud() {
     }
 
     const hasFullEnergy = pl.energy >= req;
-    const ready = hasFullEnergy && !((state.policy.playMode === 'ai' || state.policy.playMode === 'solo') && side === 2);
+    const ready = !battle.ended && hasFullEnergy && !((state.policy.playMode === 'ai' || state.policy.playMode === 'solo') && side === 2);
     const dockEl = $('super-dock-p' + side);
     if (dockEl) {
       dockEl.classList.toggle('hidden', !ready);
@@ -473,7 +473,7 @@ export function advanceSoloStage() {
 
   const ov = $('countdown-overlay');
   if (ov) {
-    const healNote = actualHeal > 0 ? `💚 補血 +${actualHeal} · ` : '💚 滿血狀態 · ';
+    const healNote = actualHeal > 0 ? `💚 補血 +${actualHeal} · ` : '💚 滿血 · ';
     ov.innerHTML = `
       <div class="countdown-stage phase-go">
         <div class="countdown-ribbon"></div>
@@ -499,7 +499,7 @@ export function advanceSoloStage() {
     p2.hero = h2;
     p2.gender = nextCfg.gender || h2.defaultGender || 'f';
     p2.stats = s2;
-    p2.name = `${nextCfg.label} · ${h2.short}`;
+    p2.name = nextCfg.boss ? '魔王' : h2.short;
     p2.maxHp = nextCfg.hp;
     p2.hp = nextCfg.hp;
     p2.hpStage = 1;
@@ -543,12 +543,18 @@ export function advanceSoloStage() {
       }
     }
 
-    const p2Prefix = nextCfg.boss ? '👹 魔王' : (nextCfg.stage === 2 ? '🟡 第 2 關' : '🟢 第 1 關');
-    if ($('hud-p2-name')) $('hud-p2-name').textContent = `${p2Prefix} · ${h2.short}`;
+    if ($('hud-p2-name')) {
+      $('hud-p2-name').textContent = nextCfg.boss
+        ? `👹 魔王 · ${h2.short}`
+        : `${nextCfg.stage === 2 ? '🟡' : '🟢'} ${h2.short}`;
+    }
 
     const qLabels = { en2zh: '英→中', zh2en: '中→英', listen: '聽音', mix: '混合題型' };
-    const qLbl = qLabels[ctx.state.policy.qType] || '英→中';
-    const badgeBase = `第 ${nextIdx + 1}/${solo.totalStages} 關 · ${qLbl}`;
+    const wb = curBattle.wb;
+    const subjLbl = wb?.isMathOnly
+      ? '數學'
+      : (wb?.isClockOnly ? '時鐘' : (wb?.isDynamicOnly ? '數學／時鐘' : (qLabels[ctx.state.policy.qType] || '英→中')));
+    const badgeBase = `第 ${nextIdx + 1}/${solo.totalStages} 關 · ${subjLbl}`;
     curBattle.modeBadgeBase = badgeBase;
     if ($('hud-mode-badge')) $('hud-mode-badge').textContent = badgeBase;
 
@@ -796,12 +802,14 @@ function renderSoloResultBox(battle, winnerSide, records) {
   const subMedalHtml = subMedals.length
     ? `<div class="res-sub-medals">${subMedals.map(m => `<button type="button" class="res-sub-medal">${escapeHtml(m.text)}</button>`).join('')}</div>`
     : '';
+  const progressLabel = solo.isDrill ? '⚔️ 特訓進度' : '🗺️ 闖關進度';
   const stageText = solo.isDrill
-    ? (isWin ? `🌟 ${solo.drillTotal} 個錯字全數過關` : `剩餘 ${solo.drillRemaining.length} / ${solo.drillTotal} 題`)
-    : (isWin ? `🏆 ${solo.totalStages} / ${solo.totalStages} 關全破` : `推進至第 ${solo.stageIdx + 1} / ${solo.totalStages} 關（對手剩 ${opp.hp} 血）`);
+    ? (isWin ? `${solo.drillTotal} / ${solo.drillTotal} 題全清` : `剩餘 ${solo.drillRemaining.length} / ${solo.drillTotal} 題`)
+    : (isWin ? `${solo.totalStages} / ${solo.totalStages} 關` : `第 ${solo.stageIdx + 1} / ${solo.totalStages} 關（剩 ${opp.hp} 血）`);
   const seenCount = solo.seenWords ? solo.seenWords.size : pl.correct;
-  const practiceLabel = battle.wb?.isDynamicOnly ? '本局完成題數' : '本局複習單字';
-  const practiceVal = battle.wb?.isDynamicOnly ? `${pl.correct} 題` : `${seenCount} 字（答對 ${pl.correct} 題）`;
+  const hasDynamic = !!(battle.wb?.isDynamicOnly || battle.wb?.mathModes?.length || battle.wb?.clockModes?.length);
+  const practiceLabel = hasDynamic ? '本局練習題數' : '本局複習單字';
+  const practiceVal = hasDynamic ? `${seenCount} 題（答對 ${pl.correct} 題）` : `${seenCount} 字（答對 ${pl.correct} 題）`;
   const wrongHtml = renderWrongChips(pl, 16);
   const titleLabel = pl.name === pl.hero.short ? pl.hero.short : `${escapeHtml(pl.name)} · ${pl.hero.short}`;
   return `
@@ -814,7 +822,7 @@ function renderSoloResultBox(battle, winnerSide, records) {
           ${quoteHtml}
           ${subMedalHtml}
           <div class="solo-res-stats">
-            <div class="stat-line"><span class="stat-lbl">🗺️ 闖關進度</span><strong>${stageText}</strong></div>
+            <div class="stat-line"><span class="stat-lbl">${progressLabel}</span><strong>${stageText}</strong></div>
             <div class="stat-line"><span class="stat-lbl">📘 ${practiceLabel}</span><strong>${practiceVal}</strong></div>
             <div class="stat-line"><span class="stat-lbl">🔥 最高連擊稱號</span>${comboBadge}</div>
           </div>
@@ -837,24 +845,25 @@ function renderResultPanel(battle, winnerSide, copy, aiRecText, newRecords) {
   if (battle.solo) {
     const p1 = battle.players[1];
     const unfixed = (p1.wrongList || []).filter(w => !w.fixed);
+    const showRetry = winnerSide === 2 && !battle.solo.isDrill && battle.solo.stageIdx > 0;
     if (headline) {
       if (battle.solo.isDrill) {
-        headline.textContent = winnerSide === 1 ? '🌟 錯字特訓全數過關！' : '💪 錯字特訓差一點點，再試一次！';
+        headline.textContent = winnerSide === 1 ? '🌟 錯題特訓全清！' : '💪 錯題特訓差一點，再試一次！';
       } else if (winnerSide === 1) {
-        headline.textContent = `🏆 ${formatFighterName(p1)} 3 關全破！`;
+        headline.textContent = '🏆 3 關全破！';
       } else {
-        headline.textContent = `💫 推進至第 ${battle.solo.stageIdx + 1} 關 · 繼續加油！`;
+        headline.textContent = `💪 第 ${battle.solo.stageIdx + 1} 關差一點，再試一次！`;
       }
     }
     if (retryBtn) {
-      retryBtn.classList.toggle('hidden', !(winnerSide === 2 && !battle.solo.isDrill));
+      retryBtn.classList.toggle('hidden', !showRetry);
     }
     if (drillBtn) {
       const showDrill = unfixed.length > 0;
       drillBtn.classList.toggle('hidden', !showDrill);
-      if (showDrill) drillBtn.textContent = `⚔️ 重練錯字（${unfixed.length} 題）`;
+      if (showDrill) drillBtn.textContent = `⚔️ 重練錯題（${unfixed.length} 題）`;
     }
-    if (rematchBtn) rematchBtn.textContent = '🗺️ 重新闖關';
+    if (rematchBtn) rematchBtn.textContent = showRetry ? '🗺️ 從頭闖關' : '🗺️ 再闖一次';
     if (grid) {
       grid.classList.add('solo-result-grid');
       grid.innerHTML = renderSoloResultBox(battle, winnerSide, newRecords[1]);

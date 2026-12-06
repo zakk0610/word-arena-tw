@@ -34,9 +34,9 @@ export const DEFAULT_POLICY = {
 export const WEAK_WB_ID = 'wb-weak-auto';
 
 export const SOLO_STAGES = [
-  { stage: 1, theme: 'ai-easy',   hp: 800,  counterDmg: 180, label: '第 1 關', title: '暖身守門', boss: false },
-  { stage: 2, theme: 'ai-normal', hp: 1200, counterDmg: 240, label: '第 2 關', title: '進階強敵', boss: false },
-  { stage: 3, theme: 'ai-hard',   hp: 1600, counterDmg: 300, label: '魔王關',  title: '終極魔王', boss: true }
+  { stage: 1, theme: 'ai-easy',   hp: 1000, counterDmg: 180, label: '第 1 關', title: '暖身守門', boss: false },
+  { stage: 2, theme: 'ai-normal', hp: 1500, counterDmg: 240, label: '第 2 關', title: '進階強敵', boss: false },
+  { stage: 3, theme: 'ai-hard',   hp: 2200, counterDmg: 300, label: '魔王關',  title: '終極魔王', boss: true }
 ];
 
 export const AI_TIERS = {
