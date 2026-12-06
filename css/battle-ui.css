@@ -8,6 +8,12 @@
   padding: 12px 14px 14px;
   min-height: 0;
   background: var(--bg-deep);
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+#view-battle button {
+  touch-action: none;
 }
 
 .quiz-deck.super-frozen .quiz-side {
@@ -55,12 +61,21 @@ body.daylight .quiz-freeze-pill {
   padding: 10px 12px 12px;
   min-height: 0;
   box-shadow: var(--shadow-card);
-  transition: opacity 0.2s, border-color 0.2s;
+  transition: opacity 0.2s, border-color 0.2s, box-shadow 0.2s;
+  touch-action: none;
 }
 
 .quiz-side.p1 { border-top: 4px solid var(--p1); }
 .quiz-side.p2 { border-top: 4px solid var(--p2); }
 .quiz-side.turn-wait { opacity: 0.42; pointer-events: none; }
+.quiz-side.p1.turn-active {
+  border-color: var(--p1);
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.58), 0 0 20px rgba(249, 115, 22, 0.32);
+}
+.quiz-side.p2.turn-active {
+  border-color: var(--p2);
+  box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.58), 0 0 20px rgba(14, 165, 233, 0.32);
+}
 
 .quiz-side-head {
   display: flex;
@@ -158,10 +173,7 @@ body.daylight .memory-card-pair { color: #0f172a; }
 body.daylight .memory-card-pair strong { color: #0369a1; }
 body.daylight .memory-card-pair span { color: #15803d; }
 
-/* #1 45ms 暴擊頓幀高光 + #2 殘血不屈覺醒燃火 + 1.2s 爆盾無敵金光 */
-.arena-stage.hit-stop {
-  filter: brightness(1.24) contrast(1.12);
-}
+/* #1 Canvas screenFlash handles hit-stop flash without full-stage CSS filter rasterization; #2 殘血不屈覺醒燃火 + 1.2s 爆盾無敵金光 */
 
 .fighter-wrap.awakened .fighter-svg-box {
   filter: drop-shadow(0 0 14px rgba(249, 115, 22, 0.95)) drop-shadow(0 0 26px rgba(239, 68, 68, 0.8));
@@ -251,6 +263,7 @@ body.daylight .memory-card-pair span { color: #15803d; }
   margin-bottom: 10px;
   border-radius: 12px;
   background: var(--bg-panel-2);
+  touch-action: none;
 }
 
 .prompt-word {
@@ -271,6 +284,7 @@ body.daylight .memory-card-pair span { color: #15803d; }
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  touch-action: none;
 }
 
 .options-grid {
@@ -280,6 +294,7 @@ body.daylight .memory-card-pair span { color: #15803d; }
   grid-template-rows: 1fr 1fr;
   gap: 10px;
   min-height: 0;
+  touch-action: none;
 }
 
 .opt-btn {
@@ -303,9 +318,17 @@ body.daylight .memory-card-pair span { color: #15803d; }
   touch-action: none;
 }
 
+.opt-btn > *,
+.super-trigger > *,
+.speak-btn > * {
+  pointer-events: none;
+}
+
 .quiz-side.p1 .opt-btn { border-left: 5px solid var(--p1); }
 .quiz-side.p2 .opt-btn { border-left: 5px solid var(--p2); }
-.opt-btn:hover { background: var(--btn-hover); }
+@media (hover: hover) and (pointer: fine) {
+  .opt-btn:hover { background: var(--btn-hover); }
+}
 .opt-btn:active { transform: scale(0.96); }
 
 .opt-key {
@@ -346,6 +369,7 @@ body.daylight .opt-btn.wrong { color: #7f1d1d; }
   justify-content: center;
   gap: 8px;
   max-width: 98%;
+  touch-action: none;
 }
 
 .super-trigger {

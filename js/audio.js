@@ -13,7 +13,11 @@ let sfxNoiseBuf = null;
 export function setIosPlaybackSession() {
   // iPadOS / iOS 17+ allows Web Audio playback even when silent bell switch is on
   if (typeof navigator !== 'undefined' && navigator.audioSession) {
-    try { navigator.audioSession.type = 'playback'; } catch (e) {}
+    try {
+      if (navigator.audioSession.type !== 'playback') {
+        navigator.audioSession.type = 'playback';
+      }
+    } catch (e) {}
   }
 }
 
@@ -57,6 +61,7 @@ export function ensureAudio() {
 }
 
 export function unlockAudio() {
+  if (audioCtx && audioUnlocked && audioCtx.state === 'running') return;
   const ctx = ensureAudio();
   if (!ctx) return;
   if (isAudioPausedState(ctx)) {
@@ -760,27 +765,92 @@ export const BGM = (() => {
   };
 })();
 
-export function speakWord(text) {
-  if (!text || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+const SPEECH_CANCEL_GAP_MS = 25;
+let speechCoalesceTimer = null;
+let speechSpeakTimer = null;
+let pendingSpeech = null;
+let speechSeq = 0;
+
+export function cancelSpeech() {
+  speechSeq++;
+  pendingSpeech = null;
+  if (speechCoalesceTimer !== null) {
+    clearTimeout(speechCoalesceTimer);
+    speechCoalesceTimer = null;
+  }
+  if (speechSpeakTimer !== null) {
+    clearTimeout(speechSpeakTimer);
+    speechSpeakTimer = null;
+  }
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis) {
+    try {
+      const ss = window.speechSynthesis;
+      if (ss.speaking || ss.pending) {
+        ss.cancel();
+      }
+    } catch (e) {}
+  }
+}
+
+function flushSpeech(seq) {
+  if (seq !== speechSeq || !pendingSpeech) return;
+  const req = pendingSpeech;
+  pendingSpeech = null;
+  if (typeof window === 'undefined' || !('speechSynthesis' in window) || !window.speechSynthesis) return;
+  const ss = window.speechSynthesis;
+  const runSpeak = () => {
+    if (seq !== speechSeq) return;
+    try {
+      if (typeof SpeechSynthesisUtterance === 'undefined') return;
+      duckBgmForSpeech();
+      const u = new SpeechSynthesisUtterance(req.text);
+      u.lang = req.lang;
+      u.rate = req.rate;
+      ss.speak(u);
+    } catch (e) {}
+  };
   try {
-    duckBgmForSpeech();
-    window.speechSynthesis.cancel();
-    const spoken = String(text).replace(/\s*\/\s*/g, ', ');
-    const u = new SpeechSynthesisUtterance(spoken);
-    u.lang = 'en-US';
-    u.rate = 0.92;
-    window.speechSynthesis.speak(u);
+    if (ss.speaking || ss.pending) {
+      ss.cancel();
+      // Separate cancel() from speak() by ~25ms to avoid iPadOS Safari's sync cancel+speak race/stall
+      speechSpeakTimer = setTimeout(() => {
+        speechSpeakTimer = null;
+        runSpeak();
+      }, SPEECH_CANCEL_GAP_MS);
+    } else {
+      runSpeak();
+    }
   } catch (e) {}
 }
 
-export function speakZh(text) {
-  if (!text || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  try {
-    duckBgmForSpeech();
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(String(text));
-    u.lang = 'zh-TW';
-    u.rate = 0.94;
-    window.speechSynthesis.speak(u);
-  } catch (e) {}
+function scheduleSpeech(text, lang, rate, opts = {}) {
+  if (!text || typeof window === 'undefined' || !('speechSynthesis' in window) || !window.speechSynthesis) return;
+  const coalesceMs = Math.max(0, Number(opts?.coalesceMs) || 0);
+  speechSeq++;
+  const seq = speechSeq;
+  pendingSpeech = { text: String(text), lang, rate };
+  if (speechCoalesceTimer !== null) {
+    clearTimeout(speechCoalesceTimer);
+    speechCoalesceTimer = null;
+  }
+  if (speechSpeakTimer !== null) {
+    clearTimeout(speechSpeakTimer);
+    speechSpeakTimer = null;
+  }
+  // Always defer off the synchronous touchstart/pointerdown handler so WebKit IPC never stalls input
+  speechCoalesceTimer = setTimeout(() => {
+    speechCoalesceTimer = null;
+    flushSpeech(seq);
+  }, coalesceMs);
+}
+
+export function speakWord(word, opts = {}) {
+  if (!word) return;
+  const spoken = String(word).replace(/\s*\/\s*/g, ', ');
+  scheduleSpeech(spoken, 'en-US', 0.92, opts);
+}
+
+export function speakZh(text, opts = {}) {
+  if (!text) return;
+  scheduleSpeech(String(text), 'zh-TW', 0.94, opts);
 }

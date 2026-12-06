@@ -23,17 +23,47 @@ import {
 import { SFX, BGM } from './audio.js';
 import { getFighterAnchor, vfxParticles } from './vfx.js';
 import { $, escapeHtml, showToast } from './ui.js';
-import { scheduleBattleTimer, cancelTimerEntry, resetAttackAnims, clearGameplayTimers } from './battle-timers.js';
-import { nextQuestion, syncSoloQuizHeader } from './battle-questions.js';
+import { scheduleBattleTimer, cancelTimerEntry, resetAttackAnims, clearGameplayTimers, restartAnimClass, flushPendingSaveState } from './battle-timers.js';
+import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt, syncPlayerTimerDom } from './battle-questions.js';
 import { getComboMeta, getSuperReq, handleAnswer, triggerSuperMove, onWrongOrTimeout } from './battle-combat.js';
+
+export function syncSuperDocks() {
+  const battle = ctx.battle;
+  if (!battle) return;
+  const { policy } = ctx.state;
+  const isTurn = policy.playMode === 'turn';
+  [1, 2].forEach(side => {
+    const pl = battle.players[side];
+    if (!pl) return;
+    const req = getSuperReq(pl);
+    const hasFullEnergy = pl.energy >= req;
+    const turnBlocked = isTurn && (battle.turnSide !== side || battle.turnTransitioning || !!pl.currentQ?.answered);
+    const ready = !battle.ended
+      && hasFullEnergy
+      && !((policy.playMode === 'ai' || policy.playMode === 'solo') && side === 2)
+      && !turnBlocked;
+    const dockEl = $('super-dock-p' + side);
+    if (dockEl) {
+      dockEl.classList.toggle('hidden', !ready);
+      if (ready && !pl._wasSuperReady) {
+        restartAnimClass(dockEl, 'just-ready');
+        scheduleBattleTimer(() => dockEl.classList.remove('just-ready'), 560, { key: `super-ready-${side}` });
+      }
+      pl._wasSuperReady = ready;
+    }
+  });
+}
 
 export function updateAllHud() {
   const battle = ctx.battle;
   if (!battle) return;
   const { state } = ctx;
+  if (!battle._hudCache) battle._hudCache = { 1: {}, 2: {} };
   [1, 2].forEach(side => {
     const pl = battle.players[side];
-    const pct = Math.max(0, (pl.hp / pl.maxHp) * 100);
+    const cache = battle._hudCache[side] || (battle._hudCache[side] = {});
+    const ratio = Math.max(0, Math.min(1, pl.maxHp > 0 ? pl.hp / pl.maxHp : 0));
+    const pct = ratio * 100;
     // 補血回到 38% 以上時解除殘血覺醒火焰（保留 hadLowHp 紀錄以便結算頒發逆轉戰神稱號）
     if (pl.awakened && pct > 38) {
       pl.awakened = false;
@@ -64,25 +94,50 @@ export function updateAllHud() {
     }
     pl.hpStage = nextStage;
 
+    const scaleStr = `scaleX(${ratio.toFixed(4)})`;
     const fillEl = $('hp-fill-p' + side);
     if (fillEl) {
-      fillEl.style.width = pct + '%';
+      if (cache.hpTransform !== scaleStr) {
+        fillEl.style.transform = scaleStr;
+        cache.hpTransform = scaleStr;
+      }
       fillEl.classList.toggle('awakened', pl.awakened && !battle.ended);
     }
     const trailEl = $('hp-trail-p' + side);
-    if (trailEl) trailEl.style.width = pct + '%';
+    if (trailEl && cache.trailTransform !== scaleStr) {
+      trailEl.style.transform = scaleStr;
+      cache.trailTransform = scaleStr;
+    }
     const hpTextEl = $('hp-text-p' + side);
-    if (hpTextEl) hpTextEl.textContent = `${pl.hp} / ${pl.maxHp}`;
+    const hpTxt = `${pl.hp} / ${pl.maxHp}`;
+    if (hpTextEl && cache.hpTxt !== hpTxt) {
+      hpTextEl.textContent = hpTxt;
+      cache.hpTxt = hpTxt;
+    }
 
     const comboEl = $('hud-p' + side + '-combo');
     if (comboEl) {
       if (pl.combo >= 1) {
         const meta = getComboMeta(pl.combo);
-        comboEl.textContent = `${meta.stars} ${meta.shortTitle} ×${pl.combo}`;
-        comboEl.className = `combo-badge tier-${meta.tier}`;
+        const comboTxt = `${meta.stars} ${meta.shortTitle} ×${pl.combo}`;
+        const comboCls = `combo-badge tier-${meta.tier}`;
+        if (cache.comboTxt !== comboTxt) {
+          comboEl.textContent = comboTxt;
+          cache.comboTxt = comboTxt;
+        }
+        if (cache.comboCls !== comboCls) {
+          comboEl.className = comboCls;
+          cache.comboCls = comboCls;
+        }
       } else {
-        comboEl.textContent = '';
-        comboEl.className = 'combo-badge';
+        if (cache.comboTxt !== '') {
+          comboEl.textContent = '';
+          cache.comboTxt = '';
+        }
+        if (cache.comboCls !== 'combo-badge') {
+          comboEl.className = 'combo-badge';
+          cache.comboCls = 'combo-badge';
+        }
       }
     }
 
@@ -104,26 +159,12 @@ export function updateAllHud() {
         if (eEl.children[i].className !== cls) eEl.children[i].className = cls;
       }
       if (prevLen > req && pl.awakened) {
-        eEl.classList.remove('awakened-pulse');
-        void eEl.offsetWidth;
-        eEl.classList.add('awakened-pulse');
+        restartAnimClass(eEl, 'awakened-pulse');
         scheduleBattleTimer(() => eEl.classList.remove('awakened-pulse'), 600, { key: `aw-pulse-${side}` });
       }
     }
 
     const hasFullEnergy = pl.energy >= req;
-    const ready = !battle.ended && hasFullEnergy && !((state.policy.playMode === 'ai' || state.policy.playMode === 'solo') && side === 2);
-    const dockEl = $('super-dock-p' + side);
-    if (dockEl) {
-      dockEl.classList.toggle('hidden', !ready);
-      if (ready && !pl._wasSuperReady) {
-        dockEl.classList.remove('just-ready');
-        void dockEl.offsetWidth;
-        dockEl.classList.add('just-ready');
-        scheduleBattleTimer(() => dockEl.classList.remove('just-ready'), 560, { key: `super-ready-${side}` });
-      }
-      pl._wasSuperReady = ready;
-    }
     const fighterEl = $('fighter-p' + side);
     if (fighterEl) {
       if (nextStage >= 2 || pl.hp <= 0) hydrateBattleSprites(fighterEl);
@@ -134,6 +175,7 @@ export function updateAllHud() {
       fighterEl.classList.toggle('hp-low', nextStage === 3);
     }
   });
+  syncSuperDocks();
   const anyAwakened = !battle.ended && (battle.players[1].awakened || battle.players[2].awakened);
   $('arena-stage')?.classList.toggle('shonen-awakened', anyAwakened);
 }
@@ -142,27 +184,29 @@ export function updateTurnVisual() {
   const battle = ctx.battle;
   if (!battle) return;
   const isTurn = ctx.state.policy.playMode === 'turn';
-  $('quiz-side-p1')?.classList.toggle('turn-wait', isTurn && battle.turnSide !== 1);
-  $('quiz-side-p2')?.classList.toggle('turn-wait', isTurn && battle.turnSide !== 2);
+  const s1 = $('quiz-side-p1');
+  const s2 = $('quiz-side-p2');
+  s1?.classList.toggle('turn-wait', isTurn && battle.turnSide !== 1);
+  s2?.classList.toggle('turn-wait', isTurn && battle.turnSide !== 2);
+  s1?.classList.toggle('turn-active', isTurn && battle.turnSide === 1 && !battle.ended);
+  s2?.classList.toggle('turn-active', isTurn && battle.turnSide === 2 && !battle.ended);
+  syncSuperDocks();
 }
 
 export function advanceTurnAndSync(battle, finishedSide) {
-  if (!battle || ctx.state.policy.playMode !== 'turn') return;
-  battle.turnSide = finishedSide === 1 ? 2 : 1;
+  if (!battle || battle.ended || ctx.state.policy.playMode !== 'turn') return;
+  battle.turnTransitioning = false;
+  const nextSide = finishedSide === 1 ? 2 : 1;
+  battle.turnSide = nextSide;
   if (finishedSide === 2) {
     battle.turnRound = (battle.turnRound || 1) + 1;
   }
 
   const enabled = ctx.state.policy.turnSpeedup !== false && (battle.baseTimeLimit || 0) > 0;
   const nextStage = getTurnOverdriveStage(battle.turnRound || 1, enabled);
-  if (nextStage > (battle.turnSpeedStage || 0)) {
+  const stageUp = nextStage > (battle.turnSpeedStage || 0);
+  if (stageUp) {
     battle.turnSpeedStage = nextStage;
-    const nextPl = battle.players[battle.turnSide];
-    if (nextPl) {
-      const audio = isAudioQuestion(nextPl.currentQ, ctx.state.policy.qType);
-      nextPl.timeLimit = getEffectiveTimeLimit(nextPl.baseTimeLimit, nextPl.bonusTime, nextStage, audio);
-      nextPl.timeLeft = nextPl.timeLimit;
-    }
 
     const dmgMult = getTurnOverdriveDmgMult(nextStage);
     const p1 = battle.players[1];
@@ -186,7 +230,47 @@ export function advanceTurnAndSync(battle, finishedSide) {
     showToast(`${tag}！限時 ${effBase}s・傷害 +${dmgPct}%`);
   }
 
+  const nextPl = battle.players[nextSide];
+  let rotatedNow = false;
+  if (nextPl) {
+    if (nextPl.currentQ?.answered) {
+      // Opponent replied before nextPl's delayed nextq timer fired: rotate immediately so active side is never stuck behind memory card
+      if (battle.timers) {
+        for (const entry of [...battle.timers]) {
+          if (entry.key === `nextq-${nextSide}`) cancelTimerEntry(battle, entry);
+        }
+      }
+      nextQuestion(nextSide);
+      rotatedNow = true;
+    } else {
+      nextPl.lockUntil = 0;
+      nextPl.qStartTime = performance.now();
+      if (stageUp) {
+        const audio = isAudioQuestion(nextPl.currentQ, ctx.state.policy.qType);
+        nextPl.timeLimit = getEffectiveTimeLimit(nextPl.baseTimeLimit, nextPl.bonusTime, nextStage, audio);
+        nextPl.timeLeft = nextPl.timeLimit;
+        syncPlayerTimerDom(nextPl);
+      }
+    }
+  }
+
   updateTurnVisual();
+
+  if (battle.active && !battle.paused) {
+    if (battle.superFreeze) {
+      battle._pendingTurnSpeakSide = nextSide;
+    } else if (!rotatedNow) {
+      scheduleBattleTimer(() => {
+        const cur = ctx.battle;
+        if (!cur || cur.ended || cur.paused || cur.turnSide !== nextSide) return;
+        if (cur.superFreeze) {
+          cur._pendingTurnSpeakSide = nextSide;
+          return;
+        }
+        speakQuestionPrompt(nextSide);
+      }, 180, { key: 'turn-speak' });
+    }
+  }
 }
 
 export function battleTick() {
@@ -213,7 +297,7 @@ export function battleTick() {
       const pl = battle.players[side];
       const els = battle._timerEls[side];
       if (pl.timeLimit > 0) {
-        if (now < pl.lockUntil) continue;
+        if (pl.currentQ?.answered || now < pl.lockUntil) continue;
         pl.timeLeft -= dt;
         const ratio = Math.max(0, Math.min(1, pl.timeLeft / pl.timeLimit));
         if (els.bar) {
@@ -240,12 +324,13 @@ export function battleTick() {
           onWrongOrTimeout(pl, opp, pl.currentQ.word);
           updateAllHud();
           if (!battle.ended && !(battle.solo && side === 1)) {
-            if (ctx.state.policy.playMode === 'turn') {
-              advanceTurnAndSync(battle, side);
-            }
             scheduleBattleTimer(() => {
               nextQuestion(side);
             }, isAiSide ? 300 : 1000, { key: `nextq-${side}` });
+            if (ctx.state.policy.playMode === 'turn') {
+              advanceTurnAndSync(battle, side);
+              break;
+            }
           }
         }
       } else {
@@ -326,7 +411,7 @@ export function maybeScheduleAiSuper(isClutch = false) {
         return;
       }
     }
-    triggerSuperMove(2, mode);
+    triggerSuperMove(2, mode, { fromAi: true });
   }, delayMs, { key: 'ai-super' });
 }
 
@@ -411,16 +496,24 @@ function hideBattleOverlays(battle) {
   $('quiz-deck')?.classList.remove('super-frozen');
   $('quiz-freeze-pill')?.classList.add('hidden');
   battle.superFreeze = false;
+  battle.superFreezeAt = 0;
+  battle.superFreezeUntil = 0;
+  battle.turnTransitioning = false;
+  battle._pendingTurnSpeakSide = 0;
   $('super-dock-p1')?.classList.add('hidden');
   $('super-dock-p2')?.classList.add('hidden');
+  $('quiz-side-p1')?.classList.remove('turn-wait', 'turn-active');
+  $('quiz-side-p2')?.classList.remove('turn-wait', 'turn-active');
   $('combo-callout-p1')?.classList.remove('show');
   $('combo-callout-p2')?.classList.remove('show');
   $('boss-charge-p1')?.classList.add('hidden');
-  const mem1 = $('memory-card-p1');
-  if (mem1) {
-    mem1.classList.add('hidden');
-    mem1.classList.remove('solo-interactive');
-  }
+  [1, 2].forEach(side => {
+    const mem = $('memory-card-p' + side);
+    if (mem) {
+      mem.classList.add('hidden');
+      mem.classList.remove('solo-interactive');
+    }
+  });
   if (battle.solo) battle.solo.awaitingContinue = false;
 }
 
@@ -448,6 +541,7 @@ export function advanceSoloStage() {
   }
   battle.superFreeze = false;
   battle.superFreezeAt = 0;
+  battle.superFreezeUntil = 0;
   $('quiz-deck')?.classList.remove('super-frozen');
   $('quiz-freeze-pill')?.classList.add('hidden');
   $('cutin-banner')?.classList.remove('show');
@@ -497,6 +591,8 @@ export function advanceSoloStage() {
     const p2 = curBattle.players[2];
 
     curBattle.stageTheme = nextCfg.theme;
+    curBattle._stageMetrics = null;
+    curBattle._hudCache = null;
     p2.hero = h2;
     p2.gender = nextCfg.gender || h2.defaultGender || 'f';
     p2.stats = s2;
@@ -896,6 +992,7 @@ export function finishBattle(winnerSide) {
   battle.active = false;
   battle.paused = false;
   stopBattleLoops(battle);
+  flushPendingSaveState();
 
   const artStyle = battle.artStyle === 'style2' ? 'style2' : 'style1';
   const copy = STYLE_COPY[artStyle] || STYLE_COPY.style1;

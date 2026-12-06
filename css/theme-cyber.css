@@ -993,6 +993,14 @@ body.style-cyber .quiz-side.p2 {
   border-color: rgba(0, 240, 255, 0.55);
   border-top: 3px solid #00f0ff;
 }
+body.style-cyber .quiz-side.p1.turn-active {
+  border-color: #ff5a1f;
+  box-shadow: 0 0 0 2px rgba(255, 90, 31, 0.65), 0 0 20px rgba(255, 90, 31, 0.32);
+}
+body.style-cyber .quiz-side.p2.turn-active {
+  border-color: #00f0ff;
+  box-shadow: 0 0 0 2px rgba(0, 240, 255, 0.65), 0 0 20px rgba(0, 240, 255, 0.32);
+}
 
 body.style-cyber .quiz-side.p1 .opt-btn {
   border: 1.5px solid rgba(255, 255, 255, 0.16);
@@ -1013,9 +1021,11 @@ body.style-cyber.daylight .quiz-side.p2 .opt-btn {
   border-color: #090d16;
   box-shadow: 3px 3px 0 #090d16;
 }
-body.style-cyber.daylight .quiz-side.p1 .opt-btn:hover,
-body.style-cyber.daylight .quiz-side.p2 .opt-btn:hover {
-  background: #e0f7ff;
+@media (hover: hover) and (pointer: fine) {
+  body.style-cyber.daylight .quiz-side.p1 .opt-btn:hover,
+  body.style-cyber.daylight .quiz-side.p2 .opt-btn:hover {
+    background: #e0f7ff;
+  }
 }
 
 body.style-cyber .prompt-box {

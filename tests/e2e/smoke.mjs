@@ -224,6 +224,111 @@ await scenario('two-player battle on one keyboard', { playMode: 'dual', timeLimi
   }
 });
 
+await scenario('two-player turn mode: super-dock turn gating, off-turn key guard, bonus-action super & handoff', { playMode: 'turn', qType: 'en2zh', timeLimit: 10, maxHp: 2000, superReq: 3, autoTts: false }, async (page) => {
+  const { DEFAULT_WORDBANKS } = await import('../../js/wordbanks.js');
+  const star3 = DEFAULT_WORDBANKS.find(w => w.id === 'wb-star-3');
+  const enToZh = Object.fromEntries((star3?.words || []).map(w => [w.en.trim(), w.zh.trim()]));
+
+  const clickCorrect = async (side) => {
+    const idx = await page.evaluate(([s, dict]) => {
+      const prompt = document.getElementById(`prompt-p${s}`)?.textContent?.trim() || '';
+      const target = dict[prompt];
+      const btns = [...document.querySelectorAll(`#options-p${s} .opt-btn`)];
+      const match = btns.findIndex(b => b.querySelector('span:last-child')?.textContent?.trim() === target);
+      return match >= 0 ? match : 0;
+    }, [side, enToZh]);
+    await page.locator(`#options-p${side} .opt-btn[data-idx="${idx}"]`).click();
+  };
+
+  await page.click('#btn-start-setup');
+  await page.waitForSelector('#view-setup:not(.hidden)', { timeout: 5000 });
+  await page.click('#btn-launch-battle');
+  await waitForBattle(page);
+
+  // Initial turn belongs to P1
+  const initTurn = await page.evaluate(() => ({
+    p1Active: document.getElementById('quiz-side-p1')?.classList.contains('turn-active'),
+    p1Wait: document.getElementById('quiz-side-p1')?.classList.contains('turn-wait'),
+    p2Wait: document.getElementById('quiz-side-p2')?.classList.contains('turn-wait'),
+    dock1Hidden: document.getElementById('super-dock-p1')?.classList.contains('hidden')
+  }));
+  if (!initTurn.p1Active || initTurn.p1Wait || !initTurn.p2Wait || !initTurn.dock1Hidden) {
+    throw new Error(`unexpected turn init state: ${JSON.stringify(initTurn)}`);
+  }
+
+  // Play 4 alternating turns -> both reach 2/3 energy, then P1 answers 3rd right -> fills 3/3!
+  await clickCorrect(1); await sleep(320);
+  await clickCorrect(2); await sleep(320);
+  await clickCorrect(1); await sleep(320);
+  await clickCorrect(2); await sleep(320);
+  await clickCorrect(1); await sleep(320);
+
+  // Now it is P2's turn: P1 has full energy (3/3), so P1's super dock MUST remain hidden while off-turn
+  const afterP1Full = await page.evaluate(() => ({
+    p1Wait: document.getElementById('quiz-side-p1')?.classList.contains('turn-wait'),
+    p2Active: document.getElementById('quiz-side-p2')?.classList.contains('turn-active'),
+    dock1Hidden: document.getElementById('super-dock-p1')?.classList.contains('hidden'),
+    p2Hp: document.getElementById('hp-text-p2')?.textContent
+  }));
+  if (!afterP1Full.p1Wait || !afterP1Full.p2Active || !afterP1Full.dock1Hidden) {
+    throw new Error(`off-turn super dock leaked or turn failed to switch: ${JSON.stringify(afterP1Full)}`);
+  }
+
+  // Off-turn keyboard Q by P1 must NOT freeze deck or steal P2's turn
+  await page.keyboard.press('q');
+  await sleep(180);
+  const afterOffTurnQ = await page.evaluate(() => ({
+    frozen: document.getElementById('quiz-deck')?.classList.contains('super-frozen'),
+    p2Active: document.getElementById('quiz-side-p2')?.classList.contains('turn-active')
+  }));
+  if (afterOffTurnQ.frozen || !afterOffTurnQ.p2Active) {
+    throw new Error(`off-turn keyboard super stole P2 turn: ${JSON.stringify(afterOffTurnQ)}`);
+  }
+
+  // P2 answers -> turn returns to P1 -> P1's super dock MUST now appear (while P2's full-energy dock stays hidden!)
+  await clickCorrect(2); await sleep(320);
+  const p1TurnWithSuper = await page.evaluate(() => ({
+    p1Active: document.getElementById('quiz-side-p1')?.classList.contains('turn-active'),
+    dock1Hidden: document.getElementById('super-dock-p1')?.classList.contains('hidden'),
+    dock2Hidden: document.getElementById('super-dock-p2')?.classList.contains('hidden'),
+    p2HpBefore: document.getElementById('hp-text-p2')?.textContent
+  }));
+  if (!p1TurnWithSuper.p1Active || p1TurnWithSuper.dock1Hidden || !p1TurnWithSuper.dock2Hidden) {
+    throw new Error(`super dock failed turn gating on return to P1: ${JSON.stringify(p1TurnWithSuper)}`);
+  }
+
+  // P1 taps Attack Super -> freezes, deals damage, unfreezes with P1 still active (bonus action)
+  await page.click('#btn-super-atk-p1');
+  await sleep(200);
+  const duringSuper = await page.evaluate(() => document.getElementById('quiz-deck')?.classList.contains('super-frozen'));
+  if (!duringSuper) throw new Error('expected super-frozen during P1 ultimate');
+
+  await sleep(1700);
+  const afterSuper = await page.evaluate(() => ({
+    frozen: document.getElementById('quiz-deck')?.classList.contains('super-frozen'),
+    p1Active: document.getElementById('quiz-side-p1')?.classList.contains('turn-active'),
+    dock1Hidden: document.getElementById('super-dock-p1')?.classList.contains('hidden'),
+    p2HpAfter: document.getElementById('hp-text-p2')?.textContent
+  }));
+  if (afterSuper.frozen || !afterSuper.p1Active || !afterSuper.dock1Hidden || afterSuper.p2HpAfter === p1TurnWithSuper.p2HpBefore) {
+    throw new Error(`post-super resumption broken: ${JSON.stringify(afterSuper)}`);
+  }
+
+  // P1 answers -> turn hands off cleanly to P2, whose super dock now appears & works!
+  await clickCorrect(1); await sleep(320);
+  const p2TurnAfter = await page.evaluate(() => ({
+    p2Active: document.getElementById('quiz-side-p2')?.classList.contains('turn-active'),
+    p1Wait: document.getElementById('quiz-side-p1')?.classList.contains('turn-wait'),
+    dock2Hidden: document.getElementById('super-dock-p2')?.classList.contains('hidden')
+  }));
+  if (!p2TurnAfter.p2Active || !p2TurnAfter.p1Wait || p2TurnAfter.dock2Hidden) {
+    throw new Error(`turn handoff to P2 with ready super failed: ${JSON.stringify(p2TurnAfter)}`);
+  }
+  await clickCorrect(2); await sleep(320);
+  const backToP1 = await page.evaluate(() => document.getElementById('quiz-side-p1')?.classList.contains('turn-active'));
+  if (!backToP1) throw new Error('turn failed to return cleanly to P1 after P2 answered');
+});
+
 await scenario('listening quiz modes: listen (聽音選中) and listen2en (聽音選英)', { playMode: 'solo', soloTimeLimit: 0, maxHp: 1000 }, async (page) => {
   await page.click('#btn-start-setup');
   await page.waitForSelector('#view-setup:not(.hidden)', { timeout: 5000 });

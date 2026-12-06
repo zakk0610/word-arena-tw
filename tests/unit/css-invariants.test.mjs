@@ -86,3 +86,73 @@ test('2P facing: Cut-In banner flips 2P portrait with scaleX(-1) across base, St
     );
   }
 });
+
+test('iPad multi-touch: quiz deck controls enforce touch-action: none, overscroll-behavior: none, and child pointer-events: none', () => {
+  const base = stripComments(readCss('base.css'));
+  const arena = stripComments(readCss('battle-arena.css'));
+  const ui = stripComments(readCss('battle-ui.css'));
+
+  assert.match(base, /body\.battle-lock\s*\{[^}]*overscroll-behavior\s*:\s*none/, 'body.battle-lock must set overscroll-behavior: none');
+  assert.match(arena, /#view-battle\s*\{[^}]*touch-action\s*:\s*none/, '#view-battle must set touch-action: none');
+  assert.match(arena, /#view-battle\s*\{[^}]*overscroll-behavior\s*:\s*none/, '#view-battle must set overscroll-behavior: none');
+
+  for (const sel of ['.quiz-deck', '.quiz-side', '.prompt-box', '.speak-btn', '.options-grid', '.opt-btn', '.super-dock', '.super-trigger']) {
+    const re = new RegExp(`\\${sel}\\s*\\{[^}]*touch-action\\s*:\\s*none`);
+    assert.match(ui, re, `battle-ui.css must set touch-action: none on ${sel}`);
+  }
+
+  assert.match(
+    ui,
+    /\.opt-btn\s*>\s*\*[^}]*pointer-events\s*:\s*none/,
+    'battle-ui.css must set pointer-events: none on .opt-btn > * so touches always hit the button'
+  );
+  assert.match(
+    ui,
+    /\.super-trigger\s*>\s*\*[^}]*pointer-events\s*:\s*none/,
+    'battle-ui.css must set pointer-events: none on .super-trigger > *'
+  );
+  assert.match(
+    ui,
+    /\.speak-btn\s*>\s*\*[^}]*pointer-events\s*:\s*none/,
+    'battle-ui.css must set pointer-events: none on .speak-btn > *'
+  );
+});
+
+test('iPad performance: no CSS filter on .arena-stage.hit-stop and GPU transform transitions on .hp-fill/.hp-trail', () => {
+  const cssFiles = fs.readdirSync(CSS_DIR).filter(f => f.endsWith('.css'));
+  for (const file of cssFiles) {
+    const css = stripComments(readCss(file));
+    assert.equal(
+      /\.arena-stage\.hit-stop\s*\{[^}]*filter\s*:/i.test(css),
+      false,
+      `${file} must not apply CSS filter on .arena-stage.hit-stop (causes full-stage WebKit rasterization stalls)`
+    );
+  }
+
+  const arena = stripComments(readCss('battle-arena.css'));
+  assert.match(arena, /\.hp-trail\s*\{[^}]*transition\s*:\s*transform\b/, '.hp-trail must transition transform, not width');
+  assert.match(arena, /\.hp-fill\s*\{[^}]*transition\s*:\s*transform\b/, '.hp-fill must transition transform, not width');
+  assert.equal(/\.hp-(?:fill|trail)\s*\{[^}]*transition\s*:[^;]*\bwidth\b/.test(arena), false, 'HP bars must not transition layout width');
+  assert.match(arena, /\.hud-side\.p1\s+\.hp-trail[^{]*\{[^}]*transform-origin\s*:\s*left\s+center/, 'P1 HP bar must shrink toward left center');
+  assert.match(arena, /\.hud-side\.p2\s+\.hp-trail[^{]*\{[^}]*transform-origin\s*:\s*right\s+center/, 'P2 HP bar must shrink toward right center');
+});
+
+test('iPad touch UX: every .opt-btn:hover rule is scoped inside @media (hover: hover) and turn-active highlight exists', () => {
+  const cssFiles = fs.readdirSync(CSS_DIR).filter(f => f.endsWith('.css'));
+  for (const file of cssFiles) {
+    const css = stripComments(readCss(file));
+    const withoutHoverMedia = css.replace(
+      /@media[^{]*hover\s*:\s*hover[^{]*\{(?:[^{}]*|\{[^{}]*\})*\}/g,
+      ''
+    );
+    assert.equal(
+      /\.opt-btn:hover\b/.test(withoutHoverMedia),
+      false,
+      `${file} has an unguarded .opt-btn:hover rule outside @media (hover: hover) (causes sticky hover on iPad)`
+    );
+  }
+
+  const ui = stripComments(readCss('battle-ui.css'));
+  assert.match(ui, /\.quiz-side\.p1\.turn-active\s*\{/, 'battle-ui.css must style .quiz-side.p1.turn-active');
+  assert.match(ui, /\.quiz-side\.p2\.turn-active\s*\{/, 'battle-ui.css must style .quiz-side.p2.turn-active');
+});

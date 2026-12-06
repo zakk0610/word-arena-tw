@@ -1,6 +1,6 @@
 /* ================= BATTLE TIMERS, ANIMATION RESET & CLEANUP ================= */
-import { ctx } from './state.js';
-import { BGM } from './audio.js';
+import { ctx, saveState } from './state.js';
+import { BGM, cancelSpeech } from './audio.js';
 import { stopVfxLoop } from './vfx.js';
 import { $ } from './ui.js';
 
@@ -12,6 +12,45 @@ export const SHAKE_CLASSES = ['shake', 'shake-heavy', 'shake-1', 'shake-2', 'sha
 
 export const atkActiveUntil = { 1: 0, 2: 0 };
 export const atkIsDashing = { 1: false, 2: false };
+
+let _saveStateTimer = null;
+
+export function scheduleSaveState(delayMs = 400) {
+  if (_saveStateTimer !== null) clearTimeout(_saveStateTimer);
+  _saveStateTimer = setTimeout(() => {
+    _saveStateTimer = null;
+    saveState();
+  }, Math.max(0, Number(delayMs) || 0));
+}
+
+export function flushPendingSaveState() {
+  if (_saveStateTimer !== null) {
+    clearTimeout(_saveStateTimer);
+    _saveStateTimer = null;
+    saveState();
+  }
+}
+
+// Restart CSS keyframe animations without forcing synchronous layout reflow (void el.offsetWidth)
+export function restartAnimClass(el, removeClasses, addClasses = removeClasses) {
+  if (!el || !el.classList) return;
+  const toRemove = Array.isArray(removeClasses) ? removeClasses : [removeClasses];
+  const toAdd = Array.isArray(addClasses) ? addClasses : [addClasses];
+  el.classList.remove(...toRemove);
+  const seq = (el._animRestartSeq || 0) + 1;
+  el._animRestartSeq = seq;
+  const matchId = ctx.battle?.matchId;
+  const apply = () => {
+    if (!el || !el.classList || el._animRestartSeq !== seq) return;
+    if (matchId !== undefined && (!ctx.battle || ctx.battle.matchId !== matchId || ctx.battle.ended)) return;
+    el.classList.add(...toAdd);
+  };
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(apply);
+  } else {
+    apply();
+  }
+}
 
 /* ================= UNIFIED MATCH-ID & PAUSABLE TIMER MANAGER ================= */
 export function cancelTimerEntry(battle, entry) {
@@ -152,15 +191,17 @@ export function cleanupBattleResources() {
   const prev = ctx.battle;
   BGM.stop();
   stopVfxLoop();
+  flushPendingSaveState();
   if (prev) {
     prev.ended = true;
     prev.active = false;
     prev.paused = false;
+    prev.turnTransitioning = false;
+    prev._stageMetrics = null;
+    prev._hudCache = null;
     clearAllBattleTimers(prev);
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try { window.speechSynthesis.cancel(); } catch (e) {}
-    }
   }
+  cancelSpeech();
   resetAttackAnims();
 
   const stage = $('arena-stage');
@@ -172,6 +213,13 @@ export function cleanupBattleResources() {
     if (fEl) fEl.classList.remove('hurt', 'healing', 'invuln', 'ko', 'winner-dance', 'super-ready', 'awakened');
     const callout = $('combo-callout-p' + side);
     if (callout) callout.classList.remove('show');
+    const qSide = $('quiz-side-p' + side);
+    if (qSide) qSide.classList.remove('turn-wait', 'turn-active');
+    const mem = $('memory-card-p' + side);
+    if (mem) {
+      mem.classList.add('hidden');
+      mem.classList.remove('solo-interactive');
+    }
   });
   const banner = $('cutin-banner');
   if (banner) banner.classList.remove('show');
@@ -180,11 +228,6 @@ export function cleanupBattleResources() {
   $('quiz-freeze-pill')?.classList.add('hidden');
   $('boss-charge-p1')?.classList.add('hidden');
   $('btn-solo-hint')?.classList.add('hidden');
-  const mem1 = $('memory-card-p1');
-  if (mem1) {
-    mem1.classList.add('hidden');
-    mem1.classList.remove('solo-interactive');
-  }
   const ov = $('countdown-overlay');
   if (ov) {
     ov.classList.add('hidden');

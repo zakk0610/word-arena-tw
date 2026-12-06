@@ -39,8 +39,141 @@ import {
   handleAnswer,
   triggerSuperMove,
   togglePause,
-  cleanupBattleResources
+  cleanupBattleResources,
+  speakQuestionPrompt,
+  invalidateStageMetrics
 } from './battle.js';
+
+const DECK_ACTION_SELECTOR = '.opt-btn, .super-trigger, .speak-btn';
+const SOLO_PASSTHROUGH_SELECTOR = '.memory-card.solo-interactive, #btn-solo-hint';
+
+export function createBattleDeckInputHandler({
+  handleAnswer: onAnswer,
+  triggerSuperMove: onSuper,
+  speakQuestionPrompt: onSpeak,
+  unlockAudio: onUnlock = () => {},
+  getPlayMode = () => ctx.state?.policy?.playMode,
+  isTouchEnvironment = () => (typeof window !== 'undefined' && 'ontouchstart' in window),
+  elementFromPoint = (x, y) => (
+    typeof document !== 'undefined' && typeof document.elementFromPoint === 'function'
+      ? document.elementFromPoint(x, y)
+      : null
+  )
+} = {}) {
+  const toElement = (node) => {
+    if (!node) return null;
+    if (typeof node.closest === 'function') return node;
+    return node.parentElement && typeof node.parentElement.closest === 'function'
+      ? node.parentElement
+      : null;
+  };
+
+  const isSoloPassthroughTarget = (el) => !!(
+    el && typeof el.closest === 'function' && el.closest(SOLO_PASSTHROUGH_SELECTOR)
+  );
+
+  const resolveActionButton = (node, clientX, clientY) => {
+    const el = toElement(node);
+    const directBtn = (el && el.isConnected !== false) ? el.closest(DECK_ACTION_SELECTOR) : null;
+    if (directBtn) return directBtn;
+    if (typeof clientX === 'number' && typeof clientY === 'number') {
+      const hit = toElement(elementFromPoint(clientX, clientY));
+      if (hit) return hit.closest(DECK_ACTION_SELECTOR);
+    }
+    return null;
+  };
+
+  const resolveSide = (btn, fallbackP2Id = '') => {
+    const ds = Number(btn.dataset?.side);
+    if (ds === 1 || ds === 2) return ds;
+    if (fallbackP2Id && btn.id === fallbackP2Id) return 2;
+    if (btn.id && btn.id.endsWith('-p2')) return 2;
+    if (typeof btn.closest === 'function' && btn.closest('#quiz-side-p2, #options-p2, #super-dock-p2')) return 2;
+    return 1;
+  };
+
+  const dispatchButton = (btn) => {
+    if (!btn || btn.disabled) return false;
+    if (btn.classList?.contains?.('opt-eliminated')) return false;
+
+    const mode = getPlayMode();
+    const isSingle = mode === 'ai' || mode === 'solo';
+
+    if (btn.classList?.contains?.('opt-btn')) {
+      const side = resolveSide(btn);
+      if (isSingle && side === 2) return false;
+      const idx = Number(btn.dataset?.idx);
+      if (!Number.isInteger(idx) || idx < 0) return false;
+      onAnswer?.(side, idx, btn);
+      return true;
+    }
+
+    if (btn.classList?.contains?.('super-trigger')) {
+      const side = resolveSide(btn);
+      if (isSingle && side === 2) return false;
+      const superMode = btn.dataset?.mode || (
+        btn.id?.includes('heal') || btn.classList?.contains?.('heal') ? 'heal' : 'attack'
+      );
+      onSuper?.(side, superMode);
+      return true;
+    }
+
+    if (btn.classList?.contains?.('speak-btn')) {
+      const side = resolveSide(btn, 'speak-p2');
+      onSpeak?.(side, { manual: true });
+      return true;
+    }
+
+    return false;
+  };
+
+  const onTouchStart = (e) => {
+    const changed = e?.changedTouches ? Array.from(e.changedTouches) : [];
+    const touches = e?.touches ? Array.from(e.touches) : changed;
+
+    // Allow native click on solo interactive memory card & hint button
+    if (touches.length <= 1) {
+      const targetEl = toElement(changed[0]?.target || e?.target);
+      if (isSoloPassthroughTarget(targetEl)) return;
+    }
+
+    if (typeof e?.preventDefault === 'function') e.preventDefault();
+    onUnlock();
+
+    for (const touch of changed) {
+      // Apple Pencil fires touchstart (stylus) + pointerdown (pen); keep preventDefault above and handle pen in pointerdown
+      if (touch?.touchType === 'stylus') continue;
+      const btn = resolveActionButton(touch?.target, touch?.clientX, touch?.clientY);
+      if (btn) dispatchButton(btn);
+    }
+  };
+
+  const onTouchMove = (e) => {
+    const targetEl = toElement(e?.target);
+    if (isSoloPassthroughTarget(targetEl)) return;
+    if (typeof e?.preventDefault === 'function') e.preventDefault();
+  };
+
+  const onPointerDown = (e) => {
+    if (!e) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    // PointerEvent fires BEFORE TouchEvent in WebKit/Blink; let non-passive touchstart own finger touches on touch devices
+    if (e.pointerType === 'touch' && isTouchEnvironment()) return;
+    const el = toElement(e.target);
+    if (isSoloPassthroughTarget(el)) return;
+    const btn = resolveActionButton(el, e.clientX, e.clientY);
+    if (!btn) return;
+    if (typeof e.preventDefault === 'function') e.preventDefault();
+    onUnlock();
+    dispatchButton(btn);
+  };
+
+  const onGesture = (e) => {
+    if (typeof e?.preventDefault === 'function') e.preventDefault();
+  };
+
+  return { onTouchStart, onTouchMove, onPointerDown, onGesture };
+}
 
 function wireWindowGuards() {
   setLeaveBattleHandler(cleanupBattleResources);
@@ -52,6 +185,7 @@ function wireWindowGuards() {
   });
   window.addEventListener('dragstart', (e) => e.preventDefault());
   window.addEventListener('resize', () => {
+    invalidateStageMetrics();
     const viewBattle = $('view-battle');
     if (viewBattle && !viewBattle.classList.contains('hidden')) resizeVfxCanvas();
   });
@@ -73,16 +207,6 @@ function wireWindowGuards() {
       BGM.stop();
     }
   });
-
-  // Reset per-side active touch pointer tracking on window blur or pointercancel
-  const resetActivePointers = () => {
-    if (!ctx.battle || !ctx.battle.players) return;
-    [1, 2].forEach(side => {
-      if (ctx.battle.players[side]) ctx.battle.players[side].activePointerId = null;
-    });
-  };
-  window.addEventListener('blur', resetActivePointers);
-  window.addEventListener('pointercancel', resetActivePointers);
 }
 
 function wireKeyboardControls() {
@@ -280,49 +404,24 @@ function wireSetupInputs() {
 }
 
 function wireBattleControls() {
-  // Battle controls
-  const speakSidePrompt = (side) => {
-    const q = ctx.battle?.players?.[side]?.currentQ;
-    if (!q) return;
-    if ((q.isMath || q.isClock) && q.speechZh) speakZh(q.speechZh);
-    else if (q.word?.en) speakWord(q.word.en);
-  };
-  $('speak-p1').addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    unlockAudio();
-    speakSidePrompt(1);
+  // Unified multi-touch (touchstart changedTouches) + mouse/pen (pointerdown) delegation on #quiz-deck
+  const deckInput = createBattleDeckInputHandler({
+    handleAnswer,
+    triggerSuperMove,
+    speakQuestionPrompt,
+    unlockAudio
   });
-  $('speak-p2').addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    unlockAudio();
-    speakSidePrompt(2);
-  });
-  $('btn-super-atk-p1').addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    e.preventDefault();
-    unlockAudio();
-    triggerSuperMove(1, 'attack');
-  });
-  $('btn-super-heal-p1').addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    e.preventDefault();
-    unlockAudio();
-    triggerSuperMove(1, 'heal');
-  });
-  $('btn-super-atk-p2').addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    e.preventDefault();
-    unlockAudio();
-    if (ctx.state.policy.playMode === 'ai' || ctx.state.policy.playMode === 'solo') return;
-    triggerSuperMove(2, 'attack');
-  });
-  $('btn-super-heal-p2').addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    e.preventDefault();
-    unlockAudio();
-    if (ctx.state.policy.playMode === 'ai' || ctx.state.policy.playMode === 'solo') return;
-    triggerSuperMove(2, 'heal');
-  });
+  const quizDeck = $('quiz-deck');
+  if (quizDeck) {
+    quizDeck.addEventListener('touchstart', deckInput.onTouchStart, { passive: false });
+    quizDeck.addEventListener('touchmove', deckInput.onTouchMove, { passive: false });
+    quizDeck.addEventListener('pointerdown', deckInput.onPointerDown);
+  }
+  const viewBattle = $('view-battle');
+  if (viewBattle) {
+    viewBattle.addEventListener('gesturestart', deckInput.onGesture, { passive: false });
+    viewBattle.addEventListener('gesturechange', deckInput.onGesture, { passive: false });
+  }
   if ($('btn-solo-hint')) {
     $('btn-solo-hint').onclick = () => {
       unlockAudio();
@@ -593,7 +692,7 @@ export function init() {
   showView('home');
 }
 
-if (typeof document !== 'undefined') {
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init, { once: true });
   } else {

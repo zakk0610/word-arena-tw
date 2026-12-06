@@ -73,8 +73,13 @@ html, body {
   overflow-x: hidden;
 }
 
+html:has(body.battle-lock) {
+  overscroll-behavior: none;
+}
+
 body.battle-lock {
   touch-action: none;
+  overscroll-behavior: none;
   overflow: hidden;
   height: 100dvh;
 }

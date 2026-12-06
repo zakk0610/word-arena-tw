@@ -1,9 +1,8 @@
 /* ================= BATTLE SHUFFLE BAG & QUESTION RENDERING ================= */
 import { generateMathQuestion, generateClockQuestion, renderClockSvg } from './wordbanks.js';
 import { ctx, getEffectiveTimeLimit, isAudioQuestion, isListenQType } from './state.js';
-import { unlockAudio, SFX, speakWord, speakZh } from './audio.js';
+import { SFX, speakWord, speakZh } from './audio.js';
 import { $, escapeHtml, shuffle } from './ui.js';
-import { handleAnswer } from './battle-combat.js';
 
 /* ================= SHUFFLE BAG & QUESTIONS ================= */
 export function refillWordBag(pl, wb) {
@@ -92,13 +91,78 @@ function resolveClockDir(pl) {
   return turn % 2 === 1 ? 'time2clock' : 'clock2time';
 }
 
+export function syncPlayerTimerDom(pl) {
+  if (!pl) return;
+  const tEl = $('timer-text-p' + pl.side);
+  const bEl = $('timer-bar-p' + pl.side);
+  const txt = pl.timeLimit > 0 ? Math.max(0, pl.timeLeft).toFixed(1) + 's' : '不限時';
+  const ratio = pl.timeLimit > 0 ? Math.max(0, Math.min(1, pl.timeLeft / pl.timeLimit)) : 1;
+  const cls = pl.timeLimit > 0
+    ? ('timer-bar' + (ratio < 0.28 ? ' danger' : (ratio < 0.55 ? ' warn' : '')))
+    : 'timer-bar-unlimited';
+  if (tEl && pl._lastTimerTxt !== txt) {
+    tEl.textContent = txt;
+    pl._lastTimerTxt = txt;
+  }
+  if (bEl) {
+    bEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    if (pl._lastTimerCls !== cls) {
+      bEl.className = pl.timeLimit > 0 ? cls : 'timer-bar';
+      pl._lastTimerCls = cls;
+    }
+  }
+}
+
 function resetQuestionTimer(battle, pl) {
   const stage = battle ? (battle.turnSpeedStage || 0) : 0;
   const audio = isAudioQuestion(pl.currentQ, ctx.state.policy.qType);
   pl.timeLimit = getEffectiveTimeLimit(pl.baseTimeLimit, pl.bonusTime, stage, audio);
   pl.timeLeft = pl.timeLimit;
   pl.qStartTime = performance.now();
+  pl.lockUntil = 0;
   pl.activePointerId = null;
+  syncPlayerTimerDom(pl);
+}
+
+export function speakQuestionPrompt(side, opts = {}) {
+  const battle = ctx.battle;
+  const q = battle?.players?.[side]?.currentQ;
+  if (!q) return false;
+  const { manual = false, coalesceMs = 0 } = opts;
+  const speechOpts = coalesceMs > 0 ? { coalesceMs } : {};
+
+  if (manual) {
+    if ((q.isMath || q.isClock) && q.speechZh) {
+      speakZh(q.speechZh, speechOpts);
+      return true;
+    }
+    if (q.word?.en) {
+      speakWord(q.word.en, speechOpts);
+      return true;
+    }
+    return false;
+  }
+
+  if (!battle.active || battle.paused || battle.ended || battle.superFreeze) return false;
+  const { policy } = ctx.state;
+  const isHumanSide = side === 1 || (policy.playMode !== 'ai' && policy.playMode !== 'solo');
+  if (!isHumanSide) return false;
+  if (policy.playMode === 'turn' && battle.turnSide !== side) return false;
+
+  const isListenMode = isListenQType(policy.qType);
+  if (q.isClock && q.clockDir === 'time2clock' && (policy.autoTts || isListenMode) && q.speechZh) {
+    speakZh(q.speechZh, speechOpts);
+    return true;
+  }
+  if (q.isMath && isListenMode && q.speechZh) {
+    speakZh(q.speechZh, speechOpts);
+    return true;
+  }
+  if (!q.isMath && !q.isClock && (isListenQType(q.dir) || (q.isPicture && q.dir !== 'zh2en' && policy.autoTts)) && q.word?.en) {
+    speakWord(q.word.en, speechOpts);
+    return true;
+  }
+  return false;
 }
 
 export function syncSoloQuizHeader() {
@@ -177,7 +241,6 @@ export function nextQuestion(side) {
   const pl = battle.players[side];
   const wb = (battle.wbs && battle.wbs[side]) || battle.wb;
   pl.qCount++;
-  let isReview = false;
   let isGolden = false;
 
   // 單人錯字特訓收尾關：只抽尚未答對的錯字，干擾項從原題庫補足
@@ -213,7 +276,6 @@ export function nextQuestion(side) {
 
   if (readyReviewIdx !== -1) {
     const item = pl.reviewQueue.splice(readyReviewIdx, 1)[0];
-    isReview = true;
     if (item.word && item.word.isMath) {
       const mq = rebuildMathReviewQuestion(item.word);
       pl.currentQ = { ...mq, dir: 'math', isReview: true, isGolden: false };
@@ -322,7 +384,8 @@ export function renderQuestion(side) {
   const battle = ctx.battle;
   if (!battle) return;
   const pl = battle.players[side];
-  const q = pl.currentQ;
+  const q = pl?.currentQ;
+  if (!q) return;
   const pEl = $('prompt-p' + side);
   const spEl = $('speak-p' + side);
   const sideBox = $('quiz-side-p' + side);
@@ -332,116 +395,104 @@ export function renderQuestion(side) {
     memEl.classList.remove('solo-interactive');
   }
 
-  sideBox.classList.toggle('golden-mode', !!q.isGolden);
+  sideBox?.classList.toggle('golden-mode', !!q.isGolden);
   const showReviewBadge = !!q.isReview && !(battle.solo?.isDrill);
-  sideBox.classList.toggle('revenge-mode', showReviewBadge);
-  $('review-p' + side).classList.toggle('hidden', !showReviewBadge);
-  $('golden-p' + side).classList.toggle('hidden', !q.isGolden);
+  sideBox?.classList.toggle('revenge-mode', showReviewBadge);
+  $('review-p' + side)?.classList.toggle('hidden', !showReviewBadge);
+  $('golden-p' + side)?.classList.toggle('hidden', !q.isGolden);
 
-  const isHumanSide = side === 1 || (ctx.state.policy.playMode !== 'ai' && ctx.state.policy.playMode !== 'solo');
-  const isListenMode = isListenQType(ctx.state.policy.qType);
-
-  pEl.className = 'prompt-word';
-  if (q.isClock) {
-    if (q.clockDir === 'clock2time') {
-      pEl.innerHTML = renderClockSvg(q.word.hour, q.word.minute);
-      pEl.classList.add('prompt-clock');
-      spEl.classList.remove('hidden');
-    } else {
-      pEl.innerHTML = `<span class="clock-digital-badge">${escapeHtml(q.word.timeStr)}</span>`;
-      pEl.classList.add('prompt-clock-time');
-      spEl.classList.remove('hidden');
-      if (battle.active && !battle.paused && (ctx.state.policy.autoTts || isListenMode) && q.speechZh && isHumanSide) {
-        speakZh(q.speechZh);
+  if (pEl) {
+    pEl.className = 'prompt-word';
+    if (q.isClock) {
+      if (q.clockDir === 'clock2time') {
+        pEl.innerHTML = renderClockSvg(q.word.hour, q.word.minute);
+        pEl.classList.add('prompt-clock');
+        spEl?.classList.remove('hidden');
+      } else {
+        pEl.innerHTML = `<span class="clock-digital-badge">${escapeHtml(q.word.timeStr)}</span>`;
+        pEl.classList.add('prompt-clock-time');
+        spEl?.classList.remove('hidden');
       }
-    }
-  } else if (q.isMath) {
-    pEl.textContent = q.prompt;
-    pEl.classList.add(q.promptStyle === 'count' ? 'prompt-count' : 'prompt-math');
-    spEl.classList.toggle('hidden', !q.speechZh);
-    if (battle.active && !battle.paused && isListenMode && q.speechZh && isHumanSide) {
-      speakZh(q.speechZh);
-    }
-  } else if (q.dir === 'listen2en') {
-    pEl.textContent = '🎧 聽發音選英文';
-    spEl.classList.remove('hidden');
-    if (battle.active && !battle.paused && isHumanSide) {
-      speakWord(q.word.en);
-    }
-  } else if (q.isPicture && q.dir === 'zh2en') {
-    pEl.textContent = q.word.icon;
-    pEl.classList.add('prompt-emoji');
-    spEl.classList.add('hidden');
-  } else if (q.isPicture) {
-    pEl.textContent = q.dir === 'listen' ? '🎧 聽發音選圖片' : q.word.en;
-    spEl.classList.remove('hidden');
-    if (battle.active && !battle.paused && (q.dir === 'listen' || ctx.state.policy.autoTts) && isHumanSide) {
-      speakWord(q.word.en);
-    }
-  } else if (q.dir === 'en2zh') {
-    pEl.textContent = q.word.en;
-    spEl.classList.remove('hidden');
-  } else if (q.dir === 'zh2en') {
-    pEl.textContent = q.word.zh;
-    spEl.classList.add('hidden');
-  } else {
-    pEl.textContent = '🎧 聽發音選中文';
-    spEl.classList.remove('hidden');
-    if (battle.active && !battle.paused && isHumanSide) {
-      speakWord(q.word.en);
+    } else if (q.isMath) {
+      pEl.textContent = q.prompt;
+      pEl.classList.add(q.promptStyle === 'count' ? 'prompt-count' : 'prompt-math');
+      spEl?.classList.toggle('hidden', !q.speechZh);
+    } else if (q.dir === 'listen2en') {
+      pEl.textContent = '🎧 聽發音選英文';
+      spEl?.classList.remove('hidden');
+    } else if (q.isPicture && q.dir === 'zh2en') {
+      pEl.textContent = q.word.icon;
+      pEl.classList.add('prompt-emoji');
+      spEl?.classList.add('hidden');
+    } else if (q.isPicture) {
+      pEl.textContent = q.dir === 'listen' ? '🎧 聽發音選圖片' : q.word.en;
+      spEl?.classList.remove('hidden');
+    } else if (q.dir === 'en2zh') {
+      pEl.textContent = q.word.en;
+      spEl?.classList.remove('hidden');
+    } else if (q.dir === 'zh2en') {
+      pEl.textContent = q.word.zh;
+      spEl?.classList.add('hidden');
+    } else {
+      pEl.textContent = '🎧 聽發音選中文';
+      spEl?.classList.remove('hidden');
     }
   }
 
+  // Turn- & superFreeze-aware auto-TTS (skips off-turn renders in 2P turn mode)
+  speakQuestionPrompt(side);
+
   const keys = side === 1 ? ['A', 'S', 'D', 'F'] : ['J', 'K', 'L', ';'];
   const grid = $('options-p' + side);
-  grid.innerHTML = '';
-
-  const showEmojiOpt = !q.isMath && !q.isClock && q.isPicture && q.dir !== 'zh2en' && q.dir !== 'listen2en';
-
-  q.choices.forEach((choice, idx) => {
-    const btn = document.createElement('button');
-    let extraCls = '';
-    if (q.isClock) extraCls = q.clockDir === 'time2clock' ? ' opt-clock' : ' opt-clock-text';
-    else if (q.isMath) extraCls = ' opt-math';
-    else if (showEmojiOpt) extraCls = ' opt-emoji';
-    btn.className = 'opt-btn' + extraCls;
-    btn.dataset.idx = String(idx);
-
-    if (q.isClock && q.clockDir === 'time2clock') {
-      btn.innerHTML = `<span class="opt-key">${keys[idx]}</span>${renderClockSvg(choice.hour, choice.minute)}`;
-      btn.setAttribute('aria-label', choice.zh);
-    } else if (q.isClock) {
-      btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-clock-time">${escapeHtml(choice.timeStr)}</span>`;
-      btn.setAttribute('aria-label', choice.zh);
-    } else if (q.isMath) {
-      btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-math-num">${escapeHtml(choice.zh)}</span>`;
-    } else if (showEmojiOpt) {
-      btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-emoji-icon">${escapeHtml(choice.icon)}</span>`;
-      btn.setAttribute('aria-label', choice.en);
-    } else {
-      const label = (q.dir === 'zh2en' || q.dir === 'listen2en') ? choice.en : choice.zh;
-      btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span>${escapeHtml(label)}</span>`;
+  if (grid) {
+    const showEmojiOpt = !q.isMath && !q.isClock && q.isPicture && q.dir !== 'zh2en' && q.dir !== 'listen2en';
+    const count = q.choices.length;
+    const existing = Array.from(grid.children || []);
+    const canReuse = existing.length === count && existing.every(el => el.classList?.contains('opt-btn'));
+    let buttons = existing;
+    if (!canReuse) {
+      grid.innerHTML = '';
+      buttons = [];
+      for (let i = 0; i < count; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'opt-btn';
+        grid.appendChild(btn);
+        buttons.push(btn);
+      }
     }
 
-    // TRUE MULTI-TOUCH POINTERDOWN (zero 300ms delay, tracks independent fingers per side)
-    btn.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      if (btn.disabled || btn.classList.contains('opt-eliminated')) return;
-      e.preventDefault();
-      unlockAudio();
-      if ((ctx.state.policy.playMode === 'ai' || ctx.state.policy.playMode === 'solo') && side === 2) return;
-      pl.activePointerId = e.pointerId;
-      handleAnswer(side, idx, btn);
-    });
-    const clearPointer = (e) => {
-      if (pl.activePointerId === e.pointerId) {
-        pl.activePointerId = null;
+    // Reuse button DOM nodes in place (delegated touchstart/pointerdown on #quiz-deck avoids mid-touch teardown)
+    q.choices.forEach((choice, idx) => {
+      const btn = buttons[idx];
+      let extraCls = '';
+      if (q.isClock) extraCls = q.clockDir === 'time2clock' ? ' opt-clock' : ' opt-clock-text';
+      else if (q.isMath) extraCls = ' opt-math';
+      else if (showEmojiOpt) extraCls = ' opt-emoji';
+      btn.disabled = false;
+      btn.className = 'opt-btn' + extraCls;
+      btn.dataset.side = String(side);
+      btn.dataset.idx = String(idx);
+
+      if (q.isClock && q.clockDir === 'time2clock') {
+        btn.innerHTML = `<span class="opt-key">${keys[idx]}</span>${renderClockSvg(choice.hour, choice.minute)}`;
+        btn.setAttribute('aria-label', choice.zh);
+      } else if (q.isClock) {
+        btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-clock-time">${escapeHtml(choice.timeStr)}</span>`;
+        btn.setAttribute('aria-label', choice.zh);
+      } else if (q.isMath) {
+        btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-math-num">${escapeHtml(choice.zh)}</span>`;
+        btn.removeAttribute?.('aria-label');
+      } else if (showEmojiOpt) {
+        btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-emoji-icon">${escapeHtml(choice.icon)}</span>`;
+        btn.setAttribute('aria-label', choice.en);
+      } else {
+        const label = (q.dir === 'zh2en' || q.dir === 'listen2en') ? choice.en : choice.zh;
+        btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span>${escapeHtml(label)}</span>`;
+        btn.removeAttribute?.('aria-label');
       }
-    };
-    btn.addEventListener('pointerup', clearPointer);
-    btn.addEventListener('pointercancel', clearPointer);
-    grid.appendChild(btn);
-  });
+    });
+  }
 
   if (side === 1) syncSoloQuizHeader();
 }

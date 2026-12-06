@@ -1,8 +1,8 @@
 /* ================= BATTLE ENGINE MODULE (LIFECYCLE & FACADE) ================= */
 import { HEROES, getHero, renderBattleHeroSvg, preloadHeroSprites, hydrateBattleSprites } from './heroes.js';
 import { STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
-import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, isListenQType, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
-import { unlockAudio, SFX, BGM, speakWord, speakZh } from './audio.js';
+import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
+import { unlockAudio, SFX, BGM, cancelSpeech } from './audio.js';
 import { clearVfx, resizeVfxCanvas, startVfxLoop, vfxEffects, vfxParticles } from './vfx.js';
 import { $, escapeHtml, shuffle, showToast, showView } from './ui.js';
 import {
@@ -13,7 +13,7 @@ import {
   resetAttackAnims,
   cleanupBattleResources
 } from './battle-timers.js';
-import { nextQuestion, syncSoloQuizHeader } from './battle-questions.js';
+import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt } from './battle-questions.js';
 import { updateAllHud, updateTurnVisual, battleTick, scheduleAiMove } from './battle-hud.js';
 
 export * from './battle-timers.js';
@@ -238,10 +238,15 @@ function createBattleState(setup, wb1, wb2, soloOpts = null) {
     pausedAt: 0,
     superFreeze: false,
     superFreezeAt: 0,
+    superFreezeUntil: 0,
     ended: false,
     turnSide: 1, // used in single-touch 'turn' mode
+    turnTransitioning: false,
     turnRound: 1,
     turnSpeedStage: 0,
+    _pendingTurnSpeakSide: 0,
+    _stageMetrics: null,
+    _hudCache: null,
     baseTimeLimit: baseTime,
     modeBadgeBase: '',
     lastTick: performance.now(),
@@ -341,10 +346,23 @@ function renderBattleLabels(setup) {
 
   const ult1 = Math.round(s1.ult * p.p1DmgMult);
   const ult2 = Math.round(s2.ult * p.p2DmgMult);
-  $('btn-super-atk-p1').textContent = `⚡ ${h1.superName} ${ult1}傷 [Q]`;
-  $('btn-super-heal-p1').textContent = `💚 補血 +${s1.mag} [W/E]`;
-  $('btn-super-atk-p2').textContent = `⚡ ${h2.superName} ${ult2}傷 [P]`;
-  $('btn-super-heal-p2').textContent = `💚 補血 +${s2.mag} ([)`;
+  const superBindings = [
+    ['btn-super-atk-p1', 1, 'attack', `⚡ ${h1.superName} ${ult1}傷 [Q]`],
+    ['btn-super-heal-p1', 1, 'heal', `💚 補血 +${s1.mag} [W/E]`],
+    ['btn-super-atk-p2', 2, 'attack', `⚡ ${h2.superName} ${ult2}傷 [P]`],
+    ['btn-super-heal-p2', 2, 'heal', `💚 補血 +${s2.mag} ([)`]
+  ];
+  superBindings.forEach(([id, side, mode, text]) => {
+    const btn = $(id);
+    if (!btn) return;
+    btn.textContent = text;
+    btn.dataset.side = String(side);
+    btn.dataset.mode = mode;
+  });
+  [1, 2].forEach(side => {
+    const sp = $('speak-p' + side);
+    if (sp) sp.dataset.side = String(side);
+  });
 
   const subjLbl = resolveSubjectLabel(ctx.battle?.wb, p.qType);
   const modeBadgeBase = isSolo
@@ -470,6 +488,7 @@ export function togglePause(forcePaused) {
     battle.paused = true;
     battle.pausedAt = now;
     BGM.stop();
+    cancelSpeech();
     if (battle.aiTimer) {
       clearTimeout(battle.aiTimer);
       battle.aiTimer = null;
@@ -502,6 +521,7 @@ export function togglePause(forcePaused) {
     });
     // endSuperFreeze() shifts clocks by (now - superFreezeAt); exclude the pause so it isn't counted twice
     if (battle.superFreeze && battle.superFreezeAt > 0) battle.superFreezeAt += pauseDur;
+    if (battle.superFreeze && battle.superFreezeUntil > 0) battle.superFreezeUntil += pauseDur;
 
     $('modal-pause')?.classList.add('hidden');
 
@@ -635,15 +655,7 @@ export function runCountdown() {
     b.players[1].qStartTime = now;
     b.players[2].qStartTime = now;
     if (ctx.state.policy.bgmOn && !b.paused) BGM.start();
-    const q1 = b.players[1]?.currentQ;
-    const isListenMode = isListenQType(ctx.state.policy.qType);
-    if (q1 && !q1.isMath && !q1.isClock && (isListenQType(q1.dir) || (q1.isPicture && q1.dir !== 'zh2en' && ctx.state.policy.autoTts))) {
-      speakWord(q1.word.en);
-    } else if (q1 && q1.isClock && q1.clockDir === 'time2clock' && (ctx.state.policy.autoTts || isListenMode) && q1.speechZh) {
-      speakZh(q1.speechZh);
-    } else if (q1 && q1.isMath && isListenMode && q1.speechZh) {
-      speakZh(q1.speechZh);
-    }
+    speakQuestionPrompt(1);
     syncSoloQuizHeader();
     battleTick();
     if (ctx.state.policy.playMode === 'ai') scheduleAiMove();

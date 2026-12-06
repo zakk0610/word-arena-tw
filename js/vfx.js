@@ -3,11 +3,34 @@ import { ctx as appCtx } from './state.js';
 
 const $ = (id) => document.getElementById(id);
 
+export const MAX_VFX_PARTICLES = 200;
+export const MAX_VFX_EFFECTS = 36;
 export const vfxEffects = [];
 export const vfxParticles = [];
 export const vfxBeams = [];
 export const vfxFloats = [];
 let vfxRaf = null;
+
+function enforceVfxCaps() {
+  let seenFlash = false;
+  let seenSpeed = false;
+  for (let i = vfxEffects.length - 1; i >= 0; i--) {
+    const t = vfxEffects[i].type;
+    if (t === 'screenFlash') {
+      if (seenFlash) vfxEffects.splice(i, 1);
+      else seenFlash = true;
+    } else if (t === 'speedLines') {
+      if (seenSpeed) vfxEffects.splice(i, 1);
+      else seenSpeed = true;
+    }
+  }
+  if (vfxEffects.length > MAX_VFX_EFFECTS) {
+    vfxEffects.splice(0, vfxEffects.length - MAX_VFX_EFFECTS);
+  }
+  if (vfxParticles.length > MAX_VFX_PARTICLES) {
+    vfxParticles.splice(0, vfxParticles.length - MAX_VFX_PARTICLES);
+  }
+}
 
 export function clearVfx() {
   vfxEffects.length = 0;
@@ -122,6 +145,7 @@ export function spawnHurtVfx(targetSide, isSuper = false, combo = 1) {
       life: 1.0 + Math.min(c, 10) * 0.025
     });
   }
+  enforceVfxCaps();
 }
 
 export function spawnAttackVfx(fromSide, color, accent, isSuper, heroVfxType = null, combo = 1) {
@@ -359,6 +383,7 @@ export function spawnAttackVfx(fromSide, color, accent, isSuper, heroVfxType = n
         life: 1.05
       });
     }
+    enforceVfxCaps();
     return;
   }
 
@@ -676,6 +701,7 @@ export function spawnAttackVfx(fromSide, color, accent, isSuper, heroVfxType = n
       });
     }
   }
+  enforceVfxCaps();
 }
 
 export function spawnHealVfx(side, isCrit = false) {
@@ -733,6 +759,7 @@ export function spawnHealVfx(side, isCrit = false) {
       life: isCrit ? 1.4 : 1.25
     });
   }
+  enforceVfxCaps();
 }
 
 export function spawnFloatText(side, text, color, offsetY = 0) {
@@ -912,6 +939,7 @@ export function startVfxLoop() {
     }
 
     // 1. Complex Shonen Manga VFX Effects
+    enforceVfxCaps();
     for (let i = vfxEffects.length - 1; i >= 0; i--) {
       const e = vfxEffects[i];
       if (e.delay && e.delay > 0) {
