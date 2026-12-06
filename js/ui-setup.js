@@ -1,10 +1,10 @@
 /* ================= SETUP & HERO SELECT UI ================= */
-import { HEROES, ZAKK_MECHA_HERO, getHero, getHeroes, renderHeroPortraitSvg } from './heroes.js';
+import { getHero, getHeroes, renderHeroPortraitSvg } from './heroes.js';
 import { gradeLabel } from './wordbanks.js';
-import { STAGE_THEMES, getStageTheme, getStageSceneSvg } from './stages.js';
+import { getStageTheme, getStageSceneSvg } from './stages.js';
 import { ctx, AI_TIERS, isZakkName, saveState, getHeroStats, getSelectedWb } from './state.js';
 import { SFX, BGM } from './audio.js';
-import { $, escapeHtml, showToast, syncPillGroup, applyThemeAndSoundUI } from './ui-core.js';
+import { $, escapeHtml, showToast, syncPillGroup } from './ui-core.js';
 import { renderHomeShowcase } from './ui-home.js';
 
 /* ================= SETUP VIEW ================= */
@@ -99,7 +99,7 @@ export function renderSetupView() {
   const listEl = $('setup-wb-list');
   listEl.innerHTML = '';
   if (!allWbs.length) {
-    listEl.innerHTML = '<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:13.5px;">目前沒有題庫，點右上角「＋ 題庫管理 / 匯入」即可新增！</div>';
+    listEl.innerHTML = '<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:13.5px;">目前沒有題庫，點右上角「⚙️ 設定」即可新增！</div>';
   } else {
     allWbs.forEach(wb => {
       const isSel = activeIds.includes(wb.id);
@@ -137,18 +137,6 @@ export function renderSetupView() {
   }
 
   // Pills
-  syncPillGroup('setup-artstyle', state.policy.artStyle === 'style2' ? 'style2' : 'style1', (val) => {
-    state.policy.artStyle = val === 'style2' ? 'style2' : 'style1';
-    saveState();
-    applyThemeAndSoundUI();
-    renderHomeShowcase();
-    renderSetupView();
-    if (state.policy.bgmOn) BGM.restart();
-    SFX.uiPop();
-    showToast(state.policy.artStyle === 'style2'
-      ? '⚡ 已切換至【霓虹賽博漫畫】！'
-      : '⚔️ 已切換至【熱血王道動漫】！');
-  });
   syncPillGroup('setup-bgm-track', state.policy.bgmTrack || 'auto', (val) => {
     state.policy.bgmTrack = val || 'auto';
     saveState();
@@ -355,7 +343,7 @@ export function renderHeroStatsCard(side, opts = {}) {
   const bars = [
     { label: '❤️ 血量', val: `${matchHp}${isZakk ? ' (+500)' : ''}`, pct: Math.min(100, (st.hp / 2600) * 100), color: isZakk ? '#facc15' : '#ef4444' },
     { label: '⚔️ 攻擊', val: `${st.atk}%`, pct: Math.min(100, (st.atk / 140) * 100), color: isZakk ? '#facc15' : '#f97316' },
-    { label: '🛡️ 防禦', val: `減傷${st.def}%`, pct: Math.min(100, (st.def / 30) * 100), color: isZakk ? '#facc15' : '#38bdf8' },
+    { label: '🛡️ 防禦', val: `減傷 ${st.def}%`, pct: Math.min(100, (st.def / 30) * 100), color: isZakk ? '#facc15' : '#38bdf8' },
     { label: '💚 補血', val: `+${st.mag} 血`, pct: Math.min(100, (st.mag / 520) * 100), color: isZakk ? '#facc15' : '#22c55e' },
     { label: '⚡ 必殺', val: `${st.ult} 傷`, pct: Math.min(100, (st.ult / 460) * 100), color: isZakk ? '#facc15' : '#eab308' }
   ];
@@ -381,11 +369,9 @@ export function renderHeroStatsCard(side, opts = {}) {
     const maxSec = ((tier.max * effSpeed) / 1000).toFixed(1);
     const rec = (state.aiRecord && state.aiRecord[lvl]) || { w: 0, l: 0 };
     const recStr = (rec.w + rec.l) > 0 ? ` ｜ 🏆 戰績 <strong>${rec.w} 勝 ${rec.l} 負</strong>` : '';
-    const extra = tier.checkLethal ? ' · 對手快沒血時會立刻放必殺分勝負' : (tier.randomSkill >= 0.4 ? ' · 偶爾會隨機出招' : '');
     aiNoteHtml = `
       <div style="margin-top:9px; padding:7px 10px; border-radius:8px; background:rgba(14,165,233,0.14); border:1px solid rgba(14,165,233,0.35); font-size:12px; line-height:1.45; color:var(--text-sub);">
-        <strong style="color:var(--p2);">🤖 ${tier.label}級 AI 戰術情報</strong>：反應約 <strong>${minSec}～${maxSec} 秒</strong>（命中 ${Math.round(tier.acc * 100)}%）${recStr}<br />
-        技能偏好：${st.aiStyle}${extra}
+        <strong style="color:var(--p2);">🤖 ${tier.label}級 AI</strong>：反應 <strong>${minSec}～${maxSec} 秒</strong> · 命中 ${Math.round(tier.acc * 100)}%${recStr}
       </div>
     `;
   }

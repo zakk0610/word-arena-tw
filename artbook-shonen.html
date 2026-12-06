@@ -1,0 +1,2245 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>言靈決鬥場 WORD ARENA — 晴空熱血王道 Q 版角色美術設定集</title>
+  <meta name="description" content="《言靈決鬥場 WORD ARENA》晴空熱血王道 Q 版數位美術設定集：7 大英雄 2.75 頭身萌帥定調、52 張四態實戰演出、7 組真實抓蟲修復對比與隱藏角色解封檔案。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="言靈決鬥場 WORD ARENA — 晴空熱血王道 Q 版角色美術設定集" />
+  <meta property="og:description" content="專為低年級與教室投影打造：13 位 Q 版決鬥者四態實戰切換、反鋼彈原創機神進化史、男女五官校正與四耳兔抓蟲對比滑桿。" />
+  <meta property="og:image" content="https://zakk0610.github.io/word-arena-tw/assets/artbook-shonen/og_artbook_shonen.webp" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="言靈決鬥場 WORD ARENA — 晴空熱血王道 Q 版角色美術設定集" />
+  <meta name="twitter:description" content="《言靈決鬥場 WORD ARENA》晴空熱血王道 Q 版設定集：52 張四態演出、四大日間舞台檢驗與 6 組真實美術抓蟲對比。" />
+  <meta name="twitter:image" content="https://zakk0610.github.io/word-arena-tw/assets/artbook-shonen/og_artbook_shonen.webp" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #faf6ee;
+      --bg-surface: #ffffff;
+      --bg-card: #f4efe4;
+      --bg-stage: #efe8d8;
+      --ink-primary: #1c1917;
+      --ink-secondary: #44403c;
+      --ink-muted: #78716c;
+      --line-subtle: rgba(28, 25, 23, 0.11);
+      --line-strong: rgba(28, 25, 23, 0.24);
+      --accent-crimson: #dc2626;
+      --accent-gold: #d97706;
+      --accent-gold-soft: #fef3c7;
+      --accent-sky: #0284c7;
+      --accent-sage: #059669;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --nav-offset: 76px;
+      --shadow-card: 0 10px 28px rgba(28, 25, 23, 0.08);
+      --shadow-ink: 0 4px 0 rgba(28, 25, 23, 0.14);
+      --font-sans: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-serif: 'Noto Serif TC', Georgia, serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse 90% 38% at 50% -10%, rgba(251, 191, 36, 0.22), transparent 62%),
+        radial-gradient(ellipse 60% 28% at 88% 4%, rgba(56, 189, 248, 0.14), transparent 58%),
+        var(--bg-canvas);
+      color: var(--ink-primary);
+    }
+
+    img { display: block; max-width: 100%; }
+    button { font-family: inherit; cursor: pointer; }
+    a { color: inherit; }
+
+    :focus-visible {
+      outline: 2.5px solid var(--accent-crimson);
+      outline-offset: 2px;
+    }
+
+    /* ================= STICKY NAVIGATION ================= */
+    .site-nav {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(250, 246, 238, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 2px solid var(--ink-primary);
+    }
+
+    .nav-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      color: var(--ink-primary);
+    }
+
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent-crimson);
+      letter-spacing: 0.08em;
+      background: var(--accent-gold-soft);
+      border: 1px solid rgba(217, 119, 6, 0.45);
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .nav-scroll-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      justify-content: center;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 2px 4px;
+    }
+
+    .nav-links::-webkit-scrollbar { display: none; }
+
+    .nav-pill {
+      flex-shrink: 0;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      padding: 6px 11px;
+      border-radius: 999px;
+      transition: color 0.16s ease, background 0.16s ease;
+    }
+
+    .nav-pill:hover,
+    .nav-pill.active {
+      color: #ffffff;
+      background: var(--ink-primary);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .nav-switch-btn {
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      background: var(--bg-surface);
+      border: 1.5px solid var(--ink-primary);
+      padding: 6px 11px;
+      border-radius: 999px;
+      transition: background 0.16s ease;
+    }
+
+    .nav-switch-btn:hover {
+      background: var(--accent-gold-soft);
+    }
+
+    .nav-play-btn {
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 900;
+      color: #ffffff;
+      background: linear-gradient(135deg, #f59e0b 0%, #dc2626 100%);
+      border: 2px solid var(--ink-primary);
+      box-shadow: 0 2px 0 var(--ink-primary);
+      padding: 6px 14px;
+      border-radius: 999px;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .nav-play-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 0 var(--ink-primary);
+    }
+
+    /* ================= CONTAINER & ANCHORS ================= */
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    section[id],
+    .hero-chapter[id] {
+      scroll-margin-top: var(--nav-offset);
+    }
+
+    /* ================= HERO + 7-HERO ROSTER HOOK ================= */
+    .artbook-hero {
+      padding: 44px 0 40px;
+      border-bottom: 1.5px solid var(--line-subtle);
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+
+    .hero-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent-crimson);
+      margin: 0 0 10px;
+    }
+
+    .artbook-hero h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(28px, 4.2vw, 48px);
+      font-weight: 900;
+      line-height: 1.18;
+      letter-spacing: 0.02em;
+      margin: 0 0 14px;
+      color: var(--ink-primary);
+    }
+
+    .hero-lead {
+      font-size: 15px;
+      color: var(--ink-secondary);
+      max-width: 680px;
+      margin: 0;
+    }
+
+    .archival-stats {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+      padding: 14px 20px;
+      background: var(--bg-surface);
+      border: 2px solid var(--ink-primary);
+      border-radius: var(--radius-md);
+      box-shadow: 0 4px 0 var(--ink-primary);
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-num {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--accent-crimson);
+      line-height: 1.2;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .roster-strip {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .roster-tile {
+      text-decoration: none;
+      background: var(--bg-surface);
+      border: 2px solid var(--ink-primary);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 3px 0 var(--ink-primary);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+
+    .roster-tile:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent-crimson);
+      box-shadow: 0 6px 0 var(--ink-primary);
+    }
+
+    .roster-tile-img {
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      object-fit: cover;
+      background: var(--bg-card);
+    }
+
+    .roster-tile-secret {
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      background: repeating-linear-gradient(
+        -45deg,
+        #1c1917,
+        #1c1917 8px,
+        #292524 8px,
+        #292524 16px
+      );
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: #facc15;
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .roster-tile-secret span {
+      font-size: 11px;
+      color: #d6d3d1;
+      letter-spacing: 0.1em;
+    }
+
+    .roster-tile-meta {
+      padding: 8px 10px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+      border-top: 1.5px solid var(--line-subtle);
+      background: var(--bg-surface);
+    }
+
+    .roster-tile-name {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--ink-primary);
+    }
+
+    .roster-tile-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    /* ================= SECTION HEADINGS ================= */
+    .section-block {
+      padding: 56px 0;
+      border-bottom: 1.5px solid var(--line-subtle);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-crimson);
+      margin: 0 0 6px;
+    }
+
+    .section-title {
+      font-family: var(--font-serif);
+      font-size: clamp(22px, 2.8vw, 32px);
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      margin: 0;
+      line-height: 1.25;
+    }
+
+    .section-desc {
+      font-size: 14px;
+      color: var(--ink-secondary);
+      max-width: 680px;
+      margin: 8px 0 0;
+    }
+
+    /* ================= HERO CHAPTER ================= */
+    .hero-chapter {
+      padding: 52px 0;
+      border-bottom: 1.5px solid var(--line-subtle);
+    }
+
+    .chapter-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .chapter-id {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: var(--accent-crimson);
+      margin-bottom: 4px;
+    }
+
+    .chapter-name {
+      font-family: var(--font-serif);
+      font-size: clamp(24px, 3vw, 34px);
+      font-weight: 900;
+      margin: 0;
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .chapter-en {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      letter-spacing: 0.1em;
+    }
+
+    .chapter-role {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin: 6px 0 4px;
+    }
+
+    .chapter-summary {
+      font-size: 14px;
+      color: var(--ink-secondary);
+      margin: 0;
+      max-width: 680px;
+    }
+
+    .chapter-meta-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .draft-count {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      background: var(--bg-surface);
+      border: 1.5px solid var(--line-strong);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .palette-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .swatch-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      background: var(--bg-surface);
+      border: 1.5px solid var(--line-subtle);
+      padding: 3px 10px 3px 6px;
+      border-radius: 999px;
+    }
+
+    .swatch-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(28, 25, 23, 0.25);
+      flex-shrink: 0;
+    }
+
+    /* Finalized Dual-Gender Spotlight + 4-State Switcher */
+    .spotlight-box {
+      background: var(--bg-surface);
+      border: 2px solid var(--ink-primary);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px 20px;
+      margin-bottom: 24px;
+      box-shadow: 0 5px 0 rgba(28, 25, 23, 0.12);
+    }
+
+    .spotlight-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1.5px solid var(--line-subtle);
+    }
+
+    .spotlight-label {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--accent-crimson);
+      letter-spacing: 0.04em;
+    }
+
+    .state-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .state-btn {
+      background: var(--bg-card);
+      border: 1.5px solid var(--line-strong);
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 13px;
+      border-radius: 999px;
+      transition: all 0.16s ease;
+    }
+
+    .state-btn:hover {
+      border-color: var(--ink-primary);
+      color: var(--ink-primary);
+    }
+
+    .state-btn.active {
+      background: var(--ink-primary);
+      color: #fef08a;
+      border-color: var(--ink-primary);
+      font-weight: 900;
+    }
+
+    .spotlight-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .spotlight-pair.single {
+      grid-template-columns: minmax(0, 560px);
+      justify-content: center;
+    }
+
+    .spotlight-figure {
+      position: relative;
+      background:
+        radial-gradient(circle at 50% 48%, #ffffff 0%, #f3ecdf 75%, #e7decd 100%);
+      border: 1.5px solid var(--line-strong);
+      border-radius: var(--radius-md);
+      height: 330px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 12px;
+    }
+
+    .spotlight-figure.is-cutin {
+      background: #1c1917;
+      padding: 6px;
+    }
+
+    .spotlight-figure img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      cursor: zoom-in;
+      transition: transform 0.22s ease;
+    }
+
+    .spotlight-figure:hover img { transform: scale(1.03); }
+
+    .spotlight-gender {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 6px;
+      background: rgba(28, 25, 23, 0.88);
+      color: #fef9c3;
+      border: 1px solid rgba(254, 240, 138, 0.35);
+      pointer-events: none;
+    }
+
+    .timeline-subhead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .timeline-subhead strong {
+      color: var(--ink-primary);
+      font-weight: 900;
+    }
+
+    .timeline-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .step-card {
+      position: relative;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--line-strong);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .step-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--ink-primary);
+      box-shadow: var(--shadow-card);
+    }
+
+    .step-card.is-final {
+      border: 2px solid var(--accent-gold);
+    }
+
+    .step-thumb-btn {
+      position: relative;
+      padding: 0;
+      border: 0;
+      background: var(--bg-stage);
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-thumb-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center bottom;
+      transition: transform 0.25s ease;
+    }
+
+    .step-card:hover .step-thumb-btn img { transform: scale(1.03); }
+
+    .step-seq {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: rgba(28, 25, 23, 0.88);
+      color: #ffffff;
+    }
+
+    .step-final-tag {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: #facc15;
+      color: #1c1917;
+      border: 1.5px solid #1c1917;
+    }
+
+    .step-zoom-hint {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: rgba(28, 25, 23, 0.86);
+      color: #ffffff;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      pointer-events: none;
+    }
+
+    .step-card:hover .step-zoom-hint,
+    .step-thumb-btn:focus-visible .step-zoom-hint { opacity: 1; }
+
+    .step-body {
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      border-top: 1px solid var(--line-subtle);
+    }
+
+    .step-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--ink-primary);
+      margin: 0;
+      line-height: 1.38;
+    }
+
+    .step-diff {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      margin: 0;
+      line-height: 1.55;
+    }
+
+    /* ================= BEFORE / AFTER COMPARE LAB ================= */
+    .compare-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .compare-tab {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--line-strong);
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      transition: all 0.16s ease;
+    }
+
+    .compare-tab:hover {
+      border-color: var(--ink-primary);
+      color: var(--ink-primary);
+    }
+
+    .compare-tab.active {
+      background: var(--ink-primary);
+      color: #fef08a;
+      border-color: var(--ink-primary);
+      font-weight: 900;
+    }
+
+    .compare-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr);
+      gap: 28px;
+      align-items: center;
+      background: var(--bg-surface);
+      border: 2px solid var(--ink-primary);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: 0 5px 0 rgba(28, 25, 23, 0.12);
+    }
+
+    .ba-stage-frame {
+      height: 440px;
+      background: var(--bg-stage);
+      border: 1.5px solid var(--line-strong);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .ba-stage {
+      position: relative;
+      width: 100%;
+      max-height: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: #f4f0e6;
+      user-select: none;
+      touch-action: none;
+      border: 1.5px solid var(--ink-primary);
+    }
+
+    .ba-stage.portrait {
+      width: auto;
+      height: 100%;
+      aspect-ratio: 3 / 4;
+    }
+
+    .ba-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    .ba-after-wrap {
+      position: absolute;
+      inset: 0;
+      clip-path: inset(0 0 0 var(--split, 50%));
+    }
+
+    .ba-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--split, 50%);
+      width: 3px;
+      background: var(--ink-primary);
+      transform: translateX(-50%);
+      pointer-events: none;
+      box-shadow: 0 0 0 1px #ffffff;
+    }
+
+    .ba-handle {
+      position: absolute;
+      top: 50%;
+      left: var(--split, 50%);
+      transform: translate(-50%, -50%);
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #facc15;
+      color: var(--ink-primary);
+      border: 2.5px solid var(--ink-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 900;
+      box-shadow: 0 3px 10px rgba(28, 25, 23, 0.28);
+      pointer-events: none;
+    }
+
+    .ba-range {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: ew-resize;
+      margin: 0;
+      z-index: 5;
+    }
+
+    .ba-badge {
+      position: absolute;
+      top: 10px;
+      z-index: 4;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(28, 25, 23, 0.88);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+    }
+
+    .ba-badge.left { left: 10px; }
+    .ba-badge.right { right: 10px; color: #fef08a; }
+
+    .ba-quick-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .ba-quick-group { display: flex; gap: 6px; }
+
+    .ba-quick-btn {
+      background: var(--bg-card);
+      border: 1.5px solid var(--line-strong);
+      color: var(--ink-primary);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: var(--radius-sm);
+    }
+
+    .ba-quick-btn:hover { background: var(--accent-gold-soft); border-color: var(--ink-primary); }
+
+    .compare-meta h3 {
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 900;
+      margin: 0 0 14px;
+      line-height: 1.35;
+    }
+
+    .compare-note {
+      padding: 12px 0;
+      border-top: 1px solid var(--line-subtle);
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+
+    .compare-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      margin-bottom: 5px;
+      color: var(--ink-primary);
+    }
+
+    .dot-issue { width: 9px; height: 9px; border-radius: 50%; background: var(--accent-crimson); }
+    .dot-fix { width: 9px; height: 9px; border-radius: 50%; background: var(--accent-sage); }
+
+    .compare-hint { font-size: 12px; color: var(--ink-muted); margin: 12px 0 0; }
+
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 24px;
+    }
+
+    .rule-card {
+      background: var(--bg-surface);
+      border: 2px solid var(--ink-primary);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      box-shadow: 0 4px 0 rgba(28, 25, 23, 0.12);
+    }
+
+    .rule-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-crimson);
+      margin-bottom: 6px;
+    }
+
+    .rule-card h3 {
+      font-size: 16px;
+      font-weight: 900;
+      margin: 0 0 6px;
+      color: var(--ink-primary);
+    }
+
+    .rule-card p { font-size: 13.5px; color: var(--ink-secondary); margin: 0; }
+
+    /* ================= 4-STAGE BOARD WITH SYNCED SPOILER VEIL ================= */
+    .stage-frame {
+      position: relative;
+      background: var(--bg-surface);
+      border: 2px solid var(--ink-primary);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin: 0;
+      box-shadow: 0 5px 0 rgba(28, 25, 23, 0.12);
+    }
+
+    .stage-media-wrap { position: relative; cursor: zoom-in; }
+    .stage-media-wrap img { width: 100%; height: auto; }
+
+    .stage-secret-veil {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 8.2%;
+      background: rgba(28, 25, 23, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-left: 2px dashed #facc15;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      writing-mode: vertical-rl;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      color: #facc15;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .stage-secret-veil.revealed { opacity: 0; }
+
+    .stage-caption {
+      padding: 14px 20px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      border-top: 1.5px solid var(--line-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* ================= CLASSIFIED SPOILER CURTAIN ================= */
+    .spoiler-curtain {
+      background: linear-gradient(135deg, #fffdf7 0%, #fef3c7 100%);
+      border: 2px dashed var(--accent-gold);
+      border-radius: var(--radius-lg);
+      padding: 44px 24px;
+      text-align: center;
+    }
+
+    .spoiler-curtain h3 {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      font-weight: 900;
+      margin: 0 0 10px;
+    }
+
+    .spoiler-curtain p {
+      font-size: 14px;
+      color: var(--ink-secondary);
+      max-width: 540px;
+      margin: 0 auto 24px;
+    }
+
+    .spoiler-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      background: linear-gradient(135deg, #f59e0b 0%, #dc2626 100%);
+      color: #ffffff;
+      border: 2px solid var(--ink-primary);
+      box-shadow: 0 3px 0 var(--ink-primary);
+      font-size: 14px;
+      font-weight: 900;
+      padding: 10px 22px;
+      border-radius: 999px;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 0 var(--ink-primary);
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      border: 2px solid var(--ink-primary);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 9px 20px;
+      border-radius: 999px;
+      transition: background 0.16s ease;
+    }
+
+    .btn-ghost:hover { background: var(--accent-gold-soft); }
+
+    .omega-content[hidden],
+    .omega-secret-meta[hidden] { display: none; }
+
+    /* ================= CLOSING CTA & FOOTER ================= */
+    .closing-cta {
+      margin-top: 52px;
+      padding: 44px 28px;
+      background: linear-gradient(135deg, #ffffff 0%, #fef9c3 65%, #e0f2fe 100%);
+      border: 2.5px solid var(--ink-primary);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 6px 0 var(--ink-primary);
+      text-align: center;
+    }
+
+    .closing-cta h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(22px, 3vw, 32px);
+      font-weight: 900;
+      margin: 0 0 10px;
+    }
+
+    .closing-cta p {
+      font-size: 15px;
+      color: var(--ink-secondary);
+      max-width: 580px;
+      margin: 0 auto 24px;
+    }
+
+    .closing-sub { font-size: 12px; color: var(--ink-muted); margin: 14px 0 0; }
+
+    .site-footer {
+      padding: 28px 0 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: var(--ink-muted);
+      font-size: 13px;
+    }
+
+    .back-top-link {
+      text-decoration: none;
+      color: var(--ink-primary);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    /* ================= LIGHTBOX MODAL ================= */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(28, 25, 23, 0.9);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .lightbox[hidden] { display: none; }
+
+    .lightbox-panel {
+      position: relative;
+      max-width: 980px;
+      width: 100%;
+      max-height: 92dvh;
+      background: var(--bg-surface);
+      border: 2.5px solid var(--ink-primary);
+      border-radius: var(--radius-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.75fr);
+      overflow: hidden;
+      box-shadow: 0 20px 56px rgba(0, 0, 0, 0.45);
+    }
+
+    .lightbox-panel.is-wide {
+      max-width: 95vw;
+      grid-template-columns: 1fr;
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+
+    .lightbox-media {
+      background: var(--bg-stage);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow: auto;
+      min-height: 240px;
+    }
+
+    .lightbox-media img {
+      max-height: 78dvh;
+      width: auto;
+      object-fit: contain;
+      border-radius: var(--radius-sm);
+    }
+
+    .lightbox-panel.is-wide .lightbox-media img {
+      max-width: 100%;
+      max-height: 76dvh;
+    }
+
+    .lightbox-info {
+      padding: 26px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-left: 1.5px solid var(--line-subtle);
+      overflow-y: auto;
+    }
+
+    .lightbox-panel.is-wide .lightbox-info {
+      border-left: 0;
+      border-top: 1.5px solid var(--line-subtle);
+      padding: 16px 22px;
+      flex-direction: row;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .lightbox-hero-tag {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-crimson);
+      margin-bottom: 6px;
+    }
+
+    .lightbox-title {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 900;
+      margin: 0 0 10px;
+    }
+
+    .lightbox-diff {
+      font-size: 14px;
+      color: var(--ink-secondary);
+      margin: 0;
+      line-height: 1.7;
+    }
+
+    .lightbox-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line-subtle);
+      margin-top: 18px;
+      flex-shrink: 0;
+    }
+
+    .lightbox-panel.is-wide .lightbox-controls {
+      border-top: 0;
+      padding-top: 0;
+      margin-top: 0;
+    }
+
+    .lb-btn {
+      background: var(--bg-card);
+      color: var(--ink-primary);
+      border: 1.5px solid var(--ink-primary);
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .lb-btn:hover:not(:disabled) { background: var(--accent-gold-soft); }
+    .lb-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .lb-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid var(--ink-primary);
+      background: #ffffff;
+      color: var(--ink-primary);
+      font-size: 18px;
+      font-weight: 900;
+      line-height: 1;
+      z-index: 4;
+    }
+
+    @media (max-width: 1024px) {
+      .roster-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .timeline-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 900px) {
+      .rules-grid,
+      .compare-workspace { grid-template-columns: 1fr; }
+      .ba-stage-frame { height: 300px; }
+      .chapter-meta-right { align-items: flex-start; }
+      .palette-row { justify-content: flex-start; }
+      .lightbox-panel { height: 92dvh; display: flex; flex-direction: column; overflow: hidden; }
+      .lightbox-media { flex: 0 0 54dvh; min-height: 0; padding: 12px; }
+      .lightbox-media img { max-height: 50dvh; }
+      .lightbox-info { flex: 1; min-height: 0; border-left: 0; border-top: 1.5px solid var(--line-subtle); padding: 16px 18px; }
+      .lightbox-panel.is-wide .lightbox-info { flex-direction: column; align-items: stretch; }
+      .lightbox-text-scroll { overflow-y: auto; min-height: 0; }
+      .lightbox-controls { margin-top: 12px; padding-top: 12px; }
+    }
+
+    @media (max-width: 768px) {
+      :root { --nav-offset: 112px; }
+      .nav-inner { flex-wrap: wrap; padding: 8px 14px 6px; gap: 8px; }
+      .nav-scroll-wrap {
+        order: 3;
+        flex-basis: 100%;
+        justify-content: flex-start;
+        margin: 0 -14px;
+        padding: 4px 14px 2px;
+        border-top: 1px solid var(--line-subtle);
+      }
+      .spotlight-pair { grid-template-columns: 1fr; }
+      .spotlight-figure { height: 260px; }
+    }
+
+    @media (max-width: 600px) {
+      .container { padding: 0 16px; }
+      .brand-sub { display: none; }
+      .roster-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .timeline-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .step-body { padding: 10px 11px 12px; }
+      .step-title { font-size: 13px; }
+      .step-diff { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="site-nav" aria-label="設定集章節導覽">
+    <div class="nav-inner">
+      <a class="brand-mark" href="#top">
+        <span class="brand-title">言靈決鬥場</span>
+        <span class="brand-sub">熱血王道 Q 版設定集</span>
+      </a>
+      <div class="nav-scroll-wrap">
+        <div class="nav-links" id="navLinks">
+          <a class="nav-pill" href="#hero-blaze">01 赤陽</a>
+          <a class="nav-pill" href="#hero-frost">02 蒼雪</a>
+          <a class="nav-pill" href="#hero-volt">03 迅影</a>
+          <a class="nav-pill" href="#hero-sylvia">04 翡翠</a>
+          <a class="nav-pill" href="#hero-titan">05 鐵壁</a>
+          <a class="nav-pill" href="#hero-nova">06 黎明</a>
+          <a class="nav-pill" href="#compare">抓蟲對比</a>
+          <a class="nav-pill" href="#stages">四舞台實測</a>
+          <a class="nav-pill" href="#hero-omega">隱藏角色</a>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <a class="nav-switch-btn" href="artbook.html">⚡ 賽博設定集</a>
+        <a class="nav-play-btn" href="./index.html">進入遊戲</a>
+      </div>
+    </div>
+  </nav>
+
+  <main id="top" class="container">
+    <!-- HERO & 7-HERO VISUAL QUICK-JUMP STRIP -->
+    <header class="artbook-hero">
+      <div class="hero-top">
+        <div>
+          <p class="hero-eyebrow">WORD ARENA · SUNLIT SHONEN CHIBI ARTBOOK</p>
+          <h1>晴空熱血王道・Q 版美術設定集</h1>
+          <p class="hero-lead">
+            專為幼兒園大班至國小低年級與明亮教室投影打造的「2.75 頭身萌×帥」日間武道會視覺全紀錄。
+            點選任一位英雄即可互動切換四種戰鬥狀態，並透過抓蟲滑桿回顧每個爆笑又嚴格的定案過程。
+          </p>
+        </div>
+        <div class="archival-stats" aria-label="設定集核心數據">
+          <div class="stat-item">
+            <span class="stat-num">13 位</span>
+            <span class="stat-label">6 組雙版＋1 隱藏</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num">2.75 頭身</span>
+            <span class="stat-label">等頭圍萌帥規範</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num">52 張</span>
+            <span class="stat-label">四態戰鬥定案完稿</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="roster-strip" aria-label="快速跳轉至各英雄章節">
+        <a class="roster-tile" href="#hero-blaze">
+          <img class="roster-tile-img" src="assets/artbook-shonen/avatar_blaze.webp" alt="01 焰拳・赤陽 BLAZE" />
+          <div class="roster-tile-meta"><span class="roster-tile-name">焰拳・赤陽</span><span class="roster-tile-code">01</span></div>
+        </a>
+        <a class="roster-tile" href="#hero-frost">
+          <img class="roster-tile-img" src="assets/artbook-shonen/avatar_frost.webp" alt="02 冰槍・蒼雪 FROST" />
+          <div class="roster-tile-meta"><span class="roster-tile-name">冰槍・蒼雪</span><span class="roster-tile-code">02</span></div>
+        </a>
+        <a class="roster-tile" href="#hero-volt">
+          <img class="roster-tile-img" src="assets/artbook-shonen/avatar_volt.webp" alt="03 雷刃・迅影 VOLT" />
+          <div class="roster-tile-meta"><span class="roster-tile-name">雷刃・迅影</span><span class="roster-tile-code">03</span></div>
+        </a>
+        <a class="roster-tile" href="#hero-sylvia">
+          <img class="roster-tile-img" src="assets/artbook-shonen/avatar_sylvia.webp" alt="04 森弓・翡翠 SYLVIA" />
+          <div class="roster-tile-meta"><span class="roster-tile-name">森弓・翡翠</span><span class="roster-tile-code">04</span></div>
+        </a>
+        <a class="roster-tile" href="#hero-titan">
+          <img class="roster-tile-img" src="assets/artbook-shonen/avatar_titan.webp" alt="05 鋼盾・鐵壁 TITAN" />
+          <div class="roster-tile-meta"><span class="roster-tile-name">鋼盾・鐵壁</span><span class="roster-tile-code">05</span></div>
+        </a>
+        <a class="roster-tile" href="#hero-nova">
+          <img class="roster-tile-img" src="assets/artbook-shonen/avatar_nova.webp" alt="06 星法・黎明 NOVA" />
+          <div class="roster-tile-meta"><span class="roster-tile-name">星法・黎明</span><span class="roster-tile-code">06</span></div>
+        </a>
+        <a class="roster-tile" href="#hero-omega">
+          <div class="roster-tile-secret" aria-hidden="true">???<span>CLASSIFIED</span></div>
+          <div class="roster-tile-meta"><span class="roster-tile-name">隱藏角色</span><span class="roster-tile-code">07</span></div>
+        </a>
+      </div>
+    </header>
+
+    <!-- 6 HERO CHAPTERS -->
+    <div id="heroChapters"></div>
+
+    <!-- INTERACTIVE BEFORE / AFTER COMPARE LAB -->
+    <section class="section-block" id="compare" aria-labelledby="compareTitle">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">BEFORE &amp; AFTER QA LAB</p>
+          <h2 class="section-title" id="compareTitle">7 個真實抓蟲與細節把關對比</h2>
+          <p class="section-desc">左右拖拉滑桿，直擊製作與審稿過程中揪出的七大真實翻車與精修成果。</p>
+        </div>
+      </div>
+
+      <div class="compare-tabs" id="compareTabs" role="tablist" aria-label="對比案例切換"></div>
+
+      <div class="compare-workspace">
+        <div>
+          <div class="ba-stage-frame">
+            <div class="ba-stage" id="baStage">
+              <img class="ba-img" id="baBefore" alt="修正前" />
+              <div class="ba-after-wrap" id="baAfterWrap">
+                <img class="ba-img" id="baAfter" alt="定案後" />
+              </div>
+              <span class="ba-badge left" id="baLeftTag">修正前</span>
+              <span class="ba-badge right" id="baRightTag">定案後</span>
+              <div class="ba-divider" id="baDivider"></div>
+              <div class="ba-handle" aria-hidden="true">↔</div>
+              <input class="ba-range" id="baRange" type="range" min="0" max="100" value="50" aria-label="拖拉比較修正前與定案後" />
+            </div>
+          </div>
+          <div class="ba-quick-row">
+            <div class="ba-quick-group">
+              <button class="ba-quick-btn" type="button" data-split="100">只看修正前</button>
+              <button class="ba-quick-btn" type="button" data-split="50">對半比較</button>
+              <button class="ba-quick-btn" type="button" data-split="0">只看定案後</button>
+            </div>
+            <button class="ba-quick-btn" id="baZoomBtn" type="button">放大對比細節</button>
+          </div>
+        </div>
+
+        <div class="compare-meta">
+          <h3 id="cmpTitle"></h3>
+          <div class="compare-note">
+            <span class="compare-label"><span class="dot-issue"></span>揪出的問題</span>
+            <div id="cmpIssue"></div>
+          </div>
+          <div class="compare-note">
+            <span class="compare-label"><span class="dot-fix"></span>定案修正</span>
+            <div id="cmpFix"></div>
+          </div>
+          <p class="compare-hint">左右拖拉滑桿對比前後差異，點擊上方分頁切換案例。</p>
+        </div>
+      </div>
+
+      <div class="rules-grid" aria-label="從實戰歸納的三大 Q 版美術鐵律">
+        <article class="rule-card">
+          <div class="rule-num">01 / HEAD-SIZE PARITY</div>
+          <h3>2.75 頭身萌帥與等頭圍鐵律</h3>
+          <p>全陣容以「腳底到頭頂」正規化縮放，嚴禁長武器壓縮人物身高，確保 13 位英雄同台對決時頭圍與眼線齊平在 ±5% 內。</p>
+        </article>
+        <article class="rule-card">
+          <div class="rule-num">02 / FEMININE GRAMMAR</div>
+          <h3>男女五官體態黃金鐵律</h3>
+          <p>嚴禁把男角直接換假髮當女角！6 位女角皆具備細拱眉、外眼角睫毛、雙高光大眼、柔和腮紅與端莊校園服裝，兼顧可愛與帥氣。</p>
+        </article>
+        <article class="rule-card">
+          <div class="rule-num">03 / KID-SAFE &amp; ORIGINAL IP</div>
+          <h3>低年級友善與 100% 原創防線</h3>
+          <p>戰損與 KO 採卡通 X-OK繃、蒸汽泡泡與坐地蚊香眼，零血腥恐怖；隱藏機甲徹底去除鋼彈特徵，打造 100% 原創蒼銀烈金機甲龍王 Z。</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4-STAGE READABILITY VERIFICATION -->
+    <section class="section-block" id="stages" aria-labelledby="stagesTitle">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">SUNLIT 4-STAGE READABILITY TEST</p>
+          <h2 class="section-title" id="stagesTitle">全陣容 × 四大日間舞台同框實測</h2>
+          <p class="section-desc">所有定案 Q 版英雄直上遊戲四張 2D 賽璐珞日間舞台（晴空武道會、青空修煉原、黃金演武殿、烈焰火山），驗證粗墨線與高對比色塊在明亮投影下絕不吃色。</p>
+        </div>
+      </div>
+      <figure class="stage-frame">
+        <div class="stage-media-wrap" id="stageZoomWrap" role="button" tabindex="0" aria-label="點擊放大檢視四大日間舞台同框實測圖">
+          <img src="assets/artbook-shonen/stage_all13.webp" alt="全 13 位 Q 版英雄置於四座晴空日間舞台的同框辨識度檢驗圖" loading="lazy" />
+          <div class="stage-secret-veil" id="stageSecretVeil" aria-hidden="true">CLASSIFIED</div>
+        </div>
+        <figcaption class="stage-caption">
+          <span id="stageCaptionText">順序由左至右：01 赤陽、02 蒼雪、03 迅影、04 翡翠、05 鐵壁、06 黎明（各男／女），以及最右側受防雷遮罩保護的隱藏角色。</span>
+          <span style="color:var(--accent-crimson);font-weight:700;font-size:12px">點擊圖片可寬幅放大檢視</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- CLASSIFIED CLIMAX: HIDDEN HERO 07 -->
+    <section class="hero-chapter" id="hero-omega" aria-labelledby="omegaTitle">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-id" id="omegaCode">SECRET HERO · 07</div>
+          <h2 class="chapter-name" id="omegaTitle">
+            隱藏角色 <span class="chapter-en">CLASSIFIED</span>
+          </h2>
+          <div class="omega-secret-meta" id="omegaSecretMeta" hidden>
+            <p class="chapter-role">隱藏限定戰神 · 必殺技《終極機神殲滅砲》</p>
+            <p class="chapter-summary">從「太像鋼彈會出事」一路推翻重練，歷經太陽獅試作與「機器人好醜」直球回饋後，徹底轉型為深槍灰雙角龍首＋2.9 頭身 SD 微 Q 比例＋烈金蒼藍雙色背鰭＋雙肩 6 連發飛彈＋雙腕砲＋右肩金色 Z 徽章的 100% 原創機甲龍王！</p>
+          </div>
+        </div>
+        <div class="chapter-meta-right omega-secret-meta" id="omegaRightMeta" hidden>
+          <span class="draft-count">4 代原創反鋼彈蛻變實錄</span>
+          <div class="palette-row" aria-label="定案色盤">
+            <span class="swatch-chip"><span class="swatch-dot" style="background:#f8fafc"></span>白金主甲</span>
+            <span class="swatch-chip"><span class="swatch-dot" style="background:#1e3a8a"></span>皇家藏藍</span>
+            <span class="swatch-chip"><span class="swatch-dot" style="background:#f59e0b"></span>烈金雙色背鰭</span>
+            <span class="swatch-chip"><span class="swatch-dot" style="background:#dc2626"></span>烈焰肩甲紅</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="spoiler-curtain" id="omegaCurtain">
+        <h3>機密檔案：第 7 位隱藏彩蛋決鬥者</h3>
+        <p>這是一位可以在遊戲裡透過專屬密語親手喚醒的隱藏戰神。如果想把初次登場的驚喜留到對戰現場，可以先略過這段機密進化史。</p>
+        <div class="spoiler-actions">
+          <a class="btn-primary" href="./index.html">保持驚喜，回決鬥場親手解鎖 →</a>
+          <button class="btn-ghost" id="revealOmegaBtn" type="button">解封防雷，看五代完整進化史</button>
+        </div>
+      </div>
+
+      <div class="omega-content" id="omegaContent" hidden>
+        <div id="omegaSpotlight"></div>
+        <div class="timeline-subhead">
+          <span><strong>四代進化時間軸</strong>（點擊縮圖可放大並以鍵盤左右切換）</span>
+          <button class="ba-quick-btn" id="hideOmegaBtn" type="button">重新收合防雷</button>
+        </div>
+        <div class="timeline-grid" id="omegaGrid"></div>
+      </div>
+    </section>
+
+    <!-- CLOSING CTA -->
+    <section class="closing-cta" aria-label="前往體驗遊戲">
+      <h2>52 張晴空熱血 Q 版完稿，已全面進駐武道會！</h2>
+      <p>從等頭圍規範、男女五官校正到零血腥可愛坐地 KO，現在就進到決鬥場，切換成「熱血王道」親身體驗這群萌帥小戰士的爽快必殺演出。</p>
+      <div class="spoiler-actions">
+        <a class="btn-primary" href="./index.html">立即開啟決鬥場 →</a>
+        <a class="btn-ghost" href="artbook.html">切換瀏覽 ⚡ 賽博漫畫設定集</a>
+      </div>
+      <p class="closing-sub">瀏覽器免下載即玩 · 支援雙人同螢幕對戰與 AI 單人挑戰</p>
+    </section>
+
+    <footer class="site-footer">
+      <span>《言靈決鬥場 WORD ARENA》晴空熱血王道 Q 版美術設定集</span>
+      <a class="back-top-link" href="#top">回到頂部 ↑</a>
+    </footer>
+  </main>
+
+  <!-- LIGHTBOX MODAL -->
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-labelledby="lbTitle">
+    <div class="lightbox-panel" id="lbPanel">
+      <button class="lb-close" id="lbClose" type="button" aria-label="關閉放大視窗">×</button>
+      <div class="lightbox-media" id="lbMedia">
+        <img id="lbImg" alt="" />
+      </div>
+      <div class="lightbox-info">
+        <div class="lightbox-text-scroll">
+          <div class="lightbox-hero-tag" id="lbHeroTag"></div>
+          <h3 class="lightbox-title" id="lbTitle"></h3>
+          <p class="lightbox-diff" id="lbDiff"></p>
+        </div>
+        <div class="lightbox-controls">
+          <button class="lb-btn" id="lbPrev" type="button">← 上一張</button>
+          <span id="lbCounter" style="font-family:var(--font-mono);font-size:12px;color:var(--ink-muted)"></span>
+          <button class="lb-btn" id="lbNext" type="button">下一張 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STATE_LABELS = [
+      { key: 'stand', label: '滿血站立' },
+      { key: 'dmg',   label: '半血受擊' },
+      { key: 'ko',    label: '坐地暈眩' },
+      { key: 'cutin', label: '必殺特寫' }
+    ];
+
+    function getLiveSpritePath(heroKey, g, state) {
+      if (state === 'stand') return `assets/shonen/${heroKey}_${g}.webp`;
+      if (state === 'dmg') return `assets/shonen/${heroKey}_dmg_${g}.webp`;
+      if (state === 'ko') return `assets/shonen/${heroKey}_ko_${g}.webp`;
+      if (heroKey === 'omega') return 'assets/shonen/omega_cutin.webp';
+      return g === 'f' ? `assets/shonen/${heroKey}_cutin_f.webp` : `assets/shonen/${heroKey}_cutin.webp`;
+    }
+
+    const COMPARE_CASES = [
+      {
+        id: 'faces',
+        tab: '全陣容｜十臉五官差異化',
+        portrait: false,
+        before: 'assets/artbook-shonen/qa_faces_before.webp',
+        after: 'assets/artbook-shonen/qa_faces_after.webp',
+        leftTag: '舊版 · 五官模板撞臉',
+        rightTag: '定案 · 六大性格光譜',
+        title: '全陣容站姿五官精修：打破同款怒眉微笑，重塑 10 位人類英雄的鮮明個性',
+        issue: '初版 5 位男角幾乎共用同一套倒八字怒眉與淺笑，連高冷冰騎士與溫柔森精靈都像換色兄弟；5 位女角也多落入乖巧甜笑，缺乏大班至小二一眼難忘的個性反差。',
+        fix: '以單錨點鎖死服裝與等頭圍，為 9 位角色量身重繪眉眼嘴型與微特徵：赤陽鼻樑貼布大口笑、蒼雪冷瓷膚半瞇／清冷杏眼、迅影狐眼挑眉／俏皮眨眼小虎牙、翡翠暖眉雀斑、鐵壁小麥膚豪邁露齒笑。'
+      },
+      {
+        id: 'frost',
+        tab: '02 蒼雪｜男臉冷笑校正',
+        portrait: true,
+        before: 'assets/artbook-shonen/qa_frost_before.webp',
+        after: 'assets/artbook-shonen/qa_frost_after.webp',
+        leftTag: 'v2 · 神情像男生',
+        rightTag: '定案 · 清冷女騎士',
+        title: '02 冰槍・蒼雪（女）：v2 複製男角粗眉邪笑，確立女角五官黃金鐵律',
+        issue: 'v2 修正了頭圍大小，卻不小心繼承了男角的粗黑壓眼眉、窄長眼型與單側冷笑，一眼看過去像「戴藍色雙馬尾假髮的男生」。',
+        fix: '建立《男女五官鐵律》並經獨立美術審核把關：換上細拱眉、外眼角上揚睫毛、雙高光清冷杏眼、點狀小鼻、淡雅腮紅與從容微笑，高雅萌帥一次到位。'
+      },
+      {
+        id: 'nova',
+        tab: '06 黎明｜四隻兔耳抓蟲',
+        portrait: true,
+        before: 'assets/artbook-shonen/qa_nova_before.webp',
+        after: 'assets/artbook-shonen/qa_nova_after.webp',
+        leftTag: 'v1 · 多出兩隻耳',
+        rightTag: '定案 · 嚴格雙兔耳',
+        title: '06 星法・黎明（女）：AI 偷偷長出四隻兔耳的經典抓蟲現場',
+        issue: '初版兔族法師少女雖然可愛，但頭頂兩側竟然同時出現了四隻耳朵，在細看審核時當場被抓包打回重畫。',
+        fix: '重繪並鎖定全四態「嚴格僅有 2 隻兔耳」，搭配歪戴星空小禮帽、星芒法杖與純皇家紫金星光（零青色雜光）。'
+      },
+      {
+        id: 'volt',
+        tab: '03 迅影｜端莊校園服裝',
+        portrait: true,
+        before: 'assets/artbook-shonen/qa_volt_before.webp',
+        after: 'assets/artbook-shonen/qa_volt_after.webp',
+        leftTag: 'v1 · 露肚臍＋青火花',
+        rightTag: '定案 · 全包運動裝',
+        title: '03 雷刃・迅影（女）：低年級教室端莊把關＋純電黃色相淨化',
+        issue: '初版女角穿著露肚短版上衣，且雙刀閃電中混入少許青藍色電光，違反低年級端莊原則與雷系純黃白專屬色相輪盤。',
+        fix: '全面改為俐落全覆蓋黑金白運動雷霆外套＋百褶裙，雙刃電流淨化為 100% 純電黃與亮白，陽光帥氣又讓家長與老師安心。'
+      },
+      {
+        id: 'blazeko',
+        tab: '01 赤陽｜KO 白道服穿幫',
+        portrait: false,
+        before: 'assets/artbook-shonen/qa_blazeko_before.webp',
+        after: 'assets/artbook-shonen/qa_blazeko_after.webp',
+        leftTag: 'v1 · 錯穿白道服',
+        rightTag: '定案 · 紅道服白頭帶',
+        title: '01 焰拳・赤陽（男）：一眼抓出 KO 換錯白道服與遺失白頭帶',
+        issue: '站姿與戰損明明穿著紅色無袖道服與白色額頭頭帶，第一版 KO 與必殺特寫卻變成白道服＋紅脖巾，四態連貫性斷裂。',
+        fix: '以定案站姿為單一錨點重繪，100% 鎖定紅道服黃滾邊、黑腰帶與左側雙尾白頭帶，並保留超可愛的坐地蚊香眼與暈眩星星。'
+      },
+      {
+        id: 'titan',
+        tab: '05 鐵壁｜必殺盾牌變形',
+        portrait: false,
+        before: 'assets/artbook-shonen/qa_titan_before.webp',
+        after: 'assets/artbook-shonen/qa_titan_after.webp',
+        leftTag: 'v1 · 棕髮六角金盾',
+        rightTag: '定案 · 黑髮尖頭鳶盾',
+        title: '05 鋼盾・鐵壁（男）：必殺特寫盾牌變成全金六角盾＋髮色漂棕',
+        issue: '第一版 16:9 必殺特寫中，頭髮受暖金背景影響偏咖啡色，原本的白底灰十字尖頭鳶盾也變形成了圓形全金六角盾。',
+        fix: '重繪修正為烏黑刺蝟髮與完全一致的白底灰十字金邊尖頭鳶盾，暖金岩爆衝擊波照樣張力爆棚，且畫面 100% 零文字。'
+      },
+      {
+        id: 'mecha',
+        tab: '07 隱藏彩蛋｜原創輪廓重塑',
+        portrait: true,
+        before: 'assets/artbook-shonen/qa_mecha_before.webp',
+        after: 'assets/artbook-shonen/qa_mecha_after.webp',
+        leftTag: '初稿 · 太像鋼彈',
+        rightTag: '定案 · 蒼銀烈金機甲龍王 Z',
+        title: 'Ω 隱藏角色：從太像鋼彈一路蛻變為 100% 原創蒼銀烈金機甲龍王 Z',
+        issue: '第一版 SD 機甲帶有明顯的 V 字額頭天線與鋼彈臉罩輪廓，不僅有商業 IP 撞臉風險，全金配色站進烈焰火山舞台也嚴重吃色。',
+        fix: '徹底告別人形鋼彈與太陽獅，轉型為 2.9 頭身 SD 蒼銀烈金機甲龍王 Z：深槍灰雙角龍首、烈金×蒼藍雙色晶體背鰭、雙肩飛彈艙、雙腕砲、烈金胸核與右肩金色 Z 徽章，在烈焰火山天幕下霸氣爆棚！'
+      }
+    ];
+
+    const HERO_CHAPTERS = [
+      {
+        id: 'hero-blaze',
+        key: 'blaze',
+        code: 'HERO 01 · FLAME FIST',
+        name: '焰拳・赤陽',
+        en: 'BLAZE',
+        role: '高爆發近戰格鬥家 · 必殺技《爆炎連擊拳》',
+        summary: '整套 2.75 頭身 Q 版熱血王道畫風的「初代基準錨點」。由他定調全隊的粗黑墨線、頭身比例與暖金烈焰能量，後續四態更透過專員嚴審徹底鎖定紅道服與白頭帶連貫性。',
+        draftCount: '初代比例錨點 · 四態定案',
+        palette: [
+          { hex: '#dc2626', name: '熱血赤紅' },
+          { hex: '#f59e0b', name: '烈焰拳金' },
+          { hex: '#ffffff', name: '白額頭帶' },
+          { hex: '#1e293b', name: '深藍武褲' }
+        ],
+        steps: [
+          { img: 'assets/shonen/blaze_m.webp', seq: '01', final: true, title: '全陣容比例錨點（男版站姿）', diff: '首位定案的 2.75 頭身萌帥基準！確立 4–5px 粗墨線、雙焰巨拳與不縮水頭圍標準。' },
+          { img: 'assets/shonen/blaze_f.webp', seq: '02', final: true, title: '女版元氣雙璧定案', diff: '套用女角五官鐵律：高馬尾紅髮、大眼雙高光與元氣開朗笑容，與男版眼線 1:1 齊平。' },
+          { img: 'assets/artbook-shonen/draft_blaze_ko_v1.webp', seq: '03', title: 'KO v1（錯穿白道服抓包）', diff: '雖畫出可愛的坐地蚊香眼，但錯穿白道服紅脖巾且遺失白頭帶，被專員打回修正。' },
+          { img: 'assets/shonen/blaze_ko_m.webp', seq: '04', final: true, title: 'KO v2 定案（紅道服白頭帶還原）', diff: '完美還原紅無袖道服、黃滾邊與飄揚白頭帶，坐地暈眩逗趣可愛、零挫敗感。' }
+        ]
+      },
+      {
+        id: 'hero-frost',
+        key: 'frost',
+        code: 'HERO 02 · ICE LANCER',
+        name: '冰槍・蒼雪',
+        en: 'FROST',
+        role: '穩健控場冰騎士 · 必殺技《極冰千槍陣》',
+        summary: '催生《男女五官與等頭圍黃金鐵律》的關鍵角色！從 v1 頭圍偏小、v2 神情像男生，歷經獨立美術審核精準診斷，最終在 v3 成為全隊最受歡迎的冰晶女騎士。',
+        draftCount: '歷經 3 代五官與頭圍校正',
+        palette: [
+          { hex: '#0284c7', name: '鈷藍騎士' },
+          { hex: '#f8fafc', name: '雪白毛領' },
+          { hex: '#38bdf8', name: '專屬冰青' },
+          { hex: '#facc15', name: '皇家金邊' }
+        ],
+        steps: [
+          { img: 'assets/artbook-shonen/draft_frost_f_v1.webp', seq: '01', title: 'v1 試畫（3.2 頭身頭圍偏小）', diff: '放上武道會與赤陽同框時，被一眼抓出頭圍明顯比左邊小，成為等頭圍鐵律的起點。' },
+          { img: 'assets/artbook-shonen/draft_frost_f_v2.webp', seq: '02', title: 'v2 修正（頭大了卻像男生）', diff: '頭圍對齊後卻誤抄男角的粗黑壓眼眉與冷笑嘴角，直接促使我們召喚獨立美術專員把關。' },
+          { img: 'assets/shonen/frost_f.webp', seq: '03', final: true, title: 'v3 女版定案（萌帥五官完稿）', diff: '細拱眉、外眼角睫毛、雙高光大眼＋35% 雪白衣飾抗藍天吃色，萌帥滿分！' },
+          { img: 'assets/shonen/frost_m.webp', seq: '04', final: true, title: '男版站姿定案（冰晶菱冠）', diff: '短刺鈷藍髮與菱形冰冠，搭配 2D 粗墨線冰晶長槍，與女版站姿高度完全一致。' }
+        ]
+      },
+      {
+        id: 'hero-volt',
+        key: 'volt',
+        code: 'HERO 03 · THUNDER BLADE',
+        name: '雷刃・迅影',
+        en: 'VOLT',
+        role: '極速連擊雙刃手 · 必殺技《疾雷瞬斬》',
+        summary: '銀白刺蝟髮搭配琥珀護目鏡與雙雷短刃的極速小忍者。嚴格執行「雷系純電黃白、零青藍閃電」與低年級端莊運動服規範，並確保銀白髮色貫穿全部四態。',
+        draftCount: '色相淨化＋髮色連貫把關',
+        palette: [
+          { hex: '#facc15', name: '純電亮黃' },
+          { hex: '#f1f5f9', name: '銀白極速' },
+          { hex: '#1e293b', name: '炭黑忍服' },
+          { hex: '#f59e0b', name: '琥珀風鏡' }
+        ],
+        steps: [
+          { img: 'assets/artbook-shonen/draft_volt_f_v1.webp', seq: '01', title: '女版 v1（露肚臍＋青色微光）', diff: '短版露腰設計不適合低年級教室，且刀身閃電混入青色，隨即退回重畫。' },
+          { img: 'assets/shonen/volt_f.webp', seq: '02', final: true, title: '女版 v2 定案（端莊運動雷裝）', diff: '改為俐落全覆蓋黑金白運動外套＋百褶裙，閃電淨化為純黃與亮白。' },
+          { img: 'assets/artbook-shonen/draft_volt_ko_f_v1.webp', seq: '03', title: '女版 KO v1（髮色漂成金黃）', diff: '生成 KO 時高馬尾意外變成金黃色，檢查時立即攔截重製。' },
+          { img: 'assets/shonen/volt_ko_f.webp', seq: '04', final: true, title: '女版 KO v2 定案（銀白馬尾還原）', diff: '完美還原銀白高馬尾與雙雷短刃，坐地搓頭暈眩表情超討喜。' }
+        ]
+      },
+      {
+        id: 'hero-sylvia',
+        key: 'sylvia',
+        code: 'HERO 04 · EMERALD ARCHER',
+        name: '森弓・翡翠',
+        en: 'SYLVIA',
+        role: '精準狙擊精靈弓手 · 必殺技《星辰萬箭雨》',
+        summary: '全陣容唯一採用「#FF00FF 洋紅幕去背」的翡翠系精靈！避免與綠披風及木葉弓撞色，並由專員像素級掃描清光弓弦與褲管間每一個 3px 封閉洋紅殘點。',
+        draftCount: '洋紅幕專屬去背 · 像素級潔淨',
+        palette: [
+          { hex: '#16a34a', name: '翡翠斗篷' },
+          { hex: '#fde047', name: '暖金精靈髮' },
+          { hex: '#fef9c3', name: '米白林裝' },
+          { hex: '#92400e', name: '橡木長靴' }
+        ],
+        steps: [
+          { img: 'assets/shonen/sylvia_m.webp', seq: '01', final: true, title: '男版站姿定案（翡翠遊俠）', diff: '暖金短髮＋精靈尖耳＋金葉滾邊連帽斗篷，洋紅幕去背讓每一片綠葉都零損保留。' },
+          { img: 'assets/shonen/sylvia_f.webp', seq: '02', final: true, title: '女版站姿定案（辮髮葉飾）', diff: '編髮金髮與翠葉髮夾，靈動俏皮表情搭配俐落木藤翡翠弓。' },
+          { img: 'assets/shonen/sylvia_dmg_f.webp', seq: '03', final: true, title: '女版戰損（鼓臉頰＋淨化去背）', diff: '可愛的鼓臉頰不服輸表情＋臉頰 X-OK繃，並清淨箭羽交界 3px 微小洋紅殘點。' },
+          { img: 'assets/shonen/sylvia_ko_m.webp', seq: '04', final: true, title: '男版 KO 定案（抱弓坐地）', diff: '坐地晃神還捨不得放開翡翠弓，童趣滿分。' }
+        ]
+      },
+      {
+        id: 'hero-titan',
+        key: 'titan',
+        code: 'HERO 05 · IRON SHIELD',
+        name: '鋼盾・鐵壁',
+        en: 'TITAN',
+        role: '堅實防禦盾戰士 · 必殺技《裂地重擊波》',
+        summary: '烏黑刺蝟髮與白金尖頭鳶盾的守護擔當。女版特別修正「盾牌改持於前手（右手）」避免視覺縮水，男版必殺特寫更在專員把關下重繪修正盾牌形狀與黑髮色澤。',
+        draftCount: '盾牌方向＋高度對齊雙校正',
+        palette: [
+          { hex: '#ea580c', name: '暖岩橘甲' },
+          { hex: '#f8fafc', name: '白銀盾面' },
+          { hex: '#facc15', name: '守護盾金' },
+          { hex: '#1c1917', name: '烏黑戰髮' }
+        ],
+        steps: [
+          { img: 'assets/shonen/titan_m.webp', seq: '01', final: true, title: '男版站姿定案（白金尖頭鳶盾）', diff: '烏黑刺蝟髮＋白銀肩甲＋前持厚實鳶盾，成為盾牌造型的全四態標準。' },
+          { img: 'assets/artbook-shonen/draft_titan_f_v1.webp', seq: '02', title: '女版 v1（盾掛後手且略偏小）', diff: '初版將盾牌背在左後手且人物偏小 8%，防禦氣勢不如男版。' },
+          { img: 'assets/shonen/titan_f.webp', seq: '03', final: true, title: '女版 v2 定案（前手舉盾＋齊眼線）', diff: '重繪為右手前舉鳶盾搭配黑雙辮與可愛英氣臉龐，精準對齊全隊紅眼線。' },
+          { img: 'assets/shonen/titan_dmg_m.webp', seq: '04', final: true, title: '男版戰損定案（盾面迸發火花）', diff: '咬牙硬扛衝擊波，盾面彈出卡通黃火花與蒸汽泡泡，重裝守護感十足。' }
+        ]
+      },
+      {
+        id: 'hero-nova',
+        key: 'nova',
+        code: 'HERO 06 · STAR ORACLE',
+        name: '星法・黎明',
+        en: 'NOVA',
+        role: '星光兔族大法師 · 必殺技《曙光星隕砲》',
+        summary: '全隊人氣爆棚的薰衣草毛絨兔族雙法師！嚴格守住「僅有 2 隻兔耳、零青藍魔法」與去披風眼線對齊，連坐地 KO 時下垂的雙兔耳都可愛到讓專員給滿分。',
+        draftCount: '嚴格雙兔耳＋眼線零跳動校正',
+        palette: [
+          { hex: '#ede9fe', name: '薰衣草兔毛' },
+          { hex: '#6d28d9', name: '皇家星紫' },
+          { hex: '#facc15', name: '曙光星金' },
+          { hex: '#ffffff', name: '白金法袍' }
+        ],
+        steps: [
+          { img: 'assets/artbook-shonen/draft_nova_f_v1.webp', seq: '01', title: '女版 v1（長出四隻兔耳抓包）', diff: '初版頭頂多出兩隻側耳，立刻打回確立「嚴格僅有 2 隻兔耳」死守規格。' },
+          { img: 'assets/shonen/nova_f.webp', seq: '02', final: true, title: '女版 v2 定案（星空小禮帽）', diff: '純淨雙兔耳＋歪戴星冠小禮帽＋純紫金太陽星杖，靈動可愛。' },
+          { img: 'assets/artbook-shonen/draft_nova_m_dmg_v1.webp', seq: '03', title: '男版戰損 v1（多出大披風變小）', diff: '無中生有長出寬大紫披風，導致畫布橫向撐寬、角色本體縮水低於眼線 10%。' },
+          { img: 'assets/shonen/nova_dmg_m.webp', seq: '04', final: true, title: '男版戰損 v2 定案（去披風精準齊平）', diff: '徹底移除披風並對齊站姿高度，切換戰損時眼線零跳動，不服輸笑容超帥！' }
+        ]
+      }
+    ];
+
+    const OMEGA_STEPS = [
+      { img: 'assets/artbook-shonen/draft_omega_v1.webp', seq: '01', title: 'v1 試畫（太像鋼彈警報！）', diff: '額頭 V 字天線與臉罩太像經典鋼彈，當場被大喊「這樣會出事啊老大」，直接整張推翻。' },
+      { img: 'assets/artbook-shonen/draft_omega_v2.webp', seq: '02', title: 'v2 重塑（100% 原創黃金太陽獅）', diff: '大膽改為圓潤黃金獅鬃頭盔＋全景光罩＋太陽巨錘，徹底告別鋼彈影子，但全金配色在火山舞台會撞色。' },
+      { img: 'assets/artbook-shonen/draft_omega_v3.webp', seq: '03', title: 'v3 換色（白金×藏藍抗火山吃色）', diff: '主裝甲改為高對比珍珠白金與皇家藏藍，站進烈焰火山瞬間跳出；但正面站姿與偏青錘光仍待微調。' },
+      { img: 'assets/artbook-shonen/draft_omega_v4.webp', seq: '04', title: 'v4 太陽獅（被直球嫌醜打回！）', diff: '雖已達成 3/4 站姿與高反差，但試看時被直接點評「機器人好醜，想改機器哥吉拉風」，立刻啟動怪獸機甲大改版！' },
+      { img: 'assets/shonen/omega_m.webp', seq: '05', final: true, title: 'v5 最終定案（蒼銀烈金機甲龍王 Z）', diff: '經 Q 版美術專員監工微 Q 化至 2.9 頭身、壓縮頸部並鎖定雙臂等長護欄，將金色 Z 徽章鑲嵌於右肩白銀紅邊肩甲，四態（站立／持砲護架戰損／X 眼關機坐地 KO／16:9 龍息飛彈齊射特寫）一次 PASS！' }
+    ];
+
+    /* ================= LIGHTBOX ================= */
+    const lightbox = document.getElementById('lightbox');
+    const lbPanel = document.getElementById('lbPanel');
+    const lbMedia = document.getElementById('lbMedia');
+    const lbImg = document.getElementById('lbImg');
+    const lbHeroTag = document.getElementById('lbHeroTag');
+    const lbTitle = document.getElementById('lbTitle');
+    const lbDiff = document.getElementById('lbDiff');
+    const lbCounter = document.getElementById('lbCounter');
+    const lbPrev = document.getElementById('lbPrev');
+    const lbNext = document.getElementById('lbNext');
+    const lbClose = document.getElementById('lbClose');
+
+    let activeList = [];
+    let activeIndex = 0;
+    let lbHeroName = '';
+    let lastTriggerEl = null;
+
+    function renderLightbox() {
+      const item = activeList[activeIndex];
+      lbImg.src = item.img;
+      lbImg.alt = `${lbHeroName} ${item.title}`;
+      lbHeroTag.textContent = `${lbHeroName} · ${item.seq}`;
+      lbTitle.textContent = item.title;
+      lbDiff.textContent = item.diff;
+      lbCounter.textContent = `${activeIndex + 1} / ${activeList.length}`;
+      const multi = activeList.length > 1;
+      lbPrev.style.display = multi ? '' : 'none';
+      lbNext.style.display = multi ? '' : 'none';
+      lbPrev.disabled = activeIndex === 0;
+      lbNext.disabled = activeIndex === activeList.length - 1;
+    }
+
+    function openLightbox(list, idx, heroLabel, opts = {}) {
+      lastTriggerEl = document.activeElement;
+      activeList = list;
+      activeIndex = idx;
+      lbHeroName = heroLabel;
+      lbPanel.classList.toggle('is-wide', Boolean(opts.wide));
+      renderLightbox();
+      lightbox.hidden = false;
+      document.body.style.overflow = 'hidden';
+      lbClose.focus();
+    }
+
+    function closeLightbox() {
+      lightbox.hidden = true;
+      document.body.style.overflow = '';
+      if (lastTriggerEl && typeof lastTriggerEl.focus === 'function') lastTriggerEl.focus();
+    }
+
+    lbPrev.addEventListener('click', () => { if (activeIndex > 0) { activeIndex -= 1; renderLightbox(); } });
+    lbNext.addEventListener('click', () => { if (activeIndex < activeList.length - 1) { activeIndex += 1; renderLightbox(); } });
+    lbClose.addEventListener('click', closeLightbox);
+    lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+
+    document.addEventListener('keydown', (e) => {
+      if (lightbox.hidden) return;
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowLeft') lbPrev.click();
+      if (e.key === 'ArrowRight') lbNext.click();
+    });
+
+    let touchStartX = 0;
+    lbMedia.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].clientX; }, { passive: true });
+    lbMedia.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 48) { if (dx < 0) lbNext.click(); else lbPrev.click(); }
+    }, { passive: true });
+
+    /* ================= 4-STATE SPOTLIGHT ================= */
+    function buildSpotlight(heroKey, heroLabel, isSingle) {
+      const box = document.createElement('div');
+      box.className = 'spotlight-box';
+
+      let curState = 'stand';
+      const bar = document.createElement('div');
+      bar.className = 'spotlight-bar';
+      bar.innerHTML = `<span class="spotlight-label">定案四態實戰演出</span><div class="state-tabs" role="tablist" aria-label="${heroLabel} 戰鬥狀態切換"></div>`;
+
+      const tabsWrap = bar.querySelector('.state-tabs');
+      const pair = document.createElement('div');
+      pair.className = 'spotlight-pair' + (isSingle ? ' single' : '');
+
+      const genders = isSingle
+        ? [{ g: 'm', tag: '隱藏限定形態' }]
+        : [{ g: 'm', tag: '男版定案' }, { g: 'f', tag: '女版定案' }];
+
+      const imgs = [];
+      genders.forEach(({ g, tag }) => {
+        const fig = document.createElement('div');
+        fig.className = 'spotlight-figure';
+        const img = document.createElement('img');
+        img.loading = 'lazy';
+        const badge = document.createElement('span');
+        badge.className = 'spotlight-gender';
+        badge.textContent = tag;
+        fig.appendChild(img);
+        fig.appendChild(badge);
+        pair.appendChild(fig);
+        imgs.push({ g, tag, fig, img });
+
+        img.addEventListener('click', () => {
+          const list = STATE_LABELS.map((s) => ({
+            img: getLiveSpritePath(heroKey, g, s.key),
+            seq: s.label,
+            title: `${heroLabel}（${tag}）— ${s.label}`,
+            diff: `實際遊戲中的「${s.label}」定案完稿，可用鍵盤左右鍵或滑動連續瀏覽全部四種狀態。`
+          }));
+          const startIdx = STATE_LABELS.findIndex((s) => s.key === curState);
+          openLightbox(list, startIdx, heroLabel, { wide: curState === 'cutin' });
+        });
+      });
+
+      function updateState(nextState) {
+        curState = nextState;
+        const stLabel = STATE_LABELS.find((s) => s.key === curState).label;
+        imgs.forEach(({ g, tag, fig, img }) => {
+          fig.classList.toggle('is-cutin', curState === 'cutin');
+          img.src = getLiveSpritePath(heroKey, g, curState);
+          img.alt = `${heroLabel} ${tag} — ${stLabel}`;
+        });
+        Array.from(tabsWrap.children).forEach((btn) => {
+          const active = btn.dataset.state === curState;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+      }
+
+      STATE_LABELS.forEach((st) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'state-btn';
+        btn.role = 'tab';
+        btn.dataset.state = st.key;
+        btn.textContent = st.label;
+        btn.addEventListener('click', () => updateState(st.key));
+        tabsWrap.appendChild(btn);
+      });
+
+      box.appendChild(bar);
+      box.appendChild(pair);
+      updateState('stand');
+      return box;
+    }
+
+    /* ================= HERO CHAPTERS ================= */
+    const heroChaptersEl = document.getElementById('heroChapters');
+
+    function createStepCard(step, heroLabel, list, idx) {
+      const card = document.createElement('article');
+      card.className = 'step-card' + (step.final ? ' is-final' : '');
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'step-thumb-btn';
+      btn.setAttribute('aria-label', `放大檢視 ${heroLabel} 第 ${step.seq} 步：${step.title}`);
+      btn.innerHTML = `
+        <img src="${step.img}" alt="${heroLabel} ${step.title}" loading="lazy" />
+        <span class="step-seq">${step.seq}</span>
+        ${step.final ? '<span class="step-final-tag">定案</span>' : ''}
+        <span class="step-zoom-hint" aria-hidden="true">點擊放大</span>
+      `;
+      btn.addEventListener('click', () => openLightbox(list, idx, heroLabel));
+
+      const body = document.createElement('div');
+      body.className = 'step-body';
+      body.innerHTML = `<h3 class="step-title">${step.title}</h3><p class="step-diff">${step.diff}</p>`;
+
+      card.appendChild(btn);
+      card.appendChild(body);
+      return card;
+    }
+
+    HERO_CHAPTERS.forEach((hero) => {
+      const sec = document.createElement('section');
+      sec.className = 'hero-chapter';
+      sec.id = hero.id;
+      sec.setAttribute('aria-labelledby', hero.id + '-title');
+
+      const swatchesHtml = hero.palette
+        .map((p) => `<span class="swatch-chip"><span class="swatch-dot" style="background:${p.hex}"></span>${p.name}</span>`)
+        .join('');
+
+      sec.innerHTML = `
+        <div class="chapter-header">
+          <div>
+            <div class="chapter-id">${hero.code}</div>
+            <h2 class="chapter-name" id="${hero.id}-title">
+              ${hero.name} <span class="chapter-en">${hero.en}</span>
+            </h2>
+            <p class="chapter-role">${hero.role}</p>
+            <p class="chapter-summary">${hero.summary}</p>
+          </div>
+          <div class="chapter-meta-right">
+            <span class="draft-count">${hero.draftCount}</span>
+            <div class="palette-row" aria-label="定案色盤">${swatchesHtml}</div>
+          </div>
+        </div>
+      `;
+
+      const heroLabel = `${hero.name} ${hero.en}`;
+      sec.appendChild(buildSpotlight(hero.key, heroLabel, false));
+
+      const sub = document.createElement('div');
+      sub.className = 'timeline-subhead';
+      sub.innerHTML = `<span><strong>開發與校正紀錄</strong>（點擊縮圖可放大並以鍵盤左右切換）</span>`;
+      sec.appendChild(sub);
+
+      const grid = document.createElement('div');
+      grid.className = 'timeline-grid';
+      hero.steps.forEach((step, idx) => grid.appendChild(createStepCard(step, heroLabel, hero.steps, idx)));
+      sec.appendChild(grid);
+
+      heroChaptersEl.appendChild(sec);
+    });
+
+    /* ================= COMPARE LAB ================= */
+    const compareTabsEl = document.getElementById('compareTabs');
+    const baStage = document.getElementById('baStage');
+    const baBefore = document.getElementById('baBefore');
+    const baAfter = document.getElementById('baAfter');
+    const baLeftTag = document.getElementById('baLeftTag');
+    const baRightTag = document.getElementById('baRightTag');
+    const baRange = document.getElementById('baRange');
+    const baZoomBtn = document.getElementById('baZoomBtn');
+    const cmpTitle = document.getElementById('cmpTitle');
+    const cmpIssue = document.getElementById('cmpIssue');
+    const cmpFix = document.getElementById('cmpFix');
+    let currentCompareIdx = 0;
+
+    COMPARE_CASES.forEach((c) => {
+      const i1 = new Image(); i1.src = c.before;
+      const i2 = new Image(); i2.src = c.after;
+    });
+
+    function setSplit(val) {
+      const n = Number(val);
+      baStage.style.setProperty('--split', n + '%');
+      baLeftTag.style.opacity = n < 18 ? '0' : '1';
+      baRightTag.style.opacity = n > 82 ? '0' : '1';
+    }
+
+    function selectCompare(idx) {
+      currentCompareIdx = idx;
+      const c = COMPARE_CASES[idx];
+      baStage.classList.toggle('portrait', Boolean(c.portrait));
+      baBefore.src = c.before;
+      baBefore.alt = `${c.title} — ${c.leftTag}`;
+      baAfter.src = c.after;
+      baAfter.alt = `${c.title} — ${c.rightTag}`;
+      baLeftTag.textContent = c.leftTag;
+      baRightTag.textContent = c.rightTag;
+      cmpTitle.textContent = c.title;
+      cmpIssue.textContent = c.issue;
+      cmpFix.textContent = c.fix;
+      baRange.value = 50;
+      setSplit(50);
+
+      Array.from(compareTabsEl.children).forEach((btn, i) => {
+        btn.classList.toggle('active', i === idx);
+        btn.setAttribute('aria-selected', i === idx ? 'true' : 'false');
+      });
+    }
+
+    COMPARE_CASES.forEach((c, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'compare-tab';
+      btn.role = 'tab';
+      btn.textContent = c.tab;
+      btn.addEventListener('click', () => selectCompare(idx));
+      compareTabsEl.appendChild(btn);
+    });
+
+    baRange.addEventListener('input', (e) => setSplit(e.target.value));
+    document.querySelectorAll('.ba-quick-btn[data-split]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        baRange.value = btn.dataset.split;
+        setSplit(btn.dataset.split);
+      });
+    });
+
+    baZoomBtn.addEventListener('click', () => {
+      const c = COMPARE_CASES[currentCompareIdx];
+      openLightbox(
+        [
+          { img: c.before, seq: c.leftTag, title: `${c.title}（修正前）`, diff: c.issue },
+          { img: c.after,  seq: c.rightTag, title: `${c.title}（定案後）`, diff: c.fix }
+        ],
+        0,
+        '抓蟲對比放大檢視',
+        { wide: !c.portrait }
+      );
+    });
+    selectCompare(0);
+
+    /* ================= OMEGA SPOILER REVEAL ================= */
+    document.getElementById('omegaSpotlight').appendChild(buildSpotlight('omega', '蒼銀烈金機甲龍王 Z', true));
+    const omegaGrid = document.getElementById('omegaGrid');
+    OMEGA_STEPS.forEach((step, idx) => omegaGrid.appendChild(createStepCard(step, '蒼銀烈金機甲龍王 Z', OMEGA_STEPS, idx)));
+
+    const revealOmegaBtn = document.getElementById('revealOmegaBtn');
+    const hideOmegaBtn = document.getElementById('hideOmegaBtn');
+    const omegaCurtain = document.getElementById('omegaCurtain');
+    const omegaContent = document.getElementById('omegaContent');
+    const omegaCode = document.getElementById('omegaCode');
+    const omegaTitle = document.getElementById('omegaTitle');
+    const omegaSecretMeta = document.getElementById('omegaSecretMeta');
+    const omegaRightMeta = document.getElementById('omegaRightMeta');
+    const stageSecretVeil = document.getElementById('stageSecretVeil');
+    const stageCaptionText = document.getElementById('stageCaptionText');
+    let omegaRevealed = false;
+
+    function setOmegaRevealed(show) {
+      omegaRevealed = show;
+      omegaCurtain.hidden = show;
+      omegaContent.hidden = !show;
+      omegaSecretMeta.hidden = !show;
+      omegaRightMeta.hidden = !show;
+      stageSecretVeil.classList.toggle('revealed', show);
+      if (show) {
+        omegaCode.textContent = 'HIDDEN HERO · OMEGA';
+        omegaTitle.innerHTML = '蒼銀烈金機甲龍王 Z <span class="chapter-en">MECHA-KAIJU Z</span>';
+        stageCaptionText.textContent = '順序由左至右：01 赤陽、02 蒼雪、03 迅影、04 翡翠、05 鐵壁、06 黎明（各男／女），以及最右側的蒼銀烈金機甲龍王 Z。';
+      } else {
+        omegaCode.textContent = 'SECRET HERO · 07';
+        omegaTitle.innerHTML = '隱藏角色 <span class="chapter-en">CLASSIFIED</span>';
+        stageCaptionText.textContent = '順序由左至右：01 赤陽、02 蒼雪、03 迅影、04 翡翠、05 鐵壁、06 黎明（各男／女），以及最右側受防雷遮罩保護的隱藏角色。';
+      }
+    }
+
+    revealOmegaBtn.addEventListener('click', () => setOmegaRevealed(true));
+    hideOmegaBtn.addEventListener('click', () => setOmegaRevealed(false));
+
+    const stageZoomWrap = document.getElementById('stageZoomWrap');
+    function openStageZoom() {
+      openLightbox(
+        [{
+          img: omegaRevealed ? 'assets/artbook-shonen/stage_all13.webp' : 'assets/artbook-shonen/stage_all12_masked.webp',
+          seq: '四舞台實測',
+          title: '全陣容 × 四大日間舞台同框檢驗',
+          diff: omegaRevealed
+            ? '由上至下依序為晴空武道會、青空修煉原、黃金演武殿與烈焰火山，完整驗證 13 位 Q 版英雄在明亮日間舞台的高對比辨識度。'
+            : '由上至下依序為晴空武道會、青空修煉原、黃金演武殿與烈焰火山（最右側隱藏角色已套用防雷遮罩，可於下方機密檔案解封）。'
+        }],
+        0,
+        '全陣容舞台驗證',
+        { wide: true }
+      );
+    }
+    stageZoomWrap.addEventListener('click', openStageZoom);
+    stageZoomWrap.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openStageZoom(); }
+    });
+
+    /* ================= ACTIVE NAV HIGHLIGHT ================= */
+    const navLinksEl = document.getElementById('navLinks');
+    const navPills = Array.from(document.querySelectorAll('#navLinks .nav-pill'));
+    const observedSections = navPills.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+
+    function activateNav(id) {
+      navPills.forEach((p) => {
+        const isAct = p.getAttribute('href') === id;
+        p.classList.toggle('active', isAct);
+        if (isAct && window.innerWidth <= 768) {
+          const left = p.offsetLeft - (navLinksEl.clientWidth - p.clientWidth) / 2;
+          navLinksEl.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+        }
+      });
+    }
+
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        (entries) => entries.forEach((entry) => { if (entry.isIntersecting) activateNav('#' + entry.target.id); }),
+        { rootMargin: '-20% 0px -60% 0px' }
+      );
+      observedSections.forEach((s) => io.observe(s));
+    }
+
+    window.addEventListener('scroll', () => {
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) activateNav('#hero-omega');
+    }, { passive: true });
+  </script>
+</body>
+</html>

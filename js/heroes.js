@@ -14,7 +14,7 @@ export const HEROES = [
     defaultGender: 'm',
     superName: '爆炎連擊拳',
     superEn: 'INFERNO RUSH',
-    superSub: '烈焰直擊 · 一口氣貫穿防禦！',
+    superSub: '烈焰破防直擊',
     svg: (gender = 'm') => {
       const u = ++_heroSvgUid;
       const isF = gender === 'f';
@@ -158,7 +158,7 @@ export const HEROES = [
     defaultGender: 'm',
     superName: '極冰千槍陣',
     superEn: 'GLACIER STORM',
-    superSub: '千槍落雪 · 冰封整個戰場！',
+    superSub: '千槍冰封全場',
     svg: (gender = 'm') => {
       const u = ++_heroSvgUid;
       const isF = gender === 'f';
@@ -294,7 +294,7 @@ export const HEROES = [
     defaultGender: 'm',
     superName: '疾雷瞬斬',
     superEn: 'THUNDER BLITZ',
-    superSub: '神速雷閃 · 瞬息一刀兩斷！',
+    superSub: '神速瞬斬破防',
     svg: (gender = 'm') => {
       const u = ++_heroSvgUid;
       const isF = gender === 'f';
@@ -430,7 +430,7 @@ export const HEROES = [
     defaultGender: 'f',
     superName: '星辰萬箭雨',
     superEn: 'STARLIGHT BARRAGE',
-    superSub: '翡翠箭雨 · 疾風連射降臨！',
+    superSub: '翡翠箭雨連射',
     svg: (gender = 'f') => {
       const u = ++_heroSvgUid;
       const isF = gender !== 'm';
@@ -566,7 +566,7 @@ export const HEROES = [
     defaultGender: 'm',
     superName: '裂地重擊波',
     superEn: 'EARTHSHAKER',
-    superSub: '震盪重錘 · 撼動整個擂台！',
+    superSub: '震盪重錘破盾',
     svg: (gender = 'm') => {
       const u = ++_heroSvgUid;
       const isF = gender === 'f';
@@ -711,9 +711,9 @@ export const HEROES = [
     accent: '#fbcfe8',
     vfx: 'star',
     defaultGender: 'f',
-    superName: '曙光星隕炮',
+    superName: '曙光星隕砲',
     superEn: 'COSMIC METEOR',
-    superSub: '星海墜落 · 銀河光束貫穿！',
+    superSub: '星海光束貫穿',
     svg: (gender = 'f') => {
       const u = ++_heroSvgUid;
       const isF = gender !== 'm';
@@ -842,7 +842,7 @@ export const ZAKK_MECHA_HERO = {
   defaultGender: 'm',
   superName: '終極機神殲滅砲',
   superEn: 'OMEGA ANNIHILATION',
-  superSub: '機神出力 1000% · 全場制霸！',
+  superSub: '機神全開破盾',
   svg: () => {
     const u = ++_heroSvgUid;
     return `
@@ -1075,7 +1075,7 @@ export const HERO_WIN_QUOTES = {
     '「見識到爆炎連擊的真正威力了嗎！」'
   ],
   frost: [
-    '「勝負已分。在絕對零度面前，任何破綻都無所遁形。」',
+    '「勝負已分。在絕對零度面前，任何破綻都逃不掉。」',
     '「冷靜與精準，就是貫穿戰場的最強冰槍。」',
     '「這場對決很精彩，期待下次再與你交手。」'
   ],
@@ -1101,7 +1101,7 @@ export const HERO_WIN_QUOTES = {
   ],
   zakk_mecha: [
     '「黃金魂出力 1000%！傳說武神機甲制霸言靈擂台！」',
-    '「三門黃金破邪巨砲齊發——堂堂正正轟碎所有難題！」',
+    '「三門黃金巨砲齊發——堂堂正正轟碎所有難題！」',
     '「機神覺醒！沒有任何題目擋得住這道熱血光芒！」'
   ]
 };
@@ -1157,7 +1157,7 @@ export const CYBER_HERO_META = {
     accent: '#00f0ff',
     superName: '街頭爆炎超載',
     superEn: 'NEON OVERDRIVE',
-    superSub: '液壓爆炎拳套全開 · 貫穿防禦！'
+    superSub: '液壓爆炎破防'
   },
   frost: {
     name: '霜 FROST',
@@ -1168,7 +1168,7 @@ export const CYBER_HERO_META = {
     accent: '#ffffff',
     superName: '極寒軌道穿刺',
     superEn: 'ZERO RAILGUN',
-    superSub: '零度軌道冰槍齊射 · 凍結整座戰場！'
+    superSub: '軌道冰槍凍結'
   },
   volt: {
     name: '霆 VOLT',
@@ -1179,7 +1179,7 @@ export const CYBER_HERO_META = {
     accent: '#00f0ff',
     superName: '高壓雷弧閃斬',
     superEn: 'VOLT PHANTOM',
-    superSub: '暗巷電弧雙刀瞬斬 · 連環雷擊！'
+    superSub: '電弧雙刀連斬'
   },
   sylvia: {
     name: '翠 SYLVIA',
@@ -1190,7 +1190,7 @@ export const CYBER_HERO_META = {
     accent: '#00f0ff',
     superName: '全息星矢齊射',
     superEn: 'HOLO BARRAGE',
-    superSub: '瞄準鏡鎖定座標 · 光能箭雨傾瀉！'
+    superSub: '光能箭雨連射'
   },
   titan: {
     name: '鎧 TITAN',
@@ -1201,7 +1201,7 @@ export const CYBER_HERO_META = {
     accent: '#f8fafc',
     superName: '重裝震爆盾擊',
     superEn: 'AEGIS BREAKER',
-    superSub: '超重裝推進巨盾猛擊 · 震碎全場！'
+    superSub: '推進巨盾震爆'
   },
   nova: {
     name: '星 NOVA',
@@ -1212,7 +1212,7 @@ export const CYBER_HERO_META = {
     accent: '#00f0ff',
     superName: '星隕代碼轟炸',
     superEn: 'CYBER METEOR',
-    superSub: '全息駭客星環啟動 · 數據流星天降！'
+    superSub: '駭客星隕轟炸'
   },
   zakk_mecha: {
     name: '機神',
@@ -1223,7 +1223,7 @@ export const CYBER_HERO_META = {
     accent: '#ff2a85',
     superName: '極光虛空龍吐息',
     superEn: 'OMEGA DRAGON BREATH',
-    superSub: '液態鉑金龍王覺醒 · 極光虛空吐息貫穿全場！'
+    superSub: '極光龍息破盾'
   }
 };
 
@@ -1314,6 +1314,114 @@ export const CYBER_SPRITE_ASSETS = {
   }
 };
 
+export const SHONEN_SPRITE_ASSETS = {
+  blaze: {
+    m: 'assets/shonen/blaze_m.webp',
+    f: 'assets/shonen/blaze_f.webp',
+    dmgM: 'assets/shonen/blaze_dmg_m.webp',
+    dmgF: 'assets/shonen/blaze_dmg_f.webp',
+    koM: 'assets/shonen/blaze_ko_m.webp',
+    koF: 'assets/shonen/blaze_ko_f.webp',
+    cutinM: 'assets/shonen/blaze_cutin.webp',
+    cutinF: 'assets/shonen/blaze_cutin_f.webp',
+    portraitVbM: '36 16 108 76',
+    portraitVbF: '36 16 108 76'
+  },
+  frost: {
+    m: 'assets/shonen/frost_m.webp',
+    f: 'assets/shonen/frost_f.webp',
+    dmgM: 'assets/shonen/frost_dmg_m.webp',
+    dmgF: 'assets/shonen/frost_dmg_f.webp',
+    koM: 'assets/shonen/frost_ko_m.webp',
+    koF: 'assets/shonen/frost_ko_f.webp',
+    cutinM: 'assets/shonen/frost_cutin.webp',
+    cutinF: 'assets/shonen/frost_cutin_f.webp',
+    portraitVbM: '36 16 108 76',
+    portraitVbF: '34 15 112 78'
+  },
+  volt: {
+    m: 'assets/shonen/volt_m.webp',
+    f: 'assets/shonen/volt_f.webp',
+    dmgM: 'assets/shonen/volt_dmg_m.webp',
+    dmgF: 'assets/shonen/volt_dmg_f.webp',
+    koM: 'assets/shonen/volt_ko_m.webp',
+    koF: 'assets/shonen/volt_ko_f.webp',
+    cutinM: 'assets/shonen/volt_cutin.webp',
+    cutinF: 'assets/shonen/volt_cutin_f.webp',
+    portraitVbM: '36 16 108 76',
+    portraitVbF: '34 16 112 78'
+  },
+  sylvia: {
+    m: 'assets/shonen/sylvia_m.webp',
+    f: 'assets/shonen/sylvia_f.webp',
+    dmgM: 'assets/shonen/sylvia_dmg_m.webp',
+    dmgF: 'assets/shonen/sylvia_dmg_f.webp',
+    koM: 'assets/shonen/sylvia_ko_m.webp',
+    koF: 'assets/shonen/sylvia_ko_f.webp',
+    cutinM: 'assets/shonen/sylvia_cutin.webp',
+    cutinF: 'assets/shonen/sylvia_cutin_f.webp',
+    portraitVbM: '36 16 108 76',
+    portraitVbF: '36 18 108 76'
+  },
+  titan: {
+    m: 'assets/shonen/titan_m.webp',
+    f: 'assets/shonen/titan_f.webp',
+    dmgM: 'assets/shonen/titan_dmg_m.webp',
+    dmgF: 'assets/shonen/titan_dmg_f.webp',
+    koM: 'assets/shonen/titan_ko_m.webp',
+    koF: 'assets/shonen/titan_ko_f.webp',
+    cutinM: 'assets/shonen/titan_cutin.webp',
+    cutinF: 'assets/shonen/titan_cutin_f.webp',
+    portraitVbM: '36 15 108 76',
+    portraitVbF: '36 22 108 76'
+  },
+  nova: {
+    m: 'assets/shonen/nova_m.webp',
+    f: 'assets/shonen/nova_f.webp',
+    dmgM: 'assets/shonen/nova_dmg_m.webp',
+    dmgF: 'assets/shonen/nova_dmg_f.webp',
+    koM: 'assets/shonen/nova_ko_m.webp',
+    koF: 'assets/shonen/nova_ko_f.webp',
+    cutinM: 'assets/shonen/nova_cutin.webp',
+    cutinF: 'assets/shonen/nova_cutin_f.webp',
+    portraitVbM: '34 10 112 82',
+    portraitVbF: '34 4 112 84'
+  },
+  zakk_mecha: {
+    m: 'assets/shonen/omega_m.webp',
+    f: 'assets/shonen/omega_m.webp',
+    dmgM: 'assets/shonen/omega_dmg_m.webp',
+    dmgF: 'assets/shonen/omega_dmg_m.webp',
+    koM: 'assets/shonen/omega_ko_m.webp',
+    koF: 'assets/shonen/omega_ko_m.webp',
+    cutinM: 'assets/shonen/omega_cutin.webp',
+    cutinF: 'assets/shonen/omega_cutin.webp',
+    portraitVbM: '30 12 120 84',
+    portraitVbF: '30 12 120 84'
+  }
+};
+
+export function renderShonenHeroSvg(heroId, gender = 'm', opts = {}) {
+  const isF = gender === 'f';
+  const hiRes = SHONEN_SPRITE_ASSETS[heroId];
+  const base = heroId === 'zakk_mecha'
+    ? ZAKK_MECHA_HERO
+    : (HEROES.find(h => h.id === heroId) || HEROES[0]);
+  if (!hiRes) return base.svg(gender);
+  const src = isF ? hiRes.f : hiRes.m;
+  const includeStates = Boolean(opts && opts.includeStates);
+  const dmgSrc = includeStates ? (isF ? hiRes.dmgF : hiRes.dmgM) : null;
+  const koSrc = includeStates ? (isF ? hiRes.koF : hiRes.koM) : null;
+  const cls = `hero-manga-svg shonen-hero-svg shonen-hires-svg${dmgSrc ? ' has-dmg-art' : ''}${koSrc ? ' has-ko-art' : ''}`;
+  return `
+  <svg viewBox="0 0 180 180" width="100%" height="100%" class="${cls}" aria-label="${base.short || heroId}">
+    <image class="sprite-main" href="${src}" x="22.5" y="0" width="135" height="180" preserveAspectRatio="xMidYMax meet"/>
+    ${dmgSrc ? `<image class="sprite-dmg" data-href="${dmgSrc}" x="22.5" y="0" width="135" height="180" preserveAspectRatio="xMidYMax meet"/>` : ''}
+    ${koSrc ? `<image class="sprite-ko" data-href="${koSrc}" x="2" y="42" width="176" height="138" preserveAspectRatio="xMidYMax meet"/>` : ''}
+    <g class="face-normal"></g><g class="face-hurt"></g><g class="face-cast"></g>
+  </svg>`;
+}
+
 function cyberInkAura(u, mainCol, subCol) {
   return `
     <!-- 黑白漫畫潑墨爆氣與霓虹閃電 (.ki-aura) -->
@@ -1400,8 +1508,8 @@ export function renderCyberHeroSvg(heroId, gender = 'm', opts = {}) {
     return `
     <svg viewBox="0 0 180 180" width="100%" height="100%" class="${cls}" aria-label="${meta.short || heroId}">
       <image class="sprite-main" href="${src}" x="22.5" y="0" width="135" height="180" preserveAspectRatio="xMidYMax meet"/>
-      ${dmgSrc ? `<image class="sprite-dmg" href="${dmgSrc}" x="22.5" y="0" width="135" height="180" preserveAspectRatio="xMidYMax meet"/>` : ''}
-      ${koSrc ? `<image class="sprite-ko" href="${koSrc}" x="2" y="42" width="176" height="138" preserveAspectRatio="xMidYMax meet"/>` : ''}
+      ${dmgSrc ? `<image class="sprite-dmg" data-href="${dmgSrc}" x="22.5" y="0" width="135" height="180" preserveAspectRatio="xMidYMax meet"/>` : ''}
+      ${koSrc ? `<image class="sprite-ko" data-href="${koSrc}" x="2" y="42" width="176" height="138" preserveAspectRatio="xMidYMax meet"/>` : ''}
       <g class="face-normal"></g><g class="face-hurt"></g><g class="face-cast"></g>
     </svg>`;
   }
@@ -1931,6 +2039,14 @@ export function getHero(id, artStyle = 'style1') {
       svg: (gender = base.defaultGender || 'm', opts) => renderCyberHeroSvg(base.id, gender, opts)
     };
   }
+  if (SHONEN_SPRITE_ASSETS[base.id]) {
+    return {
+      ...base,
+      isShonen: true,
+      hasHiResArt: true,
+      svg: (gender = base.defaultGender || 'm', opts) => renderShonenHeroSvg(base.id, gender, opts)
+    };
+  }
   return base;
 }
 
@@ -2065,7 +2181,9 @@ export const CYBER_PORTRAIT_VIEWBOX = {
 };
 
 export function renderHeroPortraitSvg(hero, gender = 'm') {
-  const hiRes = hero.isCyber ? CYBER_SPRITE_ASSETS[hero.id] : null;
+  const hiRes = hero.isCyber
+    ? CYBER_SPRITE_ASSETS[hero.id]
+    : (hero.isShonen ? SHONEN_SPRITE_ASSETS[hero.id] : null);
   const vb = hiRes
     ? (gender === 'f' ? hiRes.portraitVbF : hiRes.portraitVbM)
     : (hero.isCyber
@@ -2080,13 +2198,16 @@ export function renderHeroPortraitSvg(hero, gender = 'm') {
 /* ================= 專屬必殺特寫動作插畫（每位英雄獨立大招變身／武器爆發構圖！） ================= */
 export function renderSuperCutinSvg(hero, gender = 'm', mode = 'attack') {
   const u = ++_heroSvgUid;
-  const hiRes = hero.isCyber ? CYBER_SPRITE_ASSETS[hero.id] : null;
+  const hiRes = hero.isCyber
+    ? CYBER_SPRITE_ASSETS[hero.id]
+    : (hero.isShonen ? SHONEN_SPRITE_ASSETS[hero.id] : null);
   const cutinSrc = hiRes
     ? (gender === 'f' ? (hiRes.cutinF || hiRes.cutinM || hiRes.cutin) : (hiRes.cutinM || hiRes.cutin))
     : null;
   if (cutinSrc && mode !== 'heal') {
+    const styleCls = hero.isCyber ? 'cyber-hires-cutin' : 'shonen-hires-cutin';
     return `
-    <svg viewBox="0 0 320 180" width="100%" height="100%" class="hero-manga-svg cutin-action-svg cyber-hires-cutin" aria-label="${hero.short} 必殺特寫">
+    <svg viewBox="0 0 320 180" width="100%" height="100%" class="hero-manga-svg cutin-action-svg ${styleCls}" aria-label="${hero.short} 必殺特寫">
       <image href="${cutinSrc}" x="0" y="0" width="320" height="180" preserveAspectRatio="xMidYMid slice"/>
     </svg>`;
   }
@@ -2301,4 +2422,39 @@ export function renderBattleHeroSvg(hero, gender) {
   const raw = hero.svg(gender, { includeStates: true });
   const layers = buildHeroDamageLayers(hero, gender);
   return raw.replace('</svg>', layers + '</svg>');
+}
+
+const _preloadedSpriteUrls = new Set();
+
+export function preloadHeroSprites(hero, gender = 'm') {
+  if (typeof Image === 'undefined' || !hero) return;
+  const hiRes = hero.isCyber
+    ? CYBER_SPRITE_ASSETS[hero.id]
+    : (hero.isShonen ? SHONEN_SPRITE_ASSETS[hero.id] : null);
+  if (!hiRes) return;
+  const isF = gender === 'f';
+  const urls = [
+    isF ? hiRes.f : hiRes.m,
+    isF ? hiRes.dmgF : hiRes.dmgM,
+    isF ? hiRes.koF : hiRes.koM,
+    isF ? (hiRes.cutinF || hiRes.cutinM) : hiRes.cutinM
+  ];
+  for (const url of urls) {
+    if (!url || _preloadedSpriteUrls.has(url)) continue;
+    _preloadedSpriteUrls.add(url);
+    const img = new Image();
+    img.src = url;
+  }
+}
+
+export function hydrateBattleSprites(root = typeof document !== 'undefined' ? document : null) {
+  if (!root || typeof root.querySelectorAll !== 'function') return;
+  const nodes = root.querySelectorAll('image[data-href]');
+  for (const el of nodes) {
+    const src = el.getAttribute('data-href');
+    if (src) {
+      el.setAttribute('href', src);
+      el.removeAttribute('data-href');
+    }
+  }
 }

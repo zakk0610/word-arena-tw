@@ -34,7 +34,7 @@ export function renderHeroBalanceTab() {
         <label>🛡️ 防禦%
           <input type="number" min="0" max="50" step="1" data-hero="${h.id}" data-stat="def" value="${st.def}" />
         </label>
-        <label>💚 法術補血
+        <label>💚 補血
           <input type="number" min="100" max="1000" step="10" data-hero="${h.id}" data-stat="mag" value="${st.mag}" />
         </label>
         <label>⚡ 必殺傷害
@@ -91,10 +91,13 @@ export function renderTeacherWordbanks() {
   allWbs.forEach(wb => {
     const btn = document.createElement('button');
     btn.className = 'wb-item' + (wb.id === ctx.editingWbId ? ' selected' : '');
+    const kindMeta = wb.kind === 'clock'
+      ? '認識時鐘'
+      : (wb.kind === 'math' ? '隨機出題' : `${wb.words.length} 字`);
     btn.innerHTML = `
       <div>
         <span class="wb-name">${escapeHtml(wb.name)}</span>
-        <span class="wb-meta">${wb.words.length} 字 · ${wb.builtin ? '內建（唯讀）' : '自訂'}</span>
+        <span class="wb-meta">${kindMeta} · ${wb.builtin ? '內建（唯讀）' : '自訂'}</span>
       </div>
       <span class="badge">${escapeHtml(gradeLabel(wb.grade))}</span>
     `;
@@ -112,7 +115,7 @@ export function loadWordbankIntoEditor(id) {
   const wb = state.wordbanks.find(w => w.id === id) || state.wordbanks[0];
   if (!wb) return;
   ctx.editingWbId = wb.id;
-  $('editor-heading').textContent = wb.builtin ? '檢視內建題庫（想修改請點右側「複製一份來改」）' : '編輯自訂題庫';
+  $('editor-heading').textContent = wb.builtin ? '內建題庫（唯讀，點右側「複製編輯」可修改）' : '編輯自訂題庫';
   $('ed-wb-name').value = wb.name;
   $('ed-wb-grade').value = wb.grade;
   $('ed-wb-raw').value = wb.words.map(w => `${w.en}\t${w.zh}${w.star ? ' *' : ''}`).join('\n');

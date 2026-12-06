@@ -39,7 +39,7 @@
       <div>
         <h1 class="hero-title" id="home-hero-title">雙人同螢幕對決！<br />晴空熱血言靈武道會</h1>
         <p class="hero-desc" id="home-hero-desc">
-          左右同時答題出招！連擊集滿能量釋放必殺技或鬥氣回復，支援雙人同螢幕對戰與單人挑戰 AI。
+          左右同時搶答出招！連擊集滿能量放必殺技或補血，雙人對決、單人闖關都好玩。
         </p>
         <div class="cta-row">
           <button class="btn-primary" id="btn-start-setup">⚔️ 開始對戰</button>
@@ -48,7 +48,7 @@
         <div class="meta-strip">
           <span class="meta-chip">📘 內建大班～國中英語＋數學時鐘</span>
           <span class="meta-chip">🎵 原創配樂＋標準英語發音</span>
-          <span class="meta-chip">🖐️ 平板／大屏雙人同時點按</span>
+          <span class="meta-chip">🖐️ 平板／大螢幕雙人同時點按</span>
           <span class="meta-chip">📋 Excel 兩欄貼上自訂題庫</span>
         </div>
       </div>
@@ -57,15 +57,15 @@
 
     <section class="quick-grid">
       <article class="info-card">
-        <h3 id="home-card1-title">⚡ 連擊集能・必殺與回復</h3>
-        <p id="home-card1-desc">連續答對傷害更高！答錯會顯示記憶卡並「錯題再考」，集滿能量可放必殺技或鬥氣補血。</p>
+        <h3 id="home-card1-title">⚡ 連擊集能・必殺與補血</h3>
+        <p id="home-card1-desc">連續答對傷害更高！答錯會顯示記憶卡並「錯題再考」，集滿能量可放必殺技或補血。</p>
       </article>
       <article class="info-card">
         <h3 id="home-card2-title">⚙️ 題庫與規則自由設定</h3>
         <p id="home-card2-desc">可調重點單字機率、左右讓分、聽音題型、輪流作答，並設有 4 位數密碼鎖。</p>
       </article>
       <article class="info-card">
-        <h3 id="home-card3-title">🏅 班級名單與學習統計（選配）</h3>
+        <h3 id="home-card3-title">🏅 班級名單與學習統計</h3>
         <p id="home-card3-desc">免註冊直接開打；開啟班級名單後點選名字即可統計勝場與錯字，課後一鍵匯出 Excel 報表！</p>
       </article>
     </section>
@@ -92,7 +92,6 @@
           <span>📚 選擇題庫（可複選）</span>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="icon-btn" id="btn-split-wb" title="開啟後 1P 與 2P 可考不同題庫（例如英文配數學）">👨‍👩‍👧‍👦 左右分開選題</button>
-            <button class="icon-btn" id="btn-setup-manage-wb">＋ 管理題庫</button>
           </div>
         </div>
         <div class="split-wb-tabs hidden" id="split-wb-tabs">
@@ -113,12 +112,6 @@
         <div class="panel-title">
           <span>🎛️ 對戰規則</span>
           <span class="badge gold" id="policy-summary-badge">雙人 · 同時搶答</span>
-        </div>
-
-        <span class="field-label">風格</span>
-        <div class="pill-group" id="setup-artstyle">
-          <button class="pill" data-val="style1">☀️ 熱血王道</button>
-          <button class="pill" data-val="style2">⚡ 賽博漫畫</button>
         </div>
 
         <span class="field-label">遊玩方式</span>
@@ -291,7 +284,7 @@
           <div class="policy-row">
             <div>
               <strong>🔥 錯題再考機制</strong>
-              <span class="policy-hint">答錯或超時的單字會在間隔至少 2 題後再次出現，答對可 +2 能量並補血 +80</span>
+              <span class="policy-hint">答錯或超時的題目會在間隔至少 2 題後再次出現，答對可 +2 能量並補血 +80</span>
             </div>
             <button class="switch" id="pol-review"></button>
           </div>
@@ -303,8 +296,8 @@
             </div>
             <select class="select-input" id="pol-star-weight" style="width:124px;">
               <option value="1">一般</option>
-              <option value="2">優先 2倍</option>
-              <option value="3">最優先 3倍</option>
+              <option value="2">優先 2 倍</option>
+              <option value="3">最優先 3 倍</option>
             </select>
           </div>
 
@@ -355,7 +348,7 @@
           <div class="policy-row">
             <div>
               <strong>集滿必殺能量所需題數</strong>
-              <span class="policy-hint">集滿即可選擇發動必殺技攻擊或法術補血</span>
+              <span class="policy-hint">集滿即可選擇發動必殺技攻擊或補血</span>
             </div>
             <select class="select-input" id="pol-super-req" style="width:110px;">
               <option value="3">3 題</option>
@@ -371,14 +364,14 @@
             </div>
             <div style="display:flex; gap:6px;">
               <select class="select-input" id="pol-p1-bonus-time" style="width:102px;">
-                <option value="0">思考 +0秒</option>
-                <option value="3">思考 +3秒</option>
-                <option value="5">思考 +5秒</option>
+                <option value="0">思考 +0 秒</option>
+                <option value="3">思考 +3 秒</option>
+                <option value="5">思考 +5 秒</option>
               </select>
               <select class="select-input" id="pol-p1-dmg-mult" style="width:104px;">
-                <option value="0.8">傷害 0.8倍</option>
-                <option value="1">傷害 1.0倍</option>
-                <option value="1.25">傷害 1.25倍</option>
+                <option value="0.8">傷害 0.8 倍</option>
+                <option value="1">傷害 1.0 倍</option>
+                <option value="1.25">傷害 1.25 倍</option>
               </select>
             </div>
           </div>
@@ -390,14 +383,14 @@
             </div>
             <div style="display:flex; gap:6px;">
               <select class="select-input" id="pol-p2-bonus-time" style="width:102px;">
-                <option value="0">思考 +0秒</option>
-                <option value="3">思考 +3秒</option>
-                <option value="5">思考 +5秒</option>
+                <option value="0">思考 +0 秒</option>
+                <option value="3">思考 +3 秒</option>
+                <option value="5">思考 +5 秒</option>
               </select>
               <select class="select-input" id="pol-p2-dmg-mult" style="width:104px;">
-                <option value="0.8">傷害 0.8倍</option>
-                <option value="1">傷害 1.0倍</option>
-                <option value="1.25">傷害 1.25倍</option>
+                <option value="0.8">傷害 0.8 倍</option>
+                <option value="1">傷害 1.0 倍</option>
+                <option value="1.25">傷害 1.25 倍</option>
               </select>
             </div>
           </div>
@@ -424,7 +417,7 @@
           <button class="icon-btn" id="btn-reset-hero-stats">↺ 恢復預設數值</button>
         </div>
         <p style="font-size:13px; color:var(--text-sub); margin:0;">
-          每位英雄各有定位：<strong>❤️ 血量</strong>（會隨對戰血量模式調整）、<strong>⚔️ 攻擊</strong>（一般攻擊倍率）、<strong>🛡️ 防禦</strong>（一般攻擊減傷）、<strong>💚 補血</strong>（法術補血量）、<strong>⚡ 必殺技</strong>（無視防禦的必殺傷害）。可依需求自由調整。
+          每位英雄各有定位：<strong>❤️ 血量</strong>（會隨對戰血量模式調整）、<strong>⚔️ 攻擊</strong>（一般攻擊倍率）、<strong>🛡️ 防禦</strong>（一般攻擊減傷）、<strong>💚 補血</strong>（補血量）、<strong>⚡ 必殺技</strong>（無視防禦的必殺傷害）。可依需求自由調整。
         </p>
       </div>
       <div class="hero-edit-grid" id="hero-edit-grid"></div>
@@ -535,7 +528,6 @@
           <div class="fighter-svg-box" id="fighter-svg-p1"></div>
         </div>
         <div class="fighter-wrap p2" id="fighter-p2">
-          <div class="boss-badge" id="boss-badge-p2">👹 魔王級 AI</div>
           <div class="fighter-aura"></div>
           <div class="fighter-svg-box" id="fighter-svg-p2"></div>
         </div>
@@ -552,7 +544,7 @@
         <div class="cutin-copy">
           <span class="cutin-en" id="cutin-en">INFERNO RUSH</span>
           <span class="cutin-title" id="cutin-title">⚡ 爆炎連擊拳！</span>
-          <span class="cutin-sub" id="cutin-sub">烈焰直擊 · 無視防禦破盾傷害</span>
+          <span class="cutin-sub" id="cutin-sub">烈焰破防直擊</span>
         </div>
         <span class="cutin-sfx hidden" id="cutin-sfx">燃!!</span>
       </div>
@@ -596,7 +588,7 @@
       <div class="quiz-side p2" id="quiz-side-p2">
         <div class="super-dock hidden" id="super-dock-p2">
           <button class="super-trigger p2" id="btn-super-atk-p2">⚡ 必殺攻擊 300傷 [P]</button>
-          <button class="super-trigger heal" id="btn-super-heal-p2">💚 補血 +350 [ [ ]</button>
+          <button class="super-trigger heal" id="btn-super-heal-p2">💚 補血 +350 ([)</button>
         </div>
         <div class="quiz-side-head">
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
@@ -617,7 +609,7 @@
     </div>
 
     <div class="battle-footer-hint" id="battle-footer-hint">
-      雙人對戰 ｜ 1P：A/S/D/F，滿能量 Q 必殺 / W·E 補血 ｜ 2P：J/K/L/;，滿能量 P 必殺 / [ 鍵補血
+      雙人對戰 ｜ 1P：A/S/D/F，滿能量 Q 必殺 / W/E 補血 ｜ 2P：J/K/L/;，滿能量 P 必殺 / [ 鍵補血
     </div>
   </section>
 
@@ -646,7 +638,6 @@
           <button class="btn-secondary" id="btn-res-home" style="padding:10px 14px; font-size:13.5px;">🏠 返回首頁</button>
         </div>
       </div>
-      <div class="res-tip-bar hidden" id="res-tip-bar">🔍 點擊或懸停下方欄位可看說明，或點右上「🔍 欄位說明」。</div>
       <div class="res-glossary hidden" id="res-glossary">
         <div class="res-glossary-head">
           <strong>🔍 結算欄位與徽章說明</strong>
@@ -656,12 +647,12 @@
           <div><strong>👑 榮譽稱號</strong>：依本局表現自動頒發的亮點稱號（勝敗雙方都會獲得肯定）。</div>
           <div><strong>⚡ 閃電暴擊</strong>：1.8 秒內快速答對，該次攻擊傷害變為 1.25 倍。</div>
           <div><strong>🌟 黃金加倍題</strong>：答對黃金加倍題，傷害變為 1.8 倍並直接 +2 能量。</div>
-          <div><strong>⚔️ 錯題再考</strong>：本局答錯的單字稍後再考答對，額外 +2 能量並補血 +80。</div>
+          <div><strong>⚔️ 錯題再考</strong>：本局答錯的題目稍後再考答對，額外 +2 能量並補血 +80。</div>
           <div><strong>✨ 暴擊回血</strong>：補血時 10% 機率觸發奇蹟暴擊，補血量變成 1.5 倍。</div>
           <div><strong>🛡️ 護盾保命</strong>：保命護盾擋下致命一擊，保留 1 滴血並瞬間集滿能量反攻。</div>
           <div><strong>答對題數 / 最快答題</strong>：本局答對總題數，以及單題最快答對的秒數。</div>
           <div><strong>最高連擊稱號</strong>：本局連續答對不斷線的最高次數（依連擊數分 6 階稱號）。</div>
-          <div><strong>📝 本局答錯單字</strong>：點擊任一錯字卡片可直接播放標準英語發音，方便複習！</div>
+          <div><strong>📝 本局錯題</strong>：點擊任一錯題卡片可聽發音複習！</div>
         </div>
       </div>
       <div class="result-grid" id="res-grid"></div>

@@ -408,20 +408,20 @@
 }
 
 @keyframes stageShake5 {
-  0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); filter: brightness(1); }
-  14% { transform: translate(-19px, 10px) scale(1.022) rotate(-0.95deg); filter: brightness(1.18); }
-  30% { transform: translate(18px, -11px) scale(1.018) rotate(0.9deg); filter: brightness(1.08); }
-  48% { transform: translate(-14px, -7px) scale(1.014) rotate(-0.6deg); filter: brightness(1.04); }
+  0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+  14% { transform: translate(-19px, 10px) scale(1.022) rotate(-0.95deg); }
+  30% { transform: translate(18px, -11px) scale(1.018) rotate(0.9deg); }
+  48% { transform: translate(-14px, -7px) scale(1.014) rotate(-0.6deg); }
   68% { transform: translate(11px, 7px) scale(1.008) rotate(0.45deg); }
   85% { transform: translate(-6px, -3px) scale(1.003) rotate(-0.2deg); }
 }
 
 @keyframes stageShake6 {
-  0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); filter: brightness(1) saturate(1); }
-  10% { transform: translate(-24px, 13px) scale(1.032) rotate(-1.45deg); filter: brightness(1.32) saturate(1.35); }
-  24% { transform: translate(23px, -14px) scale(1.026) rotate(1.35deg); filter: brightness(1.18) saturate(1.25); }
-  38% { transform: translate(-19px, -10px) scale(1.022) rotate(-1.05deg); filter: brightness(1.12) saturate(1.18); }
-  54% { transform: translate(16px, 10px) scale(1.016) rotate(0.85deg); filter: brightness(1.08); }
+  0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+  10% { transform: translate(-24px, 13px) scale(1.032) rotate(-1.45deg); }
+  24% { transform: translate(23px, -14px) scale(1.026) rotate(1.35deg); }
+  38% { transform: translate(-19px, -10px) scale(1.022) rotate(-1.05deg); }
+  54% { transform: translate(16px, 10px) scale(1.016) rotate(0.85deg); }
   70% { transform: translate(-11px, 6px) scale(1.01) rotate(-0.5deg); }
   85% { transform: translate(7px, -4px) scale(1.004) rotate(0.25deg); }
 }

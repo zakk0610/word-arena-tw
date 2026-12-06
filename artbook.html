@@ -1466,7 +1466,10 @@
           <a class="nav-pill" href="#hero-omega">隱藏角色</a>
         </div>
       </div>
-      <a class="nav-play-btn" href="https://zakk0610.github.io/word-arena-tw/" target="_blank" rel="noopener">進入遊戲</a>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+        <a class="nav-pill" href="artbook-shonen.html" style="border:1px solid var(--line-strong);color:var(--accent-brass);">☀️ 熱血設定集</a>
+        <a class="nav-play-btn" href="https://zakk0610.github.io/word-arena-tw/" target="_blank" rel="noopener">進入遊戲</a>
+      </div>
     </div>
   </nav>
 
@@ -1677,7 +1680,7 @@
         <a class="btn-primary" href="https://zakk0610.github.io/word-arena-tw/" target="_blank" rel="noopener">立即開啟決鬥場 →</a>
         <a class="btn-ghost" href="https://github.com/zakk0610/word-arena-tw" target="_blank" rel="noopener">前往 GitHub 專案</a>
       </div>
-      <p class="closing-sub">瀏覽器免下載即玩 · 支援雙人同屏對戰與 AI 單人挑戰</p>
+      <p class="closing-sub">瀏覽器免下載即玩 · 支援雙人同螢幕對戰與 AI 單人挑戰</p>
     </section>
 
     <footer class="site-footer">
@@ -2336,7 +2339,7 @@
 
     /* ================= ACTIVE NAV HIGHLIGHT + MOBILE AUTO-CENTER ================= */
     const navLinksEl = document.getElementById('navLinks');
-    const navPills = Array.from(document.querySelectorAll('.nav-pill'));
+    const navPills = Array.from(document.querySelectorAll('#navLinks .nav-pill'));
     const observedSections = navPills
       .map((a) => document.querySelector(a.getAttribute('href')))
       .filter(Boolean);
