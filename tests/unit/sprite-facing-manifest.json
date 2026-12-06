@@ -1,0 +1,314 @@
+{
+  "assets/shonen/blaze_dmg_f.webp": {
+    "facing": "right",
+    "sha256": "250bf2a593ec7551"
+  },
+  "assets/shonen/blaze_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "5bf9cd881ea23301"
+  },
+  "assets/shonen/blaze_f.webp": {
+    "facing": "right",
+    "sha256": "5406822aa4b760e9"
+  },
+  "assets/shonen/blaze_ko_f.webp": {
+    "facing": "right",
+    "sha256": "ed68937e066cb522"
+  },
+  "assets/shonen/blaze_ko_m.webp": {
+    "facing": "right",
+    "sha256": "e288b3ab84ef0cab"
+  },
+  "assets/shonen/blaze_m.webp": {
+    "facing": "right",
+    "sha256": "038366264e7b813e"
+  },
+  "assets/shonen/frost_dmg_f.webp": {
+    "facing": "right",
+    "sha256": "c475febe10787b9e"
+  },
+  "assets/shonen/frost_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "eb906de0a6f1bced"
+  },
+  "assets/shonen/frost_f.webp": {
+    "facing": "right",
+    "sha256": "c42336c140bb4571"
+  },
+  "assets/shonen/frost_ko_f.webp": {
+    "facing": "right",
+    "sha256": "2f5d7e66e204155a"
+  },
+  "assets/shonen/frost_ko_m.webp": {
+    "facing": "right",
+    "sha256": "23c25f497e54918a"
+  },
+  "assets/shonen/frost_m.webp": {
+    "facing": "right",
+    "sha256": "5810a1798092932b"
+  },
+  "assets/shonen/nova_dmg_f.webp": {
+    "facing": "right",
+    "sha256": "bc0ae49ab82c1a6e"
+  },
+  "assets/shonen/nova_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "e0e089a3efa4a852"
+  },
+  "assets/shonen/nova_f.webp": {
+    "facing": "right",
+    "sha256": "76b8dfa746bb455a"
+  },
+  "assets/shonen/nova_ko_f.webp": {
+    "facing": "right",
+    "sha256": "ccf57cbf3b8aab6a"
+  },
+  "assets/shonen/nova_ko_m.webp": {
+    "facing": "right",
+    "sha256": "cfa0bb90a0bf340c"
+  },
+  "assets/shonen/nova_m.webp": {
+    "facing": "right",
+    "sha256": "836fcebb77b2c834"
+  },
+  "assets/shonen/omega_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "7e74c4334ea87d52"
+  },
+  "assets/shonen/omega_ko_m.webp": {
+    "facing": "right",
+    "sha256": "534e8d737619b863"
+  },
+  "assets/shonen/omega_m.webp": {
+    "facing": "right",
+    "sha256": "14392ffd1ce7d5c3"
+  },
+  "assets/shonen/sylvia_dmg_f.webp": {
+    "facing": "right",
+    "sha256": "6ed32dabaf0e7882"
+  },
+  "assets/shonen/sylvia_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "2197f95896d13a88"
+  },
+  "assets/shonen/sylvia_f.webp": {
+    "facing": "right",
+    "sha256": "7c48bf3e87780644"
+  },
+  "assets/shonen/sylvia_ko_f.webp": {
+    "facing": "right",
+    "sha256": "798ff070962484e6"
+  },
+  "assets/shonen/sylvia_ko_m.webp": {
+    "facing": "right",
+    "sha256": "8f245ea65a483ed3"
+  },
+  "assets/shonen/sylvia_m.webp": {
+    "facing": "right",
+    "sha256": "1eeb2807bbba9ccf"
+  },
+  "assets/shonen/titan_dmg_f.webp": {
+    "facing": "right",
+    "sha256": "c95873f8e7653356"
+  },
+  "assets/shonen/titan_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "1126cce219d20b80"
+  },
+  "assets/shonen/titan_f.webp": {
+    "facing": "right",
+    "sha256": "06e1100e5ed00e86"
+  },
+  "assets/shonen/titan_ko_f.webp": {
+    "facing": "right",
+    "sha256": "06e94f840fd131c0"
+  },
+  "assets/shonen/titan_ko_m.webp": {
+    "facing": "right",
+    "sha256": "c5dae29284819bab"
+  },
+  "assets/shonen/titan_m.webp": {
+    "facing": "right",
+    "sha256": "6b159c993219c600"
+  },
+  "assets/shonen/volt_dmg_f.webp": {
+    "facing": "right",
+    "sha256": "554d04952b08ae26"
+  },
+  "assets/shonen/volt_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "ba9318deb88514d1"
+  },
+  "assets/shonen/volt_f.webp": {
+    "facing": "right",
+    "sha256": "6e43e09629f8e35d"
+  },
+  "assets/shonen/volt_ko_f.webp": {
+    "facing": "right",
+    "sha256": "7db5c43acaa9d3e1"
+  },
+  "assets/shonen/volt_ko_m.webp": {
+    "facing": "right",
+    "sha256": "51ab80c1c1140441"
+  },
+  "assets/shonen/volt_m.webp": {
+    "facing": "right",
+    "sha256": "a36d1982204e725a"
+  },
+  "assets/cyber/blaze_dmg_f.webp": {
+    "facing": "right",
+    "sha256": "17e09a6b77739c35"
+  },
+  "assets/cyber/blaze_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "a130d16a64734916"
+  },
+  "assets/cyber/blaze_f.webp": {
+    "facing": "right",
+    "sha256": "fc3ef3b1619134b6"
+  },
+  "assets/cyber/blaze_ko_f.webp": {
+    "facing": "right",
+    "sha256": "5710833d930d6f99"
+  },
+  "assets/cyber/blaze_ko_m.webp": {
+    "facing": "right",
+    "sha256": "d55993c80ed677d3"
+  },
+  "assets/cyber/blaze_m.webp": {
+    "facing": "right",
+    "sha256": "2786c994f84f9132"
+  },
+  "assets/cyber/frost_dmg_f.webp": {
+    "facing": "right",
+    "sha256": "9e4abed2268c93e1"
+  },
+  "assets/cyber/frost_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "9a89bf35110c2e0e"
+  },
+  "assets/cyber/frost_f.webp": {
+    "facing": "right",
+    "sha256": "580248864a1a36dd"
+  },
+  "assets/cyber/frost_ko_f.webp": {
+    "facing": "right",
+    "sha256": "3157bbfcc638062c"
+  },
+  "assets/cyber/frost_ko_m.webp": {
+    "facing": "right",
+    "sha256": "7fdf85ed6f962a2c"
+  },
+  "assets/cyber/frost_m.webp": {
+    "facing": "right",
+    "sha256": "a923ccac2d07a6b2"
+  },
+  "assets/cyber/mecha_dmg.webp": {
+    "facing": "right",
+    "sha256": "b409d633e73f1771"
+  },
+  "assets/cyber/mecha_ko.webp": {
+    "facing": "right",
+    "sha256": "798063064ae7fd69"
+  },
+  "assets/cyber/mecha_stand.webp": {
+    "facing": "right",
+    "sha256": "23dae5fe528efab7"
+  },
+  "assets/cyber/nova_dmg_f.webp": {
+    "facing": "right",
+    "sha256": "efe644b5e1a6e266"
+  },
+  "assets/cyber/nova_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "19b83e18e7f008c7"
+  },
+  "assets/cyber/nova_f.webp": {
+    "facing": "right",
+    "sha256": "8548002d7f341810"
+  },
+  "assets/cyber/nova_ko_f.webp": {
+    "facing": "right",
+    "sha256": "8e2e5e3ac52a3c97"
+  },
+  "assets/cyber/nova_ko_m.webp": {
+    "facing": "right",
+    "sha256": "f6063a16b751ea98"
+  },
+  "assets/cyber/nova_m.webp": {
+    "facing": "right",
+    "sha256": "a4ae77fb65358f53"
+  },
+  "assets/cyber/sylvia_dmg_f.webp": {
+    "facing": "right",
+    "sha256": "06e12ab24d1ec3cd"
+  },
+  "assets/cyber/sylvia_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "45fc78832ce168b6"
+  },
+  "assets/cyber/sylvia_f.webp": {
+    "facing": "right",
+    "sha256": "fea0aae339b4de3e"
+  },
+  "assets/cyber/sylvia_ko_f.webp": {
+    "facing": "right",
+    "sha256": "19310446eff647ac"
+  },
+  "assets/cyber/sylvia_ko_m.webp": {
+    "facing": "right",
+    "sha256": "6778b219f9dea5e6"
+  },
+  "assets/cyber/sylvia_m.webp": {
+    "facing": "right",
+    "sha256": "e8770a100a35fbf1"
+  },
+  "assets/cyber/titan_dmg_f.webp": {
+    "facing": "right",
+    "sha256": "ed179683320de38c"
+  },
+  "assets/cyber/titan_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "3c7c0bcd37668ab3"
+  },
+  "assets/cyber/titan_f.webp": {
+    "facing": "right",
+    "sha256": "fad2b7afa74ad3f5"
+  },
+  "assets/cyber/titan_ko_f.webp": {
+    "facing": "right",
+    "sha256": "ef811f89e1fb8866"
+  },
+  "assets/cyber/titan_ko_m.webp": {
+    "facing": "right",
+    "sha256": "c5055d2ab9a4f551"
+  },
+  "assets/cyber/titan_m.webp": {
+    "facing": "right",
+    "sha256": "4c406c93e71f6c8b"
+  },
+  "assets/cyber/volt_dmg_f.webp": {
+    "facing": "right",
+    "sha256": "5f5308f33561ac5c"
+  },
+  "assets/cyber/volt_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "eb0cecbbefb67fcf"
+  },
+  "assets/cyber/volt_f.webp": {
+    "facing": "right",
+    "sha256": "5850e9cacba435c3"
+  },
+  "assets/cyber/volt_ko_f.webp": {
+    "facing": "right",
+    "sha256": "32d3e164ea64b902"
+  },
+  "assets/cyber/volt_ko_m.webp": {
+    "facing": "right",
+    "sha256": "33fca50888555812"
+  },
+  "assets/cyber/volt_m.webp": {
+    "facing": "right",
+    "sha256": "1fca4b1829cb2ac2"
+  }
+}
