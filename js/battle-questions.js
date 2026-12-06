@@ -1,9 +1,8 @@
 /* ================= BATTLE SHUFFLE BAG & QUESTION RENDERING ================= */
 import { generateMathQuestion, generateClockQuestion, renderClockSvg } from './wordbanks.js';
 import { ctx, getEffectiveTimeLimit, isAudioQuestion } from './state.js';
-import { unlockAudio, speakWord, speakZh } from './audio.js';
+import { unlockAudio, SFX, speakWord, speakZh } from './audio.js';
 import { $, escapeHtml, shuffle } from './ui.js';
-import { scheduleBattleTimer } from './battle-timers.js';
 import { handleAnswer } from './battle-combat.js';
 
 /* ================= SHUFFLE BAG & QUESTIONS ================= */
@@ -102,6 +101,80 @@ function resetQuestionTimer(battle, pl) {
   pl.activePointerId = null;
 }
 
+export function syncSoloQuizHeader() {
+  const battle = ctx.battle;
+  const isSolo = !!(battle && battle.solo);
+  const hintBtn = $('btn-solo-hint');
+  const bossPill = $('boss-charge-p1');
+
+  if (bossPill) {
+    bossPill.classList.toggle('hidden', !(isSolo && battle.solo.bossCharged));
+  }
+  if (hintBtn) {
+    hintBtn.classList.toggle('hidden', !isSolo);
+    if (isSolo) {
+      const q = battle.players[1]?.currentQ;
+      const canUse = battle.active
+        && !battle.paused
+        && !battle.ended
+        && !battle.superFreeze
+        && !battle.solo.awaitingContinue
+        && battle.solo.hintsLeft > 0
+        && q
+        && !q.answered
+        && !q.hintUsed
+        && Array.isArray(q.choices)
+        && q.choices.length >= 4;
+      hintBtn.textContent = `💡 提示 ×${battle.solo.hintsLeft}`;
+      hintBtn.disabled = !canUse;
+    }
+  }
+  if (isSolo && $('qlabel-p1')) {
+    const p1 = battle.players[1];
+    const baseName = p1?.rawName
+      ? `1P · ${p1.stats?.zakkBuff ? '👑 ' : ''}${p1.rawName}`
+      : '🔥 1P';
+    if (battle.solo.isDrill) {
+      $('qlabel-p1').textContent = `${baseName} · 剩 ${battle.solo.drillRemaining.length} 題`;
+    } else if (battle.solo.seenWords && battle.solo.seenWords.size > 0) {
+      $('qlabel-p1').textContent = `${baseName} · 已練 ${battle.solo.seenWords.size} 字`;
+    } else {
+      $('qlabel-p1').textContent = baseName;
+    }
+  }
+}
+
+export function useSoloHint() {
+  const battle = ctx.battle;
+  if (!battle || !battle.solo || !battle.active || battle.paused || battle.ended || battle.superFreeze) return false;
+  if (battle.solo.awaitingContinue || battle.solo.hintsLeft <= 0) return false;
+  const pl = battle.players[1];
+  const q = pl?.currentQ;
+  if (!q || q.answered || q.hintUsed || !Array.isArray(q.choices) || q.choices.length < 4) return false;
+
+  const wrongIdxs = [];
+  for (let i = 0; i < q.choices.length; i++) {
+    if (i !== q.correctIdx) wrongIdxs.push(i);
+  }
+  shuffle(wrongIdxs);
+  const toElim = new Set(wrongIdxs.slice(0, 2));
+  const grid = $('options-p1');
+  if (grid) {
+    grid.querySelectorAll('.opt-btn').forEach((btn, idx) => {
+      if (toElim.has(idx)) {
+        btn.classList.add('opt-eliminated');
+        btn.disabled = true;
+      }
+    });
+  }
+  q.hintUsed = true;
+  q.eliminated = toElim;
+  battle.solo.hintsLeft = Math.max(0, battle.solo.hintsLeft - 1);
+  SFX.uiPop();
+  syncSoloQuizHeader();
+  return true;
+}
+
 export function nextQuestion(side) {
   const battle = ctx.battle;
   if (!battle || battle.ended) return;
@@ -111,7 +184,33 @@ export function nextQuestion(side) {
   let isReview = false;
   let isGolden = false;
 
-  // #6 錯題復仇：至少間隔 2 題後以高回饋「錯題復仇」回歸
+  // 單人錯字特訓收尾關：只抽尚未答對的錯字，干擾項從原題庫補足
+  if (side === 1 && battle.solo?.isDrill && battle.solo.drillRemaining.length > 0) {
+    const rem = battle.solo.drillRemaining;
+    let pickIdx = 0;
+    if (rem.length > 1 && pl.currentQ?.word?.en && rem[0].en === pl.currentQ.word.en) {
+      pickIdx = 1;
+    }
+    const word = rem[pickIdx];
+    if (word.isMath) {
+      const mq = rebuildMathReviewQuestion(word);
+      pl.currentQ = { ...mq, dir: 'math', isReview: true, isGolden: false };
+      resetQuestionTimer(battle, pl);
+      renderQuestion(side);
+      return;
+    }
+    if (word.isClock) {
+      const cq = generateClockQuestion(word.clockDir || resolveClockDir(pl), word);
+      pl.currentQ = { ...cq, dir: cq.clockDir, isReview: true, isGolden: false };
+      resetQuestionTimer(battle, pl);
+      renderQuestion(side);
+      return;
+    }
+    buildAndRenderWordQuestion(pl, wb, side, word, true, false);
+    return;
+  }
+
+  // #6 錯題再考：至少間隔 2 題後以高回饋「錯題再考」回歸
   const readyReviewIdx = ctx.state.policy.wrongReview
     ? pl.reviewQueue.findIndex(item => pl.qCount >= item.readyAtQ)
     : -1;
@@ -232,12 +331,17 @@ export function renderQuestion(side) {
   const spEl = $('speak-p' + side);
   const sideBox = $('quiz-side-p' + side);
   const memEl = $('memory-card-p' + side);
-  if (memEl) memEl.classList.add('hidden');
+  if (memEl) {
+    memEl.classList.add('hidden');
+    memEl.classList.remove('solo-interactive');
+  }
 
   sideBox.classList.toggle('golden-mode', !!q.isGolden);
   sideBox.classList.toggle('revenge-mode', !!q.isReview);
   $('review-p' + side).classList.toggle('hidden', !q.isReview);
   $('golden-p' + side).classList.toggle('hidden', !q.isGolden);
+
+  const isHumanSide = side === 1 || (ctx.state.policy.playMode !== 'ai' && ctx.state.policy.playMode !== 'solo');
 
   pEl.className = 'prompt-word';
   if (q.isClock) {
@@ -249,7 +353,7 @@ export function renderQuestion(side) {
       pEl.innerHTML = `<span class="clock-digital-badge">${escapeHtml(q.word.timeStr)}</span>`;
       pEl.classList.add('prompt-clock-time');
       spEl.classList.remove('hidden');
-      if (battle.active && !battle.paused && (ctx.state.policy.autoTts || ctx.state.policy.qType === 'listen') && q.speechZh && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
+      if (battle.active && !battle.paused && (ctx.state.policy.autoTts || ctx.state.policy.qType === 'listen') && q.speechZh && isHumanSide) {
         speakZh(q.speechZh);
       }
     }
@@ -257,7 +361,7 @@ export function renderQuestion(side) {
     pEl.textContent = q.prompt;
     pEl.classList.add(q.promptStyle === 'count' ? 'prompt-count' : 'prompt-math');
     spEl.classList.toggle('hidden', !q.speechZh);
-    if (battle.active && !battle.paused && ctx.state.policy.qType === 'listen' && q.speechZh && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
+    if (battle.active && !battle.paused && ctx.state.policy.qType === 'listen' && q.speechZh && isHumanSide) {
       speakZh(q.speechZh);
     }
   } else if (q.isPicture && q.dir === 'zh2en') {
@@ -267,7 +371,7 @@ export function renderQuestion(side) {
   } else if (q.isPicture) {
     pEl.textContent = q.dir === 'listen' ? '🎧 聽發音選圖片' : q.word.en;
     spEl.classList.remove('hidden');
-    if (battle.active && !battle.paused && (q.dir === 'listen' || ctx.state.policy.autoTts) && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
+    if (battle.active && !battle.paused && (q.dir === 'listen' || ctx.state.policy.autoTts) && isHumanSide) {
       speakWord(q.word.en);
     }
   } else if (q.dir === 'en2zh') {
@@ -279,7 +383,7 @@ export function renderQuestion(side) {
   } else {
     pEl.textContent = '🎧 聽發音選答案';
     spEl.classList.remove('hidden');
-    if (battle.active && !battle.paused && (side === 1 || ctx.state.policy.playMode !== 'ai')) {
+    if (battle.active && !battle.paused && isHumanSide) {
       speakWord(q.word.en);
     }
   }
@@ -318,9 +422,10 @@ export function renderQuestion(side) {
     // TRUE MULTI-TOUCH POINTERDOWN (zero 300ms delay, tracks independent fingers per side)
     btn.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (btn.disabled || btn.classList.contains('opt-eliminated')) return;
       e.preventDefault();
       unlockAudio();
-      if (ctx.state.policy.playMode === 'ai' && side === 2) return;
+      if ((ctx.state.policy.playMode === 'ai' || ctx.state.policy.playMode === 'solo') && side === 2) return;
       pl.activePointerId = e.pointerId;
       handleAnswer(side, idx, btn);
     });
@@ -333,5 +438,7 @@ export function renderQuestion(side) {
     btn.addEventListener('pointercancel', clearPointer);
     grid.appendChild(btn);
   });
+
+  if (side === 1) syncSoloQuizHeader();
 }
 

@@ -3,7 +3,7 @@ import { renderSuperCutinSvg } from './heroes.js';
 import { renderClockSvg } from './wordbanks.js';
 import { STYLE_COPY } from './stages.js';
 import { ctx, saveState, getTurnOverdriveDmgMult } from './state.js';
-import { SFX, speakWord, speakZh } from './audio.js';
+import { unlockAudio, SFX, speakWord, speakZh } from './audio.js';
 import {
   vfxEffects,
   vfxFloats,
@@ -23,8 +23,8 @@ import {
   cancelTimerEntry,
   resetAttackAnims
 } from './battle-timers.js';
-import { nextQuestion } from './battle-questions.js';
-import { updateAllHud, advanceTurnAndSync, scheduleAiMove, maybeScheduleAiSuper, finishBattle } from './battle-hud.js';
+import { nextQuestion, syncSoloQuizHeader } from './battle-questions.js';
+import { updateAllHud, advanceTurnAndSync, scheduleAiMove, maybeScheduleAiSuper, advanceSoloStage, finishBattle } from './battle-hud.js';
 
 /* ================= COMBO, ANSWER & COMBAT RESOLUTION ================= */
 export function getComboMeta(combo) {
@@ -105,9 +105,10 @@ function triggerHitStop(flashColor = '#ffffff', x = null, y = null, durationMs =
   }
 }
 
-// #1 閃電暴擊（雙邊同規則：1.8 秒內 1.25x）＋ 幸運暴擊（15% 機率 1.5x）＋ 黃金加倍題（1.8x 傷＋+2 能量）
+// #1 閃電暴擊（對戰 1.8 秒／單人闖關 2.5 秒內 1.25x）＋ 幸運暴擊（15% 機率 1.5x）＋ 黃金加倍題（1.8x 傷＋+2 能量）
 function rollCritBonus(pl, q, elapsedMs) {
-  const speedCrit = elapsedMs <= 1800;
+  const speedWindow = ctx.battle?.solo ? 2500 : 1800;
+  const speedCrit = elapsedMs <= speedWindow;
   const luckyCrit = Math.random() < 0.15;
   let bonusMult = 1.0;
   let critTag = '';
@@ -136,7 +137,7 @@ function rollCritBonus(pl, q, elapsedMs) {
   return { speedCrit, luckyCrit, bonusMult, critTag };
 }
 
-// #6 宿敵復仇雪恥成功：+2 能量 ＋ +80 回血（10% 暴擊 +120）＋ 討伐成功移出本局未破清單！
+// #6 錯題再考成功：+2 能量 ＋ +80 回血（10% 暴擊 +120）＋ 標記已學會！
 function applyRevengeReward(pl, q, side) {
   pl.revengeHits++;
   const revHealCrit = Math.random() < 0.10;
@@ -147,7 +148,7 @@ function applyRevengeReward(pl, q, side) {
   if (revHealCrit) pl.healCrits = (pl.healCrits || 0) + 1;
   const prevWrong = pl.wrongList.find(w => w.en === q.word.en);
   if (prevWrong) prevWrong.fixed = true;
-  else pl.wrongList.push({ en: q.word.en, zh: q.word.zh, fixed: true });
+  else pl.wrongList.push({ en: q.word.en, zh: q.word.zh, fixed: true, isMath: !!q.word.isMath, isClock: !!q.word.isClock, rawWord: q.word });
   if (revHealCrit) SFX.healCrit();
   else SFX.revenge();
   spawnFloatText(
@@ -162,12 +163,28 @@ function applyRevengeReward(pl, q, side) {
 
 function speakCorrectAnswer(q, side) {
   const { policy } = ctx.state;
-  const humanSide = side === 1 || policy.playMode !== 'ai';
+  const humanSide = side === 1 || (policy.playMode !== 'ai' && policy.playMode !== 'solo');
   if (policy.autoTts && !q.isMath && !q.isClock && q.dir !== 'listen' && humanSide) {
     speakWord(q.word.en);
   } else if (policy.autoTts && q.isClock && q.clockDir === 'clock2time' && q.word?.zhFull && humanSide) {
     speakZh(q.word.zhFull);
   }
+}
+
+export function continueFromSoloMemoryCard() {
+  const battle = ctx.battle;
+  if (!battle || !battle.solo || !battle.solo.awaitingContinue || battle.ended || battle.paused) return false;
+  battle.solo.awaitingContinue = false;
+  const memEl = $('memory-card-p1');
+  if (memEl) {
+    memEl.classList.add('hidden');
+    memEl.classList.remove('solo-interactive');
+  }
+  const p1 = battle.players[1];
+  if (p1) p1.lockUntil = 0;
+  SFX.uiPop();
+  nextQuestion(1);
+  return true;
 }
 
 function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl) {
@@ -176,14 +193,42 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl) {
   pl.combo++;
   pl.maxCombo = Math.max(pl.maxCombo, pl.combo);
 
+  const battle = ctx.battle;
+  const solo = (battle && battle.solo && side === 1) ? battle.solo : null;
+  if (solo && q.word?.en) {
+    solo.seenWords.add(q.word.en);
+  }
+
   const elapsedMs = Math.max(0, now - (pl.qStartTime || now));
   if (!isAiSide && elapsedMs > 0) {
     pl.fastestMs = Math.min(pl.fastestMs, elapsedMs);
   }
-  const { speedCrit, luckyCrit, bonusMult, critTag } = rollCritBonus(pl, q, elapsedMs);
+  let { speedCrit, luckyCrit, bonusMult, critTag } = rollCritBonus(pl, q, elapsedMs);
 
-  // #1 黃金題 / #6 錯題復仇 均直接給予 +2 能量！
-  const energyGain = (q.isGolden || q.isReview) ? 2 : 1;
+  // 第 3 關魔王破招機制：蓄力回合答對直接斷招、+2 能量並提升傷害
+  let bossBroken = false;
+  if (solo && !solo.isDrill) {
+    const stageCfg = solo.lineup[solo.stageIdx];
+    if (stageCfg?.boss) {
+      if (solo.bossCharged) {
+        solo.bossCharged = false;
+        solo.bossHits = 0;
+        bossBroken = true;
+        bonusMult = Math.min(2.5, bonusMult * 1.6);
+        critTag = '💥 破招暴擊';
+      } else {
+        solo.bossHits = (solo.bossHits || 0) + 1;
+        if (solo.bossHits >= 3) {
+          solo.bossHits = 0;
+          solo.bossCharged = true;
+          spawnFloatText(2, '🔥 魔王蓄力！', '#fb923c', -34);
+        }
+      }
+    }
+  }
+
+  // #1 黃金題 / #6 錯題再考 / 魔王破招 均直接給予 +2 能量！
+  const energyGain = (q.isGolden || q.isReview || bossBroken) ? 2 : 1;
   pl.energy = Math.min(getSuperReq(pl), pl.energy + energyGain);
   if (isAiSide && pl.energy >= getSuperReq(pl)) {
     maybeScheduleAiSuper(false);
@@ -191,7 +236,10 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl) {
 
   if (q.isReview) applyRevengeReward(pl, q, side);
 
-  if (q.isGolden) {
+  if (bossBroken) {
+    SFX.goldenHit();
+    spawnFloatText(side, '💥 破招 +2能！', '#fde047', -28);
+  } else if (q.isGolden) {
     SFX.goldenHit();
     spawnFloatText(side, '🌟 黃金 +2能！', '#fde047', -28);
   } else if (speedCrit || luckyCrit) {
@@ -199,13 +247,28 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl) {
   }
 
   const baseDmg = pl.combo >= 3 ? 220 : (pl.combo === 2 ? 150 : 100);
-  const overdriveMult = getTurnOverdriveDmgMult(ctx.battle ? (ctx.battle.turnSpeedStage || 0) : 0);
-  const dmg = Math.round(baseDmg * (pl.stats.atk / 100) * pl.dmgMult * bonusMult * overdriveMult);
+  const overdriveMult = getTurnOverdriveDmgMult(battle ? (battle.turnSpeedStage || 0) : 0);
+  let dmg = Math.round(baseDmg * (pl.stats.atk / 100) * pl.dmgMult * bonusMult * overdriveMult);
+
+  // 單人錯字特訓收尾關：每答對 1 個錯字即從剩餘清單移除，最後 1 字清零即過關
+  if (solo && solo.isDrill) {
+    const idx = solo.drillRemaining.findIndex(w => w.en === q.word.en);
+    if (idx >= 0) solo.drillRemaining.splice(idx, 1);
+    const rem = solo.drillRemaining.length;
+    const badgeEl = $('hud-mode-badge');
+    if (badgeEl) badgeEl.textContent = rem > 0 ? `⚔️ 錯字特訓 · 剩 ${rem} 題` : '⚔️ 錯字特訓 · 全清！';
+    if (rem === 0) {
+      dmg = opp.hp + 500;
+    } else {
+      const targetHp = Math.max(1, Math.round((rem / Math.max(1, solo.drillTotal)) * opp.maxHp));
+      dmg = Math.max(10, opp.hp - targetHp);
+    }
+  }
 
   SFX.correct(pl.combo);
   speakCorrectAnswer(q, side);
 
-  const isCritHit = !!(speedCrit || luckyCrit || q.isGolden);
+  const isCritHit = !!(speedCrit || luckyCrit || q.isGolden || bossBroken);
   showComboCallout(side, pl.combo);
   const impactDelay = triggerAttackAnimation(side, dmg, false, pl.combo, isCritHit);
   const curCombo = pl.combo;
@@ -214,7 +277,7 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl) {
     // #1 暴擊／黃金題 55ms 頓幀 Hit-Stop 與白閃（與飛衝命中點精準對拍）
     if (isCritHit) {
       const oppPt = getFighterAnchor(opp.side);
-      triggerHitStop(q.isGolden ? '#fde047' : '#ffffff', oppPt.x, oppPt.y - 8);
+      triggerHitStop((q.isGolden || bossBroken) ? '#fde047' : '#ffffff', oppPt.x, oppPt.y - 8);
     }
     applyDamage(opp, dmg, false, curCombo, critTag);
     updateAllHud();
@@ -238,6 +301,7 @@ function resolveWrongAnswer(side, pl, opp, q, btnEl) {
 export function handleAnswer(side, choiceIdx, btnEl = null) {
   const battle = ctx.battle;
   if (!battle || !battle.active || battle.paused || battle.superFreeze || battle.ended) return;
+  if (battle.solo && (battle.solo.awaitingContinue || battle.solo.stageAdvancing)) return;
   if (ctx.state.policy.playMode === 'turn' && battle.turnSide !== side) return;
 
   const now = performance.now();
@@ -245,6 +309,7 @@ export function handleAnswer(side, choiceIdx, btnEl = null) {
   const opp = battle.players[side === 1 ? 2 : 1];
   if (!pl || !pl.currentQ || pl.currentQ.answered) return;
   if (choiceIdx < 0 || choiceIdx >= pl.currentQ.choices.length) return;
+  if (pl.currentQ.eliminated && pl.currentQ.eliminated.has(choiceIdx)) return;
   if (now < pl.lockUntil) return; // Anti-double-tap protection (340ms)
   pl.lockUntil = now + 340;
 
@@ -253,6 +318,7 @@ export function handleAnswer(side, choiceIdx, btnEl = null) {
   q.answered = true;
   const isCorrect = choiceIdx === q.correctIdx;
   const isAiSide = ctx.state.policy.playMode === 'ai' && side === 2;
+  const isSoloSide = !!(battle.solo && side === 1);
 
   if (!btnEl) {
     const grid = $('options-p' + side);
@@ -272,11 +338,54 @@ export function handleAnswer(side, choiceIdx, btnEl = null) {
     if (ctx.state.policy.playMode === 'turn') {
       advanceTurnAndSync(battle, side);
     }
+    // 單人闖關答錯時，停在記憶卡由玩家按「下一題 →」主動繼續（不自動 1 秒跳走）
+    if (isSoloSide && !isCorrect) {
+      syncSoloQuizHeader();
+      return;
+    }
     // #6 答錯停留 1000ms 正解記憶卡（AI 側維持快速節奏 420ms）
     const delayMs = isCorrect ? 220 : (isAiSide ? 420 : 1000);
     scheduleBattleTimer(() => {
+      if (ctx.battle?.solo?.stageAdvancing || ctx.battle?.solo?.awaitingContinue) return;
       nextQuestion(side);
     }, delayMs, { key: `nextq-${side}` });
+  }
+}
+
+function renderSoloMemoryCard(memEl, word, wrongReview) {
+  const noun = word.isClock ? '時間' : (word.isMath ? '答案' : '單字');
+  const memTag = wrongReview
+    ? `📖 記住${noun}！2 題後再考`
+    : '📖 正確答案';
+  const pairHtml = word.isClock
+    ? `<div class="memory-card-pair memory-clock-pair">${renderClockSvg(word.hour, word.minute)}<span>＝</span><strong>${escapeHtml(word.timeStr)}</strong></div>`
+    : `<div class="memory-card-pair">${word.icon ? `<span class="memory-card-icon">${escapeHtml(word.icon)}</span> ` : ''}<strong>${escapeHtml(word.en)}</strong> ＝ <span>${escapeHtml(word.zh)}</span></div>`;
+
+  const canSpeak = !word.isMath || !!word.speechZh;
+  memEl.innerHTML = `
+    <div class="memory-card-tag">${memTag}</div>
+    ${pairHtml}
+    <div class="memory-card-actions">
+      ${canSpeak ? '<button type="button" class="icon-btn memory-speak-btn" id="btn-mem-speak">🔊 重聽</button>' : ''}
+      <button type="button" class="btn-primary memory-next-btn" id="btn-mem-next">下一題 →</button>
+    </div>
+  `;
+  memEl.classList.add('solo-interactive');
+  memEl.classList.remove('hidden');
+
+  const speakThis = () => {
+    unlockAudio();
+    if (word.isClock) speakZh(word.zhFull || word.zh);
+    else if (word.isMath && word.speechZh) speakZh(word.speechZh);
+    else if (word.en) speakWord(word.en);
+  };
+  const spBtn = memEl.querySelector('#btn-mem-speak');
+  if (spBtn) spBtn.onclick = speakThis;
+  const nextBtn = memEl.querySelector('#btn-mem-next');
+  if (nextBtn) nextBtn.onclick = () => continueFromSoloMemoryCard();
+
+  if (ctx.state.policy.autoTts && canSpeak) {
+    speakThis();
   }
 }
 
@@ -285,6 +394,10 @@ export function onWrongOrTimeout(pl, opp, word) {
   pl.wrong++;
   pl.combo = 0;
   const battle = ctx.battle;
+  const solo = (battle && battle.solo && pl.side === 1) ? battle.solo : null;
+  if (solo && word?.en) {
+    solo.seenWords.add(word.en);
+  }
   if (battle && battle.timers) {
     for (const entry of [...battle.timers]) {
       if (entry.key === `combo-${pl.side}`) cancelTimerEntry(battle, entry);
@@ -295,11 +408,12 @@ export function onWrongOrTimeout(pl, opp, word) {
   const existingWrong = pl.wrongList.find(w => w.en === word.en);
   if (existingWrong) {
     existingWrong.fixed = false;
+    existingWrong.rawWord = word;
   } else {
-    pl.wrongList.push({ en: word.en, zh: word.zh, fixed: false, isMath: !!word.isMath, isClock: !!word.isClock });
+    pl.wrongList.push({ en: word.en, zh: word.zh, fixed: false, isMath: !!word.isMath, isClock: !!word.isClock, rawWord: word });
   }
-  // #6 錯題復仇隊列：強制間隔 ≥2 題再以「錯題復仇（+2能量/+80血）」回歸！
-  if (state.policy.wrongReview && !pl.reviewQueue.some(item => item.word.en === word.en)) {
+  // #6 錯題再考隊列：強制間隔 ≥2 題再以「錯題再考（+2能量/+80血）」回歸！
+  if (state.policy.wrongReview && !solo?.isDrill && !pl.reviewQueue.some(item => item.word.en === word.en)) {
     pl.reviewQueue.push({ word, readyAtQ: pl.qCount + 2 });
   }
   // Track class weak words (English vocabulary only so math/clock items don't clutter English CSV)
@@ -307,6 +421,38 @@ export function onWrongOrTimeout(pl, opp, word) {
     if (!state.weakWords[word.en]) state.weakWords[word.en] = { zh: word.zh, count: 0 };
     state.weakWords[word.en].count++;
     saveState();
+  }
+
+  SFX.wrong();
+
+  // 單人闖關：敵方趁機發動反擊，並停留互動記憶卡讓孩子看懂再按「下一題 →」
+  if (solo) {
+    solo.awaitingContinue = true;
+    const stageCfg = solo.lineup[solo.stageIdx];
+    const wasBossCharged = !!solo.bossCharged;
+    if (wasBossCharged) {
+      solo.bossCharged = false;
+      solo.bossHits = 0;
+    }
+    const baseCounter = solo.isDrill ? 140 : (stageCfg?.counterDmg || 200);
+    const counterDmg = wasBossCharged ? Math.round(baseCounter * 1.4) : baseCounter;
+    const impactDelay = triggerAttackAnimation(2, counterDmg, false, 1, wasBossCharged);
+    const runCounter = () => {
+      if (!ctx.battle || ctx.battle.ended) return;
+      applyDamage(pl, counterDmg, false, 1, wasBossCharged ? '🔥 魔王重擊' : '');
+      updateAllHud();
+      if (!ctx.battle.ended && ctx.battle.solo?.awaitingContinue) {
+        const memEl = $('memory-card-p1');
+        if (memEl) renderSoloMemoryCard(memEl, word, state.policy.wrongReview && !solo.isDrill);
+        syncSoloQuizHeader();
+      }
+    };
+    if (impactDelay > 0) {
+      scheduleBattleTimer(runCounter, impactDelay);
+    } else {
+      runCounter();
+    }
+    return;
   }
 
   // #6 1000ms 正解記憶卡（人機模式下只顯示於玩家 1P 側）
@@ -329,8 +475,6 @@ export function onWrongOrTimeout(pl, opp, word) {
   } else {
     pl.lockUntil = performance.now() + 340;
   }
-
-  SFX.wrong();
 
   if (state.policy.wrongRule === 'heal_opp') {
     opp.hp = Math.min(opp.maxHp, opp.hp + 100);
@@ -401,6 +545,7 @@ function endSuperFreeze() {
 export function triggerSuperMove(side, mode = 'attack') {
   const battle = ctx.battle;
   if (!battle || !battle.active || battle.paused || battle.superFreeze || battle.ended) return;
+  if (battle.solo && (battle.solo.awaitingContinue || battle.solo.stageAdvancing)) return;
   const pl = battle.players[side];
   const opp = battle.players[side === 1 ? 2 : 1];
   const req = getSuperReq(pl);
@@ -631,9 +776,17 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfI
   }
 
   if (target.hp <= 0) {
+    if (battle.solo && target.side === 2 && battle.solo.isDrill && battle.solo.drillRemaining.length > 0) {
+      target.hp = 1;
+      return;
+    }
     const koPt = getFighterAnchor(target.side);
     triggerHitStop('#ffffff', koPt.x, koPt.y - 12, 160, true);
-    finishBattle(target.side === 1 ? 2 : 1);
+    if (battle.solo && target.side === 2 && !battle.solo.isDrill && battle.solo.stageIdx + 1 < battle.solo.totalStages) {
+      advanceSoloStage();
+    } else {
+      finishBattle(target.side === 1 ? 2 : 1);
+    }
   }
 }
 

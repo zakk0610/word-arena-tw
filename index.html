@@ -43,7 +43,7 @@
         </p>
         <div class="cta-row">
           <button class="btn-primary" id="btn-start-setup">⚔️ 開始對戰</button>
-          <button class="btn-secondary" id="btn-quick-ai">🤖 單人挑戰 AI</button>
+          <button class="btn-secondary" id="btn-quick-ai">🗺️ 單人闖關</button>
         </div>
         <div class="meta-strip">
           <span class="meta-chip">📘 內建大班～國中英語＋數學時鐘</span>
@@ -118,7 +118,7 @@
         <span class="field-label">遊玩方式</span>
         <div class="pill-group" id="setup-playmode">
           <button class="pill" data-val="pvp">雙人</button>
-          <button class="pill" data-val="ai">單人</button>
+          <button class="pill" data-val="solo">單人</button>
         </div>
 
         <div id="setup-turnmode-wrap">
@@ -126,6 +126,14 @@
           <div class="pill-group" id="setup-turnmode">
             <button class="pill" data-val="dual">同時搶答</button>
             <button class="pill" data-val="turn">輪流作答</button>
+          </div>
+        </div>
+
+        <div id="setup-solomode-wrap" class="hidden">
+          <span class="field-label">單人玩法</span>
+          <div class="pill-group" id="setup-solomode">
+            <button class="pill" data-val="solo">🗺️ 闖關練習</button>
+            <button class="pill" data-val="ai">⚡ 即時搶答 AI</button>
           </div>
         </div>
 
@@ -189,18 +197,21 @@
           <span style="color:var(--p2);" id="p2-card-label">❄️ 2P（右側）</span>
           <button class="icon-btn" id="btn-rand-p2">🎲 隨機選角</button>
         </div>
-        <div class="ai-stage-preview hidden" id="ai-stage-preview"></div>
-        <input class="text-input" id="input-p2-name" placeholder="輸入名字或點座號（留空用英雄名）" />
-        <div class="roster-quick hidden" id="roster-quick-p2"></div>
-        <div class="gender-toggle-row">
-          <span class="gender-toggle-label">角色外觀</span>
-          <div class="pill-group" id="setup-gender-p2">
-            <button class="pill" data-val="m">♂ 男生</button>
-            <button class="pill" data-val="f">♀ 女生</button>
+        <div class="solo-route-preview hidden" id="solo-route-preview"></div>
+        <div id="p2-picker-body">
+          <div class="ai-stage-preview hidden" id="ai-stage-preview"></div>
+          <input class="text-input" id="input-p2-name" placeholder="輸入名字或點座號（留空用英雄名）" />
+          <div class="roster-quick hidden" id="roster-quick-p2"></div>
+          <div class="gender-toggle-row">
+            <span class="gender-toggle-label">角色外觀</span>
+            <div class="pill-group" id="setup-gender-p2">
+              <button class="pill" data-val="m">♂ 男生</button>
+              <button class="pill" data-val="f">♀ 女生</button>
+            </div>
           </div>
+          <div class="hero-grid" id="hero-grid-p2"></div>
+          <div class="hero-stats-card" id="hero-stats-p2"></div>
         </div>
-        <div class="hero-grid" id="hero-grid-p2"></div>
-        <div class="hero-stats-card" id="hero-stats-p2"></div>
       </div>
     </div>
   </section>
@@ -584,8 +595,12 @@
             <span id="qlabel-p1" style="color:var(--p1);">焰拳赤陽</span>
             <span class="review-pill hidden" id="review-p1">⚔️ 錯題再考</span>
             <span class="golden-pill hidden" id="golden-p1">🌟 黃金加倍</span>
+            <span class="boss-charge-pill hidden" id="boss-charge-p1">🔥 破招機會</span>
           </div>
-          <span id="timer-text-p1" style="font-variant-numeric:tabular-nums;">10.0s</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button type="button" class="solo-hint-btn hidden" id="btn-solo-hint" title="刪去兩個錯誤選項 [H]">💡 提示 ×2</button>
+            <span id="timer-text-p1" style="font-variant-numeric:tabular-nums;">10.0s</span>
+          </div>
         </div>
         <div class="timer-track"><div class="timer-bar" id="timer-bar-p1"></div></div>
         <div class="prompt-box">
@@ -644,6 +659,8 @@
         <h3 class="modal-title" id="res-headline" style="text-align:left; margin:0;">🏆 1P 奪得勝利！</h3>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="icon-btn" id="btn-res-help" style="padding:10px 13px; font-size:13.5px;" title="查看所有結算欄位與稱號含義">🔍 欄位說明</button>
+          <button class="btn-accent hidden" id="btn-solo-drill-wrong" style="padding:10px 15px; font-size:13.5px;">⚔️ 重練錯字</button>
+          <button class="btn-primary hidden" id="btn-solo-retry-stage" style="padding:10px 16px; font-size:14px;">💪 本關再挑戰</button>
           <button class="btn-primary" id="btn-rematch" style="padding:10px 18px; font-size:14px;">🔥 再戰一局！</button>
           <button class="btn-secondary" id="btn-res-setup" style="padding:10px 14px; font-size:13.5px;">🔄 返回設定</button>
           <button class="btn-secondary" id="btn-res-home" style="padding:10px 14px; font-size:13.5px;">🏠 返回首頁</button>

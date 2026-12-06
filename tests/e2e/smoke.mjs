@@ -80,10 +80,86 @@ await scenario('teacher view renders all tabs', null, async (page) => {
   }
 });
 
-await scenario('AI battle: timeout, pause/resume, super, KO, rematch', { timeLimit: 5, maxHp: 1000, aiLevel: 'easy', wrongRule: 'hurt_self' }, async (page) => {
+await scenario('Solo challenge: wide deck, no idle attacks, 50/50 hint, memory card hold, stage clear & result', { maxHp: 1000, soloTimeLimit: 0 }, async (page) => {
   await page.click('#btn-quick-ai');
-  await sleep(400);
-  if (await page.isVisible('#btn-launch-battle')) await page.click('#btn-launch-battle');
+  await waitForBattle(page);
+
+  // Verify single-column wide deck & unlimited timer
+  const initCheck = await page.evaluate(() => ({
+    isSoloDeck: document.getElementById('quiz-deck')?.classList.contains('solo-mode'),
+    p2Hidden: getComputedStyle(document.getElementById('quiz-side-p2')).display === 'none',
+    timerText: document.getElementById('timer-text-p1')?.textContent?.trim(),
+    p1Hp: document.getElementById('hp-text-p1')?.textContent
+  }));
+  if (!initCheck.isSoloDeck || !initCheck.p2Hidden || initCheck.timerText !== '不限時') {
+    throw new Error(`unexpected solo init state: ${JSON.stringify(initCheck)}`);
+  }
+
+  // Wait 3.5s idle: opponent must NOT auto-attack in player-paced solo challenge
+  await sleep(3500);
+  const hpAfterIdle = await page.textContent('#hp-text-p1');
+  if (hpAfterIdle !== initCheck.p1Hp) {
+    throw new Error(`solo opponent attacked while idle: ${initCheck.p1Hp} -> ${hpAfterIdle}`);
+  }
+
+  // Use 50/50 hint button -> eliminates exactly 2 wrong options
+  await page.click('#btn-solo-hint');
+  await sleep(150);
+  const elimCount = await page.locator('#options-p1 .opt-btn.opt-eliminated').count();
+  const hintLabel = await page.textContent('#btn-solo-hint');
+  if (elimCount !== 2 || !hintLabel.includes('×1')) {
+    throw new Error(`unexpected hint state: elim=${elimCount}, label=${hintLabel}`);
+  }
+
+  // Click a guaranteed wrong option (or keep clicking until memory card appears) to verify interactive memory card
+  const buttons = page.locator('#options-p1 .opt-btn:not(.opt-eliminated)');
+  let sawMemoryCard = false;
+  for (let tries = 0; tries < 6 && !sawMemoryCard; tries++) {
+    const count = await buttons.count();
+    await buttons.nth(tries % Math.max(1, count)).click();
+    await sleep(350);
+    if (await page.isVisible('#btn-mem-next')) {
+      sawMemoryCard = true;
+      break;
+    }
+  }
+  if (sawMemoryCard) {
+    // Wait 1.5s to confirm memory card does NOT auto-dismiss after 1s
+    await sleep(1500);
+    if (!(await page.isVisible('#btn-mem-next'))) {
+      throw new Error('solo memory card auto-dismissed instead of waiting for confirmation');
+    }
+    await page.click('#btn-mem-next');
+    await sleep(250);
+    if (await page.isVisible('#btn-mem-next')) {
+      throw new Error('solo memory card failed to dismiss after clicking Next');
+    }
+  }
+
+  // Play through until either win or defeat result modal appears
+  const end = Date.now() + 90000;
+  for (let i = 0; Date.now() < end; i++) {
+    if (await page.isVisible('#modal-result')) break;
+    if (await page.isVisible('#btn-mem-next')) {
+      await page.keyboard.press('Enter');
+      await sleep(180);
+      continue;
+    }
+    await page.keyboard.press(['a', 's', 'd', 'f'][i % 4]);
+    if (i % 5 === 0) await page.keyboard.press('q');
+    await sleep(180);
+  }
+  if (!(await page.isVisible('#modal-result'))) {
+    throw new Error('solo challenge result modal never appeared');
+  }
+  const hasSoloGrid = await page.evaluate(() => document.getElementById('res-grid')?.classList.contains('solo-result-grid'));
+  if (!hasSoloGrid) throw new Error('expected solo-result-grid on solo result modal');
+});
+
+await scenario('AI battle: timeout, pause/resume, super, KO, rematch', { playMode: 'ai', timeLimit: 5, maxHp: 1000, aiLevel: 'easy', wrongRule: 'hurt_self' }, async (page) => {
+  await page.click('#btn-start-setup');
+  await page.waitForSelector('#view-setup:not(.hidden)', { timeout: 5000 });
+  await page.click('#btn-launch-battle');
   await waitForBattle(page);
   await sleep(6000); // let the 5s question timer expire (timeout path)
   await page.click('#btn-battle-pause');

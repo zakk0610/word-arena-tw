@@ -2,7 +2,7 @@
 import { getHero, getHeroes, renderHeroPortraitSvg } from './heroes.js';
 import { WORDBANK_TAGS, gradeLabel } from './wordbanks.js';
 import { getStageTheme, getStageSceneSvg } from './stages.js';
-import { ctx, AI_TIERS, isZakkName, saveState, getHeroStats, getSelectedWb, filterWordbanks } from './state.js';
+import { ctx, AI_TIERS, SOLO_STAGES, buildWeakWordbank, isZakkName, saveState, getHeroStats, getSelectedWb, filterWordbanks } from './state.js';
 import { SFX, BGM } from './audio.js';
 import { $, escapeHtml, showToast, syncPillGroup } from './ui-core.js';
 import { renderHomeShowcase } from './ui-home.js';
@@ -11,13 +11,18 @@ import { renderHomeShowcase } from './ui-home.js';
 export function renderSetupView() {
   const { state } = ctx;
   const allWbs = state.wordbanks;
-  const isSplit = !!state.policy.splitWb;
+  const weakWb = buildWeakWordbank(state.weakWords);
+  const isSoloMode = state.policy.playMode === 'solo';
+  const isAiMode = state.policy.playMode === 'ai';
+  const isSinglePlayer = isSoloMode || isAiMode;
+  const isSplit = !isSinglePlayer && !!state.policy.splitWb;
   if (!Array.isArray(state.selectedWbIdsP2) || !state.selectedWbIdsP2.length) {
     state.selectedWbIdsP2 = allWbs.some(w => w.id === 'wb-math-k') ? ['wb-math-k'] : [allWbs[0].id];
   }
 
   const splitBtn = $('btn-split-wb');
   if (splitBtn) {
+    splitBtn.classList.toggle('hidden', isSinglePlayer);
     splitBtn.classList.toggle('btn-split-active', isSplit);
     splitBtn.textContent = isSplit ? '👨‍👩‍👧‍👦 左右分開：開' : '👨‍👩‍👧‍👦 左右分開選題';
     splitBtn.onclick = () => {
@@ -120,26 +125,29 @@ export function renderSetupView() {
     renderSetupView();
   };
 
-  // Word banks (Direct 1-click multi-select)
+  // Word banks (Direct 1-click multi-select; includes virtual weak-words bank under 全部 when >= 4 weak words exist)
+  const displayWbs = (weakWb && ctx.setupGradeFilter === '全部') ? [weakWb, ...visibleWbs] : visibleWbs;
   const listEl = $('setup-wb-list');
   listEl.innerHTML = '';
-  if (!visibleWbs.length) {
+  if (!displayWbs.length) {
     listEl.innerHTML = '<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:13.5px;">此分類目前沒有題庫。</div>';
   } else {
-    visibleWbs.forEach(wb => {
+    displayWbs.forEach(wb => {
       const isSel = activeIds.includes(wb.id);
       const btn = document.createElement('button');
-      btn.className = 'wb-item' + (isSel ? ' selected' : '');
+      btn.className = 'wb-item' + (isSel ? ' selected' : '') + (wb.isWeakVirtual ? ' wb-weak-item' : '');
       const starCount = wb.words.filter(w => w.star).length;
-      const metaText = wb.kind === 'clock'
-        ? '整點與半點 · 看鐘選時間 · 內建'
-        : (wb.kind === 'math'
-            ? (wb.mathMode === 'add10'
-                ? '隨機出題 · 1–10 純加法 · 內建'
-                : '隨機出題 · 純數字加減 · 內建')
-            : (wb.kind === 'picture'
-                ? `${wb.words.length} 字 · 看圖聽音 · 內建`
-                : `${wb.words.length} 字${starCount ? ` · ⭐ ${starCount} 重點` : ''}${wb.builtin ? ' · 內建' : ' · 自訂'}`));
+      const metaText = wb.isWeakVirtual
+        ? `${wb.words.length} 字 · 自動彙整常錯單字`
+        : (wb.kind === 'clock'
+            ? '整點與半點 · 看鐘選時間 · 內建'
+            : (wb.kind === 'math'
+                ? (wb.mathMode === 'add10'
+                    ? '隨機出題 · 1–10 純加法 · 內建'
+                    : '隨機出題 · 純數字加減 · 內建')
+                : (wb.kind === 'picture'
+                    ? `${wb.words.length} 字 · 看圖聽音 · 內建`
+                    : `${wb.words.length} 字${starCount ? ` · ⭐ ${starCount} 重點` : ''}${wb.builtin ? ' · 內建' : ' · 自訂'}`)));
       btn.innerHTML = `
         <div style="display:flex; align-items:center; gap:10px; min-width:0;">
           <span class="wb-check">${isSel ? '✓' : ''}</span>
@@ -148,7 +156,7 @@ export function renderSetupView() {
             <span class="wb-meta">${metaText}</span>
           </div>
         </div>
-        <span class="badge">${escapeHtml(gradeLabel(wb.grade))}</span>
+        <span class="badge">${escapeHtml(wb.isWeakVirtual ? '錯字' : gradeLabel(wb.grade))}</span>
       `;
       btn.addEventListener('click', () => {
         const idx = activeIds.indexOf(wb.id);
@@ -169,21 +177,28 @@ export function renderSetupView() {
     if (state.policy.bgmOn) BGM.restart();
     SFX.uiPop();
   });
-  const isAiMode = state.policy.playMode === 'ai';
-  syncPillGroup('setup-playmode', isAiMode ? 'ai' : 'pvp', (val) => {
-    if (val === 'ai') {
-      if (state.policy.playMode !== 'ai') ctx._lastPvpMode = state.policy.playMode;
-      state.policy.playMode = 'ai';
+  syncPillGroup('setup-playmode', isSinglePlayer ? 'solo' : 'pvp', (val) => {
+    if (val === 'solo') {
+      if (!isSinglePlayer) ctx._lastPvpMode = state.policy.playMode;
+      state.policy.playMode = ctx._lastSingleMode === 'ai' ? 'ai' : 'solo';
     } else {
+      if (isSinglePlayer) ctx._lastSingleMode = state.policy.playMode;
       state.policy.playMode = ctx._lastPvpMode === 'turn' ? 'turn' : 'dual';
     }
     saveState();
     renderSetupView();
   });
-  $('setup-turnmode-wrap')?.classList.toggle('hidden', isAiMode);
+  $('setup-turnmode-wrap')?.classList.toggle('hidden', isSinglePlayer);
   syncPillGroup('setup-turnmode', state.policy.playMode === 'turn' ? 'turn' : 'dual', (val) => {
     state.policy.playMode = val === 'turn' ? 'turn' : 'dual';
     ctx._lastPvpMode = state.policy.playMode;
+    saveState();
+    renderSetupView();
+  });
+  $('setup-solomode-wrap')?.classList.toggle('hidden', !isSinglePlayer);
+  syncPillGroup('setup-solomode', isAiMode ? 'ai' : 'solo', (val) => {
+    state.policy.playMode = val === 'ai' ? 'ai' : 'solo';
+    ctx._lastSingleMode = state.policy.playMode;
     saveState();
     renderSetupView();
   });
@@ -197,8 +212,10 @@ export function renderSetupView() {
     state.policy.qType = val;
     saveState();
   });
-  syncPillGroup('setup-time', String(state.policy.timeLimit), (val) => {
-    state.policy.timeLimit = Number(val);
+  const activeTimeVal = isSoloMode ? (state.policy.soloTimeLimit ?? 0) : state.policy.timeLimit;
+  syncPillGroup('setup-time', String(activeTimeVal), (val) => {
+    if (isSoloMode) state.policy.soloTimeLimit = Number(val);
+    else state.policy.timeLimit = Number(val);
     saveState();
   });
   syncPillGroup('setup-hp', String(state.policy.maxHp), (val) => {
@@ -206,10 +223,16 @@ export function renderSetupView() {
     saveState();
     renderHeroStatsCard(1);
     renderHeroStatsCard(2);
+    if (isSoloMode) renderSetupView();
   });
 
   const aiTier = AI_TIERS[state.policy.aiLevel] || AI_TIERS.normal;
-  const modeNames = { dual: '雙人 · 同時搶答', ai: `單人 · ${aiTier.label} AI`, turn: '雙人 · 輪流作答' };
+  const modeNames = {
+    dual: '雙人 · 同時搶答',
+    ai: `單人 · ${aiTier.label} AI`,
+    turn: '雙人 · 輪流作答',
+    solo: '單人 · 闖關練習'
+  };
   $('policy-summary-badge').textContent = modeNames[state.policy.playMode] + (state.policy.wrongReview ? ' · 錯題再考' : '');
 
   // Player names & roster quick chips
@@ -218,36 +241,78 @@ export function renderSetupView() {
     : '輸入名字（留空用英雄名）';
   $('input-p1-name').value = state.p1Name;
   $('input-p1-name').placeholder = namePh;
-  $('input-p2-name').value = state.policy.playMode === 'ai' ? `${aiTier.label}級 AI` : state.p2Name;
+  $('input-p2-name').value = isAiMode ? `${aiTier.label}級 AI` : state.p2Name;
   $('input-p2-name').placeholder = namePh;
-  $('input-p2-name').disabled = state.policy.playMode === 'ai';
-  $('p2-card-label').textContent = state.policy.playMode === 'ai'
-    ? (state.policy.aiLevel === 'hard'
-        ? '👹 AI 對手（魔王級）'
-        : `🤖 AI 對手（${aiTier.label}級）`)
-    : '❄️ 2P（右側）';
+  $('input-p2-name').disabled = isAiMode;
+  $('p2-card-label').textContent = isSoloMode
+    ? '🗺️ 三關闖關路線'
+    : (isAiMode
+        ? (state.policy.aiLevel === 'hard'
+            ? '👹 AI 對手（魔王級）'
+            : `🤖 AI 對手（${aiTier.label}級）`)
+        : '❄️ 2P（右側）');
 
-  // Update P2 Setup card theme & mini stage backdrop preview
+  // Update P2 Setup card: Solo 3-stage gauntlet preview vs AI/2P picker
   const p2Card = $('p2-player-card');
   const previewEl = $('ai-stage-preview');
+  const soloRouteEl = $('solo-route-preview');
+  const p2PickerBody = $('p2-picker-body');
+  const randP2Btn = $('btn-rand-p2');
   const artStyle = state.policy.artStyle === 'style2' ? 'style2' : 'style1';
-  p2Card.classList.remove('ai-tier-easy', 'ai-tier-normal', 'ai-tier-hard');
-  if (state.policy.playMode === 'ai') {
-    const lvl = state.policy.aiLevel || 'normal';
-    const themeKey = `ai-${lvl}`;
-    const cfg = getStageTheme(themeKey, artStyle);
-    p2Card.classList.add(`ai-tier-${lvl}`);
-    previewEl.classList.remove('hidden');
-    previewEl.innerHTML = `
-      <div class="ai-stage-preview-bg">${getStageSceneSvg(themeKey, artStyle)}</div>
-      <div class="ai-stage-preview-info">
-        <strong>${cfg.title}</strong>
-        <span>${cfg.desc}</span>
-      </div>
-    `;
+  p2Card.classList.remove('ai-tier-easy', 'ai-tier-normal', 'ai-tier-hard', 'solo-route-card');
+  if (randP2Btn) randP2Btn.classList.toggle('hidden', isSoloMode);
+  if (p2PickerBody) p2PickerBody.classList.toggle('hidden', isSoloMode);
+
+  if (isSoloMode) {
+    p2Card.classList.add('solo-route-card');
+    if (previewEl) { previewEl.classList.add('hidden'); previewEl.innerHTML = ''; }
+    if (soloRouteEl) {
+      const hpScale = (state.policy.maxHp || 2000) / 2000;
+      const rec = state.soloRecord || { clears: 0, bestStage: 0, wordsReviewed: 0 };
+      const recLine = (rec.clears > 0 || rec.wordsReviewed > 0)
+        ? `<div class="solo-record-pill">🏆 通關 ${rec.clears} 次 · 累計複習 ${rec.wordsReviewed} 字</div>`
+        : '';
+      soloRouteEl.innerHTML = `
+        <p class="solo-route-intro">你出招敵人才反擊，答錯停留記憶卡看懂再繼續，三關共用洗牌包從容複習！</p>
+        ${recLine}
+        <div class="solo-stage-list">
+          ${SOLO_STAGES.map(st => {
+            const cfg = getStageTheme(st.theme, artStyle);
+            const scaledHp = Math.round(st.hp * hpScale);
+            const desc = st.boss ? `${scaledHp} 血 · 蓄力破招` : `${scaledHp} 血 · 過關補血回復`;
+            return `
+              <div class="solo-stage-row${st.boss ? ' is-boss' : ''}">
+                <div class="solo-stage-thumb">${getStageSceneSvg(st.theme, artStyle)}</div>
+                <div class="solo-stage-info">
+                  <strong>${st.label} · ${cfg.badge}</strong>
+                  <span>${desc}</span>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+      soloRouteEl.classList.remove('hidden');
+    }
   } else {
-    previewEl.classList.add('hidden');
-    previewEl.innerHTML = '';
+    if (soloRouteEl) { soloRouteEl.classList.add('hidden'); soloRouteEl.innerHTML = ''; }
+    if (isAiMode) {
+      const lvl = state.policy.aiLevel || 'normal';
+      const themeKey = `ai-${lvl}`;
+      const cfg = getStageTheme(themeKey, artStyle);
+      p2Card.classList.add(`ai-tier-${lvl}`);
+      previewEl.classList.remove('hidden');
+      previewEl.innerHTML = `
+        <div class="ai-stage-preview-bg">${getStageSceneSvg(themeKey, artStyle)}</div>
+        <div class="ai-stage-preview-info">
+          <strong>${cfg.title}</strong>
+          <span>${cfg.desc}</span>
+        </div>
+      `;
+    } else {
+      previewEl.classList.add('hidden');
+      previewEl.innerHTML = '';
+    }
   }
 
   syncPillGroup('setup-gender-p1', state.p1Gender || 'm', (val) => {
@@ -262,13 +327,13 @@ export function renderSetupView() {
     saveState();
     renderHeroGrid('hero-grid-p2', 2, { animate: true });
     renderHomeShowcase();
-    SFX.heroSelect((state.policy.playMode !== 'ai' && isZakkName(state.p2Name)) ? 'zakk_mecha' : state.p2Hero);
+    SFX.heroSelect((!isSinglePlayer && isZakkName(state.p2Name)) ? 'zakk_mecha' : state.p2Hero);
   });
 
   renderRosterQuick('roster-quick-p1', 1);
   renderRosterQuick('roster-quick-p2', 2);
   renderHeroGrid('hero-grid-p1', 1);
-  renderHeroGrid('hero-grid-p2', 2);
+  if (!isSoloMode) renderHeroGrid('hero-grid-p2', 2);
 }
 
 let _lastHoverTick = 0;

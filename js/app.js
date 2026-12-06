@@ -3,6 +3,7 @@ import { HEROES } from './heroes.js';
 import { parseWordLines } from './wordbanks.js';
 import {
   ctx,
+  WEAK_WB_ID,
   sanitizePolicy,
   isZakkName,
   saveState,
@@ -31,6 +32,10 @@ import {
 } from './ui.js';
 import {
   startBattle,
+  retrySoloCurrentStage,
+  startSoloWrongDrill,
+  useSoloHint,
+  continueFromSoloMemoryCard,
   handleAnswer,
   triggerSuperMove,
   togglePause,
@@ -103,6 +108,16 @@ function wireKeyboardControls() {
     const { policy } = ctx.state;
     const code = e.code || '';
     const k = (e.key || '').toLowerCase();
+    const isSingle = policy.playMode === 'ai' || policy.playMode === 'solo';
+
+    // 單人闖關停在正解記憶卡時，按 Enter 或空白鍵進入下一題
+    if (battle.solo?.awaitingContinue) {
+      if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') {
+        e.preventDefault();
+        continueFromSoloMemoryCard();
+      }
+      return;
+    }
 
     const p1Codes = { KeyA: 0, KeyS: 1, KeyD: 2, KeyF: 3 };
     const p2Codes = { KeyJ: 0, KeyK: 1, KeyL: 2, Semicolon: 3 };
@@ -116,19 +131,21 @@ function wireKeyboardControls() {
       e.preventDefault(); triggerSuperMove(1, 'attack');
     } else if (code === 'KeyW' || k === 'w' || k === 'ㄊ' || code === 'KeyE' || k === 'e' || k === 'ㄍ') {
       e.preventDefault(); triggerSuperMove(1, 'heal');
-    } else if (policy.playMode === 'ai' && code in numCodes) {
+    } else if (policy.playMode === 'solo' && (code === 'KeyH' || k === 'h' || k === 'ㄘ')) {
+      e.preventDefault(); useSoloHint();
+    } else if (isSingle && code in numCodes) {
       e.preventDefault(); handleAnswer(1, numCodes[code]);
-    } else if (policy.playMode === 'ai' && code === 'Space') {
+    } else if (isSingle && code === 'Space') {
       e.preventDefault(); triggerSuperMove(1, 'attack');
-    } else if (policy.playMode !== 'ai' && code in p2Codes) {
+    } else if (!isSingle && code in p2Codes) {
       e.preventDefault(); handleAnswer(2, p2Codes[code]);
-    } else if (policy.playMode !== 'ai' && (code === 'KeyP' || k === 'p' || k === 'ㄣ')) {
+    } else if (!isSingle && (code === 'KeyP' || k === 'p' || k === 'ㄣ')) {
       e.preventDefault(); triggerSuperMove(2, 'attack');
-    } else if (policy.playMode !== 'ai' && (code === 'BracketLeft' || k === '[' || k === '「')) {
+    } else if (!isSingle && (code === 'BracketLeft' || k === '[' || k === '「')) {
       e.preventDefault(); triggerSuperMove(2, 'heal');
     } else if (k in p1Keys) {
       e.preventDefault(); handleAnswer(1, p1Keys[k]);
-    } else if (policy.playMode !== 'ai' && k in p2Keys) {
+    } else if (!isSingle && k in p2Keys) {
       e.preventDefault(); handleAnswer(2, p2Keys[k]);
     }
   }, true);
@@ -139,7 +156,7 @@ function wireTopbarAndToggles() {
   $('btn-go-home').onclick = () => showView('home');
   $('btn-start-setup').onclick = () => showView('setup');
   $('btn-setup-back').onclick = () => showView('home');
-  $('btn-quick-ai').onclick = () => startBattle(true);
+  $('btn-quick-ai').onclick = () => startBattle('solo');
   $('btn-open-teacher').onclick = openTeacherWithPinCheck;
   $('btn-teacher-done').onclick = () => showView('setup');
 
@@ -296,16 +313,22 @@ function wireBattleControls() {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
     unlockAudio();
-    if (ctx.state.policy.playMode === 'ai') return;
+    if (ctx.state.policy.playMode === 'ai' || ctx.state.policy.playMode === 'solo') return;
     triggerSuperMove(2, 'attack');
   });
   $('btn-super-heal-p2').addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
     unlockAudio();
-    if (ctx.state.policy.playMode === 'ai') return;
+    if (ctx.state.policy.playMode === 'ai' || ctx.state.policy.playMode === 'solo') return;
     triggerSuperMove(2, 'heal');
   });
+  if ($('btn-solo-hint')) {
+    $('btn-solo-hint').onclick = () => {
+      unlockAudio();
+      useSoloHint();
+    };
+  }
 
   $('btn-battle-pause').onclick = () => togglePause(true);
   $('btn-resume').onclick = () => togglePause(false);
@@ -319,6 +342,8 @@ function wireBattleControls() {
 function wireResultModal() {
   // Result modal buttons
   $('btn-rematch').onclick = () => startBattle(false);
+  if ($('btn-solo-retry-stage')) $('btn-solo-retry-stage').onclick = () => retrySoloCurrentStage();
+  if ($('btn-solo-drill-wrong')) $('btn-solo-drill-wrong').onclick = () => startSoloWrongDrill();
   $('btn-res-setup').onclick = () => { $('modal-result').classList.add('hidden'); showView('setup'); };
   $('btn-res-home').onclick = () => { $('modal-result').classList.add('hidden'); showView('home'); };
 
@@ -462,6 +487,10 @@ function wireRosterActions() {
     if (!confirm('確定要清除所有學生的學習統計與錯字紀錄嗎？此動作無法復原（建議先匯出 Excel 報表）。')) return;
     ctx.state.studentStats = {};
     ctx.state.weakWords = {};
+    ctx.state.selectedWbIds = ctx.state.selectedWbIds.filter(id => id !== WEAK_WB_ID);
+    if (!ctx.state.selectedWbIds.length && ctx.state.wordbanks.length) {
+      ctx.state.selectedWbIds = [ctx.state.wordbanks[0].id];
+    }
     saveState();
     renderRosterTab();
     showToast('🗑️ 已重置所有學習統計與錯字紀錄');

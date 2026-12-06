@@ -212,3 +212,58 @@ test('turn overdrive: stage thresholds, damage multipliers, 4s floor, bonusTime 
   assert.equal(sanitizePolicy({ turnSpeedup: false }).turnSpeedup, false);
   assert.equal(sanitizePolicy({ turnSpeedup: 'nope' }).turnSpeedup, true);
 });
+
+test('solo challenge: playMode solo, soloTimeLimit, soloRecord sanitization, and virtual weak wordbank', async () => {
+  const { SOLO_STAGES, WEAK_WB_ID, buildWeakWordbank, getSelectedWb } = await import('../../js/state.js');
+
+  assert.equal(SOLO_STAGES.length, 3);
+  assert.equal(SOLO_STAGES[2].boss, true);
+  assert.equal(DEFAULT_POLICY.soloTimeLimit, 0);
+
+  const soloPol = sanitizePolicy({ playMode: 'solo', soloTimeLimit: 15 });
+  assert.equal(soloPol.playMode, 'solo');
+  assert.equal(soloPol.soloTimeLimit, 15);
+  assert.equal(sanitizePolicy({ soloTimeLimit: 999 }).soloTimeLimit, 0);
+
+  // buildWeakWordbank requires >= 4 valid words and sorts by wrong count descending
+  assert.equal(buildWeakWordbank({ apple: { zh: '蘋果', count: 2 } }), null);
+  const weakMap = {
+    cat: { zh: '貓', count: 1 },
+    dog: { zh: '狗', count: 5 },
+    bird: { zh: '鳥', count: 3 },
+    fish: { zh: '魚', count: 2 }
+  };
+  const weakWb = buildWeakWordbank(weakMap);
+  assert.ok(weakWb);
+  assert.equal(weakWb.id, WEAK_WB_ID);
+  assert.equal(weakWb.words[0].en, 'dog');
+  assert.equal(weakWb.words.length, 4);
+
+  // loadState sanitizes soloRecord and retains WEAK_WB_ID when weakWords >= 4
+  withMockStorage({
+    [STORAGE_KEY]: JSON.stringify({
+      rosterVersion: 5,
+      defaultTimeVersion: 1,
+      selectedWbIds: [WEAK_WB_ID],
+      weakWords: weakMap,
+      soloRecord: { clears: 2, bestStage: 9, wordsReviewed: 64 },
+      policy: { playMode: 'solo', soloTimeLimit: 0 }
+    })
+  }, () => {
+    const st = loadState();
+    assert.deepEqual(st.selectedWbIds, [WEAK_WB_ID]);
+    assert.deepEqual(st.soloRecord, { clears: 2, bestStage: 3, wordsReviewed: 64 });
+    assert.equal(st.policy.playMode, 'solo');
+  });
+
+  // getSelectedWb resolves WEAK_WB_ID dynamically from ctx.state.weakWords
+  const prevWeak = ctx.state.weakWords;
+  ctx.state.weakWords = weakMap;
+  try {
+    const sel = getSelectedWb([WEAK_WB_ID]);
+    assert.equal(sel.count, 1);
+    assert.equal(sel.words.length, 4);
+  } finally {
+    ctx.state.weakWords = prevWeak;
+  }
+});

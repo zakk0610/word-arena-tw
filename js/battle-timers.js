@@ -175,8 +175,16 @@ export function cleanupBattleResources() {
   });
   const banner = $('cutin-banner');
   if (banner) banner.classList.remove('show');
-  $('quiz-deck')?.classList.remove('super-frozen');
+  $('view-battle')?.classList.remove('solo-battle');
+  $('quiz-deck')?.classList.remove('super-frozen', 'solo-mode');
   $('quiz-freeze-pill')?.classList.add('hidden');
+  $('boss-charge-p1')?.classList.add('hidden');
+  $('btn-solo-hint')?.classList.add('hidden');
+  const mem1 = $('memory-card-p1');
+  if (mem1) {
+    mem1.classList.add('hidden');
+    mem1.classList.remove('solo-interactive');
+  }
   const ov = $('countdown-overlay');
   if (ov) {
     ov.classList.add('hidden');

@@ -1,10 +1,10 @@
 /* ================= BATTLE ENGINE MODULE (LIFECYCLE & FACADE) ================= */
-import { getHero, renderBattleHeroSvg, preloadHeroSprites, hydrateBattleSprites } from './heroes.js';
+import { HEROES, getHero, renderBattleHeroSvg, preloadHeroSprites, hydrateBattleSprites } from './heroes.js';
 import { STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
-import { ctx, AI_TIERS, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
+import { ctx, AI_TIERS, SOLO_STAGES, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
 import { unlockAudio, SFX, BGM, speakWord, speakZh } from './audio.js';
 import { clearVfx, resizeVfxCanvas, startVfxLoop, vfxEffects, vfxParticles } from './vfx.js';
-import { $, escapeHtml, showToast, showView } from './ui.js';
+import { $, escapeHtml, shuffle, showToast, showView } from './ui.js';
 import {
   SHAKE_CLASSES,
   atkActiveUntil,
@@ -13,7 +13,7 @@ import {
   resetAttackAnims,
   cleanupBattleResources
 } from './battle-timers.js';
-import { nextQuestion } from './battle-questions.js';
+import { nextQuestion, syncSoloQuizHeader } from './battle-questions.js';
 import { updateAllHud, updateTurnVisual, battleTick, scheduleAiMove } from './battle-hud.js';
 
 export * from './battle-timers.js';
@@ -21,11 +21,12 @@ export * from './battle-questions.js';
 export * from './battle-combat.js';
 export * from './battle-hud.js';
 
-export function createPlayerState(side, name, hero, stats, maxHp, baseTimeLimit, dmgMult, gender = 'm', bonusTime = 0) {
+export function createPlayerState(side, name, hero, stats, maxHp, baseTimeLimit, dmgMult, gender = 'm', bonusTime = 0, rawName = '') {
   const initialTimeLimit = baseTimeLimit > 0 ? baseTimeLimit + bonusTime : 0;
   return {
     side,
     name,
+    rawName,
     hero,
     gender,
     stats,
@@ -70,10 +71,12 @@ const isValidWb = (w) => w && w.count > 0 && (w.mathModes.length > 0 || (w.clock
 
 // Returns { wb1, wb2 } or null (after showing the reason) when the selected banks can't start a match
 function validateSelectedWordbanks(state) {
+  const isSingle = state.policy.playMode === 'ai' || state.policy.playMode === 'solo';
+  const useSplit = !isSingle && !!state.policy.splitWb;
   const wb1 = getSelectedWb(state.selectedWbIds);
-  const wb2 = state.policy.splitWb ? getSelectedWb(state.selectedWbIdsP2) : wb1;
+  const wb2 = useSplit ? getSelectedWb(state.selectedWbIdsP2) : wb1;
   if (!wb1 || wb1.count === 0) {
-    showToast(state.policy.splitWb ? '⚠️ 請先幫 1P（左側）勾選至少 1 個題庫再開戰！' : '⚠️ 請先勾選至少 1 個題庫再開戰！');
+    showToast(useSplit ? '⚠️ 請先幫 1P（左側）勾選至少 1 個題庫再開戰！' : '⚠️ 請先勾選至少 1 個題庫再開戰！');
     showView('setup');
     return null;
   }
@@ -81,37 +84,97 @@ function validateSelectedWordbanks(state) {
     showToast('⚠️ 所選題庫至少需要 4 個不同單字才能開戰！');
     return null;
   }
-  if (state.policy.splitWb && (!wb2 || wb2.count === 0)) {
+  if (useSplit && (!wb2 || wb2.count === 0)) {
     showToast('⚠️ 請先幫 2P（右側）勾選至少 1 個題庫再開戰！');
     showView('setup');
     return null;
   }
-  if (state.policy.splitWb && !isValidWb(wb2)) {
+  if (useSplit && !isValidWb(wb2)) {
     showToast('⚠️ 2P（右側）所選題庫至少需要 4 個不同單字才能開戰！');
     return null;
   }
   return { wb1, wb2 };
 }
 
+function buildSoloLineup(p1HeroId, hpScale, soloOpts) {
+  const rivals = HEROES.map(h => h.id).filter(id => id !== p1HeroId);
+  shuffle(rivals);
+  if (soloOpts?.drillWords?.length) {
+    return [{
+      stage: 1,
+      theme: 'ai-normal',
+      hp: Math.max(400, soloOpts.drillWords.length * 200),
+      counterDmg: 140,
+      label: '錯字特訓',
+      title: '錯字特訓',
+      boss: false,
+      heroId: rivals[0] || 'frost',
+      gender: Math.random() < 0.5 ? 'm' : 'f'
+    }];
+  }
+  if (soloOpts?.retryFrom?.lineup?.length) {
+    return soloOpts.retryFrom.lineup.map(st => ({ ...st }));
+  }
+  return SOLO_STAGES.map((st, idx) => ({
+    ...st,
+    hp: Math.round(st.hp * hpScale),
+    heroId: rivals[idx % rivals.length] || 'frost',
+    gender: idx % 2 === 0 ? 'f' : 'm'
+  }));
+}
+
 // Resolve heroes, genders, stats (incl. ZAKK mecha easter egg), names and stage theme for this match
-function resolveMatchSetup(state) {
+function resolveMatchSetup(state, soloOpts = null) {
   const p = state.policy;
   const artStyle = p.artStyle === 'style2' ? 'style2' : 'style1';
+  const isSolo = p.playMode === 'solo';
+  const hpScale = (p.maxHp || 2000) / 2000;
   const baseH1 = getHero(state.p1Hero, artStyle);
-  const baseH2 = getHero(state.p2Hero, artStyle);
   const g1 = state.p1Gender || baseH1.defaultGender || 'm';
-  const g2 = state.p2Gender || baseH2.defaultGender || 'f';
   const aiTier = AI_TIERS[p.aiLevel] || AI_TIERS.normal;
-  const stageTheme = p.playMode === 'ai' ? `ai-${p.aiLevel || 'normal'}` : 'pvp';
   const rawName1 = (state.p1Name || '').trim();
   const rawName2 = (state.p2Name || '').trim();
   const s1 = getHeroStats(baseH1.id, rawName1);
-  const s2 = getHeroStats(baseH2.id, p.playMode === 'ai' ? '' : rawName2);
   const mechaHero = getHero('zakk_mecha', artStyle);
   const h1 = s1.zakkBuff ? mechaHero : baseH1;
+
+  if (isSolo) {
+    const soloLineup = buildSoloLineup(baseH1.id, hpScale, soloOpts);
+    const startIdx = soloOpts?.retryFrom ? Math.min(soloLineup.length - 1, Math.max(0, soloOpts.retryFrom.stageIdx || 0)) : 0;
+    const activeStage = soloLineup[startIdx];
+    const h2 = getHero(activeStage.heroId, artStyle);
+    const g2 = activeStage.gender || h2.defaultGender || 'f';
+    const s2 = getHeroStats(h2.id, '');
+    const stageTheme = activeStage.theme;
+    const isDrill = !!(soloOpts?.drillWords?.length);
+    return {
+      p,
+      isSolo: true,
+      isDrill,
+      soloLineup,
+      soloStartIdx: startIdx,
+      activeStage,
+      artStyle,
+      aiTier,
+      stageTheme,
+      themeCfg: getStageTheme(stageTheme, artStyle),
+      h1, h2, g1, g2, s1, s2,
+      rawName1,
+      rawName2: '',
+      name1: rawName1 || h1.short,
+      name2: isDrill ? `錯字特訓 · ${h2.short}` : `${activeStage.label} · ${h2.short}`
+    };
+  }
+
+  const baseH2 = getHero(state.p2Hero, artStyle);
+  const g2 = state.p2Gender || baseH2.defaultGender || 'f';
+  const stageTheme = p.playMode === 'ai' ? `ai-${p.aiLevel || 'normal'}` : 'pvp';
+  const s2 = getHeroStats(baseH2.id, p.playMode === 'ai' ? '' : rawName2);
   const h2 = (p.playMode !== 'ai' && s2.zakkBuff) ? mechaHero : baseH2;
   return {
     p,
+    isSolo: false,
+    isDrill: false,
     artStyle,
     aiTier,
     stageTheme,
@@ -124,13 +187,50 @@ function resolveMatchSetup(state) {
   };
 }
 
-function createBattleState(setup, wb1, wb2) {
-  const { p, h1, h2, g1, g2, s1, s2 } = setup;
+function createBattleState(setup, wb1, wb2, soloOpts = null) {
+  const { p, isSolo, isDrill, h1, h2, g1, g2, s1, s2, rawName1, rawName2 } = setup;
   const hpScale = (p.maxHp || 2000) / 2000;
+  const baseTime = isSolo ? (p.soloTimeLimit ?? 0) : (p.timeLimit || 0);
+  const p1 = createPlayerState(1, setup.name1, h1, s1, Math.round(s1.hp * hpScale), baseTime, p.p1DmgMult, g1, p.p1BonusTime || 0, rawName1);
+  const p2MaxHp = isSolo ? setup.activeStage.hp : Math.round(s2.hp * hpScale);
+  const p2 = createPlayerState(2, setup.name2, h2, s2, p2MaxHp, baseTime, p.p2DmgMult, g2, p.p2BonusTime || 0, rawName2);
+  if (isSolo) p2.shield = false;
+
+  let solo = null;
+  if (isSolo) {
+    const drillRemaining = isDrill ? soloOpts.drillWords.map(w => ({ ...w })) : [];
+    solo = {
+      stageIdx: setup.soloStartIdx,
+      totalStages: setup.soloLineup.length,
+      isDrill,
+      drillTotal: drillRemaining.length,
+      drillRemaining,
+      lineup: setup.soloLineup,
+      hintsLeft: 2,
+      bossHits: 0,
+      bossCharged: false,
+      awaitingContinue: false,
+      stageAdvancing: false,
+      seenWords: new Set()
+    };
+    if (soloOpts?.retryFrom) {
+      const rf = soloOpts.retryFrom;
+      if (Array.isArray(rf.wordBag)) p1.wordBag = [...rf.wordBag];
+      if (Array.isArray(rf.recentEns)) p1.recentEns = [...rf.recentEns];
+      if (Array.isArray(rf.reviewQueue)) p1.reviewQueue = rf.reviewQueue.map(it => ({ ...it }));
+      if (Array.isArray(rf.wrongList)) p1.wrongList = rf.wrongList.map(w => ({ ...w }));
+      if (rf.seenWords) solo.seenWords = new Set(rf.seenWords);
+      p1.correct = rf.correct || 0;
+      p1.wrong = rf.wrong || 0;
+      p1.maxCombo = rf.maxCombo || 0;
+    }
+  }
+
   return {
     matchId: allocateMatchId(),
     wb: wb1,
     wbs: { 1: wb1, 2: wb2 },
+    solo,
     stageTheme: setup.stageTheme,
     artStyle: setup.artStyle,
     active: false,
@@ -142,16 +242,13 @@ function createBattleState(setup, wb1, wb2) {
     turnSide: 1, // used in single-touch 'turn' mode
     turnRound: 1,
     turnSpeedStage: 0,
-    baseTimeLimit: p.timeLimit || 0,
+    baseTimeLimit: baseTime,
     modeBadgeBase: '',
     lastTick: performance.now(),
     rafId: null,
     aiTimer: null,
     timers: new Set(),
-    players: {
-      1: createPlayerState(1, setup.name1, h1, s1, Math.round(s1.hp * hpScale), p.timeLimit || 0, p.p1DmgMult, g1, p.p1BonusTime || 0),
-      2: createPlayerState(2, setup.name2, h2, s2, Math.round(s2.hp * hpScale), p.timeLimit || 0, p.p2DmgMult, g2, p.p2BonusTime || 0)
-    }
+    players: { 1: p1, 2: p2 }
   };
 }
 
@@ -187,7 +284,7 @@ function renderStagePlate(elId, hero, artStyle) {
 
 // Apply stage background theme, panoramic vector scene and gendered fighters with battle-damage layers
 function renderArena(setup) {
-  const { artStyle, stageTheme, themeCfg, h1, h2, g1, g2, s1, s2 } = setup;
+  const { artStyle, stageTheme, themeCfg, h1, h2, g1, g2, s1, s2, isSolo, activeStage } = setup;
   const stageEl = $('arena-stage');
   stageEl.className = `arena-stage ${themeCfg.stageClass}`;
   $('arena-scene').innerHTML = getStageSceneSvg(stageTheme, artStyle);
@@ -196,7 +293,8 @@ function renderArena(setup) {
   $('fighter-svg-p1').innerHTML = renderBattleHeroSvg(h1, g1);
   $('fighter-svg-p2').innerHTML = renderBattleHeroSvg(h2, g2);
   $('fighter-p1').className = 'fighter-wrap p1 hp-full' + (s1.zakkBuff ? ' zakk-giant zakk-aura' : '');
-  $('fighter-p2').className = 'fighter-wrap p2 hp-full' + (stageTheme === 'ai-hard' ? ' boss-aura' : '') + (s2.zakkBuff ? ' zakk-giant zakk-aura' : '');
+  const isBoss = isSolo ? !!activeStage?.boss : stageTheme === 'ai-hard';
+  $('fighter-p2').className = 'fighter-wrap p2 hp-full' + (isBoss ? ' boss-aura' : '') + (s2.zakkBuff ? ' zakk-giant zakk-aura' : '');
 
   // Defer invisible DMG/KO/Cut-In preloading ~950ms into the 3-2-1 countdown so Stage & Standing sprites get exclusive first-second 4G bandwidth
   scheduleBattleTimer(() => {
@@ -210,15 +308,22 @@ function renderArena(setup) {
 }
 
 function renderBattleLabels(setup) {
-  const { p, aiTier, stageTheme, themeCfg, h1, h2, s1, s2, rawName1, rawName2, name2 } = setup;
+  const { p, isSolo, isDrill, activeStage, soloStartIdx, soloLineup, aiTier, stageTheme, themeCfg, h1, h2, s1, s2, rawName1, rawName2, name2 } = setup;
   $('hud-p1-name').textContent = rawName1
     ? `${s1.zakkBuff ? '👑 ' : ''}${rawName1} · ${h1.short}`
     : h1.short;
-  $('hud-p2-name').textContent = stageTheme === 'ai-hard'
-    ? `👹 魔王 AI · ${h2.short}`
-    : (p.playMode === 'ai'
-        ? `${name2} · ${h2.short}`
-        : (rawName2 ? `${s2.zakkBuff ? '👑 ' : ''}${rawName2} · ${h2.short}` : h2.short));
+  if (isSolo) {
+    const p2Prefix = isDrill
+      ? '⚔️ 錯字特訓'
+      : (activeStage?.boss ? '👹 魔王' : (activeStage?.stage === 2 ? '🟡 第 2 關' : '🟢 第 1 關'));
+    $('hud-p2-name').textContent = `${p2Prefix} · ${h2.short}`;
+  } else {
+    $('hud-p2-name').textContent = stageTheme === 'ai-hard'
+      ? `👹 魔王 AI · ${h2.short}`
+      : (p.playMode === 'ai'
+          ? `${name2} · ${h2.short}`
+          : (rawName2 ? `${s2.zakkBuff ? '👑 ' : ''}${rawName2} · ${h2.short}` : h2.short));
+  }
   $('qlabel-p1').textContent = rawName1
     ? `1P · ${s1.zakkBuff ? '👑 ' : ''}${rawName1}`
     : '🔥 1P';
@@ -234,46 +339,93 @@ function renderBattleLabels(setup) {
   $('btn-super-heal-p2').textContent = `💚 補血 +${s2.mag} ([)`;
 
   const qLabels = { en2zh: '英→中', zh2en: '中→英', listen: '聽音', mix: '混合題型' };
-  const modeBadgeBase = `${themeCfg.badge} · ${qLabels[p.qType]}`;
+  const modeBadgeBase = isSolo
+    ? (isDrill
+        ? `⚔️ 錯字特訓 · 剩 ${ctx.battle?.solo?.drillRemaining?.length || 0} 題`
+        : `第 ${soloStartIdx + 1}/${soloLineup.length} 關 · ${qLabels[p.qType]}`)
+    : `${themeCfg.badge} · ${qLabels[p.qType]}`;
   if (ctx.battle) ctx.battle.modeBadgeBase = modeBadgeBase;
   $('hud-mode-badge').textContent = modeBadgeBase;
-  $('battle-footer-hint').textContent =
-    p.playMode === 'turn'
-      ? '輪流作答：輪到亮起的一方作答！集滿能量可選「⚡必殺技」或「💚補血」'
-      : (p.playMode === 'ai'
-          ? '單人挑戰 AI：A/S/D/F 或 1/2/3/4 答題 ｜ 滿能量 Q/空白鍵 必殺，W/E 補血'
-          : '雙人對戰 ｜ 1P：A/S/D/F，滿能量 Q 必殺 / W/E 補血 ｜ 2P：J/K/L/;，滿能量 P 必殺 / [ 鍵補血');
+  $('battle-footer-hint').textContent = isSolo
+    ? '單人闖關：A/S/D/F 或 1/2/3/4 答題 ｜ 滿能量 Q/空白鍵 必殺，W/E 補血 ｜ H 提示'
+    : (p.playMode === 'turn'
+        ? '輪流作答：輪到亮起的一方作答！集滿能量可選「⚡必殺技」或「💚補血」'
+        : (p.playMode === 'ai'
+            ? '單人挑戰 AI：A/S/D/F 或 1/2/3/4 答題 ｜ 滿能量 Q/空白鍵 必殺，W/E 補血'
+            : '雙人對戰 ｜ 1P：A/S/D/F，滿能量 Q 必殺 / W/E 補血 ｜ 2P：J/K/L/;，滿能量 P 必殺 / [ 鍵補血'));
 }
 
-export function startBattle(overrideAi = false) {
+export function startBattle(modeOverride = false, soloOpts = null) {
   unlockAudio();
 
   const { state } = ctx;
-  const banks = validateSelectedWordbanks(state);
-  if (!banks) return;
-  // Tear down the previous match only after validation, so a failed Restart/Rematch doesn't leave a dead arena
-  cleanupBattleResources();
-  if (overrideAi) {
+  if (modeOverride === 'solo') {
+    state.policy.playMode = 'solo';
+    saveState();
+  } else if (modeOverride === true) {
     state.policy.playMode = 'ai';
     saveState();
   }
 
-  const setup = resolveMatchSetup(state);
-  ctx.battle = createBattleState(setup, banks.wb1, banks.wb2);
+  const banks = validateSelectedWordbanks(state);
+  if (!banks) return;
+  // Tear down the previous match only after validation, so a failed Restart/Rematch doesn't leave a dead arena
+  cleanupBattleResources();
+
+  const setup = resolveMatchSetup(state, soloOpts);
+  ctx.battle = createBattleState(setup, banks.wb1, banks.wb2, soloOpts);
 
   showView('battle');
   resetBattleOverlays();
+  $('view-battle')?.classList.toggle('solo-battle', !!setup.isSolo);
+  $('quiz-deck')?.classList.toggle('solo-mode', !!setup.isSolo);
   renderArena(setup);
   renderBattleLabels(setup);
 
   updateAllHud();
   nextQuestion(1);
-  nextQuestion(2);
+  if (!setup.isSolo) nextQuestion(2);
   updateTurnVisual();
   clearVfx();
   resizeVfxCanvas();
   startVfxLoop();
   runCountdown();
+}
+
+export function retrySoloCurrentStage() {
+  const prev = ctx.battle;
+  if (!prev || !prev.solo || prev.solo.isDrill) {
+    startBattle('solo');
+    return;
+  }
+  const p1 = prev.players[1];
+  startBattle('solo', {
+    retryFrom: {
+      stageIdx: prev.solo.stageIdx,
+      lineup: prev.solo.lineup,
+      wordBag: p1.wordBag,
+      recentEns: p1.recentEns,
+      reviewQueue: p1.reviewQueue,
+      wrongList: p1.wrongList,
+      seenWords: prev.solo.seenWords,
+      correct: p1.correct,
+      wrong: p1.wrong,
+      maxCombo: p1.maxCombo
+    }
+  });
+}
+
+export function startSoloWrongDrill() {
+  const prev = ctx.battle;
+  if (!prev || !prev.players?.[1]) return;
+  const unfixed = (prev.players[1].wrongList || [])
+    .filter(w => !w.fixed)
+    .map(w => w.rawWord || { en: w.en, zh: w.zh, isMath: !!w.isMath, isClock: !!w.isClock });
+  if (!unfixed.length) {
+    startBattle('solo');
+    return;
+  }
+  startBattle('solo', { drillWords: unfixed });
 }
 
 export function togglePause(forcePaused) {
@@ -465,8 +617,9 @@ export function runCountdown() {
     } else if (q1 && q1.isMath && ctx.state.policy.qType === 'listen' && q1.speechZh) {
       speakZh(q1.speechZh);
     }
+    syncSoloQuizHeader();
     battleTick();
-    scheduleAiMove();
+    if (ctx.state.policy.playMode === 'ai') scheduleAiMove();
   }, 1060, { group: 'countdown' });
 
   // 階段 4：GO!! 爆散淡出後收起覆蓋層

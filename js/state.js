@@ -3,9 +3,10 @@ import { DEFAULT_HERO_STATS } from './heroes.js';
 import { DEFAULT_WORDBANKS, getWordbankTag } from './wordbanks.js';
 
 export const DEFAULT_POLICY = {
-  playMode: 'dual',      // dual | ai | turn
+  playMode: 'dual',      // dual | ai | turn | solo
   qType: 'en2zh',        // en2zh | zh2en | listen | mix
   timeLimit: 10,         // seconds, 0 = unlimited
+  soloTimeLimit: 0,      // seconds for solo challenge mode, 0 = unlimited (default)
   maxHp: 2000,
   wrongReview: true,
   starWeight: 2,
@@ -29,6 +30,14 @@ export const DEFAULT_POLICY = {
   daylight: false,
   turnSpeedup: true
 };
+
+export const WEAK_WB_ID = 'wb-weak-auto';
+
+export const SOLO_STAGES = [
+  { stage: 1, theme: 'ai-easy',   hp: 800,  counterDmg: 180, label: '第 1 關', title: '暖身守門', boss: false },
+  { stage: 2, theme: 'ai-normal', hp: 1200, counterDmg: 240, label: '第 2 關', title: '進階強敵', boss: false },
+  { stage: 3, theme: 'ai-hard',   hp: 1600, counterDmg: 300, label: '魔王關',  title: '終極魔王', boss: true }
+];
 
 export const AI_TIERS = {
   easy:   { label: '史萊姆', min: 3200, max: 4900, acc: 0.64, superHesitate: 0.35, randomSkill: 0.45, checkLethal: false },
@@ -112,12 +121,31 @@ function createDefaultState() {
     studentStats: {},
     weakWords: {},
     aiRecord: { easy: { w: 0, l: 0 }, normal: { w: 0, l: 0 }, hard: { w: 0, l: 0 } },
+    soloRecord: { clears: 0, bestStage: 0, wordsReviewed: 0 },
     p1Hero: 'blaze',
     p2Hero: 'frost',
     p1Gender: 'm',
     p2Gender: 'f',
     p1Name: '',
     p2Name: ''
+  };
+}
+
+export function buildWeakWordbank(weakWords) {
+  if (!weakWords || typeof weakWords !== 'object') return null;
+  const words = Object.entries(weakWords)
+    .filter(([en, info]) => en && info && typeof info === 'object' && info.zh)
+    .sort((a, b) => (Number(b[1].count) || 0) - (Number(a[1].count) || 0))
+    .map(([en, info]) => ({ en: String(en).trim(), zh: String(info.zh).trim(), star: false }))
+    .filter(w => w.en && w.zh);
+  if (words.length < 4) return null;
+  return {
+    id: WEAK_WB_ID,
+    name: '🔥 常見錯字特訓',
+    grade: '錯字',
+    builtin: true,
+    isWeakVirtual: true,
+    words
   };
 }
 
@@ -134,21 +162,21 @@ function resolveWordbanksAndSelection(parsed) {
   // Always refresh built-in wordbanks (★3～★6 + ★7 1200) while preserving custom teacher wordbanks!
   const customWbs = sanitizeCustomWordbanks(parsed.wordbanks);
   const mergedWbs = [...customWbs, ...structuredClone(DEFAULT_WORDBANKS)];
+  const hasWeak = !!buildWeakWordbank(parsed.weakWords);
+  const validId = (id) => (id === WEAK_WB_ID && hasWeak) || mergedWbs.some(w => w.id === id);
 
   let selIds = [];
   if (Array.isArray(parsed.selectedWbIds)) {
-    selIds = [...new Set(parsed.selectedWbIds.map(mapLegacyWbId))]
-      .filter(id => mergedWbs.some(w => w.id === id));
+    selIds = [...new Set(parsed.selectedWbIds.map(mapLegacyWbId))].filter(validId);
   } else if (parsed.selectedWbId) {
     const mapped = mapLegacyWbId(parsed.selectedWbId);
-    if (mergedWbs.some(w => w.id === mapped)) selIds = [mapped];
+    if (validId(mapped)) selIds = [mapped];
   }
   if (!selIds.length) selIds = [mergedWbs[0].id];
 
   let selIdsP2 = [];
   if (Array.isArray(parsed.selectedWbIdsP2)) {
-    selIdsP2 = [...new Set(parsed.selectedWbIdsP2.map(mapLegacyWbId))]
-      .filter(id => mergedWbs.some(w => w.id === id));
+    selIdsP2 = [...new Set(parsed.selectedWbIdsP2.map(mapLegacyWbId))].filter(validId);
   }
   if (!selIdsP2.length) {
     selIdsP2 = mergedWbs.some(w => w.id === 'wb-math-k') ? ['wb-math-k'] : [mergedWbs[0].id];
@@ -211,8 +239,18 @@ function sanitizeAiRecord(rawRec) {
   return out;
 }
 
+function sanitizeSoloRecord(rawRec) {
+  const out = { clears: 0, bestStage: 0, wordsReviewed: 0 };
+  if (rawRec && typeof rawRec === 'object') {
+    out.clears = Math.max(0, Math.round(Number(rawRec.clears) || 0));
+    out.bestStage = Math.max(0, Math.min(3, Math.round(Number(rawRec.bestStage) || 0)));
+    out.wordsReviewed = Math.max(0, Math.round(Number(rawRec.wordsReviewed) || 0));
+  }
+  return out;
+}
+
 const POLICY_ENUMS = {
-  playMode: new Set(['dual', 'ai', 'turn']),
+  playMode: new Set(['dual', 'ai', 'turn', 'solo']),
   qType: new Set(['en2zh', 'zh2en', 'listen', 'mix']),
   wrongRule: new Set(['heal_opp', 'hurt_self', 'streak_only']),
   aiLevel: new Set(['easy', 'normal', 'hard']),
@@ -268,6 +306,10 @@ export function sanitizePolicy(rawPolicy) {
     const tl = Number(src.timeLimit);
     if (ALLOWED_TIME_LIMITS.has(tl)) out.timeLimit = tl;
   }
+  if (src.soloTimeLimit !== undefined && src.soloTimeLimit !== null && src.soloTimeLimit !== '') {
+    const stl = Number(src.soloTimeLimit);
+    if (ALLOWED_TIME_LIMITS.has(stl)) out.soloTimeLimit = stl;
+  }
 
   const pickNum = (key, lo, hi, round = false) => {
     if (src[key] === undefined || src[key] === null || src[key] === '') return;
@@ -321,6 +363,7 @@ export function loadState() {
         studentStats: migrateStudentStats(parsed.studentStats),
         weakWords: (parsed.weakWords && typeof parsed.weakWords === 'object') ? parsed.weakWords : {},
         aiRecord: sanitizeAiRecord(parsed.aiRecord),
+        soloRecord: sanitizeSoloRecord(parsed.soloRecord),
         p1Hero: parsed.p1Hero || 'blaze',
         p2Hero: parsed.p2Hero || 'frost',
         p1Gender: parsed.p1Gender === 'f' ? 'f' : 'm',
@@ -415,6 +458,10 @@ export function getHeroStats(heroId, playerName = '') {
 export function getSelectedWb(ids = null) {
   const targetIds = Array.isArray(ids) ? ids : (ctx.state.selectedWbIds || []);
   const picked = ctx.state.wordbanks.filter(w => targetIds.includes(w.id));
+  if (targetIds.includes(WEAK_WB_ID)) {
+    const weakWb = buildWeakWordbank(ctx.state.weakWords);
+    if (weakWb) picked.unshift(weakWb);
+  }
   const wordMap = new Map();
   const mathModes = [];
   const clockModes = [];

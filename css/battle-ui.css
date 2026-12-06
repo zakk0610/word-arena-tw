@@ -819,3 +819,213 @@ th { color: var(--text-muted); font-weight: 800; }
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
 }
 
+/* ================= SOLO CHALLENGE MODE ================= */
+#view-battle.solo-battle .hud-side.p2 .hud-status-row {
+  visibility: hidden;
+}
+
+.quiz-deck.solo-mode {
+  grid-template-columns: 1fr;
+  justify-items: center;
+}
+
+.quiz-deck.solo-mode .quiz-side.p2 {
+  display: none;
+}
+
+.quiz-deck.solo-mode .quiz-side.p1 {
+  width: 100%;
+  max-width: 780px;
+}
+
+.quiz-deck.solo-mode .prompt-word {
+  font-size: clamp(28px, 4.2vw, 48px);
+}
+
+.quiz-deck.solo-mode .opt-btn {
+  font-size: clamp(20px, 2.6vw, 30px);
+}
+
+.solo-hint-btn {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1.5px solid rgba(250, 204, 21, 0.65);
+  color: #fde047;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+}
+
+.solo-hint-btn:hover:not(:disabled) {
+  background: rgba(250, 204, 21, 0.28);
+  transform: translateY(-1px);
+}
+
+.solo-hint-btn:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+body.daylight .solo-hint-btn,
+body.style-shonen .solo-hint-btn {
+  background: #fef9c3;
+  border-color: #d97706;
+  color: #92400e;
+}
+
+.boss-charge-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #dc2626, #f97316);
+  border: 1px solid #fef08a;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 900;
+  box-shadow: 0 0 12px rgba(249, 115, 22, 0.72);
+  animation: goldenPulse 0.7s ease-in-out infinite alternate;
+}
+
+.opt-btn.opt-eliminated {
+  opacity: 0.2 !important;
+  pointer-events: none;
+  text-decoration: line-through;
+  filter: grayscale(0.9);
+}
+
+.memory-card.solo-interactive {
+  pointer-events: auto;
+  gap: 12px;
+}
+
+.memory-card.solo-interactive .memory-card-pair {
+  font-size: clamp(24px, 3.2vw, 34px);
+}
+
+.memory-card-icon {
+  font-size: 1.15em;
+}
+
+.memory-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.memory-speak-btn {
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.memory-next-btn {
+  padding: 9px 22px;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+/* Setup: Solo 3-stage gauntlet route preview & weak-words virtual bank */
+.solo-route-intro {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-sub);
+}
+
+.solo-record-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  color: var(--gold-bright, #fde047);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+body.daylight .solo-record-pill,
+body.style-shonen .solo-record-pill {
+  background: #fef9c3;
+  border-color: #d97706;
+  color: #92400e;
+}
+
+.solo-stage-list {
+  display: grid;
+  gap: 10px;
+}
+
+.solo-stage-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--bg-panel-2);
+  border: 1.5px solid var(--border);
+}
+
+.solo-stage-row.is-boss {
+  border-color: rgba(239, 68, 68, 0.65);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.solo-stage-thumb {
+  width: 78px;
+  height: 48px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid var(--border-strong);
+  position: relative;
+}
+
+.solo-stage-thumb img,
+.solo-stage-thumb svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.solo-stage-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.solo-stage-info strong {
+  font-size: 14px;
+  color: var(--text-main);
+}
+
+.solo-stage-info span {
+  font-size: 12px;
+  color: var(--text-sub);
+}
+
+.wb-item.wb-weak-item {
+  border-color: rgba(249, 115, 22, 0.6);
+}
+
+/* Solo wide result card */
+.result-grid.solo-result-grid {
+  grid-template-columns: 1fr;
+}
+
+.solo-res-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 6px 18px;
+}
+
+
