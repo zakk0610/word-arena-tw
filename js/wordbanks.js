@@ -427,6 +427,45 @@ yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;you
 `)
   },
 
+  // ─── 👟 耐吉（29 字）───
+  {
+    id: 'wb-naiji',
+    name: '耐吉',
+    grade: '美語',
+    builtin: true,
+    words: [
+      { en: 'jam', zh: '果醬', star: false },
+      { en: 'mash', zh: '壓碎', star: false },
+      { en: 'olive oil', zh: '橄欖油', star: true },
+      { en: 'flat', zh: '平坦的', star: false },
+      { en: 'bowl', zh: '碗', star: false },
+      { en: 'toast', zh: '吐司', star: false },
+      { en: 'different', zh: '不一樣', star: true },
+      { en: 'cornflakes', zh: '玉米片', star: true },
+      { en: 'early', zh: '比較早', star: false },
+      { en: 'feast', zh: '盛宴', star: true },
+      { en: 'sauce', zh: '醬', star: true },
+      { en: 'January', zh: '一月', star: false },
+      { en: 'February', zh: '二月', star: true },
+      { en: 'March', zh: '三月', star: false },
+      { en: 'April', zh: '四月', star: false },
+      { en: 'May', zh: '五月', star: false },
+      { en: 'June', zh: '六月', star: false },
+      { en: 'July', zh: '七月', star: false },
+      { en: 'August', zh: '八月', star: true },
+      { en: 'September', zh: '九月', star: true },
+      { en: 'October', zh: '十月', star: false },
+      { en: 'November', zh: '十一月', star: true },
+      { en: 'December', zh: '十二月', star: true },
+      { en: 'pilgrim', zh: '朝聖者；朝聖', star: true },
+      { en: 'native', zh: '原生的', star: true },
+      { en: 'important', zh: '重要', star: true },
+      { en: 'typing', zh: '打字', star: false },
+      { en: 'author', zh: '作家', star: true },
+      { en: 'arrive', zh: '到達', star: true }
+    ]
+  },
+
   // ─── 📘 美語・American Family and Friends 4 (2nd Edition) 全冊 15 課（依 Review 1–5 拆成 5 組，課文延伸單字標記 ⭐）───
   {
     id: 'wb-aff4-u1-3',
