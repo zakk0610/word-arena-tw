@@ -1,211 +1,67 @@
 {
-  "assets/shonen/blaze_cutin.webp": {
+  "assets/artbook-shonen/avatar_blaze.webp": {
     "facing": "right",
-    "sha256": "ccdfd94d3cf1874b"
+    "sha256": "0cb0cd9f653174fa"
   },
-  "assets/shonen/blaze_cutin_f.webp": {
+  "assets/artbook-shonen/avatar_frost.webp": {
     "facing": "right",
-    "sha256": "bfb2e90ba6f55c0c"
+    "sha256": "3127453f6f620bde"
   },
-  "assets/shonen/blaze_dmg_f.webp": {
+  "assets/artbook-shonen/avatar_nova.webp": {
     "facing": "right",
-    "sha256": "250bf2a593ec7551"
+    "sha256": "2c5908c0a0190170"
   },
-  "assets/shonen/blaze_dmg_m.webp": {
+  "assets/artbook-shonen/avatar_sylvia.webp": {
     "facing": "right",
-    "sha256": "5bf9cd881ea23301"
+    "sha256": "022ad74778c4a374"
   },
-  "assets/shonen/blaze_f.webp": {
+  "assets/artbook-shonen/avatar_titan.webp": {
     "facing": "right",
-    "sha256": "5406822aa4b760e9"
+    "sha256": "2f5bf43df0a841f4"
   },
-  "assets/shonen/blaze_ko_f.webp": {
+  "assets/artbook-shonen/avatar_volt.webp": {
     "facing": "right",
-    "sha256": "ed68937e066cb522"
+    "sha256": "a9ab480702b133d0"
   },
-  "assets/shonen/blaze_ko_m.webp": {
+  "assets/artbook-shonen/stage_all12_masked.webp": {
     "facing": "right",
-    "sha256": "e288b3ab84ef0cab"
+    "sha256": "bbfa3e1055b0803a"
   },
-  "assets/shonen/blaze_m.webp": {
+  "assets/artbook-shonen/stage_all13.webp": {
     "facing": "right",
-    "sha256": "038366264e7b813e"
+    "sha256": "d6c1c104b0d6a4ee"
   },
-  "assets/shonen/frost_cutin.webp": {
+  "assets/artbook/avatar_blaze.webp": {
     "facing": "right",
-    "sha256": "2bec5f42a903751d"
+    "sha256": "91a729b953845241"
   },
-  "assets/shonen/frost_cutin_f.webp": {
+  "assets/artbook/avatar_frost.webp": {
     "facing": "right",
-    "sha256": "f3e20e5bf4192e70"
+    "sha256": "b21ae1ce998555db"
   },
-  "assets/shonen/frost_dmg_f.webp": {
+  "assets/artbook/avatar_nova.webp": {
     "facing": "right",
-    "sha256": "c475febe10787b9e"
+    "sha256": "e356aa9df4087134"
   },
-  "assets/shonen/frost_dmg_m.webp": {
+  "assets/artbook/avatar_sylvia.webp": {
     "facing": "right",
-    "sha256": "eb906de0a6f1bced"
+    "sha256": "28316fef86404620"
   },
-  "assets/shonen/frost_f.webp": {
+  "assets/artbook/avatar_titan.webp": {
     "facing": "right",
-    "sha256": "c42336c140bb4571"
+    "sha256": "88b14f1f69d769d4"
   },
-  "assets/shonen/frost_ko_f.webp": {
+  "assets/artbook/avatar_volt.webp": {
     "facing": "right",
-    "sha256": "2f5d7e66e204155a"
+    "sha256": "ededf3dc93fa5a5c"
   },
-  "assets/shonen/frost_ko_m.webp": {
+  "assets/artbook/stage_all12_masked.webp": {
     "facing": "right",
-    "sha256": "23c25f497e54918a"
+    "sha256": "bddeaf6ac4351727"
   },
-  "assets/shonen/frost_m.webp": {
+  "assets/artbook/stage_all13.webp": {
     "facing": "right",
-    "sha256": "5810a1798092932b"
-  },
-  "assets/shonen/nova_cutin.webp": {
-    "facing": "right",
-    "sha256": "c0ffffe96d2402e1"
-  },
-  "assets/shonen/nova_cutin_f.webp": {
-    "facing": "right",
-    "sha256": "793951b367f36399"
-  },
-  "assets/shonen/nova_dmg_f.webp": {
-    "facing": "right",
-    "sha256": "bc0ae49ab82c1a6e"
-  },
-  "assets/shonen/nova_dmg_m.webp": {
-    "facing": "right",
-    "sha256": "e0e089a3efa4a852"
-  },
-  "assets/shonen/nova_f.webp": {
-    "facing": "right",
-    "sha256": "76b8dfa746bb455a"
-  },
-  "assets/shonen/nova_ko_f.webp": {
-    "facing": "right",
-    "sha256": "ccf57cbf3b8aab6a"
-  },
-  "assets/shonen/nova_ko_m.webp": {
-    "facing": "right",
-    "sha256": "cfa0bb90a0bf340c"
-  },
-  "assets/shonen/nova_m.webp": {
-    "facing": "right",
-    "sha256": "836fcebb77b2c834"
-  },
-  "assets/shonen/omega_cutin.webp": {
-    "facing": "right",
-    "sha256": "0bd9b2d3f7a4c689"
-  },
-  "assets/shonen/omega_dmg_m.webp": {
-    "facing": "right",
-    "sha256": "7e74c4334ea87d52"
-  },
-  "assets/shonen/omega_ko_m.webp": {
-    "facing": "right",
-    "sha256": "534e8d737619b863"
-  },
-  "assets/shonen/omega_m.webp": {
-    "facing": "right",
-    "sha256": "14392ffd1ce7d5c3"
-  },
-  "assets/shonen/sylvia_cutin.webp": {
-    "facing": "right",
-    "sha256": "45c452323d791b10"
-  },
-  "assets/shonen/sylvia_cutin_f.webp": {
-    "facing": "right",
-    "sha256": "335421c0f4695c67"
-  },
-  "assets/shonen/sylvia_dmg_f.webp": {
-    "facing": "right",
-    "sha256": "6ed32dabaf0e7882"
-  },
-  "assets/shonen/sylvia_dmg_m.webp": {
-    "facing": "right",
-    "sha256": "2197f95896d13a88"
-  },
-  "assets/shonen/sylvia_f.webp": {
-    "facing": "right",
-    "sha256": "7c48bf3e87780644"
-  },
-  "assets/shonen/sylvia_ko_f.webp": {
-    "facing": "right",
-    "sha256": "798ff070962484e6"
-  },
-  "assets/shonen/sylvia_ko_m.webp": {
-    "facing": "right",
-    "sha256": "8f245ea65a483ed3"
-  },
-  "assets/shonen/sylvia_m.webp": {
-    "facing": "right",
-    "sha256": "1eeb2807bbba9ccf"
-  },
-  "assets/shonen/titan_cutin.webp": {
-    "facing": "right",
-    "sha256": "7afb8f7600a54cf7"
-  },
-  "assets/shonen/titan_cutin_f.webp": {
-    "facing": "right",
-    "sha256": "38c690765a54b0ce"
-  },
-  "assets/shonen/titan_dmg_f.webp": {
-    "facing": "right",
-    "sha256": "c95873f8e7653356"
-  },
-  "assets/shonen/titan_dmg_m.webp": {
-    "facing": "right",
-    "sha256": "1126cce219d20b80"
-  },
-  "assets/shonen/titan_f.webp": {
-    "facing": "right",
-    "sha256": "06e1100e5ed00e86"
-  },
-  "assets/shonen/titan_ko_f.webp": {
-    "facing": "right",
-    "sha256": "06e94f840fd131c0"
-  },
-  "assets/shonen/titan_ko_m.webp": {
-    "facing": "right",
-    "sha256": "c5dae29284819bab"
-  },
-  "assets/shonen/titan_m.webp": {
-    "facing": "right",
-    "sha256": "6b159c993219c600"
-  },
-  "assets/shonen/volt_cutin.webp": {
-    "facing": "right",
-    "sha256": "6834e481f834df79"
-  },
-  "assets/shonen/volt_cutin_f.webp": {
-    "facing": "right",
-    "sha256": "fb2622c48623fc97"
-  },
-  "assets/shonen/volt_dmg_f.webp": {
-    "facing": "right",
-    "sha256": "554d04952b08ae26"
-  },
-  "assets/shonen/volt_dmg_m.webp": {
-    "facing": "right",
-    "sha256": "ba9318deb88514d1"
-  },
-  "assets/shonen/volt_f.webp": {
-    "facing": "right",
-    "sha256": "6e43e09629f8e35d"
-  },
-  "assets/shonen/volt_ko_f.webp": {
-    "facing": "right",
-    "sha256": "7db5c43acaa9d3e1"
-  },
-  "assets/shonen/volt_ko_m.webp": {
-    "facing": "right",
-    "sha256": "51ab80c1c1140441"
-  },
-  "assets/shonen/volt_m.webp": {
-    "facing": "right",
-    "sha256": "a36d1982204e725a"
+    "sha256": "3d8c791a70bacb04"
   },
   "assets/cyber/blaze_cutin.webp": {
     "facing": "right",
@@ -414,5 +270,213 @@
   "assets/cyber/volt_m.webp": {
     "facing": "right",
     "sha256": "1fca4b1829cb2ac2"
+  },
+  "assets/shonen/blaze_cutin.webp": {
+    "facing": "right",
+    "sha256": "ccdfd94d3cf1874b"
+  },
+  "assets/shonen/blaze_cutin_f.webp": {
+    "facing": "right",
+    "sha256": "bfb2e90ba6f55c0c"
+  },
+  "assets/shonen/blaze_dmg_f.webp": {
+    "facing": "right",
+    "sha256": "250bf2a593ec7551"
+  },
+  "assets/shonen/blaze_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "5bf9cd881ea23301"
+  },
+  "assets/shonen/blaze_f.webp": {
+    "facing": "right",
+    "sha256": "5406822aa4b760e9"
+  },
+  "assets/shonen/blaze_ko_f.webp": {
+    "facing": "right",
+    "sha256": "ed68937e066cb522"
+  },
+  "assets/shonen/blaze_ko_m.webp": {
+    "facing": "right",
+    "sha256": "e288b3ab84ef0cab"
+  },
+  "assets/shonen/blaze_m.webp": {
+    "facing": "right",
+    "sha256": "038366264e7b813e"
+  },
+  "assets/shonen/frost_cutin.webp": {
+    "facing": "right",
+    "sha256": "2bec5f42a903751d"
+  },
+  "assets/shonen/frost_cutin_f.webp": {
+    "facing": "right",
+    "sha256": "f3e20e5bf4192e70"
+  },
+  "assets/shonen/frost_dmg_f.webp": {
+    "facing": "right",
+    "sha256": "c475febe10787b9e"
+  },
+  "assets/shonen/frost_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "eb906de0a6f1bced"
+  },
+  "assets/shonen/frost_f.webp": {
+    "facing": "right",
+    "sha256": "c42336c140bb4571"
+  },
+  "assets/shonen/frost_ko_f.webp": {
+    "facing": "right",
+    "sha256": "2f5d7e66e204155a"
+  },
+  "assets/shonen/frost_ko_m.webp": {
+    "facing": "right",
+    "sha256": "23c25f497e54918a"
+  },
+  "assets/shonen/frost_m.webp": {
+    "facing": "right",
+    "sha256": "5810a1798092932b"
+  },
+  "assets/shonen/nova_cutin.webp": {
+    "facing": "right",
+    "sha256": "c0ffffe96d2402e1"
+  },
+  "assets/shonen/nova_cutin_f.webp": {
+    "facing": "right",
+    "sha256": "793951b367f36399"
+  },
+  "assets/shonen/nova_dmg_f.webp": {
+    "facing": "right",
+    "sha256": "bc0ae49ab82c1a6e"
+  },
+  "assets/shonen/nova_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "e0e089a3efa4a852"
+  },
+  "assets/shonen/nova_f.webp": {
+    "facing": "right",
+    "sha256": "76b8dfa746bb455a"
+  },
+  "assets/shonen/nova_ko_f.webp": {
+    "facing": "right",
+    "sha256": "ccf57cbf3b8aab6a"
+  },
+  "assets/shonen/nova_ko_m.webp": {
+    "facing": "right",
+    "sha256": "cfa0bb90a0bf340c"
+  },
+  "assets/shonen/nova_m.webp": {
+    "facing": "right",
+    "sha256": "836fcebb77b2c834"
+  },
+  "assets/shonen/omega_cutin.webp": {
+    "facing": "right",
+    "sha256": "0bd9b2d3f7a4c689"
+  },
+  "assets/shonen/omega_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "7e74c4334ea87d52"
+  },
+  "assets/shonen/omega_ko_m.webp": {
+    "facing": "right",
+    "sha256": "534e8d737619b863"
+  },
+  "assets/shonen/omega_m.webp": {
+    "facing": "right",
+    "sha256": "14392ffd1ce7d5c3"
+  },
+  "assets/shonen/sylvia_cutin.webp": {
+    "facing": "right",
+    "sha256": "45c452323d791b10"
+  },
+  "assets/shonen/sylvia_cutin_f.webp": {
+    "facing": "right",
+    "sha256": "335421c0f4695c67"
+  },
+  "assets/shonen/sylvia_dmg_f.webp": {
+    "facing": "right",
+    "sha256": "6ed32dabaf0e7882"
+  },
+  "assets/shonen/sylvia_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "2197f95896d13a88"
+  },
+  "assets/shonen/sylvia_f.webp": {
+    "facing": "right",
+    "sha256": "7c48bf3e87780644"
+  },
+  "assets/shonen/sylvia_ko_f.webp": {
+    "facing": "right",
+    "sha256": "798ff070962484e6"
+  },
+  "assets/shonen/sylvia_ko_m.webp": {
+    "facing": "right",
+    "sha256": "8f245ea65a483ed3"
+  },
+  "assets/shonen/sylvia_m.webp": {
+    "facing": "right",
+    "sha256": "1eeb2807bbba9ccf"
+  },
+  "assets/shonen/titan_cutin.webp": {
+    "facing": "right",
+    "sha256": "7afb8f7600a54cf7"
+  },
+  "assets/shonen/titan_cutin_f.webp": {
+    "facing": "right",
+    "sha256": "38c690765a54b0ce"
+  },
+  "assets/shonen/titan_dmg_f.webp": {
+    "facing": "right",
+    "sha256": "c95873f8e7653356"
+  },
+  "assets/shonen/titan_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "1126cce219d20b80"
+  },
+  "assets/shonen/titan_f.webp": {
+    "facing": "right",
+    "sha256": "06e1100e5ed00e86"
+  },
+  "assets/shonen/titan_ko_f.webp": {
+    "facing": "right",
+    "sha256": "06e94f840fd131c0"
+  },
+  "assets/shonen/titan_ko_m.webp": {
+    "facing": "right",
+    "sha256": "c5dae29284819bab"
+  },
+  "assets/shonen/titan_m.webp": {
+    "facing": "right",
+    "sha256": "6b159c993219c600"
+  },
+  "assets/shonen/volt_cutin.webp": {
+    "facing": "right",
+    "sha256": "6834e481f834df79"
+  },
+  "assets/shonen/volt_cutin_f.webp": {
+    "facing": "right",
+    "sha256": "fb2622c48623fc97"
+  },
+  "assets/shonen/volt_dmg_f.webp": {
+    "facing": "right",
+    "sha256": "554d04952b08ae26"
+  },
+  "assets/shonen/volt_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "ba9318deb88514d1"
+  },
+  "assets/shonen/volt_f.webp": {
+    "facing": "right",
+    "sha256": "6e43e09629f8e35d"
+  },
+  "assets/shonen/volt_ko_f.webp": {
+    "facing": "right",
+    "sha256": "7db5c43acaa9d3e1"
+  },
+  "assets/shonen/volt_ko_m.webp": {
+    "facing": "right",
+    "sha256": "51ab80c1c1140441"
+  },
+  "assets/shonen/volt_m.webp": {
+    "facing": "right",
+    "sha256": "a36d1982204e725a"
   }
 }

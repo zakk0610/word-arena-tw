@@ -483,6 +483,107 @@ await scenario('spelling cloze mode (拼字填空): normal bank, blank reveal, a
   }
 });
 
+await scenario('Setup, Settings & Artbook facing: 1P faces right, 2P faces left across styles/genders, artbooks load canonical sprites', { playMode: 'dual', artStyle: 'style1' }, async (page) => {
+  const checkSetupFacing = async (label) => {
+    const err = await page.evaluate(() => {
+      const netScaleX = (el) => {
+        let sign = 1;
+        for (let cur = el; cur && cur !== document.body; cur = cur.parentElement) {
+          const t = getComputedStyle(cur).transform;
+          if (t && t !== 'none') {
+            const m = t.match(/matrix\(([^,]+)/);
+            if (m && parseFloat(m[1]) < 0) sign *= -1;
+          }
+        }
+        return sign;
+      };
+      const bad = [];
+      for (const svg of document.querySelectorAll('#hero-grid-p1 .hero-opt-art svg, #hero-stats-p1 .hero-live-art svg')) {
+        if (netScaleX(svg) !== 1) bad.push(`p1(${svg.getAttribute('aria-label')})=${netScaleX(svg)}`);
+      }
+      for (const svg of document.querySelectorAll('#hero-grid-p2 .hero-opt-art svg, #hero-stats-p2 .hero-live-art svg')) {
+        if (netScaleX(svg) !== -1) bad.push(`p2(${svg.getAttribute('aria-label')})=${netScaleX(svg)}`);
+      }
+      return bad.join(', ');
+    });
+    if (err) throw new Error(`setup facing failed [${label}]: ${err}`);
+  };
+
+  await page.click('#btn-start-setup');
+  await page.waitForSelector('#view-setup:not(.hidden)', { timeout: 5000 });
+  await checkSetupFacing('style1-initial');
+
+  // Switch gender & click live preview stages to exercise entering + posing animations
+  await page.click('#setup-gender-p1 [data-val="f"]');
+  await page.click('#setup-gender-p2 [data-val="m"]');
+  await page.click('#hero-stats-p1 .hero-live-stage');
+  await page.click('#hero-stats-p2 .hero-live-stage');
+  await sleep(120);
+  await checkSetupFacing('style1-swapped-posing');
+
+  // Switch to Style 2 (Cyber) and verify again
+  await page.click('#btn-style-toggle');
+  await sleep(150);
+  await page.click('#hero-grid-p2 .hero-option[data-hero="titan"]');
+  await page.click('#hero-grid-p1 .hero-option[data-hero="nova"]');
+  await sleep(120);
+  await checkSetupFacing('style2-titan-nova');
+
+  // Settings (#view-teacher) hero tab: all 6 heroes must face right (+1)
+  await page.click('#btn-open-teacher');
+  await page.waitForSelector('#view-teacher:not(.hidden)', { timeout: 5000 });
+  await page.click('#view-teacher [data-tab="heroes"]');
+  await sleep(150);
+  const teacherErr = await page.evaluate(() => {
+    const svgs = [...document.querySelectorAll('#hero-edit-grid svg')];
+    if (svgs.length !== 6) return `expected 6 hero svgs in settings, found ${svgs.length}`;
+    const bad = svgs.filter((el) => {
+      const t = getComputedStyle(el).transform;
+      const m = t && t !== 'none' ? t.match(/matrix\(([^,]+)/) : null;
+      return m && parseFloat(m[1]) < 0;
+    });
+    return bad.length ? `${bad.length} hero svgs flipped in settings` : '';
+  });
+  if (teacherErr) throw new Error(teacherErr);
+
+  // Both artbooks: verify every roster avatar, final card, and all 4 spotlight states (incl. Omega) load cleanly from canonical paths
+  for (const [htmlFile, expectedPrefix] of [['artbook.html', 'assets/cyber/'], ['artbook-shonen.html', 'assets/shonen/']]) {
+    await page.goto(`${BASE}${htmlFile}`, { waitUntil: 'networkidle' });
+    await page.click('#revealOmegaBtn');
+    await sleep(100);
+    // Trigger all 4 spotlight state tabs across all 7 hero chapters (scrolling forces lazy images to load)
+    const tabBtns = await page.locator('.spotlight-box .state-btn').all();
+    for (const btn of tabBtns) {
+      await btn.scrollIntoViewIfNeeded();
+      await btn.click();
+    }
+    await page.evaluate(async () => {
+      const imgs = [...document.querySelectorAll('.roster-tile-img, .spotlight-figure img')];
+      await Promise.all(imgs.map((img) => {
+        if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+        return new Promise((res) => {
+          img.addEventListener('load', res, { once: true });
+          img.addEventListener('error', res, { once: true });
+          setTimeout(res, 4000);
+        });
+      }));
+    });
+    const check = await page.evaluate((prefix) => {
+      const imgs = [...document.querySelectorAll('img')];
+      const staleLive = imgs.filter(i => (i.getAttribute('src') || '').includes('assets/artbook/live_')).map(i => i.getAttribute('src'));
+      const spotlightSrcs = [...document.querySelectorAll('.spotlight-figure img')].map(i => i.getAttribute('src') || '');
+      const badSpotlight = spotlightSrcs.filter(s => !s.startsWith(prefix));
+      const broken = [...document.querySelectorAll('.roster-tile-img, .spotlight-figure img')]
+        .filter(i => !i.complete || i.naturalWidth === 0)
+        .map(i => i.getAttribute('src'));
+      return { staleLive, badSpotlight, broken, spotlightCount: spotlightSrcs.length };
+    }, expectedPrefix);
+    if (check.staleLive.length || check.badSpotlight.length || check.broken.length || check.spotlightCount !== 13) {
+      throw new Error(`${htmlFile} image check failed: ${JSON.stringify(check)}`);
+    }
+  }
+});
+
 await browser.close();
 server.close();
 if (failures.length) {

@@ -75,6 +75,37 @@ test('2P facing: no CSS rule or keyframe double-flips .fighter-wrap.p2 .fighter-
         );
       }
     }
+
+    // Also guard Setup P2 hero cards & live stage against negative scaleX double-flip or svg transform override
+    for (const m of raw.matchAll(ruleRe)) {
+      const selector = m[1].trim();
+      const body = m[2];
+      const isSetupP2Wrapper =
+        (/#hero-grid-p2\b/.test(selector) && /\.hero-opt-art\b/.test(selector) && !/\bsvg\b/.test(selector)) ||
+        (/\.hero-live-stage\.side-p2\b/.test(selector) && /\.hero-live-art\b/.test(selector) && !/\bsvg\b/.test(selector));
+      if (isSetupP2Wrapper) {
+        assert.equal(
+          /scaleX\(\s*-/.test(body),
+          false,
+          `${file}: rule "${selector}" applies negative scaleX to Setup P2 wrapper, double-flipping P2`
+        );
+        for (const kf of flippedKeyframes) {
+          const animRe = new RegExp(`animation(?:-name)?\\s*:[^;]*\\b${kf}\\b`);
+          assert.equal(
+            animRe.test(body),
+            false,
+            `${file}: rule "${selector}" uses keyframe "${kf}" containing negative scaleX on Setup P2 wrapper`
+          );
+        }
+      }
+      if (/\.(?:hero-opt-art|hero-live-art)\s+(?:svg|\.hero-manga-svg)\b/.test(selector) && !/(?:#hero-grid-p2|\.side-p2)\b/.test(selector)) {
+        assert.equal(
+          /\btransform\s*:/i.test(body),
+          false,
+          `${file}: rule "${selector}" overrides transform on Setup hero svg without scoping to P1/P2 (risks canceling P2 scaleX(-1))`
+        );
+      }
+    }
   }
 });
 
