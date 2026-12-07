@@ -14,11 +14,12 @@
 ## 3. 零例外驗證與 Presubmit 閘門（小改動亦不得跳過）
 任何改動都必須在本機通過驗證：
 
-1. **四道 Presubmit 閘門**（靜態文本快篩 ＋ Skill 專員背書 ＋ 連動文件同步 ＋ 全專案文件一致性；`.githooks/commit-msg`、`.githooks/pre-push` 與 CI 自動執行）：
+1. **五道 Presubmit 閘門**（靜態文本快篩 ＋ Skill 專員背書 ＋ 連動文件同步 ＋ 全專案文件一致性 ＋ **回歸單元測試**；`.githooks/commit-msg`、`.githooks/pre-push` 與 CI 自動執行）：
    ```bash
-   npm run presubmit
+   npm run presubmit && npm run test:guard
    ```
-   凡命中專員範圍的檔案，須實際召喚對應 subagent 審核通過後，於 commit message 附上 `Sign-off: <role> (PASS)`（未實際跑過嚴禁偽造）。
+   - 凡命中專員範圍的檔案，須實際召喚對應 subagent 審核通過後，於 commit message 附上 `Sign-off: <role> (PASS)`（未實際跑過嚴禁偽造）。
+   - **抓到 Bug 必補 Unit Test（Gate 5）**：凡修改任一執行期領域（`state`、`distractors`、`wordbanks`、`battle`、`css`、`ui-app`、`presubmit`）或修復任何 Bug（含自測、subagent 審核與使用者回報），須於同一個 commit 補齊對應且具實質斷言的 `tests/unit/*.test.mjs`；`Tests-Checked: <scope> (<至少6字具體理由>)` 僅限純視覺／註解微調等無行為變更之例外，Bug 修復嚴禁跳過。
 2. **單元測試（零依賴，約 1 秒，絕不跳過）**：
    ```bash
    npm run test:unit

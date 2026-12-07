@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Word Arena TW — Presubmit Gate
- * Enforces 4 iron laws on every commit & CI run:
+ * Enforces 5 iron laws on every commit & CI run:
  *   1. Static Copy Lint: blocks known banned phrasing / dev jargon in user-facing copy.
  *   2. Skill Specialist Sign-Off: requires `Sign-off: <role> (PASS)` (or explicit `Skip-Sign-off: <role> (<reason>)`)
  *      whenever changed files fall inside a specialist skill's strike zone.
@@ -10,6 +10,9 @@
  *      in the same commit without asking the user, or explicit `Docs-Checked: <scope> (<reason>)` for internal-only fixes.
  *   4. Repo-Wide Doc Integrity Gate: guarantees skills index completeness, artbook links, zero broken relative
  *      markdown links, living-doc header hygiene, and live built-in wordbank count sync across README & proposal.
+ *   5. Regression Unit-Test Gate: requires matching, substantive unit tests in `tests/unit/*.test.mjs` for every
+ *      modified runtime domain (state, distractors, wordbanks, battle, css, ui-app, presubmit) and every bugfix
+ *      commit touching runtime code, preventing caught bugs from shipping without permanent unit-test coverage.
  */
 
 import fs from 'node:fs';
@@ -397,6 +400,153 @@ export function checkRepoDocIntegrity(repoRoot) {
   return issues;
 }
 
+/* ==================== 5. REGRESSION UNIT-TEST GATE ==================== */
+
+const RUNTIME_CODE_PATTERNS = [
+  /^js\/.+\.js$/,
+  /^css\/.+\.css$/,
+  /^index\.html$/,
+  /^scripts\/.+\.m?js$/
+];
+
+const UNIT_TEST_FILE_RE = /^tests\/unit\/.+\.test\.mjs$/;
+const BUGFIX_SUBJECT_RE = /^(?:fix|bugfix|hotfix)(?:\([^)]*\))?!?:/i;
+const BUGFIX_BODY_RE = /\b(?:bugfix|regression|hotfix)\b|(?:修復|修補|修正|防呆|防回歸|防復發|漏測)/i;
+const LAZY_TESTS_CHECKED_RE = /^(?:none|n\/a|na|skip|skipped|later|todo|tbd|minor|trivial|ok|pass|checked|無|略|跳過|暫時|之後補|晚點補|免測)$/i;
+
+export const UNIT_TEST_COCHANGE_RULES = [
+  {
+    scope: 'state',
+    label: '狀態持久化與設定驗證測試（state）',
+    triggerPatterns: [/^js\/state\.js$/],
+    testFilePatterns: [
+      /^tests\/unit\/state\.test\.mjs$/,
+      /^tests\/unit\/solo-challenge\.test\.mjs$/,
+      /^tests\/unit\/endless(?:-regressions)?\.test\.mjs$/
+    ],
+    suggestion: 'tests/unit/state.test.mjs（或 solo-challenge / endless 狀態測試）'
+  },
+  {
+    scope: 'distractors',
+    label: '題目與智慧干擾項／拼字填空演算法測試（distractors）',
+    triggerPatterns: [/^js\/distractors\.js$/],
+    importPatterns: [/js\/distractors\.js/],
+    fallbackTestPatterns: [/^tests\/unit\/(?:distractors|cloze)\.test\.mjs$/],
+    suggestion: 'tests/unit/distractors.test.mjs 或 tests/unit/cloze.test.mjs'
+  },
+  {
+    scope: 'wordbanks',
+    label: '題庫資料與共用文案格式化測試（wordbanks）',
+    triggerPatterns: [/^js\/wordbanks\.js$/],
+    testFilePatterns: [/^tests\/unit\/wordbanks\.test\.mjs$/],
+    suggestion: 'tests/unit/wordbanks.test.mjs'
+  },
+  {
+    scope: 'battle',
+    label: '對戰核心、出題、計時與關卡邏輯測試（battle）',
+    triggerPatterns: [/^js\/battle(?:-[^.]+)?\.js$/, /^js\/stages\.js$/],
+    importPatterns: [/js\/battle(?:-[^.]+)?\.js/, /js\/stages\.js/],
+    fallbackTestPatterns: [/^tests\/unit\/(?:turn-mode|solo-challenge|endless(?:-regressions)?|dual-ipad-input|cloze)\.test\.mjs$/],
+    suggestion: 'tests/unit/*.test.mjs（須實際匯入 js/battle*.js 或 js/stages.js 驗證行為）'
+  },
+  {
+    scope: 'css',
+    label: 'CSS 版面、對比、觸控與效能不變量測試（css）',
+    triggerPatterns: [/^css\/(?!styles\.css$).+\.css$/],
+    testFilePatterns: [/^tests\/unit\/css-invariants\.test\.mjs$/],
+    suggestion: 'tests/unit/css-invariants.test.mjs'
+  },
+  {
+    scope: 'ui-app',
+    label: '畫面控制、英雄、音效與特效模組測試（ui-app）',
+    triggerPatterns: [
+      /^js\/(?:app|ui(?:-[^.]+)?|heroes|audio|vfx)\.js$/,
+      /^js\/(?!state\.js$|distractors\.js$|wordbanks\.js$|battle(?:-[^.]+)?\.js$|stages\.js$).+\.js$/
+    ],
+    matchChangedModuleImport: true,
+    fallbackTestPatterns: [UNIT_TEST_FILE_RE],
+    suggestion: 'tests/unit/*.test.mjs（須匯入或檢查至少一個本次修改的 js/*.js 模組）'
+  },
+  {
+    scope: 'presubmit',
+    label: 'Presubmit 防呆閘門自測（presubmit）',
+    triggerPatterns: [/^scripts\/presubmit-gate\.mjs$/],
+    testFilePatterns: [/^tests\/unit\/presubmit-gate\.test\.mjs$/],
+    suggestion: 'tests/unit/presubmit-gate.test.mjs'
+  }
+];
+
+export function isBugfixCommit(commitMessage = '') {
+  const trimmed = String(commitMessage || '').trim();
+  if (!trimmed) return false;
+  const subject = trimmed.split(/\r?\n/)[0] || '';
+  return BUGFIX_SUBJECT_RE.test(subject) || BUGFIX_BODY_RE.test(trimmed);
+}
+
+export function extractAddedCodeLinesByFile(diffText) {
+  const map = new Map();
+  if (!diffText || typeof diffText !== 'string') return map;
+  let currentFile = null;
+  for (const line of diffText.split(/\r?\n/)) {
+    const header = line.match(/^diff --git a\/.+ b\/(.+)$/);
+    if (header) {
+      currentFile = header[1].trim().replace(/\\/g, '/');
+      if (!map.has(currentFile)) map.set(currentFile, []);
+      continue;
+    }
+    if (!currentFile) continue;
+    if (line.startsWith('+++ ') || line.startsWith('--- ') || line.startsWith('@@')) continue;
+    if (!line.startsWith('+')) continue;
+    const body = line.slice(1).trim();
+    if (!body || body.startsWith('//') || body.startsWith('/*') || body.startsWith('*')) continue;
+    map.get(currentFile).push(body);
+  }
+  return map;
+}
+
+function isSubstantiveCodeLine(line) {
+  const body = String(line || '').trim();
+  return Boolean(body && !body.startsWith('//') && !body.startsWith('/*') && !body.startsWith('*'));
+}
+
+function isValidUnitTestFile(file, { readFileFn, unitTestAddedLines }) {
+  if (typeof readFileFn === 'function') {
+    const content = readFileFn(file);
+    if (typeof content !== 'string') return false;
+    if (!/\btest\s*\(/.test(content) || !/\bassert\b/.test(content)) return false;
+  }
+  if (unitTestAddedLines instanceof Map) {
+    const added = unitTestAddedLines.get(file);
+    if (!added || added.length === 0) return false;
+  }
+  return true;
+}
+
+function doesUnitTestCoverRule(rule, matchedSourceFiles, testFile, readFileFn) {
+  if (rule.testFilePatterns && rule.testFilePatterns.some((re) => re.test(testFile))) {
+    return true;
+  }
+  if (typeof readFileFn === 'function') {
+    const content = readFileFn(testFile);
+    if (typeof content !== 'string') return false;
+    if (rule.importPatterns && rule.importPatterns.some((re) => re.test(content))) {
+      return true;
+    }
+    if (rule.matchChangedModuleImport) {
+      return matchedSourceFiles.some((src) => {
+        if (new RegExp(escapeRegExp(src)).test(content)) return true;
+        if (/^js\/ui-[^.]+\.js$/.test(src) && /js\/ui\.js/.test(content)) return true;
+        return false;
+      });
+    }
+    return false;
+  }
+  if (rule.fallbackTestPatterns && rule.fallbackTestPatterns.some((re) => re.test(testFile))) {
+    return true;
+  }
+  return false;
+}
+
 /* ========================= CORE EVALUATION ========================= */
 
 function escapeRegExp(str) {
@@ -416,7 +566,24 @@ export function hasDocsChecked(commitMessage, scope) {
   return re.test(commitMessage);
 }
 
-export function evaluatePresubmit({ files, commitMessage = '', readFileFn = null, repoRoot = null }) {
+export function hasTestsChecked(commitMessage, scope) {
+  const s = escapeRegExp(scope);
+  const re = new RegExp(`^Tests-Checked:\\s*${s}\\s*\\(\\s*([^)]+)\\s*\\)\\s*$`, 'im');
+  const m = commitMessage.match(re);
+  if (!m) return false;
+  const reason = m[1].trim();
+  if (reason.replace(/\s+/g, '').length < 6) return false;
+  if (LAZY_TESTS_CHECKED_RE.test(reason)) return false;
+  return true;
+}
+
+export function evaluatePresubmit({
+  files,
+  commitMessage = '',
+  readFileFn = null,
+  repoRoot = null,
+  unitTestAddedLines = null
+}) {
   const normalizedFiles = [...new Set(files.map((f) => f.replace(/\\/g, '/')))];
   const fileSet = new Set(normalizedFiles);
 
@@ -480,11 +647,64 @@ export function evaluatePresubmit({ files, commitMessage = '', readFileFn = null
   // Gate 4: Repo-wide doc integrity check (when repoRoot is provided)
   const docIntegrityIssues = repoRoot ? checkRepoDocIntegrity(repoRoot) : [];
 
+  // Gate 5: Regression unit-test gate (domain co-change + bugfix guard + anti-empty-touch)
+  const changedUnitTests = normalizedFiles.filter((f) => UNIT_TEST_FILE_RE.test(f));
+  const emptyTouchTests = [];
+  const validUnitTests = [];
+  for (const tf of changedUnitTests) {
+    if (isValidUnitTestFile(tf, { readFileFn, unitTestAddedLines })) {
+      validUnitTests.push(tf);
+    } else {
+      emptyTouchTests.push(tf);
+    }
+  }
+
+  const isBugfix = isBugfixCommit(commitMessage);
+  const triggeredTests = [];
+  const missingTests = [];
+  for (const rule of UNIT_TEST_COCHANGE_RULES) {
+    const matchedFiles = normalizedFiles.filter((f) => rule.triggerPatterns.some((re) => re.test(f)));
+    if (matchedFiles.length === 0) continue;
+    const coveringTests = validUnitTests.filter((tf) => doesUnitTestCoverRule(rule, matchedFiles, tf, readFileFn));
+    const testsPresent = coveringTests.length > 0;
+    const entry = {
+      scope: rule.scope,
+      label: rule.label,
+      matchedFiles,
+      coveringTests,
+      testsPresent,
+      suggestion: rule.suggestion
+    };
+    triggeredTests.push(entry);
+    if (!testsPresent && !hasTestsChecked(commitMessage, rule.scope)) {
+      missingTests.push(entry);
+    }
+  }
+
+  // Catch-all bugfix guard for runtime files outside the 7 domain rules (e.g., index.html, bundle-singlefile.mjs)
+  const runtimeCodeFiles = normalizedFiles.filter((f) => RUNTIME_CODE_PATTERNS.some((re) => re.test(f)));
+  if (isBugfix && runtimeCodeFiles.length > 0 && triggeredTests.length === 0) {
+    const testsPresent = validUnitTests.length > 0;
+    const entry = {
+      scope: 'bugfix',
+      label: 'Bug 修復回歸單元測試（bugfix）',
+      matchedFiles: runtimeCodeFiles,
+      coveringTests: validUnitTests,
+      testsPresent,
+      suggestion: 'tests/unit/*.test.mjs（為本次修復的 Bug 補上永久回歸測試）'
+    };
+    triggeredTests.push(entry);
+    if (!testsPresent && !hasTestsChecked(commitMessage, 'bugfix')) {
+      missingTests.push(entry);
+    }
+  }
+
   const ok =
     copyViolations.length === 0 &&
     missingSignOffs.length === 0 &&
     missingDocs.length === 0 &&
-    docIntegrityIssues.length === 0;
+    docIntegrityIssues.length === 0 &&
+    missingTests.length === 0;
 
   return {
     ok,
@@ -494,7 +714,11 @@ export function evaluatePresubmit({ files, commitMessage = '', readFileFn = null
     missingSignOffs,
     triggeredDocs,
     missingDocs,
-    docIntegrityIssues
+    docIntegrityIssues,
+    isBugfix,
+    emptyTouchTests,
+    triggeredTests,
+    missingTests
   };
 }
 
@@ -532,13 +756,39 @@ function getWorkingFiles() {
   return parsePorcelainPaths(git(['status', '--porcelain'], { trim: false }));
 }
 
-function getHeadCommitInfo() {
-  const parents = git(['rev-list', '--parents', '-n', '1', 'HEAD']).split(/\s+/);
+function getCommitInfo(rev = 'HEAD') {
+  const parents = git(['rev-list', '--parents', '-n', '1', rev]).split(/\s+/);
   const isMerge = parents.length > 2;
-  const filesOut = git(['diff-tree', '--no-commit-id', '--name-only', '-r', '--diff-filter=ACMR', 'HEAD']);
+  const filesOut = git(['diff-tree', '--no-commit-id', '--name-only', '-r', '--diff-filter=ACMR', '--root', rev]);
   const files = filesOut ? filesOut.split(/\r?\n/).filter(Boolean) : [];
-  const commitMessage = git(['log', '-1', '--pretty=%B']);
+  const commitMessage = git(['log', '-1', '--pretty=%B', rev]);
   return { isMerge, files, commitMessage };
+}
+
+function getUnitTestAddedLines(mode, files, rev = 'HEAD') {
+  let diffText = '';
+  try {
+    if (mode === 'staged') {
+      diffText = git(['diff', '--cached', '-U0', '--', 'tests/unit/'], { trim: false });
+    } else if (mode === 'commit') {
+      diffText = git(['diff-tree', '--no-commit-id', '-p', '-U0', '--root', rev, '--', 'tests/unit/'], { trim: false });
+    } else {
+      diffText = git(['diff', 'HEAD', '-U0', '--', 'tests/unit/'], { trim: false });
+    }
+  } catch {
+    diffText = '';
+  }
+  const map = extractAddedCodeLinesByFile(diffText);
+  if (mode === 'working') {
+    for (const f of files) {
+      if (!UNIT_TEST_FILE_RE.test(f) || map.has(f)) continue;
+      const content = readDiskFile(f);
+      if (typeof content === 'string') {
+        map.set(f, content.split(/\r?\n/).filter(isSubstantiveCodeLine));
+      }
+    }
+  }
+  return map;
 }
 
 function readDiskFile(filePath) {
@@ -547,7 +797,38 @@ function readDiskFile(filePath) {
   return fs.readFileSync(abs, 'utf8');
 }
 
-function printReport(result, { checkOnly = false } = {}) {
+function makeCommitFileReader(rev) {
+  return (filePath) => {
+    try {
+      return execFileSync('git', ['show', `${rev}:${filePath}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    } catch {
+      return null;
+    }
+  };
+}
+
+function printReport(result, { checkOnly = false, testsOnly = false } = {}) {
+  if (testsOnly) {
+    console.log('\n🧪 [Gate 5: 回歸單元測試檢查]');
+    if (result.triggeredTests.length === 0) {
+      console.log('  ✅ 本次改動未命中須補齊單元測試的程式碼領域');
+      return;
+    }
+    for (const t of result.triggeredTests) {
+      if (t.testsPresent) {
+        console.log(`  ✅ ${t.label}：已涵蓋（${t.coveringTests.join(', ')}）`);
+      } else {
+        console.error(`  ❌ ${t.label}：尚未補齊回歸單元測試`);
+        console.error(`     命中檔案：${t.matchedFiles.slice(0, 5).join(', ')}${t.matchedFiles.length > 5 ? ` 等 ${t.matchedFiles.length} 個檔案` : ''}`);
+        console.error(`     請補寫於：${t.suggestion}`);
+      }
+    }
+    if (result.emptyTouchTests.length > 0) {
+      console.error(`  ⚠️  以下測試檔僅異動空白／註解或缺少 test()/assert，不計入覆蓋：${result.emptyTouchTests.join(', ')}`);
+    }
+    return;
+  }
+
   if (result.copyViolations.length > 0) {
     console.error('\n❌ [Gate 1: 靜態文本快篩失敗] 偵測到禁用詞或內部黑話：');
     for (const v of result.copyViolations) {
@@ -591,6 +872,21 @@ function printReport(result, { checkOnly = false } = {}) {
     if (result.docIntegrityIssues.length === 0) {
       console.log('  ✅ Gate 4 全專案文件一致性：通過');
     }
+    if (result.triggeredTests.length === 0) {
+      console.log('  ✅ Gate 5 回歸單元測試：本次改動未觸發程式碼領域測試檢查');
+    } else {
+      for (const t of result.triggeredTests) {
+        if (t.testsPresent) {
+          console.log(`  ✅ Gate 5 回歸單元測試（${t.scope}）：已涵蓋（${t.coveringTests.join(', ')}）`);
+        } else {
+          console.log(`  ⚠️  Gate 5 回歸單元測試（${t.scope}）尚未補齊：命中 ${t.matchedFiles.slice(0, 3).join(', ')}${t.matchedFiles.length > 3 ? ' ...' : ''}`);
+          console.log(`      請補寫單元測試於：${t.suggestion}（抓到的每個 Bug 皆須於同 commit 補齊 Unit Test！）`);
+        }
+      }
+      if (result.emptyTouchTests.length > 0) {
+        console.log(`  ⚠️  Gate 5 偵測到空改動測試檔（無實質新增測試程式碼）：${result.emptyTouchTests.join(', ')}`);
+      }
+    }
     return;
   }
 
@@ -615,6 +911,22 @@ function printReport(result, { checkOnly = false } = {}) {
       console.error(`      Docs-Checked: ${d.scope} (<理由>)`);
     }
   }
+
+  if (result.missingTests.length > 0) {
+    const bugBanner = result.isBugfix
+      ? '🐛 偵測到 Bug 修復 commit！抓到的每個 Bug 都必須在同一個 commit 補上永久回歸 Unit Test：'
+      : '以下修改的程式碼／CSS 領域尚未補齊對應的 Unit Test（防止修好的 Bug 再次復發）：';
+    console.error(`\n❌ [Gate 5: 回歸單元測試未補齊] ${bugBanner}`);
+    for (const t of result.missingTests) {
+      console.error(`  - ${t.label}`);
+      console.error(`    命中檔案：${t.matchedFiles.slice(0, 5).join(', ')}${t.matchedFiles.length > 5 ? ` 等 ${t.matchedFiles.length} 個檔案` : ''}`);
+      console.error(`    請補寫測試於：${t.suggestion}`);
+      console.error(`    （僅純視覺／註解微調等完全無行為與不變量變更時，才可填寫具體理由：Tests-Checked: ${t.scope} (<至少6字具體理由>)；Bug 修復嚴禁跳過！）`);
+    }
+    if (result.emptyTouchTests.length > 0) {
+      console.error(`  ⚠️  以下測試檔僅異動空白／註解或缺少 test()/assert，不計入有效覆蓋：${result.emptyTouchTests.join(', ')}`);
+    }
+  }
 }
 
 function main() {
@@ -622,9 +934,18 @@ function main() {
   const repoRoot = process.cwd();
   if (args.includes('--check')) {
     const files = getWorkingFiles();
-    const res = evaluatePresubmit({ files, commitMessage: '', readFileFn: readDiskFile, repoRoot });
+    const unitTestAddedLines = getUnitTestAddedLines('working', files);
+    const res = evaluatePresubmit({ files, commitMessage: '', readFileFn: readDiskFile, repoRoot, unitTestAddedLines });
     printReport(res, { checkOnly: true });
     process.exit(res.copyViolations.length > 0 || res.docIntegrityIssues.length > 0 ? 1 : 0);
+  }
+
+  if (args.includes('--check-tests')) {
+    const files = getWorkingFiles();
+    const unitTestAddedLines = getUnitTestAddedLines('working', files);
+    const res = evaluatePresubmit({ files, commitMessage: '', readFileFn: readDiskFile, repoRoot: null, unitTestAddedLines });
+    printReport(res, { testsOnly: true });
+    process.exit(res.missingTests.length > 0 ? 1 : 0);
   }
 
   const commitMsgIdx = args.indexOf('--commit-msg');
@@ -637,33 +958,60 @@ function main() {
     const commitMessage = fs.readFileSync(msgFile, 'utf8');
     if (/^Merge\s/i.test(commitMessage.trim())) process.exit(0);
     const files = getStagedFiles();
-    const res = evaluatePresubmit({ files, commitMessage, readFileFn: readDiskFile, repoRoot });
+    const unitTestAddedLines = getUnitTestAddedLines('staged', files);
+    const res = evaluatePresubmit({ files, commitMessage, readFileFn: readDiskFile, repoRoot, unitTestAddedLines });
     if (!res.ok) {
       printReport(res);
       process.exit(1);
     }
-    console.log('✅ Presubmit Gate 通過（靜態文本快篩 + 專員背書 + 連動文件 + 全專案文件一致性）');
+    console.log('✅ Presubmit Gate 通過（靜態文本快篩 + 專員背書 + 連動文件 + 全專案文件一致性 + 回歸單元測試）');
     process.exit(0);
   }
 
   if (args.includes('--ci')) {
-    const { isMerge, files, commitMessage } = getHeadCommitInfo();
+    const { isMerge, files, commitMessage } = getCommitInfo('HEAD');
     if (isMerge) {
       console.log('ℹ️ Merge commit skipped by presubmit gate.');
       process.exit(0);
     }
-    const res = evaluatePresubmit({ files, commitMessage, readFileFn: readDiskFile, repoRoot });
+    const unitTestAddedLines = getUnitTestAddedLines('commit', files, 'HEAD');
+    const res = evaluatePresubmit({ files, commitMessage, readFileFn: readDiskFile, repoRoot, unitTestAddedLines });
     if (!res.ok) {
       printReport(res);
       process.exit(1);
     }
-    console.log('✅ CI Presubmit Gate 通過（靜態文本快篩 + 專員背書 + 連動文件 + 全專案文件一致性）');
+    console.log('✅ CI Presubmit Gate 通過（靜態文本快篩 + 專員背書 + 連動文件 + 全專案文件一致性 + 回歸單元測試）');
     process.exit(0);
   }
 
-  console.error('Usage: node scripts/presubmit-gate.mjs [--check | --commit-msg <file> | --ci]');
+  const auditIdx = args.indexOf('--audit');
+  if (auditIdx !== -1) {
+    const rev = args[auditIdx + 1] || 'HEAD';
+    const { isMerge, files, commitMessage } = getCommitInfo(rev);
+    if (isMerge) {
+      console.log(`ℹ️ Merge commit ${rev} skipped by presubmit gate.`);
+      process.exit(0);
+    }
+    const unitTestAddedLines = getUnitTestAddedLines('commit', files, rev);
+    const res = evaluatePresubmit({
+      files,
+      commitMessage,
+      readFileFn: makeCommitFileReader(rev),
+      repoRoot: null,
+      unitTestAddedLines
+    });
+    if (!res.ok) {
+      printReport(res);
+      process.exit(1);
+    }
+    console.log(`✅ Commit ${rev} 通過 5 道 Presubmit Gate`);
+    process.exit(0);
+  }
+
+  console.error('Usage: node scripts/presubmit-gate.mjs [--check | --check-tests | --commit-msg <file> | --ci | --audit <rev>]');
   process.exit(2);
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) main();
+

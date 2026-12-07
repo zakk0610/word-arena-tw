@@ -10,7 +10,10 @@ import {
   checkRepoDocIntegrity,
   parsePorcelainPaths,
   hasRoleSignOff,
-  hasDocsChecked
+  hasDocsChecked,
+  hasTestsChecked,
+  isBugfixCommit,
+  extractAddedCodeLinesByFile
 } from '../../scripts/presubmit-gate.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -123,7 +126,7 @@ test('Gate 2 (specialist routing): audio, perf, gameplay, art, and diary files m
 
 test('Gate 3 (co-change docs): feature JS requires BOTH proposal & README + dev-diary (or Docs-Checked)', () => {
   const blocked = evaluatePresubmit({
-    files: ['js/battle-combat.js'],
+    files: ['js/battle-combat.js', 'tests/unit/turn-mode.test.mjs'],
     commitMessage: 'feat: add overdrive\n\nSign-off: game-studio-subagents (PASS)'
   });
   assert.equal(blocked.ok, false);
@@ -131,7 +134,7 @@ test('Gate 3 (co-change docs): feature JS requires BOTH proposal & README + dev-
 
   // Updating only proposal without README must still flag README.md
   const onlyProposal = evaluatePresubmit({
-    files: ['js/battle-combat.js', 'docs/word_arena_teaching_proposal.md', 'docs/game-dev-diary.md'],
+    files: ['js/battle-combat.js', 'tests/unit/turn-mode.test.mjs', 'docs/word_arena_teaching_proposal.md', 'docs/game-dev-diary.md'],
     commitMessage: [
       'feat: add overdrive',
       '',
@@ -145,6 +148,7 @@ test('Gate 3 (co-change docs): feature JS requires BOTH proposal & README + dev-
   const withAllDocs = evaluatePresubmit({
     files: [
       'js/battle-combat.js',
+      'tests/unit/turn-mode.test.mjs',
       'docs/word_arena_teaching_proposal.md',
       'README.md',
       'docs/game-dev-diary.md'
@@ -159,7 +163,7 @@ test('Gate 3 (co-change docs): feature JS requires BOTH proposal & README + dev-
   assert.equal(withAllDocs.ok, true);
 
   const withDocsChecked = evaluatePresubmit({
-    files: ['js/battle-combat.js'],
+    files: ['js/battle-combat.js', 'tests/unit/turn-mode.test.mjs'],
     commitMessage: [
       'fix: clamp negative timer',
       '',
@@ -211,7 +215,7 @@ test('Gate 3 (co-change docs): skills, workflow scripts, and Cyber/Shonen sprite
   assert.deepEqual(skillBlocked.missingDocs.map((d) => d.scope), ['skills-index', 'dev-diary']);
 
   const workflowBlocked = evaluatePresubmit({
-    files: ['scripts/presubmit-gate.mjs'],
+    files: ['scripts/presubmit-gate.mjs', 'tests/unit/presubmit-gate.test.mjs'],
     commitMessage: 'chore(presubmit): tighten rules'
   });
   assert.equal(workflowBlocked.ok, false);
@@ -248,3 +252,189 @@ test('Gate 4 (repo-wide doc integrity): current repository passes with zero doc 
   const issues = checkRepoDocIntegrity(REPO_ROOT);
   assert.deepEqual(issues, []);
 });
+
+test('Gate 5 (regression unit tests): blocks missing domain tests across state, distractors, wordbanks, battle, css, ui-app, and presubmit', () => {
+  const res = evaluatePresubmit({
+    files: [
+      'js/state.js',
+      'js/distractors.js',
+      'js/wordbanks.js',
+      'js/battle-combat.js',
+      'css/battle-ui.css',
+      'js/ui-setup.js',
+      'scripts/presubmit-gate.mjs'
+    ],
+    commitMessage: [
+      'fix: multi-domain patch',
+      '',
+      'Sign-off: professional-copy-reader (PASS)',
+      'Sign-off: web-perf-expert (PASS)',
+      'Sign-off: game-studio-subagents (PASS)',
+      'Docs-Checked: proposal (test fixture)',
+      'Docs-Checked: workflow-docs (test fixture)',
+      'Docs-Checked: dev-diary (test fixture)'
+    ].join('\n')
+  });
+  assert.equal(res.ok, false);
+  assert.equal(res.isBugfix, true);
+  assert.deepEqual(
+    res.missingTests.map((t) => t.scope),
+    ['state', 'distractors', 'wordbanks', 'battle', 'css', 'ui-app', 'presubmit']
+  );
+});
+
+test('Gate 5 (regression unit tests): catches c74a80b-style miss where cloze test only imports distractors.js without battle or CSS tests', () => {
+  const mockFiles = {
+    'tests/unit/cloze.test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { buildClozeQuestion } from '../../js/distractors.js';\ntest('algo', () => { assert.ok(buildClozeQuestion); });\n",
+    'tests/unit/state.test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { sanitizePolicy } from '../../js/state.js';\ntest('state', () => { assert.ok(sanitizePolicy); });\n"
+  };
+  const baseCommitMsg = [
+    'feat: add cloze mode',
+    '',
+    'Sign-off: professional-copy-reader (PASS)',
+    'Sign-off: web-perf-expert (PASS)',
+    'Sign-off: game-studio-subagents (PASS)',
+    'Docs-Checked: proposal (fixture)',
+    'Docs-Checked: dev-diary (fixture)'
+  ].join('\n');
+
+  const incomplete = evaluatePresubmit({
+    files: [
+      'js/distractors.js',
+      'js/state.js',
+      'js/battle-questions.js',
+      'js/battle-combat.js',
+      'css/battle-ui.css',
+      'tests/unit/cloze.test.mjs',
+      'tests/unit/state.test.mjs'
+    ],
+    commitMessage: baseCommitMsg,
+    readFileFn: (f) => mockFiles[f] ?? ''
+  });
+  assert.equal(incomplete.ok, false);
+  assert.deepEqual(incomplete.missingTests.map((t) => t.scope), ['battle', 'css']);
+
+  // Once cloze.test.mjs imports js/battle.js AND css-invariants.test.mjs is updated, Gate 5 passes
+  const completeFiles = {
+    ...mockFiles,
+    'tests/unit/cloze.test.mjs': `${mockFiles['tests/unit/cloze.test.mjs']}import { handleAnswer } from '../../js/battle.js';\n`,
+    'tests/unit/css-invariants.test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\ntest('css', () => { assert.ok(true); });\n"
+  };
+  const complete = evaluatePresubmit({
+    files: [
+      'js/distractors.js',
+      'js/state.js',
+      'js/battle-questions.js',
+      'js/battle-combat.js',
+      'css/battle-ui.css',
+      'tests/unit/cloze.test.mjs',
+      'tests/unit/state.test.mjs',
+      'tests/unit/css-invariants.test.mjs'
+    ],
+    commitMessage: baseCommitMsg,
+    readFileFn: (f) => completeFiles[f] ?? ''
+  });
+  assert.equal(complete.ok, true);
+});
+
+test('Gate 5 (regression unit tests): catches 05edca0-style miss where distractors.test.mjs does not satisfy state.js persistence testing', () => {
+  const mockFiles = {
+    'tests/unit/distractors.test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { pickSmartDistractors } from '../../js/distractors.js';\nimport { getSelectedWb } from '../../js/state.js';\ntest('d', () => { assert.ok(pickSmartDistractors && getSelectedWb); });\n"
+  };
+  const res = evaluatePresubmit({
+    files: ['js/distractors.js', 'js/state.js', 'tests/unit/distractors.test.mjs'],
+    commitMessage: [
+      'feat: smart distractors',
+      '',
+      'Sign-off: web-perf-expert (PASS)',
+      'Docs-Checked: dev-diary (fixture)'
+    ].join('\n'),
+    readFileFn: (f) => mockFiles[f] ?? ''
+  });
+  assert.equal(res.ok, false);
+  assert.deepEqual(res.missingTests.map((t) => t.scope), ['state']);
+});
+
+test('Gate 5 (regression unit tests): bugfix catch-all guard blocks runtime-code fix commits without unit tests & rejects empty comment touches', () => {
+  assert.equal(isBugfixCommit('fix(ui): repair broken button'), true);
+  assert.equal(isBugfixCommit('chore: 修復題目重疊問題'), true);
+  assert.equal(isBugfixCommit('docs: update readme copy'), false);
+
+  // Bugfix on index.html (outside 7 domain rules) still triggers catch-all bugfix gate
+  const htmlFixBlocked = evaluatePresubmit({
+    files: ['index.html'],
+    commitMessage: [
+      'fix: restore missing cloze pill button',
+      '',
+      'Sign-off: professional-copy-reader (PASS)',
+      'Docs-Checked: proposal (internal markup fix)',
+      'Docs-Checked: dev-diary (internal markup fix)'
+    ].join('\n')
+  });
+  assert.equal(htmlFixBlocked.ok, false);
+  assert.deepEqual(htmlFixBlocked.missingTests.map((t) => t.scope), ['bugfix']);
+
+  // Anti-empty-touch guard: comment/blank-only diff in tests/unit/ does NOT satisfy Gate 5
+  const commentOnlyDiff = [
+    'diff --git a/tests/unit/state.test.mjs b/tests/unit/state.test.mjs',
+    '--- a/tests/unit/state.test.mjs',
+    '+++ b/tests/unit/state.test.mjs',
+    '@@ -1,0 +2,2 @@',
+    '+// just a comment',
+    '+   '
+  ].join('\n');
+  const addedMap = extractAddedCodeLinesByFile(commentOnlyDiff);
+  assert.deepEqual(addedMap.get('tests/unit/state.test.mjs'), []);
+
+  const emptyTouchBlocked = evaluatePresubmit({
+    files: ['js/state.js', 'tests/unit/state.test.mjs'],
+    commitMessage: [
+      'fix(state): prevent leak',
+      '',
+      'Sign-off: web-perf-expert (PASS)',
+      'Docs-Checked: dev-diary (fixture)'
+    ].join('\n'),
+    readFileFn: () => "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\ntest('x', () => { assert.ok(true); });\n",
+    unitTestAddedLines: addedMap
+  });
+  assert.equal(emptyTouchBlocked.ok, false);
+  assert.deepEqual(emptyTouchBlocked.emptyTouchTests, ['tests/unit/state.test.mjs']);
+  assert.deepEqual(emptyTouchBlocked.missingTests.map((t) => t.scope), ['state']);
+});
+
+test('Gate 5 (regression unit tests): Tests-Checked rejects lazy/short excuses and ui-app accepts matching module or facade tests', () => {
+  assert.equal(hasTestsChecked('Tests-Checked: css ()', 'css'), false);
+  assert.equal(hasTestsChecked('Tests-Checked: css (skip)', 'css'), false);
+  assert.equal(hasTestsChecked('Tests-Checked: css (later)', 'css'), false);
+  assert.equal(hasTestsChecked('Tests-Checked: css (略)', 'css'), false);
+  assert.equal(hasTestsChecked('Tests-Checked: css (short)', 'css'), false);
+  assert.equal(hasTestsChecked('Tests-Checked: css (純色碼微調，無任何版面與效能不變量影響)', 'css'), true);
+
+  const uiMatched = evaluatePresubmit({
+    files: ['js/ui-setup.js', 'tests/unit/wordbanks.test.mjs'],
+    commitMessage: [
+      'fix(setup): dedupe subtitle',
+      '',
+      'Sign-off: professional-copy-reader (PASS)',
+      'Docs-Checked: proposal (copy dedup only)',
+      'Docs-Checked: dev-diary (copy dedup only)'
+    ].join('\n'),
+    readFileFn: () => "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nconst s = 'js/ui-setup.js';\ntest('ui', () => { assert.ok(s); });\n"
+  });
+  assert.equal(uiMatched.ok, true);
+
+  const uiUnmatched = evaluatePresubmit({
+    files: ['js/ui-setup.js', 'tests/unit/state.test.mjs'],
+    commitMessage: [
+      'fix(setup): dedupe subtitle',
+      '',
+      'Sign-off: professional-copy-reader (PASS)',
+      'Docs-Checked: proposal (copy dedup only)',
+      'Docs-Checked: dev-diary (copy dedup only)'
+    ].join('\n'),
+    readFileFn: () => "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { ctx } from '../../js/state.js';\ntest('state', () => { assert.ok(ctx); });\n"
+  });
+  assert.equal(uiUnmatched.ok, false);
+  assert.deepEqual(uiUnmatched.missingTests.map((t) => t.scope), ['ui-app']);
+});
+

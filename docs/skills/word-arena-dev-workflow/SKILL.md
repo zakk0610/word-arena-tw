@@ -24,9 +24,11 @@ description: Word Arena TW solo-dev Git workflow, push-approval gate, mandatory 
 > - **零例外原則**：任何對 `js/`、`css/`、`index.html`、`tests/` 的修改——**包含只改 1 行預設名單（`DEFAULT_ROSTER`）、題庫、文案或常數**——一律禁止跳過 `npm run test:unit`（零依賴、約 1 秒）。
 > - `node --check` 只能抓單檔語法錯誤，抓不到跨模組漏 import／export 導致的執行期 `ReferenceError`，因此必跑 ESLint 與測試。
 
-1. **四道 Presubmit 閘門**：`npm run presubmit`（檢查靜態文本快篩、專員背書清單、連動文件同步與全專案文件一致性；命中專員範圍須實際跑過對應 subagent 並附上 `Sign-off: <role> (PASS)`）
+1. **五道 Presubmit 閘門**：`npm run presubmit && npm run test:guard`（靜態文本快篩、Skill 專員背書、連動文件同步、全專案文件一致性與**回歸單元測試**）：
+   - 命中專員範圍須實際跑過對應 subagent 審核，並附上 `Sign-off: <role> (PASS)`。
+   - 凡修改執行期領域（`state`、`distractors`、`wordbanks`、`battle`、`css`、`ui-app`、`presubmit`）或修復任何 Bug，皆須於同 commit 補齊對應且具實質斷言的 `tests/unit/*.test.mjs`；`Tests-Checked: <scope> (<至少6字具體理由>)` 僅限純視覺／註解微調等無行為變更之例外，Bug 修復嚴禁跳過。
 2. **Lint（抓 ES Module 缺漏 import/export）**：`npm run lint`（須為 0 errors）
-3. **單元測試**：`npm run test:unit`（`node --test "tests/unit/*.test.mjs"`，含題庫／數學／時鐘、`state.js` 遷移／`sanitizePolicy`、CSS／精靈圖朝向與 `presubmit-gate` 測試）
+3. **單元測試**：`npm run test:unit`（`node --test "tests/unit/*.test.mjs"`，含題庫／數學／時鐘、干擾項／拼字填空、`state.js` 遷移／`sanitizePolicy`、對戰行為回歸、CSS／精靈圖朝向與 `presubmit-gate` 測試）
 4. **E2E 煙霧測試**：`CHROME_PATH=/usr/bin/google-chrome npm run test:e2e`（雲端 VM 下載 Chromium 會被擋，務必帶 `CHROME_PATH` 用系統 Chrome；CI 上由 `.github/workflows/ci.yml` 自動裝 Playwright Chromium）
 5. **單檔離線打包驗證**：只要改到 `index.html` 的 CSS `<link>` 或 `js/*.js` 的 `import`/`export`，必跑：
    ```bash

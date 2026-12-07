@@ -67,26 +67,27 @@ Generating consistent multi-state sprites across contrasting dark and bright the
 ### Lesson 5 — Prototype Non-Visual Systems with Interactive Audition Artifacts
 Before wiring procedural audio, animations, or color themes into production, build a standalone interactive HTML sandbox running the **exact production logic** with side-by-side toggles (see [`word-arena-audio-design`](./skills/word-arena-audio-design/SKILL.md)). Lock human sign-off in the sandbox, then integrate.
 
-### Lesson 6 — Treat Skills & Docs Like Versioned Code (Enforce Doc Sync in Presubmit)
+### Lesson 6 — Treat Skills & Docs Like Versioned Code (Enforce Doc Sync & Regression Tests in Presubmit)
 - **Split Project vs. Global Skills**: Commit domain-coupled specs (art bibles, copy laws, audio recipes) in-repo under `docs/skills/`; keep project-agnostic auditors (perf, copy, blind playtester) as account-level global skills reusable across every repo.
 - **Grow Skills from Real Failures**: Start lean on Day 0; whenever you correct the agent or fix a recurring mistake, append the exact rule + concrete bad/good example to the right Skill instead of leaving it buried in chat history.
-- **Never Rely on Reminders (or Asking the User) for Doc Sync**: Agents love finishing a feature and asking *"Would you like me to also update README / docs?"*—creating endless doc rot. Enforce proactive co-change mechanically inside a single **4-gate presubmit script** (`scripts/presubmit-gate.mjs` wired to `.githooks/commit-msg`, `.githooks/pre-push`, and CI):
+- **Never Rely on Reminders (or Asking the User) for Doc Sync or Bugfix Unit Tests**: Agents routinely ask *"Would you like me to also update README / docs?"* and ship review-caught bugfixes with tests covering only one layer (e.g., algorithm tests added while battle-layer or CSS fixes go untested). Enforce proactive co-change mechanically inside a single **5-gate presubmit script** (`scripts/presubmit-gate.mjs` wired to `.githooks/commit-msg`, `.githooks/pre-push`, CI, `npm run presubmit`, and `npm run test:guard`, with `--audit <rev>` for historical backtesting):
   1. **Static Copy Lint** on user-facing docs/UI.
   2. **Specialist Sign-Off Routing** (`Sign-off: <role> (PASS)` whenever files enter a specialist's strike zone).
   3. **Co-Change Doc Gate** (feature/art/skill/workflow edits must update their paired docs in the same commit without asking, or provide an explicit `Docs-Checked: <scope> (<reason>)`).
   4. **Repo-Wide Doc Integrity Gate** (verifies skills index completeness, artbook links, zero broken relative markdown links, living-doc header hygiene, and live code-to-doc count parity).
+  5. **Regression Unit-Test Gate** (maps every runtime code & CSS domain to its matching unit test suite, verifies modified test files target the changed domain via suite mapping or module import/reference and add substantive non-comment code lines, catches `fix:`/`bugfix:` runtime commits lacking unit tests, and rejects short `<6-char` or lazy `Tests-Checked:` excuses).
 
 ---
 
 ## 3. Rapid-Bootstrap Playbook for Any New Project
 
 ### Step 1 — Day-0 Repo Setup (~10 minutes)
-1. Add a lean root `AGENTS.md` (<80 lines) using the starter template in §4 (including the **"update related docs without asking"** rule).
-2. Add a zero-dependency `scripts/presubmit-gate.mjs` + `.githooks/commit-msg` & `.githooks/pre-push` wired via `package.json` (`"prepare": "git config core.hooksPath .githooks || true"`) running presubmit gates, lint, and fast unit tests (<3s).
+1. Add a lean root `AGENTS.md` (<80 lines) using the starter template in §4 (including the **"update related docs without asking"** and **"every bugfix adds a regression unit test"** rules).
+2. Add a zero-dependency `scripts/presubmit-gate.mjs` + `.githooks/commit-msg` & `.githooks/pre-push` wired via `package.json` (`"prepare": "git config core.hooksPath .githooks || true"`) running all 5 presubmit gates, lint, and fast unit tests (<3s).
 3. Enable CI with presubmit gate, lint, unit tests, and at least one headless smoke test that fails on any uncaught runtime error.
 
 ### Step 2 — Feature Loop & Subagent Invocation Matrix
-**Feature loop**: Audition → Small single-topic CLs (use barrel facades when splitting large modules) → Clean-Context Audit (below) → Atomic Rebase & CI Watch → Distill recurring fixes into L2 tests or L3 Skills.
+**Feature loop**: Audition → Small single-topic CLs (use barrel facades when splitting large modules) → Clean-Context Audit (below) → Lock every caught bug in L2 unit tests (`npm run test:guard`) → Atomic Rebase & CI Watch → Distill recurring fixes into L2 tests or L3 Skills.
 
 | When You Are Doing… | Summon / Load | Permission Mode | Key Output to Demand |
 | :--- | :--- | :--- | :--- |
@@ -111,7 +112,8 @@ Before wiring procedural audio, animations, or color themes into production, bui
 - Never commit build outputs, dependencies, or scratch test artifacts.
 
 ## 2. Zero-Exception Verification & Presubmit Gate (Even for 1-Line Edits)
-1. Presubmit gate: `npm run presubmit` (copy lint, specialist sign-off, co-change docs, repo doc integrity)
+1. Presubmit gate: `npm run presubmit && npm run test:guard` (copy lint, specialist sign-off, co-change docs, repo doc integrity, domain regression unit tests)
+   - **Every bugfix adds a regression unit test**: any runtime domain change or caught bug must ship with a substantive matching unit test in the same commit.
 2. Lint: `<lint command>` (0 errors)
 3. Fast unit tests: `<unit test command>`
 4. E2E / build check: `<e2e or build command>`
