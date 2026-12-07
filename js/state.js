@@ -4,7 +4,7 @@ import { DEFAULT_WORDBANKS, getWordbankTag } from './wordbanks.js';
 
 export const DEFAULT_POLICY = {
   playMode: 'dual',      // dual | ai | turn | solo | endless
-  qType: 'en2zh',        // en2zh | zh2en | listen | listen2en | mix
+  qType: 'en2zh',        // en2zh | zh2en | listen | listen2en | cloze | mix
   timeLimit: 10,         // seconds, 0 = unlimited
   soloTimeLimit: 0,      // seconds for solo challenge mode, 0 = unlimited (default)
   maxHp: 2000,
@@ -384,6 +384,7 @@ export const QTYPE_LABELS = {
   zh2en: '中→英',
   listen: '聽音→中',
   listen2en: '聽音→英',
+  cloze: '拼字填空',
   mix: '混合題型'
 };
 
@@ -403,7 +404,7 @@ export function sanitizeEndlessRecord(rawRec) {
 
 const POLICY_ENUMS = {
   playMode: new Set(['dual', 'ai', 'turn', 'solo', 'endless']),
-  qType: new Set(['en2zh', 'zh2en', 'listen', 'listen2en', 'mix']),
+  qType: new Set(['en2zh', 'zh2en', 'listen', 'listen2en', 'cloze', 'mix']),
   wrongRule: new Set(['heal_opp', 'hurt_self', 'streak_only']),
   aiLevel: new Set(['easy', 'normal', 'hard']),
   artStyle: new Set(['style1', 'style2']),

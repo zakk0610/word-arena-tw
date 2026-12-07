@@ -414,6 +414,75 @@ await scenario('listening quiz modes: listen (聽音選中) and listen2en (聽�
   }
 });
 
+await scenario('spelling cloze mode (拼字填空): normal bank, blank reveal, and picture bank', { playMode: 'solo', soloTimeLimit: 0, maxHp: 1000 }, async (page) => {
+  await page.click('#btn-start-setup');
+  await page.waitForSelector('#view-setup:not(.hidden)', { timeout: 5000 });
+
+  const clozePillText = await page.textContent('#setup-qtype .pill[data-val="cloze"]');
+  if (clozePillText?.trim() !== '拼字填空') {
+    throw new Error(`unexpected cloze pill label: ${clozePillText}`);
+  }
+
+  // 1) Normal wordbank (wb-star-3) under cloze
+  await page.click('#setup-qtype .pill[data-val="cloze"]');
+  await page.click('#btn-launch-battle');
+  await waitForBattle(page);
+
+  const clozeState = await page.evaluate(() => {
+    const opts = [...document.querySelectorAll('#options-p1 .opt-btn.opt-cloze span:last-child')].map(el => el.textContent.trim());
+    return {
+      badge: document.getElementById('hud-mode-badge')?.textContent?.trim(),
+      hasClozePrompt: document.getElementById('prompt-p1')?.classList.contains('prompt-cloze'),
+      zhHint: document.querySelector('#prompt-p1 .prompt-cloze-zh')?.textContent?.trim(),
+      blankText: document.querySelector('#prompt-p1 .cloze-blank')?.textContent?.trim(),
+      speakVisible: !document.getElementById('speak-p1')?.classList.contains('hidden'),
+      opts
+    };
+  });
+  if (
+    !clozeState.badge?.includes('拼字填空')
+    || !clozeState.hasClozePrompt
+    || !clozeState.zhHint
+    || !/^_{1,2}$/.test(clozeState.blankText || '')
+    || !clozeState.speakVisible
+    || clozeState.opts.length !== 4
+    || !clozeState.opts.every(t => t.length === clozeState.blankText.length && /^[A-Za-z]{1,2}$/.test(t))
+  ) {
+    throw new Error(`unexpected cloze battle state: ${JSON.stringify(clozeState)}`);
+  }
+
+  // Answering fills and reveals .cloze-blank
+  await page.keyboard.press('a');
+  await sleep(120);
+  const revealed = await page.evaluate(() => ({
+    hasRevealed: document.querySelector('#prompt-p1 .cloze-blank')?.classList.contains('revealed'),
+    text: document.querySelector('#prompt-p1 .cloze-blank')?.textContent?.trim()
+  }));
+  if (!revealed.hasRevealed || !/^[A-Za-z]{1,2}$/.test(revealed.text || '')) {
+    throw new Error(`expected cloze blank to reveal letters on answer: ${JSON.stringify(revealed)}`);
+  }
+
+  // 2) Picture wordbank (wb-k-pic) under cloze shows Emoji icon hint + chunk options (no opt-emoji)
+  await page.click('#btn-battle-pause');
+  await page.waitForSelector('#modal-pause:not(.hidden)', { timeout: 3000 });
+  await page.click('#btn-quit-battle');
+  await page.waitForSelector('#view-setup:not(.hidden)', { timeout: 5000 });
+  await page.click('#btn-wb-clear');
+  await page.locator('#setup-wb-list .wb-item', { hasText: '看圖學英文' }).click();
+  await page.click('#btn-launch-battle');
+  await waitForBattle(page);
+
+  const picCloze = await page.evaluate(() => ({
+    hasIconHint: !!document.querySelector('#prompt-p1 .prompt-cloze-icon')?.textContent?.trim(),
+    hasBlank: !!document.querySelector('#prompt-p1 .cloze-blank'),
+    emojiOptCount: document.querySelectorAll('#options-p1 .opt-btn.opt-emoji').length,
+    clozeOptCount: document.querySelectorAll('#options-p1 .opt-btn.opt-cloze').length
+  }));
+  if (!picCloze.hasIconHint || !picCloze.hasBlank || picCloze.emojiOptCount !== 0 || picCloze.clozeOptCount !== 4) {
+    throw new Error(`unexpected picture cloze state: ${JSON.stringify(picCloze)}`);
+  }
+});
+
 await browser.close();
 server.close();
 if (failures.length) {

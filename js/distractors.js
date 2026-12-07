@@ -393,3 +393,263 @@ export function pickSmartDistractors(wb, word, dir, opts = {}) {
   const correctIdx = idx === -1 ? choices.indexOf(word) : idx;
   return { choices, correctIdx, isPicture: !!word?.icon && choices.every(c => !!c?.icon) };
 }
+
+/* ================= PHONICS SPELLING CLOZE GENERATOR ================= */
+const CLOZE_TOKEN_RE = /[A-Za-z]+/g;
+const CLOZE_STOPWORDS = new Set([
+  'a', 'an', 'the', 'to', 'of', 'in', 'on', 'at', 'my', 'your', 'his', 'her',
+  'our', 'their', 'for', 'and', 'or', 'is', 'are', 'am', 'be', 'do', 'go',
+  'up', 'by', 'as', 'it', 'me', 'us', 'we', 'he', 'no', 'so', 'if'
+]);
+
+// Direct key -> confusable distractor maps (zero shadowing, zero dead code, all 2-letter same-length)
+const CLOZE_PAIR_ANY = {
+  // Vowel teams
+  ea: ['ee', 'ie', 'ei', 'ai'],
+  ee: ['ea', 'ie', 'ei', 'ey'],
+  ie: ['ei', 'ee', 'ea', 'ai'],
+  ei: ['ie', 'ea', 'ee', 'ai'],
+  ai: ['ay', 'ea', 'ei', 'ie'],
+  ay: ['ai', 'ey', 'ea', 'ei'],
+  ey: ['ay', 'ee', 'ea', 'ie'],
+  ou: ['ow', 'oa', 'oo', 'au'],
+  ow: ['ou', 'oa', 'oo', 'aw'],
+  oa: ['ou', 'ow', 'oo', 'au'],
+  oo: ['ou', 'oa', 'ow', 'ue'],
+  au: ['aw', 'ou', 'ow', 'oa'],
+  aw: ['au', 'ow', 'ou', 'oa'],
+  oi: ['oy', 'ou', 'ow', 'ai'],
+  oy: ['oi', 'ay', 'ey', 'ow'],
+  ue: ['ui', 'oo', 'ew', 'ou'],
+  ui: ['ue', 'oo', 'ie', 'ou'],
+  ew: ['ue', 'oo', 'ow', 'aw'],
+  // R-controlled vowels
+  ar: ['er', 'ir', 'or', 'ur'],
+  er: ['ar', 'ir', 'or', 'ur'],
+  ir: ['er', 'ur', 'ar', 'or'],
+  or: ['ar', 'er', 'ur', 'ir'],
+  ur: ['er', 'ir', 'or', 'ar'],
+  // Medial / final digraphs & nasal clusters (no word-initial wh, no fake silent gh)
+  ch: ['sh', 'th', 'ck', 'ph'],
+  sh: ['ch', 'th', 'ck', 'ph'],
+  th: ['ch', 'sh', 'ck', 'ph'],
+  ph: ['ch', 'sh', 'th', 'gh'],
+  ck: ['ch', 'sh', 'th', 'nk'],
+  ng: ['nk', 'nt', 'nd', 'ck'],
+  nk: ['ng', 'nt', 'nd', 'ck'],
+  // Double consonants
+  bb: ['pp', 'dd', 'tt'],
+  cc: ['ss', 'tt', 'zz'],
+  dd: ['tt', 'bb', 'gg'],
+  ff: ['pp', 'bb', 'tt'],
+  gg: ['dd', 'bb', 'tt'],
+  ll: ['rr', 'nn', 'mm'],
+  mm: ['nn', 'll', 'rr'],
+  nn: ['mm', 'll', 'rr'],
+  pp: ['bb', 'tt', 'ff'],
+  rr: ['ll', 'nn', 'mm'],
+  ss: ['cc', 'zz', 'll'],
+  tt: ['dd', 'pp', 'll'],
+  zz: ['ss', 'cc', 'tt']
+};
+
+const CLOZE_PAIR_START = {
+  kn: ['wr', 'gn', 'wh'],
+  wr: ['kn', 'gn', 'wh'],
+  wh: ['ch', 'sh', 'th', 'ph'],
+  ch: ['sh', 'th', 'wh', 'ph'],
+  sh: ['ch', 'th', 'wh', 'ph'],
+  th: ['ch', 'sh', 'wh', 'ph'],
+  ph: ['ch', 'sh', 'th', 'wh']
+};
+
+// Syllabic -le/-el/-al/-il endings require a preceding consonant (never split tail/sail/feel/mile)
+const CLOZE_PAIR_END_CONS = {
+  le: ['el', 'al', 'il'],
+  el: ['le', 'al', 'il'],
+  al: ['el', 'le', 'il'],
+  il: ['el', 'al', 'le']
+};
+
+const CLOZE_PAIR_END_ANY = {
+  ce: ['se', 'ze', 'ge'],
+  se: ['ce', 'ze', 'ge'],
+  ze: ['se', 'ce', 'ge'],
+  ge: ['ce', 'se', 'ze']
+};
+
+const CLOZE_BLEND_GROUPS = [
+  ['st', 'sp', 'sk', 'sc', 'sm', 'sn', 'sw', 'sl'],
+  ['bl', 'cl', 'fl', 'gl', 'pl', 'sl'],
+  ['br', 'cr', 'dr', 'fr', 'gr', 'pr', 'tr']
+];
+const CLOZE_BLEND_START = new Map();
+for (const grp of CLOZE_BLEND_GROUPS) {
+  for (const b of grp) {
+    if (!CLOZE_BLEND_START.has(b)) CLOZE_BLEND_START.set(b, grp.filter(x => x !== b));
+  }
+}
+
+const CLOZE_VOWELS = ['a', 'e', 'i', 'o', 'u'];
+const CLOZE_Y_DIST = ['i', 'e', 'a', 'u'];
+const CLOZE_SINGLE_CONS = {
+  b: ['d', 'p', 't', 'g'],
+  c: ['k', 's', 'g', 'z'],
+  d: ['b', 't', 'p', 'g'],
+  f: ['v', 'p', 'w', 'h'],
+  g: ['j', 'c', 'k', 'd'],
+  h: ['w', 'f', 'n', 'p'],
+  j: ['g', 'y', 'c', 'z'],
+  k: ['c', 't', 'g', 'p'],
+  l: ['r', 'n', 't', 'd'],
+  m: ['n', 'w', 'r', 'l'],
+  n: ['m', 'r', 'l', 'h'],
+  p: ['b', 't', 'd', 'f'],
+  q: ['k', 'c', 'g', 'w'],
+  r: ['l', 'n', 'w', 'm'],
+  s: ['z', 'c', 'x', 'f'],
+  t: ['d', 'p', 'k', 'b'],
+  v: ['f', 'w', 'b', 'p'],
+  w: ['v', 'h', 'm', 'r'],
+  x: ['s', 'z', 'k', 'c'],
+  y: ['i', 'e', 'a', 'u'],
+  z: ['s', 'c', 'x', 'j']
+};
+
+function matchChunkCase(sample, text) {
+  if (!sample) return text;
+  if (sample === sample.toUpperCase() && sample !== sample.toLowerCase()) return text.toUpperCase();
+  if (sample[0] === sample[0].toUpperCase() && sample[0] !== sample[0].toLowerCase()) {
+    return text[0].toUpperCase() + text.slice(1).toLowerCase();
+  }
+  return text.toLowerCase();
+}
+
+function isVowelChar(ch) {
+  return ch === 'a' || ch === 'e' || ch === 'i' || ch === 'o' || ch === 'u';
+}
+
+function collectClozeSpans(token, avoidStart = false) {
+  const lower = token.toLowerCase();
+  const len = lower.length;
+  const tier1 = [];
+  const tier2 = [];
+
+  if (len >= 4) {
+    for (let i = 0; i <= len - 2; i++) {
+      const sub = lower.slice(i, i + 2);
+      if (i === 0 && CLOZE_PAIR_START[sub]) {
+        tier1.push({ start: 0, len: 2, dists: CLOZE_PAIR_START[sub] });
+        continue;
+      }
+      if (i === len - 2) {
+        if (CLOZE_PAIR_END_CONS[sub] && !isVowelChar(lower[i - 1])) {
+          tier1.push({ start: i, len: 2, dists: CLOZE_PAIR_END_CONS[sub] });
+          continue;
+        }
+        if (CLOZE_PAIR_END_ANY[sub]) {
+          tier1.push({ start: i, len: 2, dists: CLOZE_PAIR_END_ANY[sub] });
+          continue;
+        }
+      }
+      if (CLOZE_PAIR_ANY[sub]) {
+        tier1.push({ start: i, len: 2, dists: CLOZE_PAIR_ANY[sub] });
+        continue;
+      }
+      if (i === 0 && CLOZE_BLEND_START.has(sub)) {
+        tier2.push({ start: 0, len: 2, dists: CLOZE_BLEND_START.get(sub) });
+      }
+    }
+  }
+
+  const pickPreferred = list => {
+    if (!avoidStart) return list;
+    const inner = list.filter(c => c.start > 0);
+    return inner.length ? inner : list;
+  };
+  if (tier1.length) return pickPreferred(tier1);
+  if (tier2.length) return pickPreferred(tier2);
+
+  const vowelInterior = [];
+  const vowelEdge = [];
+  const yCands = [];
+  const consInterior = [];
+  const consAny = [];
+  for (let i = 0; i < len; i++) {
+    const ch = lower[i];
+    if (isVowelChar(ch)) {
+      const cand = { start: i, len: 1, dists: CLOZE_VOWELS.filter(v => v !== ch) };
+      if (i > 0 && i < len - 1) vowelInterior.push(cand);
+      else vowelEdge.push(cand);
+    } else if (ch === 'y' && i > 0) {
+      yCands.push({ start: i, len: 1, dists: CLOZE_Y_DIST });
+    } else if (CLOZE_SINGLE_CONS[ch]) {
+      const cand = { start: i, len: 1, dists: CLOZE_SINGLE_CONS[ch] };
+      if (i > 0 && i < len - 1) consInterior.push(cand);
+      consAny.push(cand);
+    }
+  }
+  if (vowelInterior.length) return vowelInterior;
+  if (yCands.length) return yCands;
+  if (vowelEdge.length) return pickPreferred(vowelEdge);
+  if (consInterior.length) return consInterior;
+  return pickPreferred(consAny);
+}
+
+export function buildClozeQuestion(word, opts = {}) {
+  const rawEn = String(word?.en || '');
+  if (!rawEn || /[/.]/.test(rawEn)) return null;
+
+  const tokens = [];
+  let skippedAlpha = false;
+  CLOZE_TOKEN_RE.lastIndex = 0;
+  let m;
+  while ((m = CLOZE_TOKEN_RE.exec(rawEn)) !== null) {
+    const text = m[0];
+    if (text.length < 3 || text === text.toUpperCase()) {
+      skippedAlpha = true;
+      continue;
+    }
+    tokens.push({ text, start: m.index, isStop: CLOZE_STOPWORDS.has(text.toLowerCase()) });
+  }
+  if (!tokens.length) return null;
+
+  const contentTokens = tokens.filter(t => !t.isStop);
+  // Never fall back to blanking a stopword inside a phrase (e.g. "the UK" / "the USA")
+  let candidates;
+  if (contentTokens.length) {
+    candidates = contentTokens;
+  } else if (tokens.length === 1 && !skippedAlpha) {
+    candidates = tokens;
+  } else {
+    return null;
+  }
+
+  const maxLen = Math.max(...candidates.map(t => t.text.length));
+  const topTokens = candidates.filter(t => t.text.length >= Math.max(4, maxLen - 1) || t.text.length === maxLen);
+  const chosenTok = topTokens[Math.floor(Math.random() * topTokens.length)];
+
+  const spans = collectClozeSpans(chosenTok.text, !!opts.avoidStart);
+  if (!spans.length) return null;
+  const span = spans[Math.floor(Math.random() * spans.length)];
+
+  const absStart = chosenTok.start + span.start;
+  const absEnd = absStart + span.len;
+  const ansRaw = rawEn.slice(absStart, absEnd);
+
+  if (!span.dists || span.dists.length < 3) return null;
+  const distractors = shuffleRange(span.dists.slice()).slice(0, 3).map(d => matchChunkCase(ansRaw, d));
+  const optStrings = shuffleRange([ansRaw, ...distractors]);
+  const choices = optStrings.map(txt => ({ en: txt, zh: txt }));
+  const correctIdx = choices.findIndex(c => c.en === ansRaw);
+
+  return {
+    clozeBefore: rawEn.slice(0, absStart),
+    clozeAfter: rawEn.slice(absEnd),
+    clozeLen: span.len,
+    choices,
+    correctIdx
+  };
+}
+
+

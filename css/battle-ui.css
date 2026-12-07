@@ -274,6 +274,103 @@ body.daylight .memory-card-pair span { color: #15803d; }
   word-break: break-word;
 }
 
+.prompt-word.prompt-cloze {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1.15;
+}
+
+.prompt-cloze-zh {
+  font-size: clamp(13px, 1.55vw, 17px);
+  font-weight: 700;
+  color: #cbd5e1;
+  letter-spacing: 0.02em;
+}
+body.daylight .prompt-cloze-zh,
+body.style-shonen .prompt-cloze-zh {
+  color: #57534e;
+}
+
+.prompt-cloze-icon {
+  font-size: clamp(26px, 3.4vw, 38px);
+  line-height: 1;
+}
+
+.prompt-cloze-en {
+  font-size: clamp(22px, 3.3vw, 38px);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.prompt-word.prompt-cloze-long .prompt-cloze-en {
+  font-size: clamp(17px, 2.35vw, 28px);
+  letter-spacing: 0.02em;
+}
+
+.cloze-blank {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 2.55em;
+  padding: 0 5px;
+  margin: 0 2px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.22);
+  color: #7dd3fc;
+  border: 2px dashed #38bdf8;
+  text-align: center;
+  line-height: 1.08;
+  letter-spacing: 0.08em;
+}
+.cloze-blank.cloze-len-1 {
+  min-width: 1.45em;
+}
+.cloze-blank.cloze-len-2 {
+  min-width: 2.55em;
+}
+body.daylight .cloze-blank,
+body.style-shonen .cloze-blank {
+  background: #fef3c7;
+  color: #b45309;
+  border-color: #d97706;
+}
+
+.cloze-blank.revealed {
+  background: rgba(34, 197, 94, 0.26);
+  color: #4ade80;
+  border-style: solid;
+  border-color: #22c55e;
+  letter-spacing: 0.02em;
+  animation: clozeRevealPop 0.15s ease-out;
+}
+body.daylight .cloze-blank.revealed,
+body.style-shonen .cloze-blank.revealed {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #15803d;
+}
+
+.memory-card-pair .cloze-blank {
+  min-width: 0;
+  padding: 0 4px;
+  margin: 0 1px;
+  border-width: 1.5px;
+  animation: none;
+}
+
+@keyframes clozeRevealPop {
+  0% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+.opt-btn.opt-cloze {
+  font-size: clamp(22px, 3vw, 34px);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
 .speak-btn {
   width: 44px;
   height: 44px;

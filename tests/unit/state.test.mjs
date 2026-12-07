@@ -269,15 +269,20 @@ test('turn overdrive: stage thresholds, damage multipliers, 4s floor, bonusTime 
   assert.equal(isListenQType('listen2en'), true);
   assert.equal(isListenQType('en2zh'), false);
   assert.equal(isListenQType('zh2en'), false);
+  assert.equal(isListenQType('cloze'), false);
   assert.equal(isListenQType('mix'), false);
   assert.equal(QTYPE_LABELS.listen, '聽音→中');
   assert.equal(QTYPE_LABELS.listen2en, '聽音→英');
+  assert.equal(QTYPE_LABELS.cloze, '拼字填空');
   assert.equal(sanitizePolicy({ qType: 'listen2en' }).qType, 'listen2en');
+  assert.equal(sanitizePolicy({ qType: 'cloze' }).qType, 'cloze');
   assert.equal(isAudioQuestion({ dir: 'listen' }), true);
   assert.equal(isAudioQuestion({ dir: 'listen2en' }), true);
+  assert.equal(isAudioQuestion({ dir: 'cloze' }), false);
   assert.equal(isAudioQuestion({ isClock: true, clockDir: 'time2clock' }), true);
   assert.equal(isAudioQuestion({ isMath: true, speechZh: '一加一' }, 'listen'), true);
   assert.equal(isAudioQuestion({ isMath: true, speechZh: '一加一' }, 'listen2en'), true);
+  assert.equal(isAudioQuestion({ isMath: true, speechZh: '一加一' }, 'cloze'), false);
   assert.equal(isAudioQuestion({ dir: 'en2zh' }), false);
 
   // sanitizePolicy preserves turnSpeedup boolean

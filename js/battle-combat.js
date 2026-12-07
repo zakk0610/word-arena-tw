@@ -24,7 +24,7 @@ import {
   restartAnimClass,
   scheduleSaveState
 } from './battle-timers.js';
-import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt } from './battle-questions.js';
+import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt, revealClozeBlank } from './battle-questions.js';
 import { updateAllHud, advanceTurnAndSync, scheduleAiMove, maybeScheduleAiSuper, advanceSoloStage, finishBattle } from './battle-hud.js';
 
 export function invalidateStageMetrics() {
@@ -118,9 +118,9 @@ function triggerHitStop(flashColor = '#ffffff', x = null, y = null, durationMs =
   }
 }
 
-// #1 閃電暴擊（對戰 1.8 秒／單人闖關 2.5 秒內 1.25x）＋ 幸運暴擊（15% 機率 1.5x）＋ 黃金加倍題（1.8x 傷＋+2 能量）
+// #1 閃電暴擊（對戰 1.8 秒／單人闖關 2.5 秒內 1.25x，拼字填空補償 +0.6 秒）＋ 幸運暴擊（15% 機率 1.5x）＋ 黃金加倍題（1.8x 傷＋+2 能量）
 function rollCritBonus(pl, q, elapsedMs) {
-  const speedWindow = ctx.battle?.solo ? 2500 : 1800;
+  const speedWindow = (ctx.battle?.solo ? 2500 : 1800) + (q?.isCloze ? 600 : 0);
   const speedCrit = elapsedMs <= speedWindow;
   const luckyCrit = Math.random() < 0.15;
   let bonusMult = 1.0;
@@ -341,7 +341,15 @@ function resolveWrongAnswer(side, pl, opp, q, btnEl) {
   const correctBtn = grid ? grid.querySelectorAll('.opt-btn')[q.correctIdx] : null;
   if (correctBtn) correctBtn.classList.add('correct');
 
-  onWrongOrTimeout(pl, opp, q.word);
+  onWrongOrTimeout(pl, opp, q.word, q);
+}
+
+function formatMemoryWordEn(word, q) {
+  if (q?.isCloze && q.choices?.[q.correctIdx]?.en) {
+    const ans = q.choices[q.correctIdx].en;
+    return `${escapeHtml(q.clozeBefore || '')}<span class="cloze-blank revealed">${escapeHtml(ans)}</span>${escapeHtml(q.clozeAfter || '')}`;
+  }
+  return escapeHtml(word.en);
 }
 
 export function handleAnswer(side, choiceIdx, btnEl = null) {
@@ -358,12 +366,12 @@ export function handleAnswer(side, choiceIdx, btnEl = null) {
   if (choiceIdx < 0 || choiceIdx >= pl.currentQ.choices.length) return;
   if (pl.currentQ.eliminated && pl.currentQ.eliminated.has(choiceIdx)) return;
   if (now < pl.lockUntil) return; // Anti-double-tap protection (expires before nextQuestion arrives)
-  pl.lockUntil = now + 200;
 
   const q = pl.currentQ;
-  // Each question resolves once: correct lock (200ms) < nextQ (220ms); wrong lock (980ms) < nextQ (1000ms)
-  q.answered = true;
   const isCorrect = choiceIdx === q.correctIdx;
+  pl.lockUntil = now + (q.isCloze && isCorrect ? 430 : 200);
+  // Each question resolves once: correct lock < nextQ; wrong lock (980ms) < nextQ (1000ms)
+  q.answered = true;
   const isAiSide = ctx.state.policy.playMode === 'ai' && side === 2;
   const isSoloSide = !!(battle.solo && side === 1);
 
@@ -389,6 +397,7 @@ export function handleAnswer(side, choiceIdx, btnEl = null) {
     resolveWrongAnswer(side, pl, opp, q, btnEl);
   }
 
+  revealClozeBlank(side, q);
   updateAllHud();
 
   if (!battle.ended) {
@@ -400,8 +409,8 @@ export function handleAnswer(side, choiceIdx, btnEl = null) {
       syncSoloQuizHeader();
       return;
     }
-    // #6 答錯停留 1000ms 正解記憶卡（AI 側維持快速節奏 420ms）
-    const delayMs = isCorrect ? 220 : (isAiSide ? 420 : 1000);
+    // #6 答錯停留 1000ms 正解記憶卡（AI 側維持快速節奏 420ms；拼字填空答對延長至 460ms 讓眼睛看清拼回完整字）
+    const delayMs = isCorrect ? (q.isCloze ? 460 : 220) : (isAiSide ? 420 : 1000);
     scheduleBattleTimer(() => {
       if (ctx.battle?.solo?.stageAdvancing || ctx.battle?.solo?.awaitingContinue || ctx.battle?.solo?.awaitingBlessing) return;
       nextQuestion(side);
@@ -409,14 +418,14 @@ export function handleAnswer(side, choiceIdx, btnEl = null) {
   }
 }
 
-function renderSoloMemoryCard(memEl, word, wrongReview) {
+function renderSoloMemoryCard(memEl, word, wrongReview, q = null) {
   const noun = word.isClock ? '時間' : (word.isMath ? '答案' : '單字');
   const memTag = wrongReview
     ? `📖 記住${noun}！2 題後再考`
     : '📖 正確答案';
   const pairHtml = word.isClock
     ? `<div class="memory-card-pair memory-clock-pair">${renderClockSvg(word.hour, word.minute)}<span>＝</span><strong>${escapeHtml(word.timeStr)}</strong></div>`
-    : `<div class="memory-card-pair">${word.icon ? `<span class="memory-card-icon">${escapeHtml(word.icon)}</span> ` : ''}<strong>${escapeHtml(word.en)}</strong> ＝ <span>${escapeHtml(word.zh)}</span></div>`;
+    : `<div class="memory-card-pair">${word.icon ? `<span class="memory-card-icon">${escapeHtml(word.icon)}</span> ` : ''}<strong>${formatMemoryWordEn(word, q)}</strong> ＝ <span>${escapeHtml(word.zh)}</span></div>`;
 
   const canSpeak = !word.isMath || !!word.speechZh;
   memEl.innerHTML = `
@@ -446,7 +455,7 @@ function renderSoloMemoryCard(memEl, word, wrongReview) {
   }
 }
 
-export function onWrongOrTimeout(pl, opp, word) {
+export function onWrongOrTimeout(pl, opp, word, q = null) {
   const { state } = ctx;
   pl.wrong++;
   pl.combo = 0;
@@ -469,9 +478,10 @@ export function onWrongOrTimeout(pl, opp, word) {
   } else {
     pl.wrongList.push({ en: word.en, zh: word.zh, fixed: false, isMath: !!word.isMath, isClock: !!word.isClock, rawWord: word });
   }
-  // #6 錯題再考隊列：強制間隔 ≥2 題再以「錯題再考（+2能量/+80血）」回歸！
+  // #6 錯題再考隊列：強制間隔 ≥2 題再以「錯題再考（+2能量/+80血）」回歸！記錄 origDir 讓拼字填空錯題閉環復仇
+  const origDir = (q && !q.isMath && !q.isClock && q.dir) ? q.dir : null;
   if (state.policy.wrongReview && !solo?.isDrill && !pl.reviewQueue.some(item => item.word.en === word.en)) {
-    pl.reviewQueue.push({ word, readyAtQ: pl.qCount + 2 });
+    pl.reviewQueue.push({ word, readyAtQ: pl.qCount + 2, origDir });
   }
   // Track class weak words (English vocabulary only so math/clock items don't clutter English CSV)
   if (!word.isMath && !word.isClock) {
@@ -525,7 +535,7 @@ export function onWrongOrTimeout(pl, opp, word) {
       updateAllHud();
       if (!ctx.battle.ended && ctx.battle.solo?.awaitingContinue) {
         const memEl = $('memory-card-p1');
-        if (memEl) renderSoloMemoryCard(memEl, word, state.policy.wrongReview && !solo.isDrill);
+        if (memEl) renderSoloMemoryCard(memEl, word, state.policy.wrongReview && !solo.isDrill, q);
         syncSoloQuizHeader();
       }
     };
@@ -551,7 +561,7 @@ export function onWrongOrTimeout(pl, opp, word) {
         ? `<div class="memory-card-tag">${memTag}</div>
            <div class="memory-card-pair memory-clock-pair">${renderClockSvg(word.hour, word.minute)}<span>＝</span><strong>${escapeHtml(word.timeStr)}</strong></div>`
         : `<div class="memory-card-tag">${memTag}</div>
-           <div class="memory-card-pair"><strong>${escapeHtml(word.en)}</strong> ＝ <span>${escapeHtml(word.zh)}</span></div>`;
+           <div class="memory-card-pair"><strong>${formatMemoryWordEn(word, q)}</strong> ＝ <span>${escapeHtml(word.zh)}</span></div>`;
       memEl.classList.remove('hidden');
     }
   } else {

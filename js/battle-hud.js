@@ -27,7 +27,7 @@ import { SFX, BGM } from './audio.js';
 import { getFighterAnchor, vfxParticles } from './vfx.js';
 import { $, escapeHtml, shuffle, showToast } from './ui.js';
 import { scheduleBattleTimer, cancelTimerEntry, resetAttackAnims, clearGameplayTimers, restartAnimClass, flushPendingSaveState } from './battle-timers.js';
-import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt, syncPlayerTimerDom } from './battle-questions.js';
+import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt, syncPlayerTimerDom, revealClozeBlank } from './battle-questions.js';
 import { getComboMeta, getSuperReq, handleAnswer, triggerSuperMove, onWrongOrTimeout } from './battle-combat.js';
 
 export function syncSuperDocks() {
@@ -332,7 +332,8 @@ export function battleTick() {
           const opp = battle.players[side === 1 ? 2 : 1];
           const isAiSide = ctx.state.policy.playMode === 'ai' && side === 2;
           pl.timeLeft = pl.timeLimit;
-          onWrongOrTimeout(pl, opp, pl.currentQ.word);
+          revealClozeBlank(side, pl.currentQ);
+          onWrongOrTimeout(pl, opp, pl.currentQ.word, pl.currentQ);
           updateAllHud();
           if (!battle.ended && !(battle.solo && side === 1)) {
             scheduleBattleTimer(() => {
@@ -458,8 +459,9 @@ export function scheduleAiMove() {
     }
   }
 
-  const minMs = tier.min * speedMult * flowDelayMult;
-  const maxMs = tier.max * speedMult * flowDelayMult;
+  const clozeDelayMult = ai?.currentQ?.isCloze ? 1.25 : 1.0;
+  const minMs = tier.min * speedMult * flowDelayMult * clozeDelayMult;
+  const maxMs = tier.max * speedMult * flowDelayMult * clozeDelayMult;
   const delay = minMs + Math.random() * (maxMs - minMs);
 
   battle.aiTimer = setTimeout(() => {

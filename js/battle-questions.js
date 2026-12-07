@@ -1,6 +1,6 @@
 /* ================= BATTLE SHUFFLE BAG & QUESTION RENDERING ================= */
 import { generateMathQuestion, generateClockQuestion, renderClockSvg } from './wordbanks.js';
-import { pickSmartDistractors } from './distractors.js';
+import { pickSmartDistractors, buildClozeQuestion } from './distractors.js';
 import { ctx, getEffectiveTimeLimit, isAudioQuestion, isListenQType } from './state.js';
 import { SFX, speakWord, speakZh } from './audio.js';
 import { $, escapeHtml, shuffle } from './ui.js';
@@ -159,7 +159,7 @@ export function speakQuestionPrompt(side, opts = {}) {
     speakZh(q.speechZh, speechOpts);
     return true;
   }
-  if (!q.isMath && !q.isClock && (isListenQType(q.dir) || (q.isPicture && q.dir !== 'zh2en' && policy.autoTts)) && q.word?.en) {
+  if (!q.isMath && !q.isClock && (isListenQType(q.dir) || (q.isPicture && q.dir !== 'zh2en' && q.dir !== 'cloze' && policy.autoTts)) && q.word?.en) {
     speakWord(q.word.en, speechOpts);
     return true;
   }
@@ -306,7 +306,7 @@ export function nextQuestion(side) {
       return;
     }
     const word = item.word;
-    buildAndRenderWordQuestion(pl, wb, side, word, true, false);
+    buildAndRenderWordQuestion(pl, wb, side, word, true, false, item.origDir || null);
     return;
   }
 
@@ -345,11 +345,49 @@ export function nextQuestion(side) {
   buildAndRenderWordQuestion(pl, wb, side, word, false, isGolden);
 }
 
-function buildAndRenderWordQuestion(pl, wb, side, word, isReview, isGolden) {
-  let dir = ctx.state.policy.qType;
+export function revealClozeBlank(side, q) {
+  if (!q?.isCloze) return;
+  const blankEl = $('prompt-p' + side)?.querySelector?.('.cloze-blank');
+  const ans = q.choices?.[q.correctIdx]?.en;
+  if (blankEl && ans) {
+    blankEl.textContent = ans;
+    blankEl.classList.add('revealed');
+  }
+}
+
+function buildAndRenderWordQuestion(pl, wb, side, word, isReview, isGolden, forcedDir = null) {
+  let dir = forcedDir || ctx.state.policy.qType;
   if (dir === 'mix') {
-    const dirs = ['en2zh', 'zh2en', 'listen', 'listen2en'];
+    const isPicWord = word._wbKind === 'picture';
+    const dirs = isPicWord
+      ? ['en2zh', 'zh2en', 'listen', 'listen2en']
+      : ['en2zh', 'zh2en', 'listen', 'listen2en', 'cloze'];
     dir = dirs[Math.floor(Math.random() * dirs.length)];
+  }
+
+  if (dir === 'cloze') {
+    const cloze = buildClozeQuestion(word, { avoidStart: word._wbKind === 'picture' });
+    if (cloze) {
+      pl.currentQ = {
+        word,
+        dir: 'cloze',
+        isPicture: !!word.icon,
+        isCloze: true,
+        clozeBefore: cloze.clozeBefore,
+        clozeAfter: cloze.clozeAfter,
+        clozeLen: cloze.clozeLen,
+        isMath: false,
+        isClock: false,
+        isReview,
+        isGolden,
+        choices: cloze.choices,
+        correctIdx: cloze.correctIdx
+      };
+      resetQuestionTimer(ctx.battle, pl);
+      renderQuestion(side);
+      return;
+    }
+    dir = 'zh2en';
   }
 
   const { choices, correctIdx, isPicture } = pickSmartDistractors(wb, word, dir, {
@@ -409,6 +447,17 @@ export function renderQuestion(side) {
       pEl.textContent = q.prompt;
       pEl.classList.add(q.promptStyle === 'count' ? 'prompt-count' : 'prompt-math');
       spEl?.classList.toggle('hidden', !q.speechZh);
+    } else if (q.dir === 'cloze') {
+      const usePicHint = !!q.word.icon && q.word._wbKind === 'picture';
+      const hintHtml = usePicHint
+        ? `<span class="prompt-cloze-icon">${escapeHtml(q.word.icon)}</span>`
+        : `<span class="prompt-cloze-zh">${escapeHtml(q.word.zh)}</span>`;
+      const len = q.clozeLen || 2;
+      const blanks = '_'.repeat(len);
+      pEl.innerHTML = `${hintHtml}<span class="prompt-cloze-en">${escapeHtml(q.clozeBefore)}<span class="cloze-blank cloze-len-${len}">${blanks}</span>${escapeHtml(q.clozeAfter)}</span>`;
+      pEl.classList.add('prompt-cloze');
+      if (String(q.word.en || '').length >= 14) pEl.classList.add('prompt-cloze-long');
+      spEl?.classList.remove('hidden');
     } else if (q.dir === 'listen2en') {
       pEl.textContent = '🎧 聽發音選英文';
       spEl?.classList.remove('hidden');
@@ -437,7 +486,7 @@ export function renderQuestion(side) {
   const keys = side === 1 ? ['A', 'S', 'D', 'F'] : ['J', 'K', 'L', ';'];
   const grid = $('options-p' + side);
   if (grid) {
-    const showEmojiOpt = !q.isMath && !q.isClock && q.isPicture && q.dir !== 'zh2en' && q.dir !== 'listen2en';
+    const showEmojiOpt = !q.isMath && !q.isClock && q.isPicture && q.dir !== 'zh2en' && q.dir !== 'listen2en' && q.dir !== 'cloze';
     const count = q.choices.length;
     const existing = Array.from(grid.children || []);
     const canReuse = existing.length === count && existing.every(el => el.classList?.contains('opt-btn'));
@@ -461,6 +510,7 @@ export function renderQuestion(side) {
       if (q.isClock) extraCls = q.clockDir === 'time2clock' ? ' opt-clock' : ' opt-clock-text';
       else if (q.isMath) extraCls = ' opt-math';
       else if (showEmojiOpt) extraCls = ' opt-emoji';
+      else if (q.dir === 'cloze') extraCls = ' opt-cloze';
       btn.disabled = false;
       btn.className = 'opt-btn' + extraCls;
       btn.dataset.side = String(side);
@@ -479,7 +529,7 @@ export function renderQuestion(side) {
         btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-emoji-icon">${escapeHtml(choice.icon)}</span>`;
         btn.setAttribute('aria-label', choice.en);
       } else {
-        const label = (q.dir === 'zh2en' || q.dir === 'listen2en') ? choice.en : choice.zh;
+        const label = (q.dir === 'zh2en' || q.dir === 'listen2en' || q.dir === 'cloze') ? choice.en : choice.zh;
         btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span>${escapeHtml(label)}</span>`;
         btn.removeAttribute?.('aria-label');
       }
