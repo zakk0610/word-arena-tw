@@ -1,5 +1,6 @@
 /* ================= BATTLE SHUFFLE BAG & QUESTION RENDERING ================= */
 import { generateMathQuestion, generateClockQuestion, renderClockSvg } from './wordbanks.js';
+import { pickSmartDistractors } from './distractors.js';
 import { ctx, getEffectiveTimeLimit, isAudioQuestion, isListenQType } from './state.js';
 import { SFX, speakWord, speakZh } from './audio.js';
 import { $, escapeHtml, shuffle } from './ui.js';
@@ -337,33 +338,10 @@ function buildAndRenderWordQuestion(pl, wb, side, word, isReview, isGolden) {
     dir = dirs[Math.floor(Math.random() * dirs.length)];
   }
 
-  // If this word has a picture icon and options will show icons, prefer picture distractors so all 4 buttons show big clean icons!
-  let distractorPool = wb.words.filter(w => w.en !== word.en);
-  if (word.icon && dir !== 'zh2en' && dir !== 'listen2en') {
-    const iconPool = distractorPool.filter(w => !!w.icon);
-    if (iconPool.length >= 3) distractorPool = iconPool;
-  }
-  shuffle(distractorPool);
-  // Skip synonyms / duplicate meanings (e.g. big & large = 大的) so no other button is also a valid answer
-  const norm = (s) => String(s || '').trim().toLowerCase();
-  const seenEn = new Set([norm(word.en)]);
-  const seenZh = new Set([norm(word.zh)]);
-  const picked = [];
-  for (const w of distractorPool) {
-    if (picked.length >= 3) break;
-    if (seenEn.has(norm(w.en)) || seenZh.has(norm(w.zh))) continue;
-    seenEn.add(norm(w.en));
-    seenZh.add(norm(w.zh));
-    picked.push(w);
-  }
-  // Tiny custom banks may lack 4 distinct meanings: top up so there are always 4 buttons
-  for (const w of distractorPool) {
-    if (picked.length >= 3) break;
-    if (!picked.includes(w)) picked.push(w);
-  }
-  const choices = [word, ...picked];
-  shuffle(choices);
-  const isPicture = !!word.icon && choices.every(c => !!c.icon);
+  const { choices, correctIdx, isPicture } = pickSmartDistractors(wb, word, dir, {
+    isReview,
+    isDrill: !!ctx.battle?.solo?.isDrill
+  });
 
   pl.currentQ = {
     word,
@@ -374,7 +352,7 @@ function buildAndRenderWordQuestion(pl, wb, side, word, isReview, isGolden) {
     isReview,
     isGolden,
     choices,
-    correctIdx: choices.findIndex(c => c.en === word.en)
+    correctIdx
   };
   resetQuestionTimer(ctx.battle, pl);
   renderQuestion(side);

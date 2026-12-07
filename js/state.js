@@ -124,11 +124,25 @@ function createDefaultState() {
 
 export function buildWeakWordbank(weakWords) {
   if (!weakWords || typeof weakWords !== 'object') return null;
-  const words = Object.entries(weakWords)
-    .filter(([en, info]) => en && info && typeof info === 'object' && info.zh)
-    .sort((a, b) => (Number(b[1].count) || 0) - (Number(a[1].count) || 0))
-    .map(([en, info]) => ({ en: String(en).trim(), zh: String(info.zh).trim(), star: false }))
-    .filter(w => w.en && w.zh);
+  const merged = new Map();
+  for (const [rawEn, info] of Object.entries(weakWords)) {
+    if (!rawEn || !info || typeof info !== 'object') continue;
+    const en = String(rawEn).trim();
+    const zh = String(info.zh || '').trim();
+    if (!en || !zh) continue;
+    const key = en.toLowerCase();
+    const count = Number(info.count) || 0;
+    const prev = merged.get(key);
+    if (!prev) {
+      merged.set(key, { en, zh, count });
+    } else {
+      prev.count += count;
+      prev.zh = zh;
+    }
+  }
+  const words = Array.from(merged.values())
+    .sort((a, b) => b.count - a.count)
+    .map(({ en, zh }) => ({ en, zh, star: false }));
   if (words.length < 4) return null;
   return {
     id: WEAK_WB_ID,
@@ -467,6 +481,25 @@ export function getHeroStats(heroId, playerName = '') {
   };
 }
 
+function isWordbankAlphaSorted(words) {
+  if (!Array.isArray(words) || words.length < 12) return false;
+  let pairs = 0;
+  let ordered = 0;
+  let prev = null;
+  for (let i = 0; i < words.length; i++) {
+    const raw = words[i]?.en;
+    if (!raw) continue;
+    const cur = String(raw).trim().toLowerCase();
+    if (!cur) continue;
+    if (prev !== null) {
+      pairs++;
+      if (prev <= cur) ordered++;
+    }
+    prev = cur;
+  }
+  return pairs > 0 && (ordered / pairs) >= 0.9;
+}
+
 export function getSelectedWb(ids = null) {
   const targetIds = Array.isArray(ids) ? ids : (ctx.state.selectedWbIds || []);
   const picked = ctx.state.wordbanks.filter(w => targetIds.includes(w.id));
@@ -492,11 +525,25 @@ export function getSelectedWb(ids = null) {
     regularCount++;
     if (wb.kind === 'picture') hasPicture = true;
     if (!Array.isArray(wb.words)) return;
-    wb.words.forEach(w => {
+    const isAlphaSorted = isWordbankAlphaSorted(wb.words);
+    const noProx = !!wb.isWeakVirtual;
+    const wbKind = wb.kind || '';
+    wb.words.forEach((w, idx) => {
       if (!w || !w.en) return;
-      const key = w.en.toLowerCase();
+      const key = String(w.en || '').trim().toLowerCase();
+      if (!key) return;
       if (!wordMap.has(key)) {
-        wordMap.set(key, { en: w.en, zh: w.zh, star: !!w.star, ...(w.icon ? { icon: w.icon } : {}) });
+        wordMap.set(key, {
+          en: w.en,
+          zh: w.zh,
+          star: !!w.star,
+          ...(w.icon ? { icon: w.icon } : {}),
+          _wbId: wb.id,
+          _wbKind: wbKind,
+          _wbIdx: idx,
+          _wbAlpha: isAlphaSorted,
+          _noProx: noProx
+        });
       } else {
         const cur = wordMap.get(key);
         if (w.star) cur.star = true;
