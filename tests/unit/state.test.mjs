@@ -13,11 +13,13 @@ import {
   sanitizeCustomWordbanks,
   loadState,
   saveState,
+  getSelectedWb,
   getTurnOverdriveStage,
   getTurnOverdriveDmgMult,
   isAudioQuestion,
   getEffectiveTimeLimit
 } from '../../js/state.js';
+import { pickSmartDistractors } from '../../js/distractors.js';
 
 function withMockStorage(initial, fn) {
   const store = new Map(Object.entries(initial));
@@ -170,6 +172,56 @@ test('saveState: omits built-in wordbanks from localStorage while keeping custom
       const reloaded = loadState();
       assert.equal(reloaded.wordbanks[0].id, 'wb-custom-test');
       assert.ok(reloaded.wordbanks.some(w => w.builtin));
+    });
+  } finally {
+    ctx.state = prevState;
+  }
+});
+
+test('saveState: runtime distractor metadata (_distIndex, _wb*, _noProx) never mutates customWb or leaks to localStorage', () => {
+  const prevState = ctx.state;
+  const customWb = {
+    id: 'wb-custom-meta-leak',
+    name: 'Meta Leak Test',
+    grade: '自訂',
+    builtin: false,
+    words: [
+      { en: 'apple', zh: '蘋果', star: false },
+      { en: 'banana', zh: '香蕉', star: false },
+      { en: 'cherry', zh: '櫻桃', star: false },
+      { en: 'grape', zh: '葡萄', star: true }
+    ]
+  };
+  ctx.state = { ...prevState, wordbanks: [customWb, ...prevState.wordbanks] };
+  try {
+    const sel = getSelectedWb([customWb.id]);
+    assert.equal(sel.words.length, 4);
+    assert.equal(sel.words[0]._wbId, customWb.id);
+
+    for (const dir of ['en2zh', 'zh2en', 'listen', 'listen2en']) {
+      const q = pickSmartDistractors(sel, sel.words[0], dir);
+      assert.equal(q.choices.length, 4);
+    }
+    assert.ok(sel._distIndex, 'expected pickSmartDistractors to populate _distIndex on merged selection');
+
+    withMockStorage({}, (store) => {
+      saveState();
+
+      // 1. Original customWb and its word entries remain untouched
+      assert.equal('_distIndex' in customWb, false);
+      const wordMetaKeys = ['_wbId', '_wbKind', '_wbIdx', '_wbAlpha', '_noProx'];
+      for (const w of customWb.words) {
+        for (const key of wordMetaKeys) {
+          assert.equal(key in w, false, `customWb word "${w.en}" must not be polluted with ${key}`);
+        }
+      }
+
+      // 2. Persisted localStorage payload contains no runtime distractor metadata and stays compact
+      const raw = store.get(STORAGE_KEY);
+      assert.ok(raw && Buffer.byteLength(raw, 'utf8') < 5000, `persisted state too large: ${raw ? Buffer.byteLength(raw, 'utf8') : 0} bytes`);
+      for (const key of [...wordMetaKeys, '_distIndex']) {
+        assert.equal(raw.includes(key), false, `localStorage must not contain ${key}`);
+      }
     });
   } finally {
     ctx.state = prevState;
