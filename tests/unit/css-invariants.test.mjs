@@ -220,3 +220,25 @@ test('Endless HUD, contrast & responsive invariants: F10+ boss shield visibility
   }
 });
 
+test('Cloze layout-shift & mobile invariants: uniform .cloze-len-1/2 min-width, box-sizing, GPU-only reveal pop, and <=760px 2x2 grid + narrow font sizing', () => {
+  const ui = stripComments(readCss('battle-ui.css'));
+  const resp = stripComments(readCss('responsive.css'));
+
+  assert.match(ui, /\.cloze-blank\s*\{[^}]*box-sizing\s*:\s*border-box/, 'battle-ui.css must set box-sizing: border-box on .cloze-blank');
+  const len1Match = ui.match(/\.cloze-blank\.cloze-len-1\s*\{[^}]*min-width\s*:\s*([\d.]+)em/);
+  const len2Match = ui.match(/\.cloze-blank\.cloze-len-2\s*\{[^}]*min-width\s*:\s*([\d.]+)em/);
+  assert.ok(len1Match && Number(len1Match[1]) >= 1.35, 'battle-ui.css must reserve >= 1.35em on .cloze-blank.cloze-len-1');
+  assert.ok(len2Match && Number(len2Match[1]) >= 2.35, 'battle-ui.css must reserve >= 2.35em on .cloze-blank.cloze-len-2 to prevent 2-letter reveal shift');
+
+  assert.match(ui, /\.prompt-word\.prompt-cloze-long\s+\.prompt-cloze-en\s*\{/, 'battle-ui.css must downscale .prompt-cloze-long phrases');
+  assert.match(ui, /\.memory-card-pair\s+\.cloze-blank\s*\{/, 'battle-ui.css must style highlighted .cloze-blank inside .memory-card-pair');
+  const kfMatch = ui.match(/@keyframes\s+clozeRevealPop\s*\{([\s\S]*?\n\})/);
+  assert.ok(kfMatch && /transform\s*:\s*scale\(/.test(kfMatch[1]), 'battle-ui.css must animate clozeRevealPop via GPU transform');
+  assert.equal(/(?:width|height|margin|padding)\s*:/i.test(kfMatch[1]), false, 'clozeRevealPop must stay GPU-only without layout properties');
+
+  const notHasClozeCount = (resp.match(/:not\(:has\(\.opt-cloze\)\)/g) || []).length;
+  assert.ok(notHasClozeCount >= 3, `responsive.css must preserve 2x2 grid for .opt-cloze across mobile rules (found ${notHasClozeCount})`);
+  assert.match(resp, /\.prompt-cloze-en\s*\{[^}]*font-size\s*:\s*clamp\(\s*1[4-8]px/, 'responsive.css must downscale .prompt-cloze-en on mobile narrow columns');
+});
+
+

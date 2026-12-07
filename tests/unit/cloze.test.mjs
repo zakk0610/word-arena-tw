@@ -158,3 +158,268 @@ test('buildClozeQuestion: performance budget (< 35ms for 1,700+ words)', () => {
   assert.ok(generated > 1700);
   assert.ok(elapsedMs < 35, `buildClozeQuestion sweep (${words.length} words) took ${elapsedMs.toFixed(2)}ms (budget < 35ms)`);
 });
+
+/* ================= BATTLE-LAYER BEHAVIORAL REGRESSION TESTS ================= */
+function createMockEl(tag = 'div', id = '') {
+  const classes = new Set();
+  const attrs = new Map();
+  return {
+    tagName: tag.toUpperCase(),
+    id,
+    disabled: false,
+    dataset: {},
+    children: [],
+    textContent: '',
+    _innerHTML: '',
+    style: { setProperty(k, v) { this[k] = v; } },
+    classList: {
+      add(...ns) { ns.filter(Boolean).forEach(n => classes.add(n)); },
+      remove(...ns) { ns.forEach(n => classes.delete(n)); },
+      toggle(n, f) {
+        if (f === undefined) { if (classes.has(n)) { classes.delete(n); return false; } classes.add(n); return true; }
+        if (f) classes.add(n); else classes.delete(n);
+        return !!f;
+      },
+      contains(n) { return classes.has(n); }
+    },
+    get className() { return [...classes].join(' '); },
+    set className(v) { classes.clear(); String(v || '').split(/\s+/).filter(Boolean).forEach(c => classes.add(c)); },
+    get innerHTML() { return this._innerHTML; },
+    set innerHTML(v) { this._innerHTML = String(v ?? ''); if (this._innerHTML === '') this.children = []; },
+    appendChild(c) { this.children.push(c); return c; },
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    removeAttribute(k) { attrs.delete(k); },
+    querySelectorAll() { return []; },
+    querySelector() { return null; }
+  };
+}
+
+async function withMockBattle(policyOverrides, wbIds, fn) {
+  const { ctx, DEFAULT_POLICY, getHeroStats, getSelectedWb, allocateMatchId } = await import('../../js/state.js');
+  const { getHero } = await import('../../js/heroes.js');
+  const { createPlayerState, clearAllBattleTimers, flushPendingSaveState } = await import('../../js/battle.js');
+
+  const els = new Map();
+  const getEl = (id) => {
+    if (!els.has(id)) els.set(id, createMockEl('div', id));
+    return els.get(id);
+  };
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+  const prevRaf = globalThis.requestAnimationFrame;
+  const prevCancelRaf = globalThis.cancelAnimationFrame;
+
+  globalThis.document = {
+    getElementById: (id) => getEl(id),
+    createElement: (tag) => createMockEl(tag),
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    body: createMockEl('body')
+  };
+  globalThis.window = { innerWidth: 1280, innerHeight: 860 };
+  globalThis.requestAnimationFrame = () => 0;
+  globalThis.cancelAnimationFrame = () => {};
+
+  const prevState = ctx.state;
+  const prevBattle = ctx.battle;
+  const policy = { ...structuredClone(DEFAULT_POLICY), autoTts: false, soundOn: false, bgmOn: false, ...policyOverrides };
+  ctx.state = { ...prevState, policy, weakWords: {}, studentStats: {} };
+  const wb = getSelectedWb(wbIds);
+  const h1 = getHero('blaze');
+  const h2 = getHero('frost');
+  const p1 = createPlayerState(1, '1P', h1, getHeroStats('blaze'), 2000, policy.timeLimit, 1, 'm', 0, '');
+  const p2 = createPlayerState(2, '2P', h2, getHeroStats('frost'), 2000, policy.timeLimit, 1, 'f', 0, '');
+  ctx.battle = {
+    matchId: allocateMatchId(),
+    active: true,
+    paused: false,
+    ended: false,
+    superFreeze: false,
+    artStyle: 'style1',
+    wb,
+    wbs: { 1: wb, 2: wb },
+    players: { 1: p1, 2: p2 },
+    timers: new Set(),
+    lastTick: performance.now(),
+    solo: policy.playMode === 'solo'
+      ? {
+          stageIdx: 0, totalStages: 3, isDrill: false, isEndless: false,
+          lineup: [{ stage: 1, hp: 1000, counterDmg: 100, boss: false }],
+          hintsLeft: 2, awaitingContinue: false, stageAdvancing: false, awaitingBlessing: false,
+          seenWords: new Set()
+        }
+      : null
+  };
+
+  try {
+    return await fn({ ctx, wb, p1, p2, getEl });
+  } finally {
+    clearAllBattleTimers();
+    flushPendingSaveState();
+    ctx.battle = prevBattle;
+    ctx.state = prevState;
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+    globalThis.requestAnimationFrame = prevRaf;
+    globalThis.cancelAnimationFrame = prevCancelRaf;
+  }
+}
+
+test('cloze regression: mix mode excludes cloze for wb-k-pic while serving cloze on elementary banks', async () => {
+  const { nextQuestion } = await import('../../js/battle.js');
+
+  await withMockBattle({ playMode: 'dual', qType: 'mix' }, ['wb-k-pic'], ({ p1 }) => {
+    for (let i = 0; i < 80; i++) {
+      nextQuestion(1);
+      assert.notEqual(p1.currentQ.dir, 'cloze', 'mix mode must never serve cloze on kindergarten wb-k-pic');
+    }
+  });
+
+  await withMockBattle({ playMode: 'dual', qType: 'mix' }, ['wb-star-3'], ({ p1 }) => {
+    let clozeHits = 0;
+    for (let i = 0; i < 120; i++) {
+      nextQuestion(1);
+      if (p1.currentQ.dir === 'cloze') clozeHits++;
+    }
+    assert.ok(clozeHits >= 5, `expected mix mode on wb-star-3 to serve cloze questions, got ${clozeHits}/120`);
+  });
+});
+
+test('cloze regression: mixed wb-star-3 + wb-k-pic keeps Chinese hint for overlapping elementary words (usePicHint)', async () => {
+  const { renderQuestion } = await import('../../js/battle.js');
+
+  await withMockBattle({ playMode: 'dual', qType: 'cloze' }, ['wb-star-3', 'wb-k-pic'], ({ wb, p1, getEl }) => {
+    // 'book' exists in wb-star-3 (zh: '書本', _wbKind: '') and gets .icon from wb-k-pic
+    const overlapBook = wb.words.find(w => w.en.toLowerCase() === 'book');
+    assert.ok(overlapBook && overlapBook.icon && overlapBook._wbKind === '', 'expected overlapping book with icon and empty _wbKind');
+    const cloze = buildClozeQuestion(overlapBook);
+    p1.currentQ = {
+      word: overlapBook, dir: 'cloze', isPicture: true, isCloze: true,
+      ...cloze, isMath: false, isClock: false, isReview: false, isGolden: false
+    };
+    renderQuestion(1);
+    const html = getEl('prompt-p1').innerHTML;
+    assert.ok(html.includes('prompt-cloze-zh') && html.includes('書本'), `expected Chinese hint for mixed elementary word, got: ${html}`);
+    assert.equal(html.includes('prompt-cloze-icon'), false, 'must not swallow Chinese hint with icon on elementary bank word');
+  });
+
+  await withMockBattle({ playMode: 'dual', qType: 'cloze' }, ['wb-k-pic'], ({ wb, p1, getEl }) => {
+    const picApple = wb.words.find(w => w.en.toLowerCase() === 'apple');
+    assert.ok(picApple && picApple.icon && picApple._wbKind === 'picture');
+    const cloze = buildClozeQuestion(picApple, { avoidStart: true });
+    p1.currentQ = {
+      word: picApple, dir: 'cloze', isPicture: true, isCloze: true,
+      ...cloze, isMath: false, isClock: false, isReview: false, isGolden: false
+    };
+    renderQuestion(1);
+    const html = getEl('prompt-p1').innerHTML;
+    assert.ok(html.includes('prompt-cloze-icon'), `expected Emoji icon hint for pure wb-k-pic, got: ${html}`);
+  });
+});
+
+test('cloze regression: wrong answer highlights cloze letters in 2P & Solo memory cards, preserves origDir in reviewQueue, and timeout reveals blank', async () => {
+  const { nextQuestion, handleAnswer, battleTick } = await import('../../js/battle.js');
+
+  await withMockBattle({ playMode: 'dual', qType: 'mix', wrongReview: true, timeLimit: 10 }, ['wb-star-3'], ({ ctx, wb, p1, getEl }) => {
+    const cloudy = wb.words.find(w => w.en.toLowerCase() === 'cloudy');
+    const cloze = buildClozeQuestion(cloudy);
+    p1.qCount = 1;
+    p1.currentQ = {
+      word: cloudy, dir: 'cloze', isPicture: false, isCloze: true,
+      ...cloze, isMath: false, isClock: false, isReview: false, isGolden: false
+    };
+
+    // Wrong answer in 2P shows highlighted cloze letters inside memory-card-p1 & queues origDir='cloze'
+    const wrongIdx = (cloze.correctIdx + 1) % 4;
+    handleAnswer(1, wrongIdx);
+    const memHtml = getEl('memory-card-p1').innerHTML;
+    const ansChunk = cloze.choices[cloze.correctIdx].en;
+    assert.ok(memHtml.includes(`<span class="cloze-blank revealed">${ansChunk}</span>`), `expected highlighted cloze chunk in 2P memory card, got: ${memHtml}`);
+    assert.equal(p1.reviewQueue.length, 1);
+    assert.equal(p1.reviewQueue[0].origDir, 'cloze', 'reviewQueue must record origDir=cloze for closed-loop redemption');
+
+    // After 2 questions, nextQuestion dequeues review item and restores dir='cloze' even under mix mode
+    p1.qCount = p1.reviewQueue[0].readyAtQ - 1;
+    nextQuestion(1);
+    assert.equal(p1.currentQ.isReview, true);
+    assert.equal(p1.currentQ.word.en, 'cloudy');
+    assert.equal(p1.currentQ.dir, 'cloze', 'wrong-review must preserve origDir=cloze');
+
+    // Timeout reveals blank on prompt-p1 and highlights cloze letters in memory card
+    const mockBlank = createMockEl('span');
+    mockBlank.textContent = '__';
+    getEl('prompt-p1').querySelector = (sel) => (sel === '.cloze-blank' ? mockBlank : null);
+    p1.currentQ.answered = false;
+    p1.timeLeft = 0.01;
+    ctx.battle.lastTick = performance.now() - 50;
+    battleTick();
+    assert.equal(mockBlank.classList.contains('revealed'), true, 'timeout must reveal .cloze-blank');
+    assert.equal(mockBlank.textContent, p1.currentQ.choices[p1.currentQ.correctIdx].en);
+  });
+
+  // Solo wrong answer also highlights missing cloze letters inside the interactive Solo memory card
+  await withMockBattle({ playMode: 'solo', qType: 'cloze', wrongReview: true, timeLimit: 10 }, ['wb-star-3'], ({ ctx, wb, p1, getEl }) => {
+    const cloudy = wb.words.find(w => w.en.toLowerCase() === 'cloudy');
+    const cloze = buildClozeQuestion(cloudy);
+    p1.currentQ = {
+      word: cloudy, dir: 'cloze', isPicture: false, isCloze: true,
+      ...cloze, isMath: false, isClock: false, isReview: false, isGolden: false
+    };
+    handleAnswer(1, (cloze.correctIdx + 1) % 4);
+    for (const t of [...ctx.battle.timers]) {
+      if (typeof t.fn === 'function') t.fn();
+    }
+    const soloMem = getEl('memory-card-p1');
+    const ansChunk = cloze.choices[cloze.correctIdx].en;
+    assert.equal(soloMem.classList.contains('solo-interactive'), true, 'expected Solo interactive memory card');
+    assert.ok(soloMem.innerHTML.includes(`<span class="cloze-blank revealed">${ansChunk}</span>`), `expected highlighted cloze chunk in Solo memory card, got: ${soloMem.innerHTML}`);
+  });
+});
+
+test('cloze regression: correct answer uses 460ms reveal pacing, +600ms speed-crit window, and 1.25x AI think delay', async () => {
+  const { handleAnswer } = await import('../../js/battle.js');
+  const { scheduleAiMove } = await import('../../js/battle-hud.js');
+
+  await withMockBattle({ playMode: 'dual', qType: 'cloze', timeLimit: 10 }, ['wb-star-3'], ({ ctx, wb, p1 }) => {
+    const cloudy = wb.words.find(w => w.en.toLowerCase() === 'cloudy');
+    const cloze = buildClozeQuestion(cloudy);
+    p1.currentQ = {
+      word: cloudy, dir: 'cloze', isPicture: false, isCloze: true,
+      ...cloze, isMath: false, isClock: false, isReview: false, isGolden: false
+    };
+    // Elapsed 2100ms (> 1800ms normal PvP speedCrit window, <= 2400ms cloze compensated window)
+    p1.qStartTime = performance.now() - 2100;
+    const beforeNow = performance.now();
+    handleAnswer(1, cloze.correctIdx);
+
+    assert.equal(p1.speedCrits, 1, 'cloze answer at 2100ms should trigger speedCrit via +600ms compensation');
+    assert.ok(p1.lockUntil - beforeNow >= 410, `cloze correct lockUntil should cover ~430ms reveal pause, got ${(p1.lockUntil - beforeNow).toFixed(0)}ms`);
+    const nextQTimer = [...ctx.battle.timers].find(t => t.key === 'nextq-1');
+    assert.ok(nextQTimer && nextQTimer.remaining === 460, `expected 460ms nextQuestion delay on cloze correct answer, got ${nextQTimer?.remaining}`);
+  });
+
+  await withMockBattle({ playMode: 'ai', aiLevel: 'normal', qType: 'cloze', timeLimit: 10 }, ['wb-star-3'], ({ ctx, p2 }) => {
+    const prevSetTimeout = globalThis.setTimeout;
+    const prevClearTimeout = globalThis.clearTimeout;
+    const prevRandom = Math.random;
+    const delays = [];
+    globalThis.setTimeout = (_fn, ms) => { delays.push(ms); return delays.length; };
+    globalThis.clearTimeout = () => {};
+    Math.random = () => 0;
+    try {
+      p2.currentQ = { isCloze: false };
+      scheduleAiMove();
+      p2.currentQ = { isCloze: true };
+      scheduleAiMove();
+    } finally {
+      ctx.battle.aiTimer = null;
+      globalThis.setTimeout = prevSetTimeout;
+      globalThis.clearTimeout = prevClearTimeout;
+      Math.random = prevRandom;
+    }
+    assert.equal(delays.length, 2);
+    assert.ok(Math.abs(delays[1] / delays[0] - 1.25) < 1e-6, `expected 1.25x AI cloze think delay, got ${delays[1]} / ${delays[0]}`);
+  });
+});
+
+
