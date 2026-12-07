@@ -3,7 +3,7 @@
 > **核心定位**：結合 108 課綱英語單字、美語分級字彙、幼兒大班數學／時鐘／看圖啟蒙、間隔複習法與雙人觸控大螢幕／單人闖關之跨齡互動學習工具  
 > **適用對象**：幼兒園大班、國小三～六年級、國中基礎英語教學、親子跨齡共學、校務提案與教學競賽  
 > **線上試玩**：[https://zakk0610.github.io/word-arena-tw/](https://zakk0610.github.io/word-arena-tw/) ｜ **程式碼**：[GitHub](https://github.com/zakk0610/word-arena-tw)  
-> **數位美術設定集**：[熱血王道 Q 版設定集](https://zakk0610.github.io/word-arena-tw/artbook-shonen.html)（[本機檢視](../artbook-shonen.html)）｜ [賽博漫畫設定集](https://zakk0610.github.io/word-arena-tw/artbook.html)（[本機檢視](../artbook.html)）
+> **美術設定集**：[熱血王道](https://zakk0610.github.io/word-arena-tw/artbook-shonen.html)｜[賽博漫畫](https://zakk0610.github.io/word-arena-tw/artbook.html)
 
 ---
 
