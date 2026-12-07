@@ -497,7 +497,7 @@ function wireWordbankEditor() {
     const customCount = state.wordbanks.filter(w => !w.builtin).length;
     const wb = {
       id: 'wb-custom-' + Date.now(),
-      name: '自訂題庫 #' + (customCount + 1),
+      name: `我的題庫 ${customCount + 1}`,
       grade: '自訂',
       builtin: false,
       words: [
@@ -515,7 +515,7 @@ function wireWordbankEditor() {
     }
     saveState();
     renderTeacherView();
-    showToast('📝 已新增自訂題庫！可直接貼上 Excel 兩欄單字');
+    showToast('📝 已新增題庫，可直接貼上 Excel 單字');
   };
 
   $('btn-dup-wb').onclick = () => {
@@ -524,7 +524,7 @@ function wireWordbankEditor() {
     if (!src) return;
     const copy = {
       id: 'wb-custom-' + Date.now(),
-      name: src.name + '（複製版）',
+      name: `${src.name} 副本`,
       grade: src.grade,
       builtin: false,
       words: structuredClone(src.words)
@@ -533,7 +533,7 @@ function wireWordbankEditor() {
     ctx.editingWbId = copy.id;
     saveState();
     renderTeacherView();
-    showToast('📄 已複製為可編輯題庫！');
+    showToast('📄 已複製題庫');
   };
 
   $('btn-save-wb').onclick = () => {
@@ -542,7 +542,7 @@ function wireWordbankEditor() {
     if (!wb || wb.builtin) return;
     const parsed = parseWordLines($('ed-wb-raw').value);
     if (parsed.length < 4) {
-      showToast('⚠️ 至少需要 4 個單字才能儲存！');
+      showToast('⚠️ 至少需 4 個單字才能儲存');
       return;
     }
     wb.name = $('ed-wb-name').value.trim() || '未命名題庫';
@@ -551,7 +551,7 @@ function wireWordbankEditor() {
     if (!state.selectedWbIds.includes(wb.id)) state.selectedWbIds.push(wb.id);
     saveState();
     renderTeacherWordbanks();
-    showToast(`💾 已儲存「${wb.name}」（${parsed.length}字）`);
+    showToast(`💾 已儲存「${wb.name}」（${parsed.length} 字）`);
   };
 
   $('btn-del-wb').onclick = () => {
@@ -566,7 +566,7 @@ function wireWordbankEditor() {
     if (!state.selectedWbIds.length) state.selectedWbIds = [state.wordbanks[0].id];
     saveState();
     renderTeacherView();
-    showToast('🗑️ 已刪除該題庫');
+    showToast('🗑️ 已刪除題庫');
   };
 }
 
@@ -611,7 +611,7 @@ function wireBackupImportExport() {
       weakWords: state.weakWords
     };
     downloadFile('言靈決鬥場_題庫與設定備份.json', JSON.stringify(bundle, null, 2), 'application/json');
-    showToast('📦 已匯出設定備份（含自訂題庫、規則、英雄數值與名單）');
+    showToast('📦 已匯出備份檔');
   };
 
   $('btn-import-bundle').onclick = () => $('file-import-bundle').click();
@@ -644,7 +644,7 @@ function wireBackupImportExport() {
         saveState();
         applyThemeAndSoundUI();
         renderTeacherView();
-        showToast('✨ 成功匯入設定備份！');
+        showToast('✨ 已匯入備份檔');
       } catch (err) {
         showToast('⚠️ 匯入失敗：檔案格式不正確');
       }

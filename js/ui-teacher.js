@@ -1,6 +1,14 @@
 /* ================= TEACHER & SETTINGS VIEW UI ================= */
 import { getHeroes } from './heroes.js';
-import { WORDBANK_TAGS, gradeLabel, parseWordLines } from './wordbanks.js';
+import {
+  WORDBANK_TAGS,
+  formatWordbankBadge,
+  formatWordbankMeta,
+  formatEditorHeading,
+  formatEditorListLabel,
+  formatEditorCount,
+  parseWordLines
+} from './wordbanks.js';
 import { ctx, saveState, getHeroStats, filterWordbanks } from './state.js';
 import { SFX, speakWord } from './audio.js';
 import { $, escapeHtml, showToast, showView } from './ui-core.js';
@@ -21,7 +29,7 @@ export function renderHeroBalanceTab() {
         <div style="width:52px; height:52px; flex-shrink:0;">${h.svg()}</div>
         <div style="flex:1; min-width:0;">
           <div style="font-size:15px; font-weight:900;">${h.name} <span class="badge" style="margin-left:4px;">${st.role}</span></div>
-          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">專屬必殺技：${h.superName}</div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">必殺技：${h.superName}</div>
         </div>
       </div>
       <div class="hero-edit-inputs">
@@ -37,7 +45,7 @@ export function renderHeroBalanceTab() {
         <label>💚 補血
           <input type="number" min="100" max="1000" step="10" data-hero="${h.id}" data-stat="mag" value="${st.mag}" />
         </label>
-        <label>⚡ 必殺傷害
+        <label>⚡ 必殺
           <input type="number" min="100" max="1000" step="10" data-hero="${h.id}" data-stat="ult" value="${st.ult}" />
         </label>
       </div>
@@ -113,15 +121,14 @@ export function renderTeacherWordbanks() {
   visibleWbs.forEach(wb => {
     const btn = document.createElement('button');
     btn.className = 'wb-item' + (wb.id === ctx.editingWbId ? ' selected' : '');
-    const kindMeta = wb.kind === 'clock'
-      ? '認識時鐘'
-      : (wb.kind === 'math' ? '隨機出題' : `${wb.words.length} 字`);
+    const badge = formatWordbankBadge(wb, visibleWbs, ctx.teacherGradeFilter);
+    const metaText = formatWordbankMeta(wb, { showBadge: !!badge, activeFilter: ctx.teacherGradeFilter });
     btn.innerHTML = `
       <div>
         <span class="wb-name">${escapeHtml(wb.name)}</span>
-        <span class="wb-meta">${kindMeta} · ${wb.builtin ? '內建（唯讀）' : '自訂'}</span>
+        <span class="wb-meta">${escapeHtml(metaText)}</span>
       </div>
-      <span class="badge">${escapeHtml(gradeLabel(wb.grade))}</span>
+      ${badge ? `<span class="badge">${escapeHtml(badge)}</span>` : ''}
     `;
     btn.addEventListener('click', () => {
       ctx.editingWbId = wb.id;
@@ -137,7 +144,9 @@ export function loadWordbankIntoEditor(id) {
   const wb = state.wordbanks.find(w => w.id === id) || state.wordbanks[0];
   if (!wb) return;
   ctx.editingWbId = wb.id;
-  $('editor-heading').textContent = wb.builtin ? '內建題庫（唯讀，點右側「複製編輯」可修改）' : '編輯自訂題庫';
+  $('editor-heading').textContent = formatEditorHeading(wb);
+  const rawLabel = $('ed-wb-raw-label');
+  if (rawLabel) rawLabel.textContent = formatEditorListLabel(wb);
   $('ed-wb-name').value = wb.name;
   $('ed-wb-grade').value = wb.grade;
   $('ed-wb-raw').value = wb.words.map(w => `${w.en}\t${w.zh}${w.star ? ' *' : ''}`).join('\n');
@@ -150,9 +159,10 @@ export function loadWordbankIntoEditor(id) {
 }
 
 export function renderEditorPreview() {
+  const wb = ctx.state.wordbanks.find(w => w.id === ctx.editingWbId);
+  const isDynamic = wb?.kind === 'math' || wb?.kind === 'clock';
   const parsed = parseWordLines($('ed-wb-raw').value);
-  const starCount = parsed.filter(w => w.star).length;
-  $('ed-parse-count').textContent = `共 ${parsed.length} 字（⭐ 重點單字 ${starCount} 字）${parsed.length < 4 ? ' — 至少需 4 字才可開戰' : ''}`;
+  $('ed-parse-count').textContent = formatEditorCount(wb, parsed);
   const list = $('ed-preview-list');
   list.innerHTML = '';
   parsed.slice(0, 40).forEach(w => {
@@ -160,15 +170,16 @@ export function renderEditorPreview() {
     row.className = 'preview-item';
     row.innerHTML = `
       <span>${w.star ? '⭐ ' : ''}<strong>${escapeHtml(w.en)}</strong> · ${escapeHtml(w.zh)}</span>
-      <button class="icon-btn" style="padding:4px 8px; font-size:12px;">🔊 試聽</button>
+      ${isDynamic ? '' : '<button class="icon-btn" style="padding:4px 8px; font-size:12px;" title="試聽發音" aria-label="試聽發音">🔊</button>'}
     `;
-    row.querySelector('button').addEventListener('click', () => speakWord(w.en));
+    const btn = row.querySelector('button');
+    if (btn) btn.addEventListener('click', () => speakWord(w.en));
     list.appendChild(row);
   });
   if (parsed.length > 40) {
     const more = document.createElement('div');
     more.style.cssText = 'padding:8px 10px; font-size:12px; color:var(--text-muted); text-align:center;';
-    more.textContent = `…僅預覽前 40 字（完整題庫共 ${parsed.length} 字）`;
+    more.textContent = '僅預覽前 40 字';
     list.appendChild(more);
   }
 }

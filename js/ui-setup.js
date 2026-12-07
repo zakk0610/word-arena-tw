@@ -1,6 +1,6 @@
 /* ================= SETUP & HERO SELECT UI ================= */
 import { getHero, getHeroes, renderHeroPortraitSvg } from './heroes.js';
-import { WORDBANK_TAGS, gradeLabel } from './wordbanks.js';
+import { WORDBANK_TAGS, formatWordbankBadge, formatWordbankMeta } from './wordbanks.js';
 import { getStageTheme, getStageSceneSvg } from './stages.js';
 import { ctx, AI_TIERS, SOLO_STAGES, buildWeakWordbank, isZakkName, saveState, getHeroStats, getSelectedWb, filterWordbanks } from './state.js';
 import { SFX, BGM } from './audio.js';
@@ -32,8 +32,8 @@ export function renderSetupView() {
       SFX.uiPop();
       renderSetupView();
       showToast(state.policy.splitWb
-        ? '👨‍👩‍👧‍👦 已開啟左右分開選題！可讓 1P 與 2P 考不同難度或數學／英文混搭'
-        : '已切回雙方共用同一組題庫');
+        ? '👨‍👩‍👧‍👦 已開啟左右分開選題'
+        : '已切回共用題庫');
     };
   }
 
@@ -66,19 +66,17 @@ export function renderSetupView() {
   const merged = activeSide === 2 ? wb2 : wb1;
 
   const fmtSummary = (m) => {
-    if (!m.count) return '⚠️ 尚未選擇題庫（請至少勾選 1 個才可開戰）';
-    if (m.isClockOnly) return `已選 ${m.count} 個時鐘題庫 · 看鐘選時間`;
+    if (!m.count) return '⚠️ 請至少選 1 個題庫';
+    if (m.isClockOnly) return `已選 ${m.count} 個時鐘題庫 · 隨機出題`;
     if (m.isMathOnly) return `已選 ${m.count} 個數學題庫 · 隨機出題`;
     if (m.isDynamicOnly) return `已選 ${m.count} 個數學＋時鐘題庫 · 隨機出題`;
     const extras = [];
     if (m.mathModes.length) extras.push('數學');
-    if (m.clockModes && m.clockModes.length) extras.push('認識時鐘');
+    if (m.clockModes && m.clockModes.length) extras.push('時鐘');
     const extraNote = extras.length ? ` ＋ ${extras.join('／')}` : '';
     return `已選 ${m.count} 個題庫 · 共 ${m.words.length} 字${extraNote}`;
   };
-  $('setup-wb-summary').textContent = isSplit
-    ? `${activeSide === 1 ? '🔥 1P（左側）' : '❄️ 2P（右側）'}：${fmtSummary(merged)}`
-    : fmtSummary(merged);
+  $('setup-wb-summary').textContent = fmtSummary(merged);
 
   const hasCustom = allWbs.some(wb => !wb.builtin);
   const tagList = hasCustom ? [...WORDBANK_TAGS, '自訂'] : WORDBANK_TAGS;
@@ -136,27 +134,17 @@ export function renderSetupView() {
       const isSel = activeIds.includes(wb.id);
       const btn = document.createElement('button');
       btn.className = 'wb-item' + (isSel ? ' selected' : '') + (wb.isWeakVirtual ? ' wb-weak-item' : '');
-      const starCount = wb.words.filter(w => w.star).length;
-      const metaText = wb.isWeakVirtual
-        ? `${wb.words.length} 字 · 自動彙整常錯單字`
-        : (wb.kind === 'clock'
-            ? '整點與半點 · 看鐘選時間 · 內建'
-            : (wb.kind === 'math'
-                ? (wb.mathMode === 'add10'
-                    ? '隨機出題 · 1–10 純加法 · 內建'
-                    : '隨機出題 · 純數字加減 · 內建')
-                : (wb.kind === 'picture'
-                    ? `${wb.words.length} 字 · 看圖聽音 · 內建`
-                    : `${wb.words.length} 字${starCount ? ` · ⭐ ${starCount} 重點` : ''}${wb.builtin ? ' · 內建' : ' · 自訂'}`)));
+      const badge = formatWordbankBadge(wb, displayWbs, ctx.setupGradeFilter);
+      const metaText = formatWordbankMeta(wb, { showBadge: !!badge, activeFilter: ctx.setupGradeFilter });
       btn.innerHTML = `
         <div style="display:flex; align-items:center; gap:10px; min-width:0;">
           <span class="wb-check">${isSel ? '✓' : ''}</span>
           <div style="min-width:0;">
             <span class="wb-name">${escapeHtml(wb.name)}</span>
-            <span class="wb-meta">${metaText}</span>
+            <span class="wb-meta">${escapeHtml(metaText)}</span>
           </div>
         </div>
-        <span class="badge">${escapeHtml(wb.isWeakVirtual ? '錯字' : gradeLabel(wb.grade))}</span>
+        ${badge ? `<span class="badge">${escapeHtml(badge)}</span>` : ''}
       `;
       btn.addEventListener('click', () => {
         const idx = activeIds.indexOf(wb.id);

@@ -117,3 +117,4 @@
 ### Presubmit 自動把關與設定集／企劃文件全面同步（`9a23bd6`、`fc740a5`）
 - **Presubmit 閘門上線（`9a23bd6`）**：新增 `scripts/presubmit-gate.mjs` 與 `.githooks/commit-msg`、CI 整合，以靜態文本快篩、專員背書檢查與連動文件檢查自動把關；同步以專員雙審完成賽博漫畫設定集與 `assets/cyber/GALLERY.md` 文案及 Ω 四態預覽圖對齊（`fc740a5`）。
 - **全站文件補齊同步**：將教案企劃書、`README.md`、`LICENSE` 與 `docs/skills/README.md` 全面對齊現行 16 組題庫、單人闖關、聽音選英與 112 張原創 WebP 美術資產，並強化 Presubmit 閘門納入全專案文件一致性檢查與自動同步規範。
+- **設定頁與題庫文案去贅字＋防回歸單元測試**：先前整理對戰設定頁題庫名稱時漏同步設定頁，導致「`🕐 認識時鐘` 副標重播 `認識時鐘`」、每列重複 `內建（唯讀）`、標題與右側徽章重複、數學／時鐘誤標「共 4 字」及內建單字殘留 `（複數）`/`（過去式）`/`（的）` 等贅字。本次於 `js/wordbanks.js` 抽出共用純函式 `formatWordbankBadge`／`formatWordbankMeta`／`formatEditor*` 供雙頁共用、清理內建詞條贅字與 `⭐ 星星` 撞星號問題，並在 `tests/unit/wordbanks.test.mjs` 補上標題不重播、徽章不重播、詞條括號白名單與雙頁共源檢查，從測試層杜絕再次回歸。

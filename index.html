@@ -90,7 +90,7 @@
     <div class="setup-grid">
       <div class="panel">
         <div class="panel-title">
-          <span>📚 選擇題庫（可複選）</span>
+          <span>📚 選擇題庫</span>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="icon-btn" id="btn-split-wb" title="開啟後 1P 與 2P 可考不同題庫（例如英文配數學）">👨‍👩‍👧‍👦 左右分開選題</button>
           </div>
@@ -242,8 +242,8 @@
       <div class="setup-grid">
         <div class="panel">
           <div class="panel-title">
-            <span>全部題庫</span>
-            <button class="btn-accent" id="btn-new-wb">＋ 新增自訂題庫</button>
+            <span>題庫清單</span>
+            <button class="btn-accent" id="btn-new-wb">＋ 新增題庫</button>
           </div>
           <div class="wb-tag-bar" id="teacher-wb-tags"></div>
           <div class="wordbank-list" id="teacher-wb-list" style="max-height:420px;"></div>
@@ -278,7 +278,7 @@
             </div>
           </div>
 
-          <label class="field-label">單字列表（支援 Excel 兩欄貼上；行尾加 * 為重點單字）</label>
+          <label class="field-label" id="ed-wb-raw-label">單字列表</label>
           <textarea class="textarea-input" id="ed-wb-raw" placeholder="apple	蘋果 *&#10;banana	香蕉&#10;strawberry,草莓&#10;pineapple 鳳梨"></textarea>
 
           <div style="display:flex; align-items:center; justify-content:space-between; margin-top:10px; gap:8px; flex-wrap:wrap;">

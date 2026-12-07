@@ -54,11 +54,11 @@ export const DEFAULT_WORDBANKS = [
       { en: 'juice', zh: '果汁', star: true },
       { en: 'water', zh: '水', star: false },
       { en: 'ice cream', zh: '冰淇淋', star: true },
-      { en: 'bears', zh: '熊（複數）', star: false },
-      { en: 'lions', zh: '獅子（複數）', star: false },
-      { en: 'monkeys', zh: '猴子（複數）', star: true },
-      { en: 'tigers', zh: '老虎（複數）', star: false },
-      { en: 'zebras', zh: '斑馬（複數）', star: true }
+      { en: 'bears', zh: '熊', star: false },
+      { en: 'lions', zh: '獅子', star: false },
+      { en: 'monkeys', zh: '猴子', star: true },
+      { en: 'tigers', zh: '老虎', star: false },
+      { en: 'zebras', zh: '斑馬', star: true }
     ]
   },
 
@@ -231,9 +231,9 @@ export const DEFAULT_WORDBANKS = [
       { en: 'went shopping', zh: '去購物了', star: false },
       { en: 'drew a picture', zh: '畫了圖', star: true },
       { en: 'had a picnic', zh: '去野餐了', star: true },
-      { en: 'ran', zh: '跑步（過去式）', star: false },
-      { en: 'sang songs', zh: '唱歌（過去式）', star: false },
-      { en: 'swam', zh: '游泳（過去式）', star: true },
+      { en: 'ran', zh: '跑了', star: false },
+      { en: 'sang songs', zh: '唱了歌', star: false },
+      { en: 'swam', zh: '游泳了', star: true },
       { en: 'took a walk', zh: '散步了', star: false },
       { en: 'wrote a letter', zh: '寫了信', star: true },
       { en: 'got a haircut', zh: '剪了頭髮', star: true },
@@ -318,10 +318,10 @@ autumn|秋天*;away|遠離;baby|嬰兒;back|背部；回來;bad|壞的;badminton
 banana|香蕉;band|樂團;bank|銀行;baseball|棒球;basket|籃子;basketball|籃球;bat|蝙蝠；球棒;bath|洗澡;bathroom|浴室;be|是
 beach|海灘;bean|豆子;bear|熊;beautiful|美麗的;because|因為;become|變成*;bed|床;bedroom|臥室;bee|蜜蜂;beef|牛肉
 before|在…之前;begin|開始;behind|在…後面;believe|相信*;bell|鈴;belong|屬於*;below|在…下方*;belt|皮帶;bench|長椅;beside|在…旁邊
-between|在…之間*;bicycle|腳踏車;big|大的;bird|鳥;birthday|生日;bite|咬;black|黑色（的）;blackboard|黑板;blank|空白（的）;blanket|毯子*
-blind|瞎的*;block|街區；阻擋;blow|吹;blue|藍色（的）;boat|船;body|身體;boil|煮沸;book|書本;bookstore|書店;bored|感到無聊的*
+between|在…之間*;bicycle|腳踏車;big|大的;bird|鳥;birthday|生日;bite|咬;black|黑色;blackboard|黑板;blank|空白;blanket|毯子*
+blind|瞎的*;block|街區；阻擋;blow|吹;blue|藍色;boat|船;body|身體;boil|煮沸;book|書本;bookstore|書店;bored|感到無聊的*
 boring|無聊的*;born|出生;borrow|借入*;boss|老闆;both|兩者都;bottle|瓶子;bottom|底部*;bow|敬禮；蝴蝶結;bowl|碗;box|盒子
-boy|男孩;brave|勇敢的*;bread|麵包;break|打破；休息;breakfast|早餐;bridge|橋;bright|明亮的*;bring|帶來;brother|兄弟;brown|棕色（的）
+boy|男孩;brave|勇敢的*;bread|麵包;break|打破；休息;breakfast|早餐;bridge|橋;bright|明亮的*;bring|帶來;brother|兄弟;brown|棕色
 brush|刷；刷子;bug|小蟲;build|建造*;bun|小圓麵包;burn|燃燒;bus|公車;business|生意；事務*;businessman|商人;busy|忙碌的;but|但是
 butter|奶油;butterfly|蝴蝶;button|按鈕；鈕扣;buy|買;by|藉著；在…旁;cake|蛋糕;call|打電話；呼叫;camera|照相機;camp|露營;can|能夠
 could|能夠（過去式）;candle|蠟燭;candy|糖果;cap|鴨舌帽;car|汽車;card|卡片;care|關心；照顧;careful|仔細的*;carry|攜帶*;case|情形；箱子
@@ -345,13 +345,13 @@ excellent|極好的*;except|除了…之外*;excited|感到興奮的*;exciting|�
 eye|眼睛;face|臉孔；面對;fact|事實*;factory|工廠*;fail|失敗*;fall|掉落；秋天;family|家庭;famous|有名的*;fan|扇子；迷;far|遠的
 farm|農場;farmer|農夫;fast|快的;fat|胖的;father|父親;favorite|最喜愛的*;February|二月;feed|餵食;feel|覺得;festival|節慶*
 fever|發燒;few|少數的;fifteen|十五;fifty|五十;fight|打架；戰鬥;file|檔案;fill|裝滿;finally|最後；終於*;find|找到;fine|很好的；晴朗的
-finger|手指;finish|完成*;fire|火焰；開火;first|第一（的）;fish|魚;fisherman|漁夫;five|五;fix|修理;floor|地板；樓層;flower|花朵
+finger|手指;finish|完成*;fire|火焰；開火;first|第一;fish|魚;fisherman|漁夫;five|五;fix|修理;floor|地板；樓層;flower|花朵
 fly|飛；蒼蠅;follow|跟隨；遵循*;food|食物;fool|傻瓜；愚弄;foot|腳;for|為了;foreign|外國的*;foreigner|外國人*;forget|忘記;fork|叉子
 forty|四十;four|四;fourteen|十四;fox|狐狸;free|空閒的；免費的;fresh|新鮮的;Friday|星期五;friend|朋友;friendly|友善的*;French fries|炸薯條
 frog|青蛙;from|從;front|前面;fruit|水果;fry|油炸;full|滿的；飽的;fun|樂趣;funny|好笑的;future|未來*;game|比賽；遊戲
 garden|花園;garbage|垃圾*;gas|瓦斯；汽油;gate|大門;get|得到;ghost|鬼;giant|巨大的；巨人;gift|禮物;girl|女孩;give|給予
 glad|高興的;glass|玻璃；玻璃杯;glasses|眼鏡;glove|手套;glue|膠水;go|去;goat|山羊;god|神;good|好的;goodbye|再見
-goose|鵝;grade|成績；年級;gram|公克;grandfather|祖父;grandmother|祖母;grape|葡萄;grass|草;gray|灰色（的）;great|很棒的;green|綠色（的）
+goose|鵝;grade|成績；年級;gram|公克;grandfather|祖父;grandmother|祖母;grape|葡萄;grass|草;gray|灰色;great|很棒的;green|綠色
 ground|地面;group|團體;grow|種植；成長;guava|芭樂；番石榴;guess|猜想;guitar|吉他;guy|傢伙;gym|體育館;habit|習慣*;hair|頭髮
 half|一半;Halloween|萬聖節;ham|火腿;hamburger|漢堡;hand|手;handsome|英俊的;hang|懸掛;happen|發生*;happy|快樂的;hard|困難的；硬的
 hard-working|努力的*;hat|帽子;hate|討厭;have|有；吃;he|他;head|頭;headache|頭痛;health|健康*;healthy|健康的*;hear|聽見
@@ -372,7 +372,7 @@ long|長的;look|看;lose|遺失；輸;loud|大聲的;love|喜愛;lovely|可愛�
 mad|瘋狂的；生氣的;magic|魔術；神奇的;mail|郵件;mailman|郵差;main|主要的*;make|製作;man|男人;many|許多的;map|地圖;March|三月
 mark|記號；分數;marker|彩色筆；麥克筆;market|市場;married|已婚的*;mask|面具；口罩;math|數學;matter|事情；要緊*;may / might|可以；可能;May|五月;maybe|也許
 meal|一餐;mean|意指；吝嗇的;meat|肉;medicine|藥*;medium|中號的*;meet|遇見;meeting|會議;member|成員*;menu|菜單；選單;metro|捷運*
-middle|中間（的）;mile|英里;milk|牛奶;million|百萬*;mind|介意；心智*;minute|分鐘;miss|想念；錯過；小姐;mistake|錯誤*;modern|現代化的*;moment|片刻*
+middle|中間;mile|英里;milk|牛奶;million|百萬*;mind|介意；心智*;minute|分鐘;miss|想念；錯過；小姐;mistake|錯誤*;modern|現代化的*;moment|片刻*
 Monday|星期一;money|錢;monkey|猴子;month|月份;moon|月亮;more|更多的;morning|早上;mop|拖地；拖把;most|大部分的;mother|母親
 motorcycle|機車;mountain|山;mouse|老鼠；滑鼠;mouth|嘴巴;move|移動;movie|電影;Mr.|先生;Mrs.|太太;Ms.|女士;much|許多（不可數）
 mud|泥巴;museum|博物館;music|音樂;must|必須;nail|釘子；指甲;name|名字;national|國家的*;nature|自然*;near|在…附近;neck|脖子
@@ -382,16 +382,16 @@ not|不；不是;note|筆記；紙條;notebook|筆記本;nothing|沒東西；沒
 October|十月;of|…的;off|離開；關閉;office|辦公室;officer|官員；警官;often|時常;oil|油;OK|可以；好的;old|老的；舊的;on|在…上面
 once|一次；曾經;one|一;only|只有;open|打開；開放的;or|或者;orange|柳橙；橘色;order|點餐；秩序*;other|其他的;out|在外;outside|在…外部
 over|結束；在…上方;own|自己的；擁有*;p.m.|下午;pack|打包；一包;package|包裹*;page|頁;paint|繪畫；油漆;pair|一雙；一對;pants|長褲;papaya|木瓜
-paper|紙;parent|父（母）親;park|公園；停車;part|部分;party|派對;pass|通過；傳遞;past|經過；過去;paste|黏貼；漿糊;pay|付錢;PE|體育
+paper|紙;parent|父親；母親;park|公園；停車;part|部分;party|派對;pass|通過；傳遞;past|經過；過去;paste|黏貼；漿糊;pay|付錢;PE|體育
 peach|桃子;pear|梨子;pen|原子筆;pencil|鉛筆;people|人們；人民;perhaps|或許*;person|人;pet|寵物;photo|相片;piano|鋼琴
-pick|撿拾；挑選;picnic|野餐;picture|圖片；照片;pie|派;piece|片；塊;pig|豬;pin|大頭針;pink|粉紅色（的）;pipe|管子;pizza|披薩
+pick|撿拾；挑選;picnic|野餐;picture|圖片；照片;pie|派;piece|片；塊;pig|豬;pin|大頭針;pink|粉紅色;pipe|管子;pizza|披薩
 place|地方;plan|計畫;planet|行星*;plant|植物；種植;plate|盤子;play|玩；演奏;player|球員；玩家;playground|操場;please|請;pleasure|樂趣；榮幸*
 pocket|口袋;point|指著；重點；得分;police|警察;polite|有禮貌的*;pond|池塘;pool|游泳池;poor|貧窮的；可憐的;pop|流行的；爆開;popcorn|爆米花;popular|受歡迎的*
 pork|豬肉;possible|可能的*;post office|郵局;postcard|明信片;pot|鍋子；壺;pound|磅;power|力量；電力*;probably|可能；大概*;practice|練習*;pray|祈禱
 prepare|準備*;present|禮物；現在;pretty|漂亮的；非常;price|價格*;prize|獎品；獎金*;problem|問題;program|節目；程式*;proud|驕傲的*;public|公立的；公眾的*;pull|拉
-pumpkin|南瓜;puppy|小狗;purple|紫色（的）;push|推;put|放;quarter|一刻鐘；四分之一*;queen|皇后;question|問題;quick|迅速的;quiet|安靜的
+pumpkin|南瓜;puppy|小狗;purple|紫色;push|推;put|放;quarter|一刻鐘；四分之一*;queen|皇后;question|問題;quick|迅速的;quiet|安靜的
 quite|相當*;quiz|小考;rabbit|兔子;race|賽跑；種族;radio|收音機;rain|下雨；雨;rainbow|彩虹;rainy|下雨的;raise|舉起；養育*;rat|大老鼠
-reach|到達；伸手拿*;read|閱讀;ready|準備好的;real|真的;really|真的；非常;reason|理由*;red|紅色（的）;refrigerator|冰箱*;relative|親戚*;remember|記得*
+reach|到達；伸手拿*;read|閱讀;ready|準備好的;real|真的;really|真的；非常;reason|理由*;red|紅色;refrigerator|冰箱*;relative|親戚*;remember|記得*
 repeat|重複*;report|報告;reporter|記者;rest|休息；其餘;restaurant|餐廳;restroom|洗手間;rice|米飯;rich|有錢的;ride|騎;right|右邊；正確的
 ring|戒指；響鈴;rise|上升*;river|河流;road|道路;robot|機器人;R.O.C.|中華民國;rock|岩石；搖滾;roll|滾動;room|房間；空間;root|根
 rope|繩子;rose|玫瑰;round|圓形的;row|划船；一排;rule|規則;ruler|尺;run|跑;sad|悲傷的;safe|安全的;sail|航行
@@ -413,9 +413,9 @@ summer|夏天;sun|太陽;Sunday|星期日;sunny|晴朗的;supermarket|超級市�
 sweet|甜的;swim|游泳;swing|鞦韆；搖擺;table|桌子;tail|尾巴;Taiwan|臺灣;take|拿；帶走;talk|說話;tall|高的;tape|錄音帶；膠帶
 taste|品嚐；味道;taxi|計程車;tea|茶;teach|教導;teacher|教師;team|團隊;teenager|青少年*;telephone|電話;television|電視;tell|告訴
 temple|寺廟;ten|十;tennis|網球;terrible|可怕的；糟糕的*;test|考試；測試;than|比…;thank|謝謝;that|那個;the|這；那;theater|戲院；電影院
-then|那時；然後;there|那裡;these|這些;they|他們;thick|厚的;thin|瘦的；薄的;thing|事情；東西;think|想；思考;third|第三（的）;thirsty|口渴的
+then|那時；然後;there|那裡;these|這些;they|他們;thick|厚的;thin|瘦的；薄的;thing|事情；東西;think|想；思考;third|第三;thirsty|口渴的
 thirteen|十三;thirty|三十;this|這個;those|那些;though|雖然*;thousand|千;three|三;throat|喉嚨*;through|穿過*;throw|丟
-Thursday|星期四;ticket|票券;tidy|整潔的;tie|領帶；綁;tiger|老虎;time|時間；次數;tip|小費；訣竅;tired|疲倦的;to|到；往;toast|土司；乾杯
+Thursday|星期四;ticket|票券;tidy|整潔的;tie|領帶；綁;tiger|老虎;time|時間；次數;tip|小費；訣竅;tired|疲倦的;to|到；往;toast|吐司；乾杯
 today|今天;toe|腳趾;together|一起;tomato|番茄;tomorrow|明天;tonight|今晚;too|也；太…;tool|工具;tooth|牙齒;top|頂端
 topic|主題*;total|總計*;touch|碰觸;towel|毛巾;town|城鎮;toy|玩具;traffic|交通*;train|火車；訓練;trash|垃圾;treat|請客；對待*
 tree|樹;trick|惡作劇；把戲;trip|短程旅行;trouble|麻煩*;truck|卡車;true|真實的;try|嘗試;T-shirt|T恤;Tuesday|星期二;turn|轉動；轉彎
@@ -425,10 +425,10 @@ usually|通常*;vacation|假期*;vegetable|蔬菜*;very|非常;video|影片；�
 waiter|男服務生;waitress|女服務生;wake|醒來;walk|走路;wall|牆壁;wallet|皮夾;want|想要;warm|溫暖的;wash|清洗;watch|看；手錶
 water|水;watermelon|西瓜;wave|波浪；揮手;way|道路；方法;we|我們;weak|弱的;wear|穿戴;weather|天氣;Wednesday|星期三;week|星期
 weekend|週末;welcome|歡迎;well|好地；井;west|西方;wet|濕的;what|什麼;when|何時;where|何處;whether|是否*;which|哪一個
-while|當…的時候*;white|白色（的）;who|誰;whose|誰的;why|為什麼;wide|寬的;wife|妻子;will|將會;win|贏;wind|風
+while|當…的時候*;white|白色;who|誰;whose|誰的;why|為什麼;wide|寬的;wife|妻子;will|將會;win|贏;wind|風
 window|窗戶;windy|多風的;winter|冬天;wise|明智的*;wish|祝福；希望;with|和；用;without|沒有*;woman|女人;wonderful|極好的*;word|字；單字
 work|工作;workbook|作業本;worker|工人;world|世界;worry|擔心;write|寫;writer|作家;wrong|錯誤的;yard|庭院;year|年
-yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;young|年輕的;yummy|好吃的;zebra|斑馬;zero|零;zoo|動物園
+yellow|黃色;yes|是;yesterday|昨天;yet|尚未*;you|你；你們;young|年輕的;yummy|好吃的;zebra|斑馬;zero|零;zoo|動物園
 `)
   },
 
@@ -853,7 +853,7 @@ yellow|黃色（的）;yes|是;yesterday|昨天;yet|尚未*;you|你（們）;you
       { en: 'green', zh: '🟢 綠色', icon: '🟢', star: false },
       { en: 'sun', zh: '☀️ 太陽', icon: '☀️', star: true },
       { en: 'moon', zh: '🌙 月亮', icon: '🌙', star: false },
-      { en: 'star', zh: '⭐ 星星', icon: '⭐', star: true },
+      { en: 'star', zh: '🌟 星星', icon: '🌟', star: true },
       { en: 'rain', zh: '🌧️ 下雨', icon: '🌧️', star: false },
       { en: 'flower', zh: '🌸 花朵', icon: '🌸', star: false },
       { en: 'tree', zh: '🌳 大樹', icon: '🌳', star: false },
@@ -1189,6 +1189,56 @@ export function getWordbankTag(wb) {
 
 export const GRADE_LABELS = { '全部': '全部', '大班': '大班', '小三': '小三', '小四': '小四', '小五': '小五', '小六': '小六', '國中': '國中', '美語': '美語', '自訂': '自訂' };
 export const gradeLabel = (g) => GRADE_LABELS[g] || g;
+
+export function formatWordbankBadge(wb, visibleWbs = null, activeFilter = '全部') {
+  if (!wb || wb.isWeakVirtual) return '';
+  const label = gradeLabel(wb.grade);
+  if (!label) return '';
+  if (String(wb.name || '').includes(label)) return '';
+  if (
+    activeFilter &&
+    activeFilter !== '全部' &&
+    Array.isArray(visibleWbs) &&
+    visibleWbs.length > 0 &&
+    visibleWbs.every(item => gradeLabel(item?.grade) === label)
+  ) {
+    return '';
+  }
+  return label;
+}
+
+export function formatWordbankMeta(wb, { showBadge = true, activeFilter = '全部' } = {}) {
+  if (!wb) return '';
+  if (wb.isWeakVirtual) return `${wb.words.length} 字 · 自動彙整`;
+  if (wb.kind === 'clock') return '隨機出題 · 整點／半點';
+  if (wb.kind === 'math') return '隨機出題';
+  if (wb.kind === 'picture') return `${wb.words.length} 字 · 圖示配對`;
+  const words = Array.isArray(wb.words) ? wb.words : [];
+  const starCount = words.filter(w => w.star).length;
+  const parts = [`${words.length} 字`];
+  if (starCount) parts.push(`⭐ ${starCount} 重點`);
+  if (!wb.builtin && activeFilter !== '自訂' && !(showBadge && gradeLabel(wb.grade) === '自訂') && !String(wb.name || '').includes('自訂')) {
+    parts.push('自訂');
+  }
+  return parts.join(' · ');
+}
+
+export function formatEditorHeading(wb) {
+  return wb?.builtin ? '內建題庫（唯讀）' : '編輯題庫';
+}
+
+export function formatEditorListLabel(wb) {
+  if (wb?.kind === 'math' || wb?.kind === 'clock') return '範例題目';
+  if (wb?.builtin) return '單字列表';
+  return '單字列表（可貼上 Excel 兩欄；行尾加 * 為重點）';
+}
+
+export function formatEditorCount(wb, parsed) {
+  if (wb?.kind === 'math' || wb?.kind === 'clock') return '隨機出題（以下為範例）';
+  const list = Array.isArray(parsed) ? parsed : [];
+  const starCount = list.filter(w => w.star).length;
+  return `共 ${list.length} 字${starCount ? ` · ⭐ ${starCount} 重點` : ''}${list.length < 4 ? '（至少需 4 字）' : ''}`;
+}
 
 export function parseWordLines(raw) {
   const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
