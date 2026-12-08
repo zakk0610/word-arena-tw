@@ -62,6 +62,13 @@ test('sprite facing: all 104 Shonen & Cyber sprites + artbook avatars/lineups ex
       `Unaudited sprite "${rel}" found — visually verify it faces RIGHT (1P->2P) and add it to tests/unit/sprite-facing-manifest.json`
     );
     assert.equal(entry.facing, 'right', `${rel} manifest entry must declare facing: "right"`);
+    if (/^assets\/(?:shonen|cyber)\/(?:blaze|frost|volt|sylvia|titan|nova)(?:_(?:dmg|ko))?_[mf]\.webp$/.test(rel)) {
+      assert.equal(
+        entry.pairSymmetry,
+        'aligned',
+        `${rel} manifest entry must declare pairSymmetry: "aligned" (verified M/F same canonical direction so 1P vs 2P are mirror opposites)`
+      );
+    }
     assert.equal(
       sha256Short(abs),
       entry.sha256,
