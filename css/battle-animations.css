@@ -575,6 +575,8 @@
   );
   -webkit-mask-image: radial-gradient(ellipse at 50% 52%, transparent 26%, rgba(0, 0, 0, 0.55) 54%, #000 84%);
   mask-image: radial-gradient(ellipse at 50% 52%, transparent 26%, rgba(0, 0, 0, 0.55) 54%, #000 84%);
+  will-change: transform;
+  contain: strict;
 }
 
 .speed-lines.active,

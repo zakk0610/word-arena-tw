@@ -575,14 +575,14 @@ body.style-shonen .cyber-stage-plate.p2 {
   border-right: 6px solid #0284c7;
 }
 
-/* 30% Awakened Persistent Gold-Crimson Vignette (pure opacity, GPU friendly) */
+/* 30% Awakened Persistent Gold-Crimson Vignette (pure radial-gradient, zero Gaussian blur cost) */
 body.style-shonen .arena-stage.shonen-awakened::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 5;
   pointer-events: none;
-  box-shadow: inset 0 0 46px rgba(220, 38, 38, 0.58), inset 0 0 18px rgba(250, 204, 21, 0.65);
+  background: radial-gradient(ellipse at center, transparent 58%, rgba(250, 204, 21, 0.34) 84%, rgba(220, 38, 38, 0.56) 100%);
 }
 
 /* Fallback KO Pose when HiRes KO art is absent */

@@ -57,13 +57,18 @@ export function isVfxRunning() {
 }
 
 /* ================= CANVAS VFX ENGINE (SHONEN MANGA EDITION) ================= */
+export const MAX_VFX_CANVAS_W = 1440;
+
 export function resizeVfxCanvas() {
   const canvas = $('vfx-canvas');
   const stage = $('arena-stage');
   if (!canvas || !stage) return;
   const rect = stage.getBoundingClientRect();
-  canvas.width = Math.max(300, Math.floor(rect.width));
-  canvas.height = Math.max(180, Math.floor(rect.height));
+  const stageW = Math.max(300, Math.floor(rect.width));
+  const stageH = Math.max(180, Math.floor(rect.height));
+  const scale = stageW > MAX_VFX_CANVAS_W ? (MAX_VFX_CANVAS_W / stageW) : 1;
+  canvas.width = Math.max(300, Math.round(stageW * scale));
+  canvas.height = Math.max(180, Math.round(stageH * scale));
 }
 
 export function getFighterAnchor(side) {
@@ -808,6 +813,7 @@ export function startVfxLoop() {
   const ctx = canvas.getContext('2d');
   let lastFrameTime = 0;
   let ambientStepAccum = 0;
+  let canvasDirty = true;
 
   function draw(now) {
     const viewBattle = $('view-battle');
@@ -829,8 +835,6 @@ export function startVfxLoop() {
     ambientStepAccum += step;
     const curSteps = Math.floor(ambientStepAccum);
     const crossed = (n) => Math.floor(curSteps / n) > Math.floor(prevSteps / n);
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     // 0. Ambient Stage Particles & Demon King Fighting Spirit (魔王鬥氣)
     if (b && !b.paused) {
@@ -937,6 +941,19 @@ export function startVfxLoop() {
         });
       }
     }
+
+    const hasActiveVfx = vfxEffects.length > 0 || vfxParticles.length > 0 || vfxBeams.length > 0 || vfxFloats.length > 0;
+    if (!hasActiveVfx) {
+      if (canvasDirty) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        canvasDirty = false;
+      }
+      vfxRaf = requestAnimationFrame(draw);
+      return;
+    }
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    canvasDirty = true;
 
     // 1. Complex Shonen Manga VFX Effects
     enforceVfxCaps();

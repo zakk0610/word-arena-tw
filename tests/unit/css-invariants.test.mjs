@@ -414,3 +414,50 @@ test('getOptionLengthTier(): visual em width boundaries and built-in wordbank co
   assert.ok(shortMedRatio >= 0.90, `Expected >=90% short+med options across built-in wordbanks, got ${(shortMedRatio * 100).toFixed(1)}%`);
 });
 
+test('Desktop large-screen performance invariants: VFX canvas width cap, idle clearRect skip, and zero full-stage blurred inset box-shadow', async () => {
+  const arena = stripComments(readCss('battle-arena.css'));
+  const shonen = stripComments(readCss('theme-shonen.css'));
+  const anims = stripComments(readCss('battle-animations.css'));
+  const vfxSrc = fs.readFileSync(path.join(ROOT, 'js', 'vfx.js'), 'utf8');
+
+  assert.match(vfxSrc, /export const MAX_VFX_CANVAS_W\s*=\s*\d+/, 'js/vfx.js must cap VFX canvas backing width');
+  assert.match(vfxSrc, /let\s+canvasDirty\s*=\s*true/, 'js/vfx.js must track canvasDirty to skip idle clearRect calls');
+
+  assert.equal(
+    /\.arena-stage\.stage-ai-hard\s*\{[^}]*box-shadow\s*:\s*inset/i.test(arena),
+    false,
+    'battle-arena.css must not use full-stage blurred inset box-shadow on .stage-ai-hard'
+  );
+  assert.equal(
+    /body\.style-shonen\s+\.arena-stage\.shonen-awakened::after\s*\{[^}]*box-shadow\s*:\s*inset/i.test(shonen),
+    false,
+    'theme-shonen.css must use radial-gradient instead of full-stage blurred inset box-shadow on .shonen-awakened::after'
+  );
+  const bossAuraMatch = arena.match(/\.fighter-wrap\.boss-aura\s+\.fighter-aura\s*\{([^}]+)\}/);
+  assert.ok(bossAuraMatch, 'battle-arena.css must define .fighter-wrap.boss-aura .fighter-aura');
+  assert.equal(
+    /box-shadow\s*:\s*[^;\s]+/.test(bossAuraMatch[1].replace(/box-shadow\s*:\s*none\s*;?/gi, '')),
+    false,
+    'battle-arena.css must not animate blurred box-shadow on .boss-aura .fighter-aura'
+  );
+  assert.match(
+    anims,
+    /\.arena-stage\.super-active::after\s*\{[^}]*will-change\s*:\s*transform/,
+    'battle-animations.css must promote .arena-stage.super-active::after to its own GPU layer'
+  );
+
+  // Behavioral check on resizeVfxCanvas capping 4K stage width proportionally
+  const vfxMod = await import('../../js/vfx.js');
+  const mockCanvas = { width: 0, height: 0 };
+  const mockStage = { getBoundingClientRect: () => ({ width: 3840, height: 972 }) };
+  const prevDoc = globalThis.document;
+  globalThis.document = { getElementById: (id) => (id === 'vfx-canvas' ? mockCanvas : (id === 'arena-stage' ? mockStage : null)) };
+  try {
+    vfxMod.resizeVfxCanvas();
+    assert.equal(mockCanvas.width, vfxMod.MAX_VFX_CANVAS_W, '4K stage width should cap at MAX_VFX_CANVAS_W');
+    assert.equal(mockCanvas.height, Math.round(972 * (vfxMod.MAX_VFX_CANVAS_W / 3840)), '4K stage height should scale proportionally');
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});
+
