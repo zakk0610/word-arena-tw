@@ -51,9 +51,9 @@ export const ENDLESS_MUTATIONS = [
 
 export const ENDLESS_BLESSINGS = [
   { id: 'full_heal', icon: '❤️', title: '血量全滿',   desc: '立即回復至 100% 血量' },
-  { id: 'atk_up',    icon: '⚔️', title: '攻擊 +15%',  desc: '本輪一般攻擊傷害 +15%' },
+  { id: 'atk_up',    icon: '⚔️', title: '攻擊 +15%',  desc: '整場一般攻擊傷害 +15%' },
   { id: 'hint_cap',  icon: '💡', title: '提示上限 +1', desc: '每層提示次數 +1（上限 ×4）' },
-  { id: 'ult_up',    icon: '⚡', title: '必殺 +25%',  desc: '本輪必殺技傷害 +25%' }
+  { id: 'ult_up',    icon: '⚡', title: '必殺 +25%',  desc: '整場必殺技傷害 +25%' }
 ];
 
 export function getEndlessMutation(id) {

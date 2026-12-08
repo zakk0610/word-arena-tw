@@ -736,7 +736,10 @@ function showEndlessBlessingOverlay(battle, clearedFloor, nextFloorCfg) {
         showToast('❤️ 血量已回滿至 100%！');
       } else if (bid === 'atk_up') {
         solo.blessings.atkBonus = +((solo.blessings.atkBonus || 0) + 0.15).toFixed(2);
-        showToast('⚔️ 本輪一般攻擊傷害 +15%！');
+        const totalAtkPct = Math.round(solo.blessings.atkBonus * 100);
+        showToast(totalAtkPct > 15
+          ? `⚔️ 整場一般攻擊 +15%（累計 +${totalAtkPct}%）`
+          : '⚔️ 整場一般攻擊傷害 +15%！');
       } else if (bid === 'hint_cap') {
         solo.blessings.maxHints = Math.min(4, (solo.blessings.maxHints || 2) + 1);
         solo.hintsLeft = solo.blessings.maxHints;
@@ -748,7 +751,10 @@ function showEndlessBlessingOverlay(battle, clearedFloor, nextFloorCfg) {
           const boostedUlt = Math.round(p1.stats.ult * p1.dmgMult * (1 + solo.blessings.ultBonus));
           ultBtn.textContent = `⚡ ${p1.hero.superName} ${boostedUlt}傷 [Q]`;
         }
-        showToast('⚡ 本輪必殺技傷害 +25%！');
+        const totalUltPct = Math.round(solo.blessings.ultBonus * 100);
+        showToast(totalUltPct > 25
+          ? `⚡ 整場必殺技 +25%（累計 +${totalUltPct}%）`
+          : '⚡ 整場必殺技傷害 +25%！');
       }
       SFX.goldenHit();
       updateAllHud();

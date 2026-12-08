@@ -100,7 +100,12 @@ test('ENDLESS_BLESSINGS: defines 4 valid blessings and includes NO instant full-
     // Guard against reintroducing an instant full-energy blessing
     assert.equal(/energy/i.test(b.id), false, `unexpected energy blessing id: ${b.id}`);
     assert.equal(/能量|滿氣|蓄滿/.test(b.title + b.desc), false, `unexpected instant energy blessing copy: ${b.title} / ${b.desc}`);
+    assert.equal(/本輪/.test(b.desc), false, `blessing desc must not use ambiguous 本輪: ${b.desc}`);
   }
+  const atkBlessing = ENDLESS_BLESSINGS.find(b => b.id === 'atk_up');
+  const ultBlessing = ENDLESS_BLESSINGS.find(b => b.id === 'ult_up');
+  assert.ok(atkBlessing.desc.startsWith('整場'), `atk_up desc should clarify run-long scope: ${atkBlessing.desc}`);
+  assert.ok(ultBlessing.desc.startsWith('整場'), `ult_up desc should clarify run-long scope: ${ultBlessing.desc}`);
   assert.equal(titles.size, 4);
 });
 
