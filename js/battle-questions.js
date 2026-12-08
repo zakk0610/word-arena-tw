@@ -507,10 +507,17 @@ export function renderQuestion(side) {
     q.choices.forEach((choice, idx) => {
       const btn = buttons[idx];
       let extraCls = '';
+      let textLabel = '';
       if (q.isClock) extraCls = q.clockDir === 'time2clock' ? ' opt-clock' : ' opt-clock-text';
       else if (q.isMath) extraCls = ' opt-math';
       else if (showEmojiOpt) extraCls = ' opt-emoji';
-      else if (q.dir === 'cloze') extraCls = ' opt-cloze';
+      else if (q.dir === 'cloze') {
+        textLabel = choice.en;
+        extraCls = ' opt-cloze';
+      } else {
+        textLabel = (q.dir === 'zh2en' || q.dir === 'listen2en') ? choice.en : choice.zh;
+        extraCls = ` opt-text opt-len-${getOptionLengthTier(textLabel)}`;
+      }
       btn.disabled = false;
       btn.className = 'opt-btn' + extraCls;
       btn.dataset.side = String(side);
@@ -528,9 +535,11 @@ export function renderQuestion(side) {
       } else if (showEmojiOpt) {
         btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-emoji-icon">${escapeHtml(choice.icon)}</span>`;
         btn.setAttribute('aria-label', choice.en);
+      } else if (q.dir === 'cloze') {
+        btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-cloze-chunk">${escapeHtml(textLabel)}</span>`;
+        btn.removeAttribute?.('aria-label');
       } else {
-        const label = (q.dir === 'zh2en' || q.dir === 'listen2en' || q.dir === 'cloze') ? choice.en : choice.zh;
-        btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span>${escapeHtml(label)}</span>`;
+        btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span class="opt-label">${escapeHtml(textLabel)}</span>`;
         btn.removeAttribute?.('aria-label');
       }
     });
@@ -538,4 +547,19 @@ export function renderQuestion(side) {
 
   if (side === 1) syncSoloQuizHeader();
 }
+
+// Classify quiz option text into short / med / long tiers by visual em width (CJK=1.0, ASCII=0.58, space=0.30)
+export function getOptionLengthTier(label) {
+  const s = String(label || '').trim();
+  let em = 0;
+  for (const ch of s) {
+    if (ch === ' ') em += 0.3;
+    else if (ch.charCodeAt(0) > 0x7f) em += 1.0;
+    else em += 0.58;
+  }
+  if (em <= 4.2) return 'short';
+  if (em <= 7.0) return 'med';
+  return 'long';
+}
+
 

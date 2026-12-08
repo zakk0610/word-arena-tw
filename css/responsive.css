@@ -71,24 +71,56 @@
   .prompt-word.prompt-cloze-long .prompt-cloze-en {
     font-size: clamp(13px, 3.3vw, 17px);
   }
+  .quiz-deck.solo-mode .prompt-cloze-en {
+    font-size: clamp(24px, 6.4vw, 32px);
+  }
+  .quiz-deck.solo-mode .prompt-word.prompt-cloze-long .prompt-cloze-en {
+    font-size: clamp(17px, 4.4vw, 24px);
+  }
   .cloze-blank {
     padding: 0 3px;
     margin: 0 1px;
   }
-  /* Mobile battle options: 1x4 wide rectangles so word/Chinese choices stay on a single line without wrapping */
+  /* Mobile battle options: 1x4 wide rectangles for layout (keep 2x2 for emoji, clock, cloze); font sizing handled via .opt-btn.opt-text */
   .options-grid:not(:has(.opt-emoji)):not(:has(.opt-clock)):not(:has(.opt-cloze)) {
     grid-template-columns: 1fr;
     grid-template-rows: repeat(4, minmax(0, 1fr));
     gap: 6px;
   }
-  .options-grid:not(:has(.opt-emoji)):not(:has(.opt-clock)):not(:has(.opt-cloze)) .opt-btn {
-    min-height: 40px;
+  .opt-btn.opt-text,
+  .opt-btn.opt-math,
+  .opt-btn.opt-clock-text {
+    min-height: 44px;
     padding: 4px 10px;
     border-radius: 10px;
-    font-size: clamp(14px, 3.8vw, 18px);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  }
+  .opt-btn.opt-text {
+    --opt-min-short: 20px;
+    --opt-max-short: 24px;
+    --opt-min-med: 17.5px;
+    --opt-max-med: 21px;
+    --opt-min-long: 14.5px;
+    --opt-max-long: 17px;
+  }
+  .quiz-deck.solo-mode .opt-btn.opt-text {
+    --opt-min-short: 22px;
+    --opt-max-short: 25px;
+    --opt-min-med: 19px;
+    --opt-max-med: 22px;
+    --opt-min-long: 16px;
+    --opt-max-long: 19px;
+  }
+  .opt-btn.opt-cloze {
+    min-height: 54px;
+    padding: 6px 6px;
+    border-radius: 10px;
+    letter-spacing: 0.02em;
+    --opt-cloze-min: 22px;
+    --opt-cloze-max: 28px;
+  }
+  .quiz-deck.solo-mode .opt-btn.opt-cloze {
+    --opt-cloze-min: 28px;
+    --opt-cloze-max: 34px;
   }
   .opt-key {
     display: none;
@@ -108,10 +140,37 @@
     height: clamp(118px, 34vw, 168px);
     margin-bottom: -3px;
   }
-  .options-grid:not(:has(.opt-emoji)):not(:has(.opt-clock)):not(:has(.opt-cloze)) .opt-btn {
-    min-height: 38px;
+  .opt-btn.opt-text,
+  .opt-btn.opt-math,
+  .opt-btn.opt-clock-text {
+    min-height: 40px;
     padding: 4px 8px;
-    font-size: clamp(13px, 3.6vw, 16px);
+  }
+  .opt-btn.opt-text {
+    --opt-min-short: 19px;
+    --opt-max-short: 20px;
+    --opt-min-med: 16.5px;
+    --opt-max-med: 18px;
+    --opt-min-long: 14px;
+    --opt-max-long: 15px;
+  }
+  .quiz-deck.solo-mode .opt-btn.opt-text {
+    --opt-min-short: 22px;
+    --opt-max-short: 24px;
+    --opt-min-med: 19px;
+    --opt-max-med: 21px;
+    --opt-min-long: 16.5px;
+    --opt-max-long: 18.5px;
+  }
+  .opt-btn.opt-cloze {
+    min-height: 48px;
+    padding: 6px 4px;
+    --opt-cloze-min: 20px;
+    --opt-cloze-max: 26px;
+  }
+  .quiz-deck.solo-mode .opt-btn.opt-cloze {
+    --opt-cloze-min: 26px;
+    --opt-cloze-max: 32px;
   }
 }
 
@@ -180,6 +239,10 @@ body.daylight .icon-btn.btn-split-active {
   font-variant-numeric: tabular-nums;
 }
 
+.quiz-deck.solo-mode .prompt-word.prompt-math {
+  font-size: clamp(30px, 4.6vw, 46px);
+}
+
 .opt-btn.opt-emoji {
   justify-content: center;
   padding: 2px 6px;
@@ -199,6 +262,10 @@ body.daylight .icon-btn.btn-split-active {
   font-size: clamp(24px, 3.8vw, 36px);
   font-weight: 900;
   font-variant-numeric: tabular-nums;
+}
+
+.quiz-deck.solo-mode .opt-btn.opt-math .opt-math-num {
+  font-size: clamp(26px, 4vw, 40px);
 }
 
 /* Analog Clock Recognition (Bidirectional: Time->Clock & Clock->Time) */

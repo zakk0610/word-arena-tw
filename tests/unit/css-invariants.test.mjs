@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { getOptionLengthTier } from '../../js/battle-questions.js';
+import { DEFAULT_WORDBANKS } from '../../js/wordbanks.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const CSS_DIR = path.join(ROOT, 'css');
@@ -236,9 +238,179 @@ test('Cloze layout-shift & mobile invariants: uniform .cloze-len-1/2 min-width, 
   assert.ok(kfMatch && /transform\s*:\s*scale\(/.test(kfMatch[1]), 'battle-ui.css must animate clozeRevealPop via GPU transform');
   assert.equal(/(?:width|height|margin|padding)\s*:/i.test(kfMatch[1]), false, 'clozeRevealPop must stay GPU-only without layout properties');
 
-  const notHasClozeCount = (resp.match(/:not\(:has\(\.opt-cloze\)\)/g) || []).length;
-  assert.ok(notHasClozeCount >= 3, `responsive.css must preserve 2x2 grid for .opt-cloze across mobile rules (found ${notHasClozeCount})`);
+  assert.match(
+    resp,
+    /\.options-grid:not\(:has\(\.opt-emoji\)\):not\(:has\(\.opt-clock\)\):not\(:has\(\.opt-cloze\)\)\s*\{[^}]*grid-template-columns\s*:\s*1fr/,
+    'responsive.css must preserve 2x2 grid for .opt-cloze on mobile'
+  );
   assert.match(resp, /\.prompt-cloze-en\s*\{[^}]*font-size\s*:\s*clamp\(\s*1[4-8]px/, 'responsive.css must downscale .prompt-cloze-en on mobile narrow columns');
+  assert.match(ui, /\.quiz-deck\.solo-mode\s+\.prompt-cloze-en\s*\{/, 'battle-ui.css must scale .quiz-deck.solo-mode .prompt-cloze-en');
+  assert.match(resp, /\.quiz-deck\.solo-mode\s+\.prompt-cloze-en\s*\{/, 'responsive.css must scale .quiz-deck.solo-mode .prompt-cloze-en on mobile');
 });
 
+test('option typography invariants: no ellipsis/nowrap truncation, no :has() font-size clobber, cqi single source of truth, and minimum font floors', () => {
+  const ui = stripComments(readCss('battle-ui.css'));
+  const responsive = stripComments(readCss('responsive.css'));
+  const shonen = stripComments(readCss('theme-shonen.css'));
+  const cyber = stripComments(readCss('theme-cyber.css'));
+  const cssFiles = fs.readdirSync(CSS_DIR).filter(f => f.endsWith('.css'));
+
+  const ruleRe = /([^{}@]+)\{([^{}]+)\}/g;
+
+  // 1. No CSS rule targeting .opt-btn or .opt-label may truncate quiz options with nowrap/ellipsis
+  for (const file of cssFiles) {
+    const css = stripComments(readCss(file));
+    for (const m of css.matchAll(ruleRe)) {
+      const sel = m[1].trim();
+      const body = m[2];
+      if (!/\.opt-btn\b|\.opt-label\b|\.opt-cloze-chunk\b/.test(sel)) continue;
+      assert.equal(
+        /text-overflow\s*:\s*ellipsis/i.test(body),
+        false,
+        `${file}: rule "${sel}" must not apply text-overflow: ellipsis on quiz options`
+      );
+      assert.equal(
+        /white-space\s*:\s*nowrap/i.test(body),
+        false,
+        `${file}: rule "${sel}" must not apply white-space: nowrap on quiz options (clips long English phrases)`
+      );
+    }
+  }
+
+  // 2. responsive.css must not use high-specificity :has(...) .opt-btn to override font-size (clobbers solo-mode)
+  for (const m of responsive.matchAll(ruleRe)) {
+    const sel = m[1].trim();
+    const body = m[2];
+    if (/:has\([^)]*\)[^{]*\.opt-btn\b/.test(sel)) {
+      assert.equal(
+        /\bfont-size\s*:/i.test(body),
+        false,
+        `responsive.css: high-specificity rule "${sel}" must not set font-size (clobbers .quiz-deck.solo-mode .opt-btn)`
+      );
+    }
+  }
+
+  // 3. Single source of truth: battle-ui.css establishes inline-size container + length tiers + cloze cqi; themes never override opt font-size
+  assert.match(ui, /\.opt-btn\s*\{[^}]*container-type\s*:\s*inline-size/, 'battle-ui.css .opt-btn must declare container-type: inline-size');
+  assert.match(ui, /\.opt-label\s*\{[^}]*cqi/, 'battle-ui.css .opt-label must scale with container query inline units (cqi)');
+  assert.match(ui, /\.opt-cloze-chunk\s*\{[^}]*cqi/, 'battle-ui.css .opt-cloze-chunk must scale with container query inline units (cqi)');
+  assert.match(ui, /\.quiz-deck\.solo-mode\s+\.opt-btn\.opt-cloze\s*\{/, 'battle-ui.css must define .quiz-deck.solo-mode .opt-btn.opt-cloze');
+  assert.match(ui, /\.opt-btn\.opt-len-med\s+\.opt-label\s*\{/, 'battle-ui.css must define .opt-btn.opt-len-med .opt-label');
+  assert.match(ui, /\.opt-btn\.opt-len-long\s+\.opt-label\s*\{/, 'battle-ui.css must define .opt-btn.opt-len-long .opt-label');
+
+  for (const m of ui.matchAll(ruleRe)) {
+    const sel = m[1].trim();
+    const body = m[2];
+    if (/\.opt-btn\.opt-cloze\b/.test(sel) && !/\.opt-cloze-chunk\b/.test(sel)) {
+      assert.equal(
+        /\bfont-size\s*:/i.test(body),
+        false,
+        `battle-ui.css: rule "${sel}" must size cloze via --opt-cloze-* variables on .opt-cloze-chunk, not direct font-size`
+      );
+    }
+  }
+
+  for (const [file, css] of [['theme-shonen.css', shonen], ['theme-cyber.css', cyber]]) {
+    for (const m of css.matchAll(ruleRe)) {
+      const sel = m[1].trim();
+      const body = m[2];
+      if (/\.opt-btn\b|\.opt-label\b|\.opt-cloze-chunk\b/.test(sel)) {
+        assert.equal(
+          /\bfont-size\s*:/i.test(body),
+          false,
+          `${file}: theme rule "${sel}" must not override quiz option font-size`
+        );
+      }
+    }
+  }
+
+  // 4. Mobile breakpoints must explicitly provide distinct solo-mode sizing, cover math/clock-text 1x4 min-height, and obey minimum pixel floors
+  assert.match(
+    responsive,
+    /@media\s*\(\s*max-width\s*:\s*760px\s*\)\s*\{[\s\S]*?\.opt-btn\.opt-text,\s*\.opt-btn\.opt-math,\s*\.opt-btn\.opt-clock-text\s*\{[^}]*min-height\s*:/,
+    'responsive.css @media (max-width: 760px) must include .opt-math and .opt-clock-text in compact 1x4 min-height'
+  );
+  assert.match(
+    responsive,
+    /@media\s*\(\s*max-width\s*:\s*520px\s*\)\s*\{[\s\S]*?\.opt-btn\.opt-text,\s*\.opt-btn\.opt-math,\s*\.opt-btn\.opt-clock-text\s*\{[^}]*min-height\s*:/,
+    'responsive.css @media (max-width: 520px) must include .opt-math and .opt-clock-text in compact 1x4 min-height'
+  );
+  assert.match(
+    responsive,
+    /@media\s*\(\s*max-width\s*:\s*760px\s*\)\s*\{[\s\S]*?\.quiz-deck\.solo-mode\s+\.opt-btn\.opt-text\s*\{/,
+    'responsive.css @media (max-width: 760px) must size .quiz-deck.solo-mode .opt-btn.opt-text distinctly'
+  );
+  assert.match(
+    responsive,
+    /@media\s*\(\s*max-width\s*:\s*520px\s*\)\s*\{[\s\S]*?\.quiz-deck\.solo-mode\s+\.opt-btn\.opt-text\s*\{/,
+    'responsive.css @media (max-width: 520px) must size .quiz-deck.solo-mode .opt-btn.opt-text distinctly'
+  );
+  assert.match(
+    responsive,
+    /@media\s*\(\s*max-width\s*:\s*760px\s*\)\s*\{[\s\S]*?\.opt-btn\.opt-cloze\s*\{[\s\S]*?\.quiz-deck\.solo-mode\s+\.opt-btn\.opt-cloze\s*\{/,
+    'responsive.css @media (max-width: 760px) must size .opt-btn.opt-cloze and solo-mode distinctly'
+  );
+  assert.match(
+    responsive,
+    /@media\s*\(\s*max-width\s*:\s*520px\s*\)\s*\{[\s\S]*?\.opt-btn\.opt-cloze\s*\{[\s\S]*?\.quiz-deck\.solo-mode\s+\.opt-btn\.opt-cloze\s*\{/,
+    'responsive.css @media (max-width: 520px) must size .opt-btn.opt-cloze and solo-mode distinctly'
+  );
+
+  const checkVarFloors = (css, label, floors) => {
+    for (const [varName, minPx] of Object.entries(floors)) {
+      const matches = [...css.matchAll(new RegExp(`${varName}\\s*:\\s*([0-9.]+)px`, 'g'))];
+      assert.ok(matches.length > 0, `${label} must define ${varName}`);
+      for (const m of matches) {
+        const val = parseFloat(m[1]);
+        assert.ok(val >= minPx, `${label}: ${varName}=${val}px fell below minimum floor ${minPx}px`);
+      }
+    }
+  };
+
+  checkVarFloors(ui, 'battle-ui.css (desktop/tablet)', {
+    '--opt-min-short': 24,
+    '--opt-min-med': 20,
+    '--opt-min-long': 16,
+    '--opt-cloze-min': 28
+  });
+  checkVarFloors(responsive, 'responsive.css (mobile)', {
+    '--opt-min-short': 19,
+    '--opt-min-med': 16,
+    '--opt-min-long': 14,
+    '--opt-cloze-min': 20
+  });
+});
+
+test('getOptionLengthTier(): visual em width boundaries and built-in wordbank coverage (>=70% short, >=90% short+med)', () => {
+  for (const s of ['蘋果', 'apple', '消防隊員', 'teacher']) {
+    assert.equal(getOptionLengthTier(s), 'short', `Expected "${s}" to classify as short`);
+  }
+  for (const s of ['畢業典禮歌', 'classroom', 'grandmother']) {
+    assert.equal(getOptionLengthTier(s), 'med', `Expected "${s}" to classify as med`);
+  }
+  for (const s of ['輸入電子郵件地址', '伯母；姑姑；阿姨', 'sing the graduation song']) {
+    assert.equal(getOptionLengthTier(s), 'long', `Expected "${s}" to classify as long`);
+  }
+
+  let total = 0;
+  let shortCount = 0;
+  let medCount = 0;
+  for (const wb of DEFAULT_WORDBANKS) {
+    if (!Array.isArray(wb.words)) continue;
+    for (const w of wb.words) {
+      for (const field of [w.en, w.zh]) {
+        if (!field) continue;
+        total++;
+        const tier = getOptionLengthTier(field);
+        if (tier === 'short') shortCount++;
+        else if (tier === 'med') medCount++;
+      }
+    }
+  }
+  const shortRatio = shortCount / total;
+  const shortMedRatio = (shortCount + medCount) / total;
+  assert.ok(total > 1000, 'Expected built-in wordbanks to contain >1000 labels');
+  assert.ok(shortRatio >= 0.70, `Expected >=70% short options across built-in wordbanks, got ${(shortRatio * 100).toFixed(1)}%`);
+  assert.ok(shortMedRatio >= 0.90, `Expected >=90% short+med options across built-in wordbanks, got ${(shortMedRatio * 100).toFixed(1)}%`);
+});
 
