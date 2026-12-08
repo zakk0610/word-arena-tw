@@ -731,6 +731,48 @@ test('blessing modal ignores clicks while paused and togglePause(true) blurs foc
   });
 });
 
+test('blessing selection emits concise, zero-wordiness toast copy on initial and stacked picks', () => {
+  const seen = new Map();
+  // Run deterministic-enough trials across initial & stacked states to cover all 4 blessings
+  const runPick = ({ preAtk = 0, preUlt = 0, maxHints = 2, hpRatio = 0.30, targetId }) => {
+    for (let trial = 0; trial < 40; trial++) {
+      let toastMsg = null;
+      withBattleHarness({ playMode: 'endless', floor: 5, maxHints }, ({ battle, p1, el, advance }) => {
+        p1.hp = Math.round(p1.maxHp * hpRatio);
+        battle.solo.blessings.atkBonus = preAtk;
+        battle.solo.blessings.ultBonus = preUlt;
+        advanceSoloStage();
+        advance(1200);
+        const btn = el('endless-blessing-choices')
+          .querySelectorAll('.blessing-choice-btn')
+          .find(b => b.dataset.blessing === targetId);
+        if (!btn) return;
+        btn.onclick();
+        toastMsg = el('toast').textContent;
+      });
+      if (toastMsg !== null) return toastMsg;
+    }
+    assert.fail(`failed to observe blessing "${targetId}" within 40 trials`);
+  };
+
+  seen.set('full_heal', runPick({ targetId: 'full_heal', hpRatio: 0.30 }));
+  seen.set('hint_cap',  runPick({ targetId: 'hint_cap', maxHints: 2 }));
+  seen.set('atk_1st',   runPick({ targetId: 'atk_up', preAtk: 0 }));
+  seen.set('atk_2nd',   runPick({ targetId: 'atk_up', preAtk: 0.15 }));
+  seen.set('ult_1st',   runPick({ targetId: 'ult_up', preUlt: 0 }));
+  seen.set('ult_2nd',   runPick({ targetId: 'ult_up', preUlt: 0.25 }));
+
+  assert.equal(seen.get('full_heal'), '❤️ 血量全滿！');
+  assert.equal(seen.get('hint_cap'),  '💡 每層提示 ×3！');
+  assert.equal(seen.get('atk_1st'),   '⚔️ 整場一般攻擊 +15%！');
+  assert.equal(seen.get('atk_2nd'),   '⚔️ 整場一般攻擊累計 +30%！');
+  assert.equal(seen.get('ult_1st'),   '⚡ 整場必殺技 +25%！');
+  assert.equal(seen.get('ult_2nd'),   '⚡ 整場必殺技累計 +50%！');
+  for (const [key, msg] of seen) {
+    assert.equal(/本輪|立即回復|上限|傷害|可疊加/.test(msg), false, `${key} toast regressed to wordy copy: ${msg}`);
+  }
+});
+
 /* ================= 6. CHAINED ENDLESS WRONG DRILL ================= */
 test('losing an Endless Wrong Drill preserves playMode="endless", full drillRemaining count, and does not pollute soloRecord', () => {
   const drillWords = TEST_WORDS.slice(0, 4);

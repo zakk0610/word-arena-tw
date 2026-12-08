@@ -100,12 +100,15 @@ test('ENDLESS_BLESSINGS: defines 4 valid blessings and includes NO instant full-
     // Guard against reintroducing an instant full-energy blessing
     assert.equal(/energy/i.test(b.id), false, `unexpected energy blessing id: ${b.id}`);
     assert.equal(/能量|滿氣|蓄滿/.test(b.title + b.desc), false, `unexpected instant energy blessing copy: ${b.title} / ${b.desc}`);
-    assert.equal(/本輪/.test(b.desc), false, `blessing desc must not use ambiguous 本輪: ${b.desc}`);
+    // Guard against ambiguous 本輪, bookish filler, and title/desc echo
+    assert.equal(/本輪|立即回復|上限|次數|傷害/.test(b.title + b.desc), false, `redundant blessing copy: ${b.title} / ${b.desc}`);
+    assert.equal(b.desc.length <= 6, true, `blessing desc should stay concise timing tag: ${b.desc}`);
   }
-  const atkBlessing = ENDLESS_BLESSINGS.find(b => b.id === 'atk_up');
-  const ultBlessing = ENDLESS_BLESSINGS.find(b => b.id === 'ult_up');
-  assert.ok(atkBlessing.desc.startsWith('整場'), `atk_up desc should clarify run-long scope: ${atkBlessing.desc}`);
-  assert.ok(ultBlessing.desc.startsWith('整場'), `ult_up desc should clarify run-long scope: ${ultBlessing.desc}`);
+  const byId = Object.fromEntries(ENDLESS_BLESSINGS.map(b => [b.id, b]));
+  assert.equal(byId.full_heal.desc, '立刻生效');
+  assert.equal(byId.atk_up.desc, '整場生效');
+  assert.equal(byId.hint_cap.desc, '每層生效');
+  assert.equal(byId.ult_up.desc, '整場生效');
   assert.equal(titles.size, 4);
 });
 
