@@ -9,7 +9,7 @@
   },
   "assets/artbook-shonen/avatar_nova.webp": {
     "facing": "right",
-    "sha256": "92f9a0ce28bfc8d1"
+    "sha256": "b8328590110b25ea"
   },
   "assets/artbook-shonen/avatar_sylvia.webp": {
     "facing": "right",
@@ -25,11 +25,11 @@
   },
   "assets/artbook-shonen/stage_all12_masked.webp": {
     "facing": "right",
-    "sha256": "82e156a404c879bf"
+    "sha256": "059749d00a547fd0"
   },
   "assets/artbook-shonen/stage_all13.webp": {
     "facing": "right",
-    "sha256": "2b0f48161744750a"
+    "sha256": "fe27e3f21a06f955"
   },
   "assets/artbook/avatar_blaze.webp": {
     "facing": "right",
@@ -393,7 +393,7 @@
   },
   "assets/shonen/nova_dmg_f.webp": {
     "facing": "right",
-    "sha256": "87187aa18eabdbe3",
+    "sha256": "68f2917076e65938",
     "pairSymmetry": "aligned"
   },
   "assets/shonen/nova_dmg_m.webp": {
@@ -403,7 +403,7 @@
   },
   "assets/shonen/nova_f.webp": {
     "facing": "right",
-    "sha256": "21217186409472cd",
+    "sha256": "f351bfe90a709ee4",
     "pairSymmetry": "aligned"
   },
   "assets/shonen/nova_ko_f.webp": {
