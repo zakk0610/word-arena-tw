@@ -756,22 +756,43 @@ function getWorkingFiles() {
   return parsePorcelainPaths(git(['status', '--porcelain'], { trim: false }));
 }
 
-function getCommitInfo(rev = 'HEAD') {
-  const parents = git(['rev-list', '--parents', '-n', '1', rev]).split(/\s+/);
-  const isMerge = parents.length > 2;
-  const filesOut = git(['diff-tree', '--no-commit-id', '--name-only', '-r', '--diff-filter=ACMR', '--root', rev]);
-  const files = filesOut ? filesOut.split(/\r?\n/).filter(Boolean) : [];
-  const commitMessage = git(['log', '-1', '--pretty=%B', rev]);
-  return { isMerge, files, commitMessage };
+export function isShallowTruncatedCommit(parents, isShallow) {
+  return Boolean(isShallow && Array.isArray(parents) && parents.length < 2);
 }
 
-function getUnitTestAddedLines(mode, files, rev = 'HEAD') {
+function getCommitInfo(rev = 'HEAD') {
+  const parents = git(['rev-list', '--parents', '-n', '1', rev]).split(/\s+/).filter(Boolean);
+  const isMerge = parents.length > 2;
+  let isShallow = false;
+  try {
+    isShallow = git(['rev-parse', '--is-shallow-repository']) === 'true';
+  } catch {
+    isShallow = false;
+  }
+  if (isShallowTruncatedCommit(parents, isShallow)) {
+    throw new Error(
+      `[presubmit-gate] 偵測到淺層 clone（fetch-depth: 1）缺少 ${rev}~1，無法正確計算單一 commit 的檔案變更。請在 CI actions/checkout 設定 fetch-depth: 2（或 0）。`
+    );
+  }
+  const diffArgs = ['diff-tree', '--no-commit-id', '--name-only', '-r', '--diff-filter=ACMR'];
+  if (parents.length < 2) diffArgs.push('--root');
+  diffArgs.push(rev);
+  const filesOut = git(diffArgs);
+  const files = filesOut ? filesOut.split(/\r?\n/).filter(Boolean) : [];
+  const commitMessage = git(['log', '-1', '--pretty=%B', rev]);
+  return { isMerge, files, commitMessage, isRoot: parents.length < 2 };
+}
+
+function getUnitTestAddedLines(mode, files, rev = 'HEAD', { isRoot = false } = {}) {
   let diffText = '';
   try {
     if (mode === 'staged') {
       diffText = git(['diff', '--cached', '-U0', '--', 'tests/unit/'], { trim: false });
     } else if (mode === 'commit') {
-      diffText = git(['diff-tree', '--no-commit-id', '-p', '-U0', '--root', rev, '--', 'tests/unit/'], { trim: false });
+      const diffArgs = ['diff-tree', '--no-commit-id', '-p', '-U0'];
+      if (isRoot) diffArgs.push('--root');
+      diffArgs.push(rev, '--', 'tests/unit/');
+      diffText = git(diffArgs, { trim: false });
     } else {
       diffText = git(['diff', 'HEAD', '-U0', '--', 'tests/unit/'], { trim: false });
     }
@@ -969,12 +990,12 @@ function main() {
   }
 
   if (args.includes('--ci')) {
-    const { isMerge, files, commitMessage } = getCommitInfo('HEAD');
+    const { isMerge, files, commitMessage, isRoot } = getCommitInfo('HEAD');
     if (isMerge) {
       console.log('ℹ️ Merge commit skipped by presubmit gate.');
       process.exit(0);
     }
-    const unitTestAddedLines = getUnitTestAddedLines('commit', files, 'HEAD');
+    const unitTestAddedLines = getUnitTestAddedLines('commit', files, 'HEAD', { isRoot });
     const res = evaluatePresubmit({ files, commitMessage, readFileFn: readDiskFile, repoRoot, unitTestAddedLines });
     if (!res.ok) {
       printReport(res);
@@ -987,12 +1008,12 @@ function main() {
   const auditIdx = args.indexOf('--audit');
   if (auditIdx !== -1) {
     const rev = args[auditIdx + 1] || 'HEAD';
-    const { isMerge, files, commitMessage } = getCommitInfo(rev);
+    const { isMerge, files, commitMessage, isRoot } = getCommitInfo(rev);
     if (isMerge) {
       console.log(`ℹ️ Merge commit ${rev} skipped by presubmit gate.`);
       process.exit(0);
     }
-    const unitTestAddedLines = getUnitTestAddedLines('commit', files, rev);
+    const unitTestAddedLines = getUnitTestAddedLines('commit', files, rev, { isRoot });
     const res = evaluatePresubmit({
       files,
       commitMessage,

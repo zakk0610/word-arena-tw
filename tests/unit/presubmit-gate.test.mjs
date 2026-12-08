@@ -13,7 +13,8 @@ import {
   hasDocsChecked,
   hasTestsChecked,
   isBugfixCommit,
-  extractAddedCodeLinesByFile
+  extractAddedCodeLinesByFile,
+  isShallowTruncatedCommit
 } from '../../scripts/presubmit-gate.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -437,4 +438,18 @@ test('Gate 5 (regression unit tests): Tests-Checked rejects lazy/short excuses a
   assert.equal(uiUnmatched.ok, false);
   assert.deepEqual(uiUnmatched.missingTests.map((t) => t.scope), ['ui-app']);
 });
+
+test('CI shallow-clone guard: detects truncated fetch-depth=1 boundary and ci.yml configures fetch-depth >= 2 (or 0)', () => {
+  assert.equal(isShallowTruncatedCommit(['abc1234'], true), true);
+  assert.equal(isShallowTruncatedCommit(['abc1234', 'def5678'], true), false);
+  assert.equal(isShallowTruncatedCommit(['abc1234'], false), false);
+  assert.equal(isShallowTruncatedCommit(['abc1234', 'def5678'], false), false);
+
+  const ciYml = fs.readFileSync(path.join(REPO_ROOT, '.github/workflows/ci.yml'), 'utf8');
+  const match = ciYml.match(/actions\/checkout@v\d+[\s\S]*?fetch-depth:\s*(\d+)/);
+  assert.ok(match, '.github/workflows/ci.yml must configure fetch-depth on actions/checkout so HEAD~1 exists for presubmit-gate.mjs --ci');
+  const depth = Number(match[1]);
+  assert.ok(depth === 0 || depth >= 2, `fetch-depth must be 0 or >= 2, got ${depth}`);
+});
+
 
