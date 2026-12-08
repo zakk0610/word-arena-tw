@@ -38,6 +38,8 @@ import {
   triggerSuperMove,
   beginSuperFreeze,
   applyDamage,
+  calcBossSuperRecoil,
+  applyBossSuperRecoil,
   updateAllHud,
   finishBattle,
   finishEndlessEarly,
@@ -821,3 +823,100 @@ test('Taiwan copy invariant: Hero and Stage user-facing strings contain zero Mai
 
   assert.deepEqual(offenders, [], `Found Mainland phrasing "全息" in: ${offenders.join(', ')}`);
 });
+
+/* ================= 9. BOSS SUPER RECOIL & HIDDEN DRAGON BOSS ================= */
+test('Boss Super Recoil: non-lethal Super against Endless F5 Boss recoils safely with 1-HP floor; lethal Super KO deals 0 recoil', () => {
+  // 1) Non-lethal Super against F5 Boss triggers recoil at hitMs + 220ms
+  withBattleHarness({ playMode: 'endless', floor: 5, p2Hp: 2000 }, ({ battle, p1, p2, advance }) => {
+    const startHp = p1.hp;
+    const expectedRecoil = calcBossSuperRecoil(battle.solo.currentFloorCfg);
+    assert.ok(expectedRecoil > 0);
+    p1.energy = 3;
+    assert.equal(triggerSuperMove(1, 'attack'), true);
+
+    // Hit lands at 1160ms (Shonen), Boss survives, recoil lands 220ms later (1380ms)
+    advance(1200);
+    assert.ok(p2.hp > 0, 'F5 Boss must survive non-lethal Super');
+    assert.equal(p1.hp, startHp, 'Recoil should not land before the 220ms follow-up window');
+
+    advance(250);
+    assert.equal(p1.hp, startHp - expectedRecoil, 'Non-lethal Boss Super must recoil expected damage onto P1');
+  });
+
+  // 2) Lethal Super KO against F5 Boss triggers ZERO recoil (execution exemption)
+  withBattleHarness({ playMode: 'endless', floor: 5, p2Hp: 200 }, ({ battle, p1, p2, advance }) => {
+    const startHp = p1.hp;
+    p1.energy = 3;
+    assert.equal(triggerSuperMove(1, 'attack'), true);
+    advance(1500);
+    assert.equal(p2.hp, 0, 'Lethal Super must KO Boss');
+    assert.equal(battle.solo.stageAdvancing, true);
+    assert.equal(p1.hp, startHp, 'Lethal execution Super must trigger ZERO recoil');
+  });
+
+  // 3) Non-boss floor Super triggers ZERO recoil
+  withBattleHarness({ playMode: 'endless', floor: 3, p2Hp: 1500 }, ({ p1, p2, advance }) => {
+    const startHp = p1.hp;
+    p1.energy = 3;
+    assert.equal(triggerSuperMove(1, 'attack'), true);
+    advance(1500);
+    assert.ok(p2.hp > 0);
+    assert.equal(p1.hp, startHp, 'Non-boss floor must never trigger Boss Super Recoil');
+  });
+
+  // 4) Non-lethal 1-HP floor: recoil never kills P1 and never consumes P1 shield
+  withBattleHarness({ playMode: 'endless', floor: 15, p2Hp: 3000 }, ({ battle, p1, p2 }) => {
+    p1.hp = 80;
+    p1.shield = true;
+    const dealt = applyBossSuperRecoil(p1, p2, battle.solo.currentFloorCfg);
+    assert.equal(dealt, 79);
+    assert.equal(p1.hp, 1, 'Boss Super Recoil must leave P1 with at least 1 HP');
+    assert.equal(p1.shield, true, 'Non-lethal recoil must not consume 1-HP shield clutch');
+
+    // Already at 1 HP -> 0 damage dealt, still alive
+    const dealtAtOne = applyBossSuperRecoil(p1, p2, battle.solo.currentFloorCfg);
+    assert.equal(dealtAtOne, 0);
+    assert.equal(p1.hp, 1);
+  });
+
+  // 5) Shield-clutch invuln active across superFreeze blocks recoil cleanly via freeze offset
+  withBattleHarness({ playMode: 'endless', floor: 5, p2Hp: 2000 }, ({ battle, p1, p2, advance, now }) => {
+    p1.hp = 500;
+    p1.invulnUntil = now() + 1200;
+    p1.energy = 3;
+    assert.equal(triggerSuperMove(1, 'attack'), true);
+    // Advance past 1200ms raw invuln (1380ms recoil lands while superFreeze is still active)
+    advance(1450);
+    assert.equal(p1.hp, 500, 'Active superFreeze must extend invuln window so Boss Super Recoil is blocked');
+  });
+});
+
+test('Hidden Dragon Boss: Solo Stage 3 dragon gets zakk-giant, dragon HUD label, consistent KO banner, and normal stats', () => {
+  withBattleHarness({ playMode: 'solo' }, ({ battle, p2, el, advance }) => {
+    // Configure Stage 3 in lineup to be the hidden dragon
+    battle.solo.stageIdx = 1;
+    battle.solo.lineup[2] = {
+      ...SOLO_STAGES[2],
+      heroId: 'zakk_mecha',
+      gender: 'm',
+      isHiddenDragon: true
+    };
+    advanceSoloStage();
+    assert.match(el('countdown-overlay').innerHTML, /機甲龍王降臨/);
+
+    advance(1500);
+    assert.equal(p2.hero.id, 'zakk_mecha');
+    assert.equal(p2.stats.zakkBuff, false, 'Hidden Dragon Boss must NEVER receive +500 player zakkBuff');
+    assert.ok(p2.stats.def < 100, 'Hidden Dragon Boss must remain killable with normal defense');
+    assert.equal(el('fighter-p2').classList.contains('zakk-giant'), true, 'Hidden Dragon Boss must receive .zakk-giant sizing');
+    assert.equal(el('hud-p2-name').textContent, '🐉 魔王 · 機甲龍王');
+
+    // Losing to Shonen hidden dragon must NOT collide into "機甲龍王 · 機神" or speak as "機神："
+    finishBattle(2);
+    assert.doesNotMatch(el('ko-banner-sub').textContent, /機神/);
+    assert.match(el('ko-banner-sub').textContent, /機甲龍王/);
+    assert.match(el('ko-banner-quote').textContent, /^機甲龍王：/);
+  });
+});
+
+

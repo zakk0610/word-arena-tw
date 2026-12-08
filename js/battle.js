@@ -1,7 +1,7 @@
 /* ================= BATTLE ENGINE MODULE (LIFECYCLE & FACADE) ================= */
 import { HEROES, getHero, renderBattleHeroSvg, preloadHeroSprites, hydrateBattleSprites } from './heroes.js';
 import { STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
-import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, generateEndlessFloor, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
+import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, generateEndlessFloor, applyEndlessFloorStats, rollBossHiddenDragon, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
 import { unlockAudio, SFX, BGM, cancelSpeech } from './audio.js';
 import { clearVfx, resizeVfxCanvas, startVfxLoop, vfxEffects, vfxParticles } from './vfx.js';
 import { $, escapeHtml, shuffle, showToast, showView } from './ui.js';
@@ -96,7 +96,7 @@ function validateSelectedWordbanks(state) {
   return { wb1, wb2 };
 }
 
-function buildSoloLineup(p1HeroId, hpScale, soloOpts) {
+export function buildSoloLineup(p1HeroId, hpScale, soloOpts) {
   const rivals = HEROES.map(h => h.id).filter(id => id !== p1HeroId);
   shuffle(rivals);
   if (soloOpts?.drillWords?.length) {
@@ -108,6 +108,7 @@ function buildSoloLineup(p1HeroId, hpScale, soloOpts) {
       label: '錯題特訓',
       title: '錯題特訓',
       boss: false,
+      isHiddenDragon: false,
       heroId: rivals[0] || 'frost',
       gender: Math.random() < 0.5 ? 'm' : 'f'
     }];
@@ -115,12 +116,18 @@ function buildSoloLineup(p1HeroId, hpScale, soloOpts) {
   if (soloOpts?.retryFrom?.lineup?.length) {
     return soloOpts.retryFrom.lineup.map(st => ({ ...st }));
   }
-  return SOLO_STAGES.map((st, idx) => ({
-    ...st,
-    hp: Math.round(st.hp * hpScale),
-    heroId: rivals[idx % rivals.length] || 'frost',
-    gender: idx % 2 === 0 ? 'f' : 'm'
-  }));
+  return SOLO_STAGES.map((st, idx) => {
+    const isHiddenDragon = !!st.boss
+      && soloOpts?.allowHiddenDragon !== false
+      && rollBossHiddenDragon(typeof soloOpts?.dragonRoll === 'number' ? soloOpts.dragonRoll : Math.random());
+    return {
+      ...st,
+      hp: Math.round(st.hp * hpScale),
+      isHiddenDragon,
+      heroId: isHiddenDragon ? 'zakk_mecha' : (rivals[idx % rivals.length] || 'frost'),
+      gender: isHiddenDragon ? 'm' : (idx % 2 === 0 ? 'f' : 'm')
+    };
+  });
 }
 
 // Resolve heroes, genders, stats (incl. ZAKK mecha easter egg), names and stage theme for this match
@@ -150,9 +157,10 @@ function resolveMatchSetup(state, soloOpts = null) {
     });
     const h2 = getHero(floor1.heroId, artStyle);
     const g2 = floor1.gender || h2.defaultGender || 'f';
-    const s2 = getHeroStats(h2.id, '');
+    const s2 = applyEndlessFloorStats(getHeroStats(h2.id, ''), floor1);
     const mut = floor1.mutation;
     const prefix = mut ? (artStyle === 'style2' ? mut.prefix2 : mut.prefix1) : '';
+    const enemyShort = h2.id === 'zakk_mecha' ? (artStyle === 'style2' ? '機神' : '機甲龍王') : h2.short;
     return {
       p,
       isSolo: true,
@@ -169,7 +177,7 @@ function resolveMatchSetup(state, soloOpts = null) {
       rawName1,
       rawName2: '',
       name1: rawName1 || h1.short,
-      name2: mut ? `${prefix}・${h2.short}` : h2.short
+      name2: mut ? `${prefix}・${enemyShort}` : enemyShort
     };
   }
 
@@ -181,6 +189,7 @@ function resolveMatchSetup(state, soloOpts = null) {
     const g2 = activeStage.gender || h2.defaultGender || 'f';
     const s2 = getHeroStats(h2.id, '');
     const stageTheme = activeStage.theme;
+    const bossDragonName = artStyle === 'style2' ? '機神' : '機甲龍王';
     return {
       p,
       isSolo: true,
@@ -197,7 +206,7 @@ function resolveMatchSetup(state, soloOpts = null) {
       rawName1,
       rawName2: '',
       name1: rawName1 || h1.short,
-      name2: (!isDrill && activeStage.boss) ? '魔王' : h2.short
+      name2: (!isDrill && activeStage.boss) ? (h2.id === 'zakk_mecha' ? bossDragonName : '魔王') : h2.short
     };
   }
 
@@ -368,7 +377,8 @@ function renderArena(setup) {
   $('fighter-p1').className = 'fighter-wrap p1 hp-full' + (s1.zakkBuff ? ' zakk-giant zakk-aura' : '');
   const isBoss = isSolo ? !!activeStage?.boss : stageTheme === 'ai-hard';
   const mutCls = mutId ? ` mut-${mutId}` : '';
-  $('fighter-p2').className = 'fighter-wrap p2 hp-full' + (isBoss ? ' boss-aura' : '') + mutCls + (s2.zakkBuff ? ' zakk-giant zakk-aura' : '');
+  const isP2Giant = s2.zakkBuff || h2.id === 'zakk_mecha';
+  $('fighter-p2').className = 'fighter-wrap p2 hp-full' + (isBoss ? ' boss-aura' : '') + mutCls + (isP2Giant ? ' zakk-giant' : '') + (s2.zakkBuff ? ' zakk-aura' : '');
 
   // Defer invisible DMG/KO/Cut-In preloading ~950ms into the 3-2-1 countdown so Stage & Standing sprites get exclusive first-second 4G bandwidth
   scheduleBattleTimer(() => {
@@ -390,6 +400,8 @@ function resolveSubjectLabel(wb, qType) {
 
 function renderBattleLabels(setup) {
   const { p, isSolo, isEndless, isDrill, activeStage, soloStartIdx, soloLineup, aiTier, stageTheme, themeCfg, artStyle, h1, h2, s1, s2, rawName1, rawName2, name2 } = setup;
+  const isP2Dragon = h2.id === 'zakk_mecha';
+  const dragonLabel = artStyle === 'style2' ? '機神' : '機甲龍王';
   $('hud-p1-name').textContent = rawName1
     ? `${s1.zakkBuff ? '👑 ' : ''}${rawName1} · ${h1.short}`
     : h1.short;
@@ -397,7 +409,9 @@ function renderBattleLabels(setup) {
     const mut = activeStage?.mutation;
     if (mut) {
       const prefix = artStyle === 'style2' ? mut.prefix2 : mut.prefix1;
-      $('hud-p2-name').textContent = `${mut.icon} ${prefix}・${h2.short}`;
+      $('hud-p2-name').textContent = isP2Dragon
+        ? `🐉 ${prefix}・${dragonLabel}`
+        : `${mut.icon} ${prefix}・${h2.short}`;
     } else {
       $('hud-p2-name').textContent = `🟢 ${h2.short}`;
     }
@@ -405,7 +419,7 @@ function renderBattleLabels(setup) {
     $('hud-p2-name').textContent = isDrill
       ? `⚔️ ${h2.short}`
       : (activeStage?.boss
-          ? `👹 魔王 · ${h2.short}`
+          ? (isP2Dragon ? `🐉 魔王 · ${dragonLabel}` : `👹 魔王 · ${h2.short}`)
           : `${activeStage?.stage === 2 ? '🟡' : '🟢'} ${h2.short}`);
   } else {
     $('hud-p2-name').textContent = stageTheme === 'ai-hard'

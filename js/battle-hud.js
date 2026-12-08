@@ -16,6 +16,7 @@ import {
   QTYPE_LABELS,
   ENDLESS_BLESSINGS,
   generateEndlessFloor,
+  applyEndlessFloorStats,
   saveState,
   getHeroStats,
   getTurnOverdriveStage,
@@ -488,7 +489,9 @@ export function scheduleAiMove() {
 }
 
 /* ================= MATCH FINISH (IDEMPOTENT DOUBLE-KO SAFE) ================= */
-const formatFighterName = (pl) => (!pl.name || pl.name.includes(pl.hero.short)) ? (pl.name || pl.hero.short) : `${pl.name} · ${pl.hero.short}`;
+const formatFighterName = (pl) => (!pl.name || pl.name.includes(pl.hero.short) || (pl.hero?.id === 'zakk_mecha' && pl.name.includes('機甲龍王')))
+  ? (pl.name || pl.hero.short)
+  : `${pl.name} · ${pl.hero.short}`;
 
 function stopBattleLoops(battle) {
   BGM.stop();
@@ -578,11 +581,13 @@ function updateP2StagePlate(h2, artStyle) {
 function formatEndlessEnemyBannerInfo(floorCfg, artStyle) {
   const h2 = getHero(floorCfg.heroId, artStyle);
   const mut = floorCfg.mutation;
-  if (!mut) return { enemyName: h2.short, traitHint: '' };
+  const isDragon = floorCfg.heroId === 'zakk_mecha' || !!floorCfg.isHiddenDragon;
+  const enemyShort = isDragon ? (artStyle === 'style2' ? '機神' : '機甲龍王') : h2.short;
+  if (!mut) return { enemyName: enemyShort, traitHint: '' };
   const prefix = artStyle === 'style2' ? mut.prefix2 : mut.prefix1;
   return {
-    enemyName: `${mut.icon} ${prefix}・${h2.short}`,
-    traitHint: `（${mut.traitShort}）`
+    enemyName: `${isDragon ? '🐉' : mut.icon} ${prefix}・${enemyShort}`,
+    traitHint: isDragon ? '（隱藏降臨）' : `（${mut.traitShort}）`
   };
 }
 
@@ -592,12 +597,14 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   const artStyle = curBattle.artStyle === 'style2' ? 'style2' : 'style1';
   const themeCfg = getStageTheme(nextFloorCfg.theme, artStyle);
   const h2 = getHero(nextFloorCfg.heroId, artStyle);
-  const s2 = getHeroStats(h2.id, '');
+  const s2 = applyEndlessFloorStats(getHeroStats(h2.id, ''), nextFloorCfg);
   const p1 = curBattle.players[1];
   const p2 = curBattle.players[2];
   const mut = nextFloorCfg.mutation;
   const mutId = nextFloorCfg.mutationId || null;
   const prefix = mut ? (artStyle === 'style2' ? mut.prefix2 : mut.prefix1) : '';
+  const isDragon = h2.id === 'zakk_mecha';
+  const enemyShort = isDragon ? (artStyle === 'style2' ? '機神' : '機甲龍王') : h2.short;
 
   solo.floor = nextFloorCfg.floor;
   solo.stageIdx = nextFloorCfg.floor - 1;
@@ -624,7 +631,7 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   p2.hero = h2;
   p2.gender = nextFloorCfg.gender || h2.defaultGender || 'f';
   p2.stats = s2;
-  p2.name = mut ? `${prefix}・${h2.short}` : h2.short;
+  p2.name = mut ? `${prefix}・${enemyShort}` : enemyShort;
   p2.maxHp = nextFloorCfg.hp;
   p2.hp = nextFloorCfg.hp;
   p2.hpStage = 1;
@@ -648,7 +655,7 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   const f2El = $('fighter-p2');
   if (f2El) {
     const mutCls = mutId ? ` mut-${mutId}` : '';
-    f2El.className = 'fighter-wrap p2 hp-full' + (nextFloorCfg.boss ? ' boss-aura' : '') + mutCls;
+    f2El.className = 'fighter-wrap p2 hp-full' + (nextFloorCfg.boss ? ' boss-aura' : '') + mutCls + (isDragon ? ' zakk-giant' : '');
     const svg2 = $('fighter-svg-p2');
     if (svg2) svg2.innerHTML = renderBattleHeroSvg(h2, p2.gender, mutId);
     hydrateBattleSprites(f2El);
@@ -658,7 +665,9 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   updateP2StagePlate(h2, artStyle);
 
   if ($('hud-p2-name')) {
-    $('hud-p2-name').textContent = mut ? `${mut.icon} ${prefix}・${h2.short}` : `🟢 ${h2.short}`;
+    $('hud-p2-name').textContent = mut
+      ? `${isDragon ? '🐉' : mut.icon} ${prefix}・${enemyShort}`
+      : `🟢 ${enemyShort}`;
   }
 
   const subjLbl = getSoloSubjectLabel(curBattle.wb);
@@ -676,6 +685,7 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   curBattle.active = true;
   curBattle.lastTick = performance.now();
   if (ctx.state.policy.bgmOn && !curBattle.paused) BGM.start();
+  if (isDragon) SFX.zakkBuff();
   SFX.go();
   updateAllHud();
   nextQuestion(1);
@@ -927,12 +937,15 @@ export function advanceSoloStage() {
   const ov = $('countdown-overlay');
   if (ov) {
     const healNote = actualHeal > 0 ? `💚 補血 +${actualHeal} · ` : '💚 滿血 · ';
+    const isNextDragon = nextCfg.heroId === 'zakk_mecha' || !!nextCfg.isHiddenDragon;
+    const dragonLabel = battle.artStyle === 'style2' ? '機神' : '機甲龍王';
+    const nextDest = isNextDragon ? `${nextCfg.label} · 🐉 ${dragonLabel}降臨！` : nextCfg.label;
     ov.innerHTML = `
       <div class="countdown-stage phase-go">
         <div class="countdown-ribbon"></div>
         <div class="countdown-ring"></div>
         <div class="countdown-word" data-text="${curCfg.label}突破！">${curCfg.label}突破！</div>
-        <div class="countdown-sub">${healNote}前往${nextCfg.label}</div>
+        <div class="countdown-sub">${healNote}前往${nextDest}</div>
       </div>
     `;
     ov.classList.remove('hidden');
@@ -947,6 +960,8 @@ export function advanceSoloStage() {
     const h2 = getHero(nextCfg.heroId, artStyle);
     const s2 = getHeroStats(h2.id, '');
     const p2 = curBattle.players[2];
+    const isDragon = h2.id === 'zakk_mecha';
+    const dragonLabel = artStyle === 'style2' ? '機神' : '機甲龍王';
 
     // Enforce zero super carryover on new stage entry
     p1.energy = 0;
@@ -959,7 +974,7 @@ export function advanceSoloStage() {
     p2.hero = h2;
     p2.gender = nextCfg.gender || h2.defaultGender || 'f';
     p2.stats = s2;
-    p2.name = nextCfg.boss ? '魔王' : h2.short;
+    p2.name = nextCfg.boss ? (isDragon ? dragonLabel : '魔王') : h2.short;
     p2.maxHp = nextCfg.hp;
     p2.hp = nextCfg.hp;
     p2.hpStage = 1;
@@ -979,7 +994,7 @@ export function advanceSoloStage() {
     if (f1El) f1El.classList.remove('winner-dance', 'hurt');
     const f2El = $('fighter-p2');
     if (f2El) {
-      f2El.className = 'fighter-wrap p2 hp-full' + (nextCfg.boss ? ' boss-aura' : '');
+      f2El.className = 'fighter-wrap p2 hp-full' + (nextCfg.boss ? ' boss-aura' : '') + (isDragon ? ' zakk-giant' : '');
       const svg2 = $('fighter-svg-p2');
       if (svg2) svg2.innerHTML = renderBattleHeroSvg(h2, p2.gender);
       hydrateBattleSprites(f2El);
@@ -990,7 +1005,7 @@ export function advanceSoloStage() {
 
     if ($('hud-p2-name')) {
       $('hud-p2-name').textContent = nextCfg.boss
-        ? `👹 魔王 · ${h2.short}`
+        ? (isDragon ? `🐉 魔王 · ${dragonLabel}` : `👹 魔王 · ${h2.short}`)
         : `${nextCfg.stage === 2 ? '🟡' : '🟢'} ${h2.short}`;
     }
 
@@ -1007,6 +1022,7 @@ export function advanceSoloStage() {
     curBattle.active = true;
     curBattle.lastTick = performance.now();
     if (ctx.state.policy.bgmOn && !curBattle.paused) BGM.start();
+    if (isDragon) SFX.zakkBuff();
     SFX.go();
     updateAllHud();
     nextQuestion(1);
@@ -1061,8 +1077,9 @@ function recordSoloTally(battle, winnerSide) {
 function showKoBanner(copy, winP, loseP, winQuote) {
   const koSub = $('ko-banner-sub');
   const koQuote = $('ko-banner-quote');
+  const winSpeaker = (winP.hero?.id === 'zakk_mecha' && winP.name?.includes('機甲龍王')) ? '機甲龍王' : winP.hero.short;
   if (koSub) koSub.textContent = copy.koSub(formatFighterName(winP), loseP.name);
-  if (koQuote) koQuote.textContent = `${winP.hero.short}：${winQuote}`;
+  if (koQuote) koQuote.textContent = `${winSpeaker}：${winQuote}`;
   $('ko-banner')?.classList.remove('hidden');
 }
 

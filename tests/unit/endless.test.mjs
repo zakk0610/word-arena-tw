@@ -8,8 +8,12 @@ import {
   STORAGE_KEY,
   ENDLESS_MUTATIONS,
   ENDLESS_BLESSINGS,
+  BOSS_HIDDEN_DRAGON_CHANCE,
+  MAX_ENDLESS_DEF_BONUS,
+  MAX_ENDLESS_TOTAL_DEF,
   getEndlessMutation,
   generateEndlessFloor,
+  applyEndlessFloorStats,
   sanitizePolicy,
   sanitizeEndlessRecord,
   loadState,
@@ -124,7 +128,7 @@ test('generateEndlessFloor: floors 1..25 enforce mutation cadence, boss rules, d
     assert.equal(cfg.floor, f);
     assert.equal(cfg.stage, f);
     assert.equal(cfg.label, `第 ${f} 層`);
-    assert.ok(heroIds.includes(cfg.heroId), `invalid heroId at F${f}: ${cfg.heroId}`);
+    assert.ok(heroIds.includes(cfg.heroId) || (cfg.boss && cfg.heroId === 'zakk_mecha'), `invalid heroId at F${f}: ${cfg.heroId}`);
     assert.ok(cfg.gender === 'm' || cfg.gender === 'f');
 
     // F1 avoids mirror match with P1 hero
@@ -243,6 +247,54 @@ test('generateEndlessFloor: golden never spawns before F7 and can spawn at F7+',
     }
   }
   assert.equal(sawGoldenAt7Plus, true, 'expected golden mutation to spawn at F7+ within 200 trials');
+});
+
+test('generateEndlessFloor & applyEndlessFloorStats: defense scales +4% per 5-floor tier up to +40% and total DEF caps at 50%', () => {
+  assert.equal(generateEndlessFloor(1).defBonus, 0);
+  assert.equal(generateEndlessFloor(4).defBonus, 0);
+  assert.equal(generateEndlessFloor(5).defBonus, 4);
+  assert.equal(generateEndlessFloor(9).defBonus, 4);
+  assert.equal(generateEndlessFloor(10).defBonus, 8);
+  assert.equal(generateEndlessFloor(25).defBonus, 20);
+  assert.equal(generateEndlessFloor(50).defBonus, MAX_ENDLESS_DEF_BONUS);
+  assert.equal(generateEndlessFloor(100).defBonus, MAX_ENDLESS_DEF_BONUS);
+
+  const voltBase = { hp: 1800, atk: 115, def: 0, mag: 260, ult: 420, zakkBuff: false };
+  const titanBase = { hp: 2450, atk: 90, def: 22, mag: 360, ult: 280, zakkBuff: false };
+
+  const f15Volt = applyEndlessFloorStats(voltBase, generateEndlessFloor(15));
+  assert.equal(f15Volt.def, 12);
+  assert.equal(voltBase.def, 0, 'applyEndlessFloorStats must not mutate base stats');
+
+  const f50Titan = applyEndlessFloorStats(titanBase, generateEndlessFloor(50));
+  assert.equal(f50Titan.def, MAX_ENDLESS_TOTAL_DEF, 'total defense must cap at 50% so normal hits stay viable');
+});
+
+test('generateEndlessFloor: 30% hidden dragon (zakk_mecha) spawns only on Boss floors and never on regular floors', () => {
+  assert.equal(BOSS_HIDDEN_DRAGON_CHANCE, 0.30);
+  for (const f of [1, 2, 3, 4, 6, 9, 11, 14]) {
+    const cfg = generateEndlessFloor(f, { dragonRoll: 0.01 });
+    assert.equal(cfg.isHiddenDragon, false, `F${f} must never spawn hidden dragon`);
+    assert.notEqual(cfg.heroId, 'zakk_mecha');
+  }
+
+  const bossDragon = generateEndlessFloor(5, { dragonRoll: 0.29 });
+  assert.equal(bossDragon.boss, true);
+  assert.equal(bossDragon.isHiddenDragon, true);
+  assert.equal(bossDragon.heroId, 'zakk_mecha');
+  assert.equal(bossDragon.gender, 'm');
+  assert.equal(bossDragon.mutationId, 'void');
+
+  const bossRegular = generateEndlessFloor(5, { dragonRoll: 0.30 });
+  assert.equal(bossRegular.isHiddenDragon, false);
+  assert.notEqual(bossRegular.heroId, 'zakk_mecha');
+
+  // Empirical distribution check over 400 random F5 boss rolls (~30% expected)
+  let dragonCount = 0;
+  for (let i = 0; i < 400; i++) {
+    if (generateEndlessFloor(5).isHiddenDragon) dragonCount++;
+  }
+  assert.ok(dragonCount >= 70 && dragonCount <= 180, `unexpected hidden dragon rate: ${dragonCount}/400`);
 });
 
 test('sanitizePolicy & sanitizeEndlessRecord & localStorage budget (<3KB)', () => {

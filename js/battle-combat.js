@@ -820,9 +820,62 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
     triggerHitStop('#fde047', oppPt.x, oppPt.y - 10, 110, true);
     applyDamage(opp, dmg, true, superCombo);
     updateAllHud();
+    if (side === 1 && battle.solo && !battle.solo.isDrill && !battle.ended && !battle.solo.stageAdvancing && opp.hp > 0) {
+      const stageCfg = battle.solo.isEndless ? battle.solo.currentFloorCfg : battle.solo.lineup?.[battle.solo.stageIdx];
+      if (stageCfg?.boss) {
+        scheduleBattleTimer(() => {
+          applyBossSuperRecoil(pl, opp, stageCfg);
+        }, 220, { key: 'boss-super-recoil' });
+      }
+    }
   }, hitMs, { key: `super-hit-${side}` });
   updateAllHud();
   return true;
+}
+
+export function calcBossSuperRecoil(stageCfg) {
+  if (!stageCfg || !stageCfg.boss) return 0;
+  const base = Number(stageCfg.baseCounterDmg ?? stageCfg.counterDmg ?? 300) || 300;
+  return Math.max(40, Math.round(base * 0.45));
+}
+
+export function applyBossSuperRecoil(caster, boss, stageCfg) {
+  const battle = ctx.battle;
+  if (!battle || battle.ended || battle.solo?.stageAdvancing) return 0;
+  if (!caster || caster.hp <= 0 || !boss || boss.hp <= 0 || !stageCfg?.boss) return 0;
+  const now = performance.now();
+  const effInvuln = (battle.superFreeze && battle.superFreezeAt && caster.invulnUntil > battle.superFreezeAt)
+    ? caster.invulnUntil + Math.max(0, now - battle.superFreezeAt)
+    : caster.invulnUntil;
+  if (effInvuln && now < effInvuln) {
+    SFX.shield();
+    spawnFloatText(caster.side, '✨ 無敵擋下反震！', '#fde047');
+    return 0;
+  }
+  const rawRecoil = calcBossSuperRecoil(stageCfg);
+  // Non-lethal 1-HP clamp so pressing Super never kills P1 outright or wastes 1-HP shield clutch
+  const actual = Math.max(0, Math.min(rawRecoil, caster.hp - 1));
+  if (actual > 0) {
+    caster.hp -= actual;
+  }
+  const isCyber = battle.artStyle === 'style2';
+  const label = boss.hero?.id === 'zakk_mecha'
+    ? (isCyber ? '⚡ 機神反震' : '⚡ 龍王反震')
+    : '⚡ 魔王反震';
+  SFX.hit(4);
+  spawnHurtVfx(caster.side, false, 3);
+  spawnFloatText(caster.side, actual > 0 ? `${label} -${actual}` : `${label}！`, '#fb923c', -12);
+  const fEl = $('fighter-p' + caster.side);
+  if (fEl) {
+    restartAnimClass(fEl, 'hurt');
+    scheduleBattleTimer(() => fEl.classList.remove('hurt'), 320, { key: `hurt-${caster.side}` });
+  }
+  const stage = $('arena-stage');
+  if (stage) {
+    restartAnimClass(stage, SHAKE_CLASSES, 'shake-2');
+  }
+  updateAllHud();
+  return actual;
 }
 
 export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfInflicted = false) {

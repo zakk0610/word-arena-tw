@@ -129,3 +129,17 @@
 - **零依賴智慧干擾項引擎（`05edca0`、`6ffaca1`）**：取代原本純隨機抽題庫造成的「詞性／字長一眼穿幫」，新增零依賴 `js/distractors.js`，針對四題型分別對齊來源題庫鄰近主題、中文詞性桶、英文拼字 Bigram 與輕量語音骨架，內建多義拆解互斥、47 組雙聽音同音異字排除、8 組異義白名單與大班看圖首音保護；1,520 字合併庫建表 `< 5ms`、單題平均 `< 0.35ms`，並以 `tests/unit/distractors.test.mjs` 與 `localStorage` 隔離測試全面鎖定。
 - **新增「拼字填空（`cloze`）」題型**：切入單字拼寫結構與自然發音（Phonics）辨析，於 `js/distractors.js` 內建 `buildClozeQuestion()` 優先挖空母音組合、r-控制母音、子音二合、弱音節字尾與雙子音並配同長度易混音組（多字片語自動鎖定實詞、看圖庫改以圖示提示、不可挖空縮寫或過短字詞平滑退回中翻英），答題瞬間就地填入正解字母並於記憶卡高亮標示；同步納入「混合題型」（大班看圖庫維持純認圖四題型）並補齊 `tests/unit/cloze.test.mjs` 與 Playwright E2E 驗證。
 
+---
+
+## 2026-12-08｜桌機大螢幕效能優化與魔王關進階機制
+
+### 桌機 2K／4K 大螢幕掉幀排查與優化
+- **實測定位根因**：使用者回報桌機大螢幕（熱血王道）略微卡頓，以 Headless Chrome + CDP 跨解析度（1080p／2K／4K）與消融實測抓出兩大填滿率瓶頸：`#vfx-canvas` 直接跟隨舞台像素寬高（4K 達 `3840×972`）且空幀也每秒 60 次呼叫 `clearRect()` 強迫全舞台重合成；加上魔王舞台與殘血覺醒使用全舞台高模糊 `inset box-shadow`。
+- **實作與驗證**：於 `js/vfx.js` 加入 `MAX_VFX_CANVAS_W = 1440` 等比例上限（2K／4K 像素填色量分別減少 68%／86%）與 `canvasDirty` 空幀休眠機制；將 `.stage-ai-hard`、`.shonen-awakened::after` 與魔王／魔化腳底光環改為純漸層零模糊陰影，並將 `.fighter-svg-box` 與 `.super-active::after` 獨立合成層。經效能專員複測，2K PvP 待機由 `32.8 FPS` 恢復至 **`59.1 FPS`**（5 秒 `clearRect = 0`）、4K 待機翻倍至 **`48.3 FPS`**，並於 `tests/unit/css-invariants.test.mjs` 鎖定不變量。
+
+### 無限闖關防禦成長、魔王必殺反震與隱藏龍王降臨
+- **敵人防禦階梯成長**：於 `js/state.js` 補齊無限闖關每 5 層 `+4%` 防禦加成（`defBonus` 最高 `+40%`，並透過 `applyEndlessFloorStats()` 將總防禦封頂於 `50%`），讓高層戰局在血量、反擊與防禦三軸同步升級，突顯必殺技無視防禦的策略價值。
+- **魔王「斬殺豁免反震」**：於 `js/battle-combat.js` 加入 `calcBossSuperRecoil()` 與 `applyBossSuperRecoil()`；單人三關第 3 關魔王與無限每 5 層魔王吃下必殺攻擊後，若**未遭直接擊倒**將於 220ms 後觸發 `⚡ 魔王反震`（隱藏頭目為 `⚡ 龍王反震`／`⚡ 機神反震`），傷害隨魔王反擊倍率縮放並強制保留 1 滴血不致死（亦不消耗護盾），一擊斬殺則零反擊，鼓勵玩家算血收尾。
+- **魔王關 30% 亂數降臨隱藏龍王**：於 `generateEndlessFloor()` 與 `buildSoloLineup()` 導入 `BOSS_HIDDEN_DRAGON_CHANCE = 0.30`，單人第 3 關魔王與無限每 5 層魔王皆有 30% 機率由隱藏限定頭目 `zakk_mecha`（熱血「機甲龍王」／賽博「機神」）以 `1.31x` 巨型體型與專屬登場音效降臨，套用正常魔王數值與層數防禦加成（不觸發玩家彩蛋 `+500` 無敵防禦），確保刺激又公平可擊敗；同步補齊 `endless.test.mjs`、`solo-challenge.test.mjs` 與 `endless-regressions.test.mjs` 單元測試並更新教案與 `README.md`。
+
+

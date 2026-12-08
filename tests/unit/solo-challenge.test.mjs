@@ -138,3 +138,27 @@ test('loadState & saveState: persists soloRecord safely and strips dangling WEAK
     ctx.state = prevState;
   }
 });
+
+test('buildSoloLineup: Stage 3 Boss supports 30% hidden dragon spawn, non-boss stages never roll dragon, retry preserves lineup', async () => {
+  const { buildSoloLineup } = await import('../../js/battle.js');
+
+  const dragonLineup = buildSoloLineup('blaze', 1, { dragonRoll: 0.1 });
+  assert.equal(dragonLineup[0].isHiddenDragon, false);
+  assert.equal(dragonLineup[1].isHiddenDragon, false);
+  assert.notEqual(dragonLineup[0].heroId, 'zakk_mecha');
+  assert.notEqual(dragonLineup[1].heroId, 'zakk_mecha');
+  assert.equal(dragonLineup[2].boss, true);
+  assert.equal(dragonLineup[2].isHiddenDragon, true);
+  assert.equal(dragonLineup[2].heroId, 'zakk_mecha');
+  assert.equal(dragonLineup[2].gender, 'm');
+
+  const normalLineup = buildSoloLineup('blaze', 1, { dragonRoll: 0.5 });
+  assert.equal(normalLineup[2].isHiddenDragon, false);
+  assert.notEqual(normalLineup[2].heroId, 'zakk_mecha');
+
+  // Retry preserves exact boss lineup (dragon stays dragon without rerolling)
+  const retried = buildSoloLineup('blaze', 1, { retryFrom: { lineup: dragonLineup, stageIdx: 2 } });
+  assert.equal(retried[2].heroId, 'zakk_mecha');
+  assert.equal(retried[2].isHiddenDragon, true);
+});
+

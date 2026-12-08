@@ -62,6 +62,24 @@ export function getEndlessMutation(id) {
 }
 
 const DEFAULT_ENDLESS_HERO_IDS = ['blaze', 'frost', 'volt', 'sylvia', 'titan', 'nova'];
+export const BOSS_HIDDEN_DRAGON_CHANCE = 0.30;
+export const MAX_ENDLESS_DEF_BONUS = 40;
+export const MAX_ENDLESS_TOTAL_DEF = 50;
+
+export function rollBossHiddenDragon(roll = Math.random()) {
+  if (typeof roll !== 'number' || !Number.isFinite(roll)) return false;
+  return roll >= 0 && roll < BOSS_HIDDEN_DRAGON_CHANCE;
+}
+
+export function applyEndlessFloorStats(baseStats, floorCfg) {
+  if (!baseStats) return baseStats;
+  const bonus = Math.max(0, Number(floorCfg?.defBonus) || 0);
+  if (bonus <= 0 || baseStats.zakkBuff) return { ...baseStats };
+  return {
+    ...baseStats,
+    def: Math.min(MAX_ENDLESS_TOTAL_DEF, (Number(baseStats.def) || 0) + bonus)
+  };
+}
 
 export function generateEndlessFloor(floorNum, opts = {}) {
   const rawFloor = Number(floorNum);
@@ -71,7 +89,9 @@ export function generateEndlessFloor(floorNum, opts = {}) {
     hpScale = 1,
     recentHeroIds = [],
     recentMutations = [],
-    heroIds = DEFAULT_ENDLESS_HERO_IDS
+    heroIds = DEFAULT_ENDLESS_HERO_IDS,
+    allowHiddenDragon = true,
+    dragonRoll = null
   } = opts;
   const safeScale = (Number.isFinite(Number(hpScale)) && Number(hpScale) > 0) ? Number(hpScale) : 1;
   const dmgScale = Math.max(0.5, Math.min(1.5, safeScale));
@@ -92,19 +112,30 @@ export function generateEndlessFloor(floorNum, opts = {}) {
   }
   const mutation = getEndlessMutation(mutationId);
 
-  const validHeroes = (Array.isArray(heroIds) && heroIds.length) ? heroIds : DEFAULT_ENDLESS_HERO_IDS;
-  const recentH = Array.isArray(recentHeroIds) ? recentHeroIds.slice(-3) : [];
-  let heroPool = validHeroes.filter(id => !recentH.includes(id));
-  if (floor === 1 && p1HeroId) {
-    const noMirror = heroPool.filter(id => id !== p1HeroId);
-    if (noMirror.length) heroPool = noMirror;
+  const isHiddenDragon = isBoss
+    && allowHiddenDragon !== false
+    && rollBossHiddenDragon(typeof dragonRoll === 'number' ? dragonRoll : Math.random());
+
+  let heroId;
+  let gender;
+  if (isHiddenDragon) {
+    heroId = 'zakk_mecha';
+    gender = 'm';
+  } else {
+    const validHeroes = (Array.isArray(heroIds) && heroIds.length) ? heroIds : DEFAULT_ENDLESS_HERO_IDS;
+    const recentH = Array.isArray(recentHeroIds) ? recentHeroIds.slice(-3) : [];
+    let heroPool = validHeroes.filter(id => !recentH.includes(id));
+    if (floor === 1 && p1HeroId) {
+      const noMirror = heroPool.filter(id => id !== p1HeroId);
+      if (noMirror.length) heroPool = noMirror;
+    }
+    if (!heroPool.length) {
+      heroPool = validHeroes.filter(id => id !== recentH[recentH.length - 1]);
+    }
+    if (!heroPool.length) heroPool = validHeroes;
+    heroId = heroPool[Math.floor(Math.random() * heroPool.length)];
+    gender = floor % 2 === 1 ? 'f' : 'm';
   }
-  if (!heroPool.length) {
-    heroPool = validHeroes.filter(id => id !== recentH[recentH.length - 1]);
-  }
-  if (!heroPool.length) heroPool = validHeroes;
-  const heroId = heroPool[Math.floor(Math.random() * heroPool.length)];
-  const gender = floor % 2 === 1 ? 'f' : 'm';
 
   let baseHp;
   if (isBoss) {
@@ -128,6 +159,7 @@ export function generateEndlessFloor(floorNum, opts = {}) {
     ? Math.min(demonCap, Math.round(baseCounterDmg * 1.15))
     : baseCounterDmg;
   const infernoBurn = Math.max(15, Math.round(40 * dmgScale));
+  const defBonus = Math.min(MAX_ENDLESS_DEF_BONUS, tier * 4);
 
   const mod = ((floor - 1) % 5) + 1;
   const theme = mod <= 2 ? 'ai-easy' : (mod <= 4 ? 'ai-normal' : 'ai-hard');
@@ -142,9 +174,11 @@ export function generateEndlessFloor(floorNum, opts = {}) {
     baseCounterDmg,
     counterDmg,
     infernoBurn,
+    defBonus,
     label: `第 ${floor} 層`,
-    title: isBoss ? '魔神降臨' : (mutation ? mutation.traitShort : '暖身試煉'),
+    title: isHiddenDragon ? '機甲龍王降臨' : (isBoss ? '魔神降臨' : (mutation ? mutation.traitShort : '暖身試煉')),
     boss: isBoss,
+    isHiddenDragon,
     heroId,
     gender,
     mutationId,
