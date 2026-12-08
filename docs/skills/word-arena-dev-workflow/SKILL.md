@@ -28,14 +28,14 @@ description: Word Arena TW solo-dev Git workflow, push-approval gate, mandatory 
    - 命中專員範圍須實際跑過對應 subagent 審核，並附上 `Sign-off: <role> (PASS)`。
    - 凡修改執行期領域（`state`、`distractors`、`wordbanks`、`battle`、`css`、`ui-app`、`presubmit`）或修復任何 Bug，皆須於同 commit 補齊對應且具實質斷言的 `tests/unit/*.test.mjs`；`Tests-Checked: <scope> (<至少6字具體理由>)` 僅限純視覺／註解微調等無行為變更之例外，Bug 修復嚴禁跳過。
 2. **Lint（抓 ES Module 缺漏 import/export）**：`npm run lint`（須為 0 errors）
-3. **單元測試**：`npm run test:unit`（`node --test "tests/unit/*.test.mjs"`，含題庫／數學／時鐘、干擾項／拼字填空、`state.js` 遷移／`sanitizePolicy`、對戰行為回歸、CSS／精靈圖朝向與 `presubmit-gate` 測試）
+3. **單元測試**：`npm run test:unit`（`node --test "tests/unit/*.test.mjs"`，含題庫／數學／時鐘、干擾項／拼字填空、`state.js` 遷移／`sanitizePolicy`、對戰行為回歸、CSS 不變量、零依賴純 JS WebP 像素對稱／Stand→DMG 接地連續性與對戰設定頁朝向測試 `sprites-facing.test.mjs` / `setup-facing.test.mjs`，以及 `presubmit-gate` 測試）
 4. **E2E 煙霧測試**：`CHROME_PATH=/usr/bin/google-chrome npm run test:e2e`（雲端 VM 下載 Chromium 會被擋，務必帶 `CHROME_PATH` 用系統 Chrome；CI 上由 `.github/workflows/ci.yml` 自動裝 Playwright Chromium）
 5. **單檔離線打包驗證**：只要改到 `index.html` 的 CSS `<link>` 或 `js/*.js` 的 `import`/`export`，必跑：
    ```bash
    node scripts/bundle-singlefile.mjs /tmp/test_bundle.html && rm -f /tmp/test_bundle.html
    ```
 6. **純重構確認**：無行為變更的大函式拆分應比對字串常數無增減、隨機數呼叫順序不變。
-7. **推上後確認 CI（結案必備）**：`git push` 後必用 `gh run list --limit 3` 與 `gh run watch <run-id> --exit-status` 確認 GitHub Actions `ci` 與 `pages-build-deployment` 皆綠燈才可回報完成；若紅燈須立即修復，不可把紅燈留在 `main`。
+7. **推上後確認 CI（結案必備）**：`git push` 後必用 `gh run list --limit 3` 與 `gh run watch <run-id> --exit-status` 確認 GitHub Actions `ci`（`.github/workflows/ci.yml` 維持 `fetch-depth: 2` 供 `presubmit-gate.mjs --ci` 比對 `HEAD~1`）與 `pages-build-deployment` 皆綠燈才可回報完成；若紅燈須立即修復，不可把紅燈留在 `main`。
 
 ## 3. 核心架構、模組拆分與效能不變量（避免回歸）
 - **CSS / ESM 模組拆分**：

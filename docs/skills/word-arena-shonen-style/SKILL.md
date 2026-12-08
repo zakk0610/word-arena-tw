@@ -56,18 +56,23 @@ The exact inverse of Style 2's dark-stage law:
 - `06 星法・黎明 (nova)`: **Starlight-Violet & Star-Gold Astral Orbits** (ZERO cyan! Cute anthropomorphic **white-and-lilac chibi rabbit-kin beastfolk** for BOTH Male & Female)
 - `Ω 白金太陽獅王機神 (zakk_mecha)`: **White-Core Sky-Cyan & Solar-Gold Aura** (100% original SD Solar-Lion Guardian Mecha — ZERO V-fin, ZERO Gundam faceplate!)
 
-### Law 5 — Kid-Friendly 4-State Q版 Emotion Rules (`零恐懼、高張力四態規範`)
-- **Standing (`450×600` WebP)**: 3/4 front-right heroic combat stance, active 2D weapon aura.
-- **DMG (`450×600` WebP)**: Cute comic battle damage — cheek X-bandage, forehead white bandage, ruffled hair/armor scuff, puffed-cheek determined unyielding expression, tiny comic steam puff (**ZERO realistic blood, cuts, or scary gore!**).
+### Law 5 — Kid-Friendly 4-State Q版 Emotion & Unified 3/4 RIGHT Facing Rules (`零恐懼四態＋全陣容統一朝右鐵律`)
+- **Unified 3/4 RIGHT Facing (`1P/2P 鏡像對稱前提`)**: Every Standing & DMG sprite MUST natively face **3/4 RIGHT** (head gaze, torso, weapon held cleanly in the viewer-right (front) hand pointing UP-RIGHT without crossing the chest/dress, cape billowing LEFT, DMG steam puff exhaling RIGHT) so 1P renders natively and 2P mirrors via `scaleX(-1)` in true head-to-head symmetry. **NEVER naively horizontal-flip an asymmetric or mixed-polarity sprite** (e.g., weapon leaning left while gaze, cape, or DMG steam already face right — flipping turns gaze, cape, and steam backwards; redraw instead).
+- **Standing (`450×600` WebP)**: 3/4 front-right heroic combat stance, feet grounded at `maxY = 585px`, active 2D weapon aura.
+- **DMG (`450×600` WebP)**: Cute comic battle damage — cheek X-bandage, forehead white bandage, ruffled hair/armor scuff, puffed-cheek determined unyielding expression, tiny comic steam puff exhaling RIGHT, feet locked to the exact same `maxY = 585px` ground-line as Standing (**ZERO realistic blood, cuts, or scary gore!**).
 - **KO (`540×420` WebP)**: Cute unyielding chibi defeat — sitting/kneeling bump on head with tiny dizzy comic stars & spiral/>< eyes, holding weapon defensively (**non-humiliating, cute, zero grim death!**).
-- **16:9 Cut-In (`960×540` WebP)**: Explosive anime close-up of burning chibi eyes + oversized weapon lunge + bright sunlit gold-crimson radial speedlines (**STRICTLY ZERO text, kanji, katakana, or numbers inside the image!**).
+- **16:9 Cut-In (`768×432` WebP)**: Explosive anime close-up of burning chibi eyes + oversized weapon lunge + bright sunlit gold-crimson radial speedlines (**STRICTLY ZERO text, kanji, katakana, or numbers inside the image!**).
 
 ---
 
 ## 2. Standing-First Sign-Off & 5 Mandatory QA Gates (`五道量化驗收閘門`)
-NEVER generate `DMG / KO / Cut-In` until ALL 13 Standing poses pass **ALL 5 Gates** via Clean Context Art QA:
-1. **Gate 1 — Head-Size & Shoulder-Height Parity Gate**: Composite all 13 Standing sprites side-by-side on one lineup strip; verify every humanoid hero's **head diameter and eye line align within `±5%`**.
+NEVER generate `DMG / KO / Cut-In` until ALL 13 Standing poses pass **Gates 1–4** via Clean Context Art QA; then enforce **Gate 5** across all 4 states, redraws, and automated pixel checks:
+1. **Gate 1 — Head-Size, Eye-Line & Ground-Line Parity Gate**: Composite all 13 Standing sprites side-by-side on one lineup strip; verify every humanoid hero's **head diameter and eye line align within `±5%`** and feet lock to `maxY = 585px`.
 2. **Gate 2 — Gender Readability & Anti-Clone-Face Gate**: Verify every Female hero passes Law 1B (thin arched brows, outer eyelash flicks, dual eye highlights, dot nose, soft blush, symmetrical feminine smile, agile feminine stance, unobstructed waist — ZERO masculine face/stance!) and rotates across the 3 female expression archetypes.
 3. **Gate 3 — 100% Original IP & Clean Chroma-Key Gate**: Zero commercial IP resemblance, zero green/magenta fringe or enclosed background pockets (`#FF00FF` for `04 sylvia`, `#00FF00` for all others via Pillow BFS flood-fill + 2px despill).
 4. **Gate 4 — All 4 Sunlit Stages Readability Gate**: Composite onto `stage_pvp_budokai`, `stage_easy_meadow`, `stage_normal_sanctuary`, and `stage_hard_volcano` — verify zero washout or background color blending.
-5. **Gate 5 — Single-Anchor 4-State Continuity**: Pass each locked Standing sprite as `ImagePaths` reference when generating its `DMG`, `KO`, and `Cut-In` so hair, outfit, and weapon stay 100% identical across all 4 states!
+5. **Gate 5 — Single-Anchor 4-State Continuity, Anti-Style-Drift Redraw & Automated Pixel Symmetry Gate**:
+   - Pass each locked Standing sprite as `ImagePaths[0]` when generating its `DMG`, `KO`, and `Cut-In` so hair, outfit, and weapon stay 100% identical across all 4 states.
+   - **Anti-Style-Drift Redraw Rule**: When redrawing an existing sprite for facing or pose fixes, ALWAYS anchor `ImagePaths` directly to the original production sprite + sibling M/F & cut-in sprites — **NEVER chain off an unapproved or flatter-style intermediate draft** (prevents brushwork, proportion, and costume drift).
+   - **Automated Pixel Lock**: After saving WebPs and rebuilding derived `assets/artbook-shonen/` avatars/stage lineups, update `tests/unit/sprite-facing-manifest.json` and pass `npm run test:unit` (`tests/unit/sprites-facing.test.mjs` verifies dimensions, alpha, 34 M/F horizontal silhouette IoU pairs, and 26 Stand→DMG ground-line continuity checks).
+
