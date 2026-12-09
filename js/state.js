@@ -207,11 +207,7 @@ export function generateEndlessFloor(floorNum, opts = {}) {
   const deepStage = floor >= 11 ? 2 : (floor >= 6 ? 1 : 0);
 
   let title;
-  if (isEvery10Boss) {
-    title = '暗蝕龍王降臨';
-  } else if (isSuperOnlyBoss) {
-    title = '噬能魔神降臨';
-  } else if (isHiddenDragon) {
+  if (isHiddenDragon) {
     title = '機甲龍王降臨';
   } else if (isBoss) {
     title = '魔神降臨';

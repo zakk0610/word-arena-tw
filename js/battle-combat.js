@@ -326,12 +326,10 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl, onImpactDo
   const isCritHit = !!(speedCrit || luckyCrit || q.isGolden || bossBroken);
   const bossArchetype = (solo && solo.isEndless && !solo.isDrill) ? (stageCfg?.bossArchetype || null) : null;
   let superOnlyBrokeMirror = false;
-  let superOnlyReachedFull = false;
   if (bossArchetype === 'super_only') {
     const overloadReq = calcEndlessOverloadReq(solo.blessings?.ultBonus || 0);
     const prevOverload = solo.superOverload || 0;
     solo.superOverload = Math.min(overloadReq, prevOverload + 1);
-    superOnlyReachedFull = prevOverload < overloadReq && solo.superOverload >= overloadReq;
     if ((solo.mirrorShieldHp || 0) > 0) {
       solo.mirrorShieldHp = 0;
       solo.mirrorJustBroke = true;
@@ -348,7 +346,7 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl, onImpactDo
     if (bossArchetype === 'reverse_heal') {
       spawnDarkAbsorbVfx(opp.side);
       SFX.shield();
-      spawnFloatText(opp.side, '🌑 暗影吸收 0', '#c084fc', -16);
+      spawnFloatText(opp.side, '🌑 無效', '#c084fc', -16);
       updateAllHud();
       syncSoloQuizHeader();
       if (onImpactDone) onImpactDone();
@@ -358,31 +356,23 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl, onImpactDo
       if (superOnlyBrokeMirror) {
         spawnMirrorShatterVfx(opp.side);
         SFX.goldenHit();
-        spawnFloatText(opp.side, '🪞 鏡盾敲碎！', '#38bdf8', -18);
+        spawnFloatText(opp.side, '🪞 破盾！', '#38bdf8', -18);
       } else {
         if (opp.hp > 0 && opp.hp < opp.maxHp) {
           opp.hp = opp.maxHp;
           spawnHealVfx(opp.side, false);
           SFX.healSuper();
-          spawnFloatText(opp.side, '💚 噬能回滿！', '#4ade80', -18);
+          spawnFloatText(opp.side, '💚 回滿！', '#4ade80', -18);
         } else {
           spawnDarkAbsorbVfx(opp.side);
           SFX.shield();
-          spawnFloatText(opp.side, '💚 噬能吸收', '#4ade80', -16);
+          spawnFloatText(opp.side, '💚 吸收', '#4ade80', -16);
         }
         const rolledMirror = rollBossMirrorShield(stageCfg, solo.mirrorJustBroke);
         solo.mirrorJustBroke = false;
         if (rolledMirror) {
           solo.mirrorShieldHp = 1;
-          scheduleBattleTimer(() => {
-            if (ctx.battle && !ctx.battle.ended && ctx.battle.solo?.mirrorShieldHp > 0) {
-              spawnFloatText(2, '🪞 鏡盾展開！', '#38bdf8', -50);
-            }
-          }, 360, { key: 'boss-mirror-float' });
         }
-      }
-      if (superOnlyReachedFull) {
-        spawnFloatText(side, '⚡ 必殺滿載！', '#fde047', -44);
       }
       updateAllHud();
       syncSoloQuizHeader();
@@ -762,13 +752,13 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
     : null;
   const bossArchetype = (solo && solo.isEndless) ? (stageCfg?.bossArchetype || null) : null;
 
-  // Foolproof guard: pressing Attack Super on a reverse_heal Boss only spends 1 energy gem and guides the player to Heal
+  // Foolproof guard: pressing Attack Super on a reverse_heal Boss only spends 1 energy gem without revealing the secret
   if (mode !== 'heal' && bossArchetype === 'reverse_heal') {
     const req = getSuperReq(pl);
     pl.energy = Math.max(0, req - 1);
     spawnDarkAbsorbVfx(opp.side);
     SFX.shield();
-    spawnFloatText(opp.side, '🌑 免疫！按補血淨化', '#c084fc', -18);
+    spawnFloatText(opp.side, '🌑 無效！', '#c084fc', -18);
     updateAllHud();
     syncSoloQuizHeader();
     return true;
@@ -833,18 +823,12 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
     // Phase 1 (0~720ms): Full top-half-screen anime Cut-In close-up!
     if (banner) {
       banner.className = `cutin-banner heal${side === 2 ? ' from-p2' : ''}`;
-      if (isPurify) {
-        if (enEl) enEl.textContent = isHealCrit ? 'MIRACLE PURIFY' : 'HOLY PURIFY';
-        if (titleEl) titleEl.textContent = isHealCrit ? '✨ 奇蹟聖光淨化！' : '✨ 聖光淨化！';
-        if (subEl) subEl.textContent = `補血 +${actualHeal > 0 ? actualHeal : healAmt} · 淨化 ${purifyDmg} 傷`;
-      } else {
-        if (enEl) enEl.textContent = isHealCrit ? 'MIRACLE HEAL' : 'SUPER HEAL';
-        if (titleEl) titleEl.textContent = isHealCrit ? '✨ 奇蹟大補血！' : '💚 全力補血！';
-        if (subEl) {
-          subEl.textContent = isHealCrit
-            ? `1.5 倍暴擊 · 補血 +${actualHeal > 0 ? actualHeal : healAmt} 血`
-            : `補血 +${actualHeal > 0 ? actualHeal : healAmt} 血`;
-        }
+      if (enEl) enEl.textContent = isHealCrit ? 'MIRACLE HEAL' : 'SUPER HEAL';
+      if (titleEl) titleEl.textContent = isHealCrit ? '✨ 奇蹟大補血！' : '💚 全力補血！';
+      if (subEl) {
+        subEl.textContent = isHealCrit
+          ? `1.5 倍暴擊 · 補血 +${actualHeal > 0 ? actualHeal : healAmt} 血`
+          : `補血 +${actualHeal > 0 ? actualHeal : healAmt} 血`;
       }
       if (sfxEl) {
         sfxEl.textContent = copy.cutinSfxHeal || '';
@@ -854,7 +838,7 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
       scheduleBattleTimer(() => banner.classList.remove('show'), 720, { key: 'cutin' });
     }
 
-    // Phase 2 (740ms~): Cut-In clears -> unobstructed Sanctuary Heal VFX (& Purify beam on reverse_heal Boss)!
+    // Phase 2 (740ms~): Cut-In clears -> Sanctuary Heal VFX (& surprise Purify beam on reverse_heal Boss)!
     scheduleBattleTimer(() => {
       if (isHealCrit) {
         const pt = getFighterAnchor(side);
@@ -877,7 +861,7 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
         const oppPt = getFighterAnchor(opp.side);
         triggerHitStop(isHealCrit ? '#fde047' : '#34d399', oppPt.x, oppPt.y - 10, 100, true);
         spawnPurifyVfx(side, opp.side, isHealCrit);
-        applyDamage(opp, purifyDmg, true, Math.max(1, pl.combo), '✨ 聖光淨化');
+        applyDamage(opp, purifyDmg, true, Math.max(1, pl.combo), '✨ 逆轉重創');
       }
       updateAllHud();
       syncSoloQuizHeader();
@@ -919,17 +903,11 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
   if (banner) {
     banner.className = `cutin-banner p${side}`;
     if (enEl) enEl.textContent = isFullOverload && !hitMirrorShield ? 'OVERLOAD EXECUTION' : (pl.hero.superEn || 'ULTIMATE STRIKE');
-    if (titleEl) titleEl.textContent = isFullOverload && !hitMirrorShield ? '⚡ 滿載斬殺！' : `⚡ ${pl.hero.superName}！`;
+    if (titleEl) titleEl.textContent = isFullOverload && !hitMirrorShield ? '⚡ 覺醒斬殺！' : `⚡ ${pl.hero.superName}！`;
     if (subEl) {
-      if (hitMirrorShield) {
-        subEl.textContent = '⚠️ 鏡盾反彈警戒！';
-      } else if (isFullOverload) {
-        subEl.textContent = '破盾貫穿 · 一擊必殺！';
-      } else if (isSuperOnlyBoss) {
-        subEl.textContent = `超載 ${curOverload}/${overloadReq} · ${dmg} 傷害`;
-      } else {
-        subEl.textContent = `${pl.hero.superSub || '無視防禦破盾'} · ${dmg} 傷害`;
-      }
+      subEl.textContent = isFullOverload && !hitMirrorShield
+        ? '破盾貫穿 · 一擊必殺！'
+        : `${pl.hero.superSub || '無視防禦破盾'} · ${dmg} 傷害`;
     }
     if (sfxEl) {
       sfxEl.textContent = copy.cutinSfxAtk || '';
@@ -955,7 +933,7 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
     }
     const oppPt = getFighterAnchor(opp.side);
     triggerHitStop('#fde047', oppPt.x, oppPt.y - 10, 110, true);
-    applyDamage(opp, dmg, true, superCombo, isFullOverload ? '⚡ 滿載斬殺' : '');
+    applyDamage(opp, dmg, true, superCombo, isFullOverload ? '⚡ 一擊必殺' : '');
     updateAllHud();
     if (side === 1 && solo && !battle.ended && !solo.stageAdvancing && opp.hp > 0) {
       if (isSuperOnlyBoss) {
@@ -963,11 +941,6 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
         solo.mirrorJustBroke = false;
         if (rolledMirror) {
           solo.mirrorShieldHp = 1;
-          scheduleBattleTimer(() => {
-            if (ctx.battle && !ctx.battle.ended && ctx.battle.solo?.mirrorShieldHp > 0) {
-              spawnFloatText(2, '🪞 鏡盾展開！', '#38bdf8', -50);
-            }
-          }, 260, { key: 'boss-mirror-float' });
         }
         syncSoloQuizHeader();
       } else if (stageCfg?.boss) {
@@ -1047,7 +1020,6 @@ export function applyBossMirrorReflect(caster, boss, stageCfg, rawAttackDmg) {
     return 0;
   }
   const rate = Number(stageCfg?.mirrorReflectRate) || 1.4;
-  const pct = Math.round(rate * 100);
   const rawReflect = calcBossMirrorReflectDmg(caster.maxHp, rawAttackDmg, rate);
   // Non-lethal 1-HP clamp so mirror reflect never one-shots P1 or wastes 1-HP shield clutch
   const actual = Math.max(0, Math.min(rawReflect, caster.hp - 1));
@@ -1059,7 +1031,7 @@ export function applyBossMirrorReflect(caster, boss, stageCfg, rawAttackDmg) {
   spawnHurtVfx(caster.side, false, 3);
   spawnFloatText(
     caster.side,
-    actual > 0 ? `🪞 鏡盾 ${pct}% 反彈 -${actual}` : `🪞 鏡盾 ${pct}% 反彈！`,
+    actual > 0 ? `🪞 反彈 -${actual}` : '🪞 反彈！',
     '#38bdf8',
     -16
   );
@@ -1157,7 +1129,7 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfI
     target.hp = Math.max(0, target.hp - actual);
     SFX.hit(isSuper ? 10 : c);
     const dmgText = isSuper
-      ? `⚡ -${actual}!!!`
+      ? (critTag ? `${critTag} -${actual}!!!` : `⚡ -${actual}!!!`)
       : (critTag
         ? `${critTag} -${actual}!!`
         : (defPct >= 100 ? `👑 -${actual} 減傷`

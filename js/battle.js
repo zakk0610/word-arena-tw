@@ -450,7 +450,7 @@ function renderBattleLabels(setup) {
     const btn = $(id);
     if (!btn) return;
     btn.textContent = text;
-    btn.classList.remove('boss-immune', 'boss-purify', 'mirror-warn', 'overload-ready');
+    btn.classList.remove('overload-ready');
     btn.dataset.side = String(side);
     btn.dataset.mode = mode;
   });

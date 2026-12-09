@@ -325,7 +325,7 @@ test('Endless Boss archetypes: F5 standard, F10/20/30 guaranteed Mecha Dragon re
     assert.equal(cfg.isHiddenDragon, true, `F${floor} must guarantee Mecha Dragon`);
     assert.equal(cfg.heroId, 'zakk_mecha');
     assert.equal(cfg.mirrorChance, 0);
-    assert.equal(cfg.title, '暗蝕龍王降臨');
+    assert.equal(cfg.title, '機甲龍王降臨');
   }
 
   // F15/25/35 spawn 6-hero Void Bosses with super_only + 2/5 (40%) mirror shield & scaling reflect rate
@@ -341,7 +341,7 @@ test('Endless Boss archetypes: F5 standard, F10/20/30 guaranteed Mecha Dragon re
     assert.equal(cfg.mirrorChance, 0.40);
     assert.equal(cfg.mirrorReflectRate, expRate);
     assert.equal(calcEndlessMirrorReflectRate(f), expRate);
-    assert.equal(cfg.title, '噬能魔神降臨');
+    assert.equal(cfg.title, '魔神降臨');
   }
 
   // Overload requirement scales cleanly with ult_up blessings and floors at 5

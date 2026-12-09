@@ -18,7 +18,6 @@ import {
   generateEndlessFloor,
   applyEndlessFloorStats,
   calcEndlessOverloadReq,
-  calcReverseHealPurifyDmg,
   rollBossMirrorShield,
   saveState,
   getHeroStats,
@@ -37,8 +36,7 @@ import { getComboMeta, getSuperReq, handleAnswer, triggerSuperMove, onWrongOrTim
 export function syncSoloSuperButtons(battle = ctx.battle) {
   if (!battle || !battle.solo?.isEndless || battle.solo.isDrill) return;
   const p1 = battle.players?.[1];
-  const p2 = battle.players?.[2];
-  if (!p1 || !p2) return;
+  if (!p1) return;
   const atkBtn = $('btn-super-atk-p1');
   const healBtn = $('btn-super-heal-p1');
   const floorCfg = battle.solo.currentFloorCfg;
@@ -47,35 +45,14 @@ export function syncSoloSuperButtons(battle = ctx.battle) {
   const boostedUlt = Math.round(p1.stats.ult * p1.dmgMult * (1 + ultBonus));
 
   if (atkBtn) {
-    atkBtn.classList.remove('boss-immune', 'mirror-warn', 'overload-ready');
-    if (archetype === 'reverse_heal') {
-      atkBtn.textContent = '🚫 免疫 [Q]';
-      atkBtn.classList.add('boss-immune');
-    } else if (archetype === 'super_only') {
-      const req = calcEndlessOverloadReq(ultBonus);
-      const cur = Math.min(req, battle.solo.superOverload || 0);
-      if ((battle.solo.mirrorShieldHp || 0) > 0) {
-        atkBtn.textContent = '⚠️ 鏡盾反彈 [Q]';
-        atkBtn.classList.add('mirror-warn');
-      } else if (cur >= req) {
-        atkBtn.textContent = '⚡ 滿載斬殺 [Q]';
-        atkBtn.classList.add('overload-ready');
-      } else {
-        atkBtn.textContent = `⚡ ${p1.hero.superName} (${cur}/${req}) [Q]`;
-      }
-    } else {
-      atkBtn.textContent = `⚡ ${p1.hero.superName} ${boostedUlt}傷 [Q]`;
-    }
+    atkBtn.textContent = `⚡ ${p1.hero.superName} ${boostedUlt}傷 [Q]`;
+    const isOverloadReady = archetype === 'super_only'
+      && (battle.solo.mirrorShieldHp || 0) <= 0
+      && (battle.solo.superOverload || 0) >= calcEndlessOverloadReq(ultBonus);
+    atkBtn.classList.toggle('overload-ready', isOverloadReady);
   }
   if (healBtn) {
-    healBtn.classList.remove('boss-purify');
-    if (archetype === 'reverse_heal') {
-      const estPurify = calcReverseHealPurifyDmg(p2.maxHp, p1.stats.mag, battle.solo.blessings);
-      healBtn.textContent = `✨ 聖光淨化 ${estPurify}傷 [W/E]`;
-      healBtn.classList.add('boss-purify');
-    } else {
-      healBtn.textContent = `💚 補血 +${p1.stats.mag} [W/E]`;
-    }
+    healBtn.textContent = `💚 補血 +${p1.stats.mag} [W/E]`;
   }
 }
 
@@ -636,9 +613,7 @@ function formatEndlessEnemyBannerInfo(floorCfg, artStyle) {
   const prefix = artStyle === 'style2' ? mut.prefix2 : mut.prefix1;
   let traitHint;
   if (floorCfg.bossArchetype === 'reverse_heal') {
-    traitHint = '（補血淨化有效）';
-  } else if (floorCfg.bossArchetype === 'super_only') {
-    traitHint = '（必殺限定 · 小心鏡盾）';
+    traitHint = '';
   } else if (isDragon) {
     traitHint = '（隱藏降臨）';
   } else {

@@ -1,7 +1,7 @@
 /* ================= BATTLE SHUFFLE BAG & QUESTION RENDERING ================= */
 import { generateMathQuestion, generateClockQuestion, renderClockSvg } from './wordbanks.js';
 import { pickSmartDistractors, buildClozeQuestion } from './distractors.js';
-import { ctx, calcEndlessOverloadReq, getEffectiveTimeLimit, isAudioQuestion, isListenQType } from './state.js';
+import { ctx, getEffectiveTimeLimit, isAudioQuestion, isListenQType } from './state.js';
 import { SFX, speakWord, speakZh } from './audio.js';
 import { $, escapeHtml, shuffle } from './ui.js';
 
@@ -173,47 +173,20 @@ export function syncSoloQuizHeader() {
   const bossPill = $('boss-charge-p1');
 
   if (bossPill) {
-    bossPill.classList.remove('mirror-alert', 'purify-hint', 'overload-alert');
-    const stageCfg = isSolo
-      ? (battle.solo.isEndless ? battle.solo.currentFloorCfg : battle.solo.lineup[battle.solo.stageIdx])
-      : null;
-    const archetype = (isSolo && battle.solo.isEndless && !battle.solo.isDrill)
-      ? (stageCfg?.bossArchetype || null)
-      : null;
-    const hasMirror = !!(archetype === 'super_only' && (battle.solo.mirrorShieldHp || 0) > 0);
-    const overloadReq = archetype === 'super_only' ? calcEndlessOverloadReq(battle.solo.blessings?.ultBonus || 0) : 0;
-    const curOverload = archetype === 'super_only' ? Math.min(overloadReq, battle.solo.superOverload || 0) : 0;
-    const isFullOverloadReady = archetype === 'super_only' && curOverload >= overloadReq && !hasMirror;
     const showCharge = !!(isSolo && battle.solo.bossCharged);
-    const showArchetypeHint = archetype === 'reverse_heal' || archetype === 'super_only';
-    const showPill = hasMirror || isFullOverloadReady || showCharge || showArchetypeHint;
-    bossPill.classList.toggle('hidden', !showPill);
-    if (hasMirror) {
-      const pct = Math.round((stageCfg?.mirrorReflectRate || 1.4) * 100);
-      bossPill.classList.add('mirror-alert');
-      bossPill.textContent = `🪞 鏡盾 ${pct}% · 答對敲碎！`;
-    } else if (isFullOverloadReady) {
-      bossPill.classList.add('overload-alert');
-      bossPill.textContent = '⚡ 滿載完成！按必殺一刀斬殺';
-    } else if (showCharge) {
+    bossPill.classList.toggle('hidden', !showCharge);
+    if (showCharge) {
+      const stageCfg = battle.solo.isEndless ? battle.solo.currentFloorCfg : battle.solo.lineup[battle.solo.stageIdx];
       const isCyber = battle.artStyle === 'style2';
-      if (archetype === 'reverse_heal') {
-        bossPill.textContent = isCyber ? '⚡ 機神蓄力 · 答對 +2 能量！' : '⚡ 龍王蓄力 · 答對 +2 能量！';
-      } else if (archetype === 'super_only') {
-        bossPill.textContent = '⚡ 魔王蓄力 · 答對斷招 +2 能量！';
-      } else if (stageCfg?.boss) {
-        bossPill.textContent = '⚡ 魔王蓄力 · 答對斷招！';
+      if (stageCfg?.boss) {
+        bossPill.textContent = stageCfg.isHiddenDragon
+          ? (isCyber ? '⚡ 機神蓄力 · 答對斷招！' : '⚡ 龍王蓄力 · 答對斷招！')
+          : '⚡ 魔王蓄力 · 答對斷招！';
       } else {
         const mut = stageCfg?.mutation;
         const prefix = mut ? (isCyber ? mut.prefix2 : mut.prefix1) : (isCyber ? '超載' : '雷煞');
         bossPill.textContent = `⚡ ${prefix}蓄力 · 答對斷招！`;
       }
-    } else if (archetype === 'reverse_heal') {
-      bossPill.classList.add('purify-hint');
-      bossPill.textContent = '✨ 弱點：滿能量按補血淨化';
-    } else if (archetype === 'super_only') {
-      bossPill.classList.add('overload-alert');
-      bossPill.textContent = `⚡ 必殺超載 ${curOverload}/${overloadReq} · 限必殺，答對集滿`;
     }
   }
   if (hintBtn) {

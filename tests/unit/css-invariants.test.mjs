@@ -492,20 +492,21 @@ test('Desktop large-screen performance invariants: VFX canvas width cap, idle cl
   }
 });
 
-test('Endless Boss archetype CSS & VFX invariants: dynamic super buttons, boss pill variants, zero-shadowBlur persistent mirror shield, and VFX helpers', async () => {
+test('Endless Boss archetype CSS & VFX invariants: subtle overload glow, zero spoiler classes, zero-shadowBlur persistent mirror shield, and VFX helpers', async () => {
   const ui = stripComments(readCss('battle-ui.css'));
+  const shonen = stripComments(readCss('theme-shonen.css'));
   const vfxSrc = fs.readFileSync(path.join(ROOT, 'js', 'vfx.js'), 'utf8');
 
-  for (const cls of [
-    '.super-trigger.boss-immune',
-    '.super-trigger.boss-purify',
-    '.super-trigger.mirror-warn',
-    '.super-trigger.overload-ready',
-    '.boss-charge-pill.mirror-alert',
-    '.boss-charge-pill.purify-hint',
-    '.boss-charge-pill.overload-alert'
-  ]) {
-    assert.ok(ui.includes(cls), `battle-ui.css must style ${cls}`);
+  const overloadMatch = ui.match(/\.super-trigger\.overload-ready\s*\{([^}]+)\}/);
+  assert.ok(overloadMatch, 'battle-ui.css must style .super-trigger.overload-ready');
+  assert.match(overloadMatch[1], /border\s*:\s*3px\s+solid\s+#ffffff/i, '.overload-ready must use high-contrast white border');
+  assert.match(overloadMatch[1], /superPulse\s+0\.55s/i, '.overload-ready must accelerate pulse for unmistakable visual cue');
+  const shonenOverloadMatch = shonen.match(/body\.style-shonen\s+\.super-trigger\.p1\.overload-ready\s*\{([^}]+)\}/);
+  assert.ok(shonenOverloadMatch, 'theme-shonen.css must define body.style-shonen .super-trigger.p1.overload-ready to beat .super-trigger.p1 specificity');
+  assert.match(shonenOverloadMatch[1], /background\s*:\s*linear-gradient\([^;]*#fef08a/i, 'Style 1 .overload-ready must override dark-red p1 background with gold gradient');
+  assert.match(shonenOverloadMatch[1], /superPulse\s+0\.55s/i, 'Style 1 .overload-ready must restore superPulse 0.55s animation');
+  for (const removedCls of ['.super-trigger.boss-immune', '.super-trigger.boss-purify', '.super-trigger.mirror-warn']) {
+    assert.equal(ui.includes(removedCls), false, `battle-ui.css should not retain spoiler class ${removedCls}`);
   }
   assert.match(vfxSrc, /hasPersistentMirror[\s\S]{0,160}hasActiveVfx\s*=\s*hasPersistentMirror/, 'js/vfx.js must include hasPersistentMirror in hasActiveVfx so idle-skip never hides Mirror Shield');
   const mirrorBlock = vfxSrc.slice(vfxSrc.indexOf('if (hasPersistentMirror)'), vfxSrc.indexOf('// 1. Complex Shonen Manga VFX Effects'));

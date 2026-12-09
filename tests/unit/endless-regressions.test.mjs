@@ -26,6 +26,7 @@ import {
 import { HEROES, getHero } from '../../js/heroes.js';
 import { STAGE_THEMES, getStageTheme } from '../../js/stages.js';
 import { SFX, cancelSpeech } from '../../js/audio.js';
+import { vfxFloats } from '../../js/vfx.js';
 import { DEFAULT_WORDBANKS } from '../../js/wordbanks.js';
 import {
   createPlayerState,
@@ -974,11 +975,10 @@ test('F10 reverse_heal Mecha Dragon Boss: normal attacks absorb 0, Attack Super 
 
     updateAllHud();
     syncSoloQuizHeader();
-    assert.equal(el('btn-super-atk-p1').textContent, '🚫 免疫 [Q]');
-    assert.equal(el('btn-super-atk-p1').classList.contains('boss-immune'), true);
-    assert.match(el('btn-super-heal-p1').textContent, /^✨ 聖光淨化 \d+傷 \[W\/E\]$/);
-    assert.equal(el('btn-super-heal-p1').classList.contains('boss-purify'), true);
-    assert.equal(el('boss-charge-p1').textContent, '✨ 弱點：滿能量按補血淨化');
+    // Spoiler-free discovery invariant: super buttons stay standard & boss pill stays hidden until Boss charges
+    assert.doesNotMatch(el('btn-super-atk-p1').textContent, /免疫/);
+    assert.doesNotMatch(el('btn-super-heal-p1').textContent, /淨化/);
+    assert.equal(el('boss-charge-p1').classList.contains('hidden'), true, 'F10 must not spoil weakness in boss pill');
 
     // Normal answer deals 0 damage to Boss while charging energy & combo
     const startBossHp = p2.hp;
@@ -998,6 +998,7 @@ test('F10 reverse_heal Mecha Dragon Boss: normal attacks absorb 0, Attack Super 
     assert.equal(p1.hp, startP1Hp, 'Immune Attack Super must not trigger Boss recoil');
 
     // Heal Super heals P1 and deals Purify damage (piercing 1-HP shield on lethal hit)
+    vfxFloats.length = 0;
     p1.hp = Math.round(p1.maxHp * 0.5);
     p1.energy = 3;
     assert.equal(triggerSuperMove(1, 'heal'), true);
@@ -1005,6 +1006,7 @@ test('F10 reverse_heal Mecha Dragon Boss: normal attacks absorb 0, Attack Super 
     assert.ok(p1.hp > Math.round(p1.maxHp * 0.5), 'Purify Heal must still heal P1');
     assert.ok(p2.hp < startBossHp, 'Purify Heal must damage reverse_heal Boss');
     assert.ok(startBossHp - p2.hp >= Math.round(p2.maxHp * 0.28), 'Purify damage must respect 28% Boss maxHp floor');
+    assert.ok(vfxFloats.some(f => /✨ 逆轉重創 -\d+!!!/.test(f.text)), 'Purify Heal must render ✨ 逆轉重創 float text even when isSuper=true');
 
     // Lethal Purify pierces Boss 1-HP shield cleanly
     p2.hp = 500;
@@ -1024,7 +1026,7 @@ test('F15/F25 super_only Boss: normal shatters mirror shield, heals damaged Boss
     assert.equal(cfg.mirrorChance, 0.40);
     assert.equal(cfg.mirrorReflectRate, 1.4);
 
-    // 1) Active Mirror Shield UI warning + normal attack shatters shield with 0 reflect & 0 Boss heal
+    // 1) Active Mirror Shield stays spoiler-free in text (pure visual VFX) + normal attack shatters shield with 0 reflect & 0 Boss heal
     battle.solo.mirrorShieldHp = 1;
     battle.solo.mirrorJustBroke = false;
     battle.solo.superOverload = 0;
@@ -1032,9 +1034,8 @@ test('F15/F25 super_only Boss: normal shatters mirror shield, heals damaged Boss
     const p1StartHp = p1.hp;
     updateAllHud();
     syncSoloQuizHeader();
-    assert.equal(el('btn-super-atk-p1').textContent, '⚠️ 鏡盾反彈 [Q]');
-    assert.equal(el('btn-super-atk-p1').classList.contains('mirror-warn'), true);
-    assert.equal(el('boss-charge-p1').textContent, '🪞 鏡盾 140% · 答對敲碎！');
+    assert.doesNotMatch(el('btn-super-atk-p1').textContent, /鏡盾|反彈|超載/);
+    assert.equal(el('boss-charge-p1').classList.contains('hidden'), true, 'Mirror Shield must rely on visual VFX without spoiling text rules');
 
     p1.currentQ = { word: TEST_WORDS[0], choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
     handleAnswer(1, 0, null);
@@ -1077,7 +1078,8 @@ test('F15/F25 super_only Boss: normal shatters mirror shield, heals damaged Boss
     assert.equal(p1.hp, 1, 'Mirror Shield reflect must clamp at 1 HP (non-lethal)');
     assert.equal(p1.shield, true, 'Non-lethal Mirror Shield reflect must not consume 1-HP shield clutch');
 
-    // 5) Full Overload (8/8, no mirror) shows overload-ready and one-shots full-HP Boss piercing 1-HP shield!
+    // 5) Full Overload (8/8, no mirror) adds subtle visual glow without spoiling text and one-shots full-HP Boss piercing 1-HP shield!
+    vfxFloats.length = 0;
     battle.solo.superOverload = 8;
     battle.solo.mirrorShieldHp = 0;
     p2.hp = p2.maxHp;
@@ -1086,13 +1088,13 @@ test('F15/F25 super_only Boss: normal shatters mirror shield, heals damaged Boss
     p1.energy = 3;
     updateAllHud();
     syncSoloQuizHeader();
-    assert.equal(el('btn-super-atk-p1').textContent, '⚡ 滿載斬殺 [Q]');
+    assert.doesNotMatch(el('btn-super-atk-p1').textContent, /滿載|斬殺/);
     assert.equal(el('btn-super-atk-p1').classList.contains('overload-ready'), true);
-    assert.equal(el('boss-charge-p1').textContent, '⚡ 滿載完成！按必殺一刀斬殺');
 
     assert.equal(triggerSuperMove(1, 'attack'), true);
     advance(1500);
     assert.equal(p2.hp, 0, 'Full Overload Super must one-shot full-HP super_only Boss piercing 1-HP shield');
+    assert.ok(vfxFloats.some(f => /⚡ 一擊必殺 -\d+!!!/.test(f.text)), 'Full Overload Super must render ⚡ 一擊必殺 float text');
     assert.equal(battle.solo.stageAdvancing, true);
 
     // Sanity check direct helper at 1 HP
@@ -1101,6 +1103,12 @@ test('F15/F25 super_only Boss: normal shatters mirror shield, heals damaged Boss
     p1.hp = 1;
     assert.equal(applyBossMirrorReflect(p1, p2, cfg, 500), 0);
   });
+
+  // Public player-facing docs must not spoil high-floor Boss solutions
+  for (const rel of ['README.md', 'docs/word_arena_teaching_proposal.md']) {
+    const docText = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    assert.equal(/補血淨化|聖光淨化|噬能鏡盾|敲盾集滿|按補血發動/.test(docText), false, `${rel} must not spoil hidden high-floor Boss mechanics`);
+  }
 
   // 6) Fast-key [Q] pressed 20ms after Q8 (before impactDelay finishes) must read shattered shield + 8/8 overload and one-shot cleanly
   withBattleHarness({ playMode: 'endless', floor: 15 }, ({ battle, p1, p2, advance }) => {
