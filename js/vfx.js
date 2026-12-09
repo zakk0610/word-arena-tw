@@ -3,7 +3,7 @@ import { ctx as appCtx } from './state.js';
 
 const $ = (id) => document.getElementById(id);
 
-export const MAX_VFX_PARTICLES = 200;
+export const MAX_VFX_PARTICLES = 120;
 export const MAX_VFX_EFFECTS = 36;
 export const vfxEffects = [];
 export const vfxParticles = [];
@@ -57,7 +57,7 @@ export function isVfxRunning() {
 }
 
 /* ================= CANVAS VFX ENGINE (SHONEN MANGA EDITION) ================= */
-export const MAX_VFX_CANVAS_W = 1440;
+export const MAX_VFX_CANVAS_W = 960;
 
 export function resizeVfxCanvas() {
   const canvas = $('vfx-canvas');
@@ -95,7 +95,7 @@ export function spawnHurtVfx(targetSide, isSuper = false, combo = 1) {
     edge: (isSuper || c >= 10) ? '#ef4444' : (c >= 4 ? '#f59e0b' : '#fb923c'),
     rot: Math.random() * Math.PI,
     life: 1.0,
-    decay: isSuper ? 0.045 : Math.max(0.048, 0.08 - Math.min(c, 10) * 0.003)
+    decay: isSuper ? 0.045 : Math.max(0.055, 0.08 - Math.min(c, 10) * 0.0025)
   });
   // 擴散衝擊震波環
   vfxEffects.push({
@@ -106,7 +106,7 @@ export function spawnHurtVfx(targetSide, isSuper = false, combo = 1) {
     color: (isSuper || c >= 4) ? '#fde047' : '#ffffff',
     lineW: isSuper ? 8 : Math.min(9, 3.5 + c * 0.55),
     life: 1.0,
-    decay: isSuper ? 0.048 : Math.max(0.048, 0.078 - Math.min(c, 10) * 0.0025)
+    decay: isSuper ? 0.048 : Math.max(0.055, 0.078 - Math.min(c, 10) * 0.002)
   });
   // 高連擊追加第二圈破界震波與交叉斬擊！
   if (!isSuper && c >= 6) {
@@ -118,7 +118,7 @@ export function spawnHurtVfx(targetSide, isSuper = false, combo = 1) {
       color: c >= 10 ? '#fef08a' : '#ffffff',
       edge: c >= 10 ? '#ec4899' : '#f97316',
       life: 0.95,
-      decay: 0.042
+      decay: 0.052
     });
   }
   if (!isSuper && c >= 10) {
@@ -130,11 +130,11 @@ export function spawnHurtVfx(targetSide, isSuper = false, combo = 1) {
       color: '#f472b6',
       lineW: 7,
       life: 1.0,
-      decay: 0.04
+      decay: 0.052
     });
   }
   // 速度感飛散火花（隨連擊遞增數量、速度與星形粒子）
-  const sparks = isSuper ? 36 : Math.min(54, 12 + c * 4);
+  const sparks = isSuper ? 30 : Math.min(28, 10 + c * 2);
   for (let i = 0; i < sparks; i++) {
     const angle = Math.random() * Math.PI * 2;
     const speed = (isSuper ? 6.8 : (3.6 + Math.min(c, 10) * 0.36)) * (0.45 + Math.random());
@@ -147,7 +147,7 @@ export function spawnHurtVfx(targetSide, isSuper = false, combo = 1) {
       color: (c >= 10 && i % 4 === 0) ? '#f472b6' : (i % 3 === 0 ? '#ffffff' : (i % 3 === 1 ? '#fef08a' : '#f97316')),
       shape: (c >= 6 && i % 4 === 0) ? 'star5' : ((c >= 3 && i % 3 === 0) ? 'cross' : 'streak'),
       gravity: 0.14,
-      life: 1.0 + Math.min(c, 10) * 0.025
+      life: 1.0 + Math.min(c, 10) * 0.02
     });
   }
   enforceVfxCaps();
@@ -334,28 +334,22 @@ export function spawnAttackVfx(fromSide, color, accent, isSuper, heroVfxType = n
       decay: 0.068
     });
 
-    // 4+ 連擊追加高光閃屏與沖天光柱；5+ 連擊漫畫速度線；6+ 連擊狂雷加乘！
-    if (c >= 4) {
-      vfxEffects.push({
-        type: 'screenFlash',
-        x: end.x, y: end.y - 8,
-        color: beamColor, maxAlpha: c >= 10 ? 0.34 : 0.2,
-        life: 1.0, decay: 0.13
-      });
-    }
+    // 5+ 連擊漫畫速度線；6+ 連擊狂雷加乘；8+ 連擊沖天光柱（全畫布 screenFlash 保留給必殺技）
     if (c >= 5) {
       vfxEffects.push({
         type: 'speedLines',
         color: c >= 10 ? '#fde047' : accent,
-        life: c >= 10 ? 0.95 : 0.68,
-        decay: c >= 10 ? 0.032 : 0.048
+        life: c >= 10 ? 0.8 : 0.6,
+        decay: c >= 10 ? 0.065 : 0.075
       });
+    }
+    if (c >= 8) {
       vfxEffects.push({
         type: 'impactPillar',
         x: end.x, y: end.y,
-        width: 36 + Math.min(c, 10) * 5,
+        width: 34 + Math.min(c, 10) * 4,
         color: beamColor, accent: '#fef08a',
-        life: 1.0, decay: 0.065
+        life: 0.9, decay: 0.09
       });
     }
     if (c >= 6) {
@@ -367,12 +361,12 @@ export function spawnAttackVfx(fromSide, color, accent, isSuper, heroVfxType = n
         y2: end.y - 8,
         color: '#ffffff',
         glow: c >= 10 ? '#ec4899' : beamColor,
-        life: 0.95,
-        decay: 0.06
+        life: 0.9,
+        decay: 0.075
       });
     }
 
-    const pCount = Math.min(48, 16 + c * 3);
+    const pCount = Math.min(24, 12 + c * 2);
     for (let i = 0; i < pCount; i++) {
       const angle = Math.random() * Math.PI * 2;
       const speed = (3.2 + Math.min(c, 10) * 0.38) * (0.4 + Math.random());
@@ -385,7 +379,7 @@ export function spawnAttackVfx(fromSide, color, accent, isSuper, heroVfxType = n
         color: (c >= 10 && i % 3 === 0) ? '#fef08a' : (i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? beamColor : beamAccent)),
         shape: (vfxType === 'ice' && i % 2 === 0) ? 'diamond' : ((c >= 5 || vfxType === 'star') && i % 3 === 0 ? 'star5' : 'streak'),
         gravity: 0.12,
-        life: 1.05
+        life: 1.0
       });
     }
     enforceVfxCaps();
@@ -993,25 +987,23 @@ export function startVfxLoop() {
       if (theme === 'ai-hard' && !b.ended) {
         const p2Pt = getFighterAnchor(2);
         // Continuous rising crimson-violet-gold fighting spirit flames around the Demon King
-        if (crossed(4) && vfxParticles.length < 150) {
+        if (crossed(8) && vfxParticles.length < 90) {
           const auraColors = ['#ef4444', '#dc2626', '#a855f7', '#f97316', '#fef08a'];
-          for (let k = 0; k < 2; k++) {
-            const spread = (Math.random() - 0.5) * 98;
-            vfxParticles.push({
-              x: p2Pt.x + spread,
-              y: p2Pt.y + 34 + (Math.random() - 0.5) * 18,
-              vx: -spread * 0.012 + (Math.random() - 0.5) * 0.7,
-              vy: -(2.8 + Math.random() * 3.8),
-              r: 4.5 + Math.random() * 4.5,
-              color: auraColors[Math.floor(Math.random() * auraColors.length)],
-              shape: Math.random() < 0.65 ? 'streak' : 'circle',
-              gravity: -0.05,
-              life: 0.95
-            });
-          }
+          const spread = (Math.random() - 0.5) * 98;
+          vfxParticles.push({
+            x: p2Pt.x + spread,
+            y: p2Pt.y + 34 + (Math.random() - 0.5) * 18,
+            vx: -spread * 0.012 + (Math.random() - 0.5) * 0.7,
+            vy: -(2.8 + Math.random() * 3.8),
+            r: 4.5 + Math.random() * 4.5,
+            color: auraColors[Math.floor(Math.random() * auraColors.length)],
+            shape: Math.random() < 0.65 ? 'streak' : 'circle',
+            gravity: -0.05,
+            life: 0.9
+          });
         }
         // Sporadic crackling crimson-purple Demon King Ki Lightning arcs around P2
-        if (crossed(22)) {
+        if (crossed(36)) {
           const a1 = Math.random() * Math.PI * 2;
           const a2 = a1 + (Math.random() * 1.4 + 0.6) * (Math.random() < 0.5 ? 1 : -1);
           const rad1 = 36 + Math.random() * 32;
@@ -1024,12 +1016,12 @@ export function startVfxLoop() {
             y2: p2Pt.y - 12 + Math.sin(a2) * rad2 * 1.15,
             color: Math.random() < 0.5 ? '#fef08a' : '#f0abfc',
             glow: Math.random() < 0.5 ? '#dc2626' : '#9333ea',
-            life: 0.72,
-            decay: 0.11
+            life: 0.68,
+            decay: 0.12
           });
         }
         // Rising volcanic embers across the Demon Citadel stage
-        if (crossed(12) && vfxParticles.length < 150) {
+        if (crossed(18) && vfxParticles.length < 90) {
           vfxParticles.push({
             x: Math.random() * canvas.width,
             y: canvas.height + 6,
@@ -1039,10 +1031,10 @@ export function startVfxLoop() {
             color: Math.random() < 0.5 ? '#fb923c' : '#fde047',
             shape: 'circle',
             gravity: -0.01,
-            life: 1.35
+            life: 1.25
           });
         }
-      } else if (theme === 'ai-normal' && crossed(10) && vfxParticles.length < 140) {
+      } else if (theme === 'ai-normal' && crossed(12) && vfxParticles.length < 90) {
         // Warm golden sunset light motes
         vfxParticles.push({
           x: Math.random() * canvas.width,
@@ -1055,7 +1047,7 @@ export function startVfxLoop() {
           gravity: 0,
           life: 1.3
         });
-      } else if (theme === 'ai-easy' && crossed(12) && vfxParticles.length < 140) {
+      } else if (theme === 'ai-easy' && crossed(14) && vfxParticles.length < 90) {
         // Breezy emerald meadow sparkles
         vfxParticles.push({
           x: -8,
@@ -1071,7 +1063,7 @@ export function startVfxLoop() {
       }
 
       // Stage 3 重傷瀕死（HP <= 30%）角色持續冒出白色喘氣蒸氣與燃魂火花
-      if (!b.ended && crossed(8) && vfxParticles.length < 185) {
+      if (!b.ended && crossed(10) && vfxParticles.length < 105) {
         [1, 2].forEach(side => {
           const pl = b.players[side];
           if (pl && pl.hp > 0 && pl.hpStage === 3) {
@@ -1165,15 +1157,22 @@ export function startVfxLoop() {
         const cx = canvas.width * 0.5;
         const cy = canvas.height * 0.54;
         const maxR = Math.hypot(cx, cy) * 1.15;
+        const spin = (1 - alpha) * 0.65;
         ctx.globalAlpha = alpha * 0.48;
         ctx.strokeStyle = e.color || '#fef08a';
-        for (let k = 0; k < 34; k++) {
-          const a = (k / 34) * Math.PI * 2 + (1 - alpha) * 0.65;
-          const inner = maxR * (0.34 + (k % 3) * 0.08);
-          ctx.lineWidth = (k % 4 === 0 ? 4 : 2);
+        // Batched into 2 stroke() calls (thick 4px + thin 2px) instead of 34 per frame
+        for (const isThick of [true, false]) {
+          ctx.lineWidth = isThick ? 4 : 2;
           ctx.beginPath();
-          ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
-          ctx.lineTo(cx + Math.cos(a) * maxR, cy + Math.sin(a) * maxR);
+          for (let k = 0; k < 34; k++) {
+            if ((k % 4 === 0) !== isThick) continue;
+            const a = (k / 34) * Math.PI * 2 + spin;
+            const cosA = Math.cos(a);
+            const sinA = Math.sin(a);
+            const inner = maxR * (0.34 + (k % 3) * 0.08);
+            ctx.moveTo(cx + cosA * inner, cy + sinA * inner);
+            ctx.lineTo(cx + cosA * maxR, cy + sinA * maxR);
+          }
           ctx.stroke();
         }
       } else if (e.type === 'starburst') {
@@ -1486,21 +1485,16 @@ export function startVfxLoop() {
           ctx.stroke();
         }
       } else if (e.type === 'screenFlash') {
-        // 動漫命中瞬間高光閃屏（短促有力不刺眼）
-        ctx.globalAlpha = alpha * (e.maxAlpha || 0.28);
-        const rg = ctx.createRadialGradient(
-          e.x || canvas.width * 0.5,
-          e.y || canvas.height * 0.5,
-          10,
-          e.x || canvas.width * 0.5,
-          e.y || canvas.height * 0.5,
-          Math.max(canvas.width, canvas.height) * 0.85
-        );
-        rg.addColorStop(0, '#ffffff');
-        rg.addColorStop(0.35, e.color || '#fde047');
-        rg.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = rg;
+        // 動漫命中瞬間高光閃屏（純色矩形＋核心白光，免去每幀全畫布徑向漸層重繪）
+        const flashAlpha = alpha * (e.maxAlpha || 0.28);
+        ctx.globalAlpha = flashAlpha * 0.55;
+        ctx.fillStyle = e.color || '#fde047';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.globalAlpha = flashAlpha * 0.72;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(e.x || canvas.width * 0.5, e.y || canvas.height * 0.5, Math.max(canvas.width, canvas.height) * 0.22, 0, Math.PI * 2);
+        ctx.fill();
       } else if (e.type === 'crescentSlash') {
         // 飛翔月牙劍氣／烈焰氣斬波（超帥動漫斬擊弧）
         e.progress = Math.min(1, (e.progress || 0) + (e.speed || 0.14) * step);

@@ -935,28 +935,23 @@ body.daylight .res-combo-badge.tier-5 {
   font-style: italic;
   line-height: 1;
   letter-spacing: 0.08em;
+  paint-order: stroke fill;
   user-select: none;
 }
 
 .countdown-stage.phase-ready .countdown-word {
   font-size: clamp(54px, 11vw, 108px);
-  background: linear-gradient(180deg, #ffffff 0%, #bae6fd 45%, #38bdf8 82%, #facc15 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #e0f2fe;
   -webkit-text-stroke: 2.5px #0f172a;
-  filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.95)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.72));
+  text-shadow: 0 4px 0 #0f172a, 0 0 14px rgba(56, 189, 248, 0.92);
   animation: readySlam 0.88s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .countdown-stage.phase-go .countdown-word {
   font-size: clamp(68px, 14vw, 136px);
-  background: linear-gradient(180deg, #ffffff 0%, #fef08a 38%, #f59e0b 75%, #ef4444 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #fef08a;
   -webkit-text-stroke: 3px #111827;
-  filter: drop-shadow(0 0 26px rgba(250, 204, 21, 0.98)) drop-shadow(0 0 54px rgba(249, 115, 22, 0.85));
+  text-shadow: 0 5px 0 #111827, 0 0 18px rgba(249, 115, 22, 0.92);
   animation: goBurst 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 

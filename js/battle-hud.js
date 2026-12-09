@@ -45,14 +45,16 @@ export function syncSoloSuperButtons(battle = ctx.battle) {
   const boostedUlt = Math.round(p1.stats.ult * p1.dmgMult * (1 + ultBonus));
 
   if (atkBtn) {
-    atkBtn.textContent = `⚡ ${p1.hero.superName} ${boostedUlt}傷 [Q]`;
+    const atkTxt = `⚡ ${p1.hero.superName} ${boostedUlt}傷 [Q]`;
+    if (atkBtn.textContent !== atkTxt) atkBtn.textContent = atkTxt;
     const isOverloadReady = archetype === 'super_only'
       && (battle.solo.mirrorShieldHp || 0) <= 0
       && (battle.solo.superOverload || 0) >= calcEndlessOverloadReq(ultBonus);
     atkBtn.classList.toggle('overload-ready', isOverloadReady);
   }
   if (healBtn) {
-    healBtn.textContent = `💚 補血 +${p1.stats.mag} [W/E]`;
+    const healTxt = `💚 補血 +${p1.stats.mag} [W/E]`;
+    if (healBtn.textContent !== healTxt) healBtn.textContent = healTxt;
   }
 }
 

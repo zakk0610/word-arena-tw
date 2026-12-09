@@ -538,3 +538,61 @@ test('Endless Boss archetype CSS & VFX invariants: subtle overload glow, zero sp
   }
 });
 
+test('F20 high-combo & transition performance invariants: canvas width <= 960, batched speedLines, zero screenFlash gradient, Super-only .super-active, zero countdown/mut drop-shadow & arena-scene filter', async () => {
+  const anim = stripComments(readCss('battle-animations.css'));
+  const arena = stripComments(readCss('battle-arena.css'));
+  const vfxSrc = fs.readFileSync(path.join(ROOT, 'js', 'vfx.js'), 'utf8');
+  const combatSrc = fs.readFileSync(path.join(ROOT, 'js', 'battle-combat.js'), 'utf8');
+  const vfxMod = await import('../../js/vfx.js');
+
+  assert.ok(vfxMod.MAX_VFX_CANVAS_W <= 960, `MAX_VFX_CANVAS_W (${vfxMod.MAX_VFX_CANVAS_W}) must stay <= 960 to avoid large-desktop/Retina Skia commit stalls`);
+  assert.ok(vfxMod.MAX_VFX_PARTICLES <= 130, `MAX_VFX_PARTICLES (${vfxMod.MAX_VFX_PARTICLES}) must stay <= 130 for smooth high-combo F20 frames`);
+
+  // .super-active CSS conic mask must only toggle on isSuper, never every normal combo >= 6 hit
+  assert.match(combatSrc, /if\s*\(\s*stage\s*&&\s*isSuper\s*\)\s*\{\s*stage\.classList\.add\('super-active'\)/, 'battle-combat.js must restrict .super-active to isSuper only');
+  assert.equal(/stage\s*&&\s*\(\s*isSuper\s*\|\|\s*c\s*>=/.test(combatSrc), false, 'battle-combat.js must not toggle .super-active on normal high-combo attacks');
+
+  // speedLines must batch strokes by lineWidth instead of calling stroke() inside the 34-line loop
+  const speedBlock = vfxSrc.slice(vfxSrc.indexOf("if (e.type === 'speedLines')"), vfxSrc.indexOf("} else if (e.type === 'starburst')"));
+  assert.ok(speedBlock.length > 40, 'js/vfx.js must contain speedLines renderer');
+  assert.match(speedBlock, /for\s*\(\s*const\s+isThick\s+of\s+\[true,\s*false\]\s*\)/, 'speedLines must batch strokes into 2 lineWidth passes');
+
+  // screenFlash must not allocate createRadialGradient every frame
+  const flashBlock = vfxSrc.slice(vfxSrc.indexOf("} else if (e.type === 'screenFlash')"), vfxSrc.indexOf("} else if (e.type === 'crescentSlash')"));
+  assert.ok(flashBlock.length > 40, 'js/vfx.js must contain screenFlash renderer');
+  assert.equal(/createRadialGradient/.test(flashBlock), false, 'screenFlash must not call createRadialGradient every frame');
+
+  // Normal high-combo attack must not emit full-canvas screenFlash
+  const prevDoc = globalThis.document;
+  globalThis.document = { getElementById: () => null };
+  try {
+    vfxMod.clearVfx();
+    vfxMod.spawnAttackVfx(1, '#ef4444', '#facc15', false, 'fire', 20);
+    assert.equal(vfxMod.vfxEffects.some(e => e.type === 'screenFlash'), false, 'Normal high-combo spawnAttackVfx must not spawn full-canvas screenFlash');
+    assert.ok(vfxMod.vfxParticles.length <= 28, `Normal combo=20 attack should cap particles <= 28, got ${vfxMod.vfxParticles.length}`);
+    vfxMod.clearVfx();
+  } finally {
+    globalThis.document = prevDoc;
+  }
+
+  // .countdown-word must use text-shadow instead of 54px filter: drop-shadow
+  for (const phase of ['phase-ready', 'phase-go']) {
+    const m = anim.match(new RegExp(`\\.countdown-stage\\.${phase}\\s+\\.countdown-word\\s*\\{([^}]+)\\}`));
+    assert.ok(m, `battle-animations.css must style .countdown-stage.${phase} .countdown-word`);
+    assert.equal(/filter\s*:[^;]*drop-shadow/i.test(m[1]), false, `.countdown-stage.${phase} .countdown-word must not use expensive filter: drop-shadow`);
+  }
+
+  // .arena-scene must not transition CSS filter or apply full-scene filter on .endless-deep-*
+  assert.equal(/\.arena-scene\s*\{[^}]*transition\s*:[^;]*filter/i.test(arena), false, 'battle-arena.css must not animate .arena-scene filter');
+  assert.equal(/\.arena-stage\.endless-deep-[12]\s+\.arena-scene\s*\{[^}]*filter\s*:/i.test(arena), false, 'battle-arena.css must not apply full-scene filter on .endless-deep-1/2 .arena-scene');
+
+  // .mut-* SVG images must keep tint filters without trailing Gaussian drop-shadow()
+  const mutRe = /\.fighter-wrap\.mut-[a-z]+\s+\.hero-manga-svg\s+image\s*\{([^}]+)\}/g;
+  const mutMatches = [...arena.matchAll(mutRe)];
+  assert.equal(mutMatches.length, 7, 'battle-arena.css must define all 7 .mut-* image tint rules');
+  for (const m of mutMatches) {
+    assert.equal(/drop-shadow\(/i.test(m[1]), false, `battle-arena.css .mut-* image rule must omit trailing drop-shadow(): ${m[0]}`);
+  }
+});
+
+

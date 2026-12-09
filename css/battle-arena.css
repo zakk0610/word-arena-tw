@@ -585,40 +585,30 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
 }
 
 /* ===== ♾️ 無限闖關 3 層零資產魔化異變視覺系統 (Zero-Asset CG Mutation System) ===== */
-.arena-scene {
-  transition: filter 0.6s ease;
-}
-
-.arena-stage.endless-deep-1 .arena-scene {
-  filter: hue-rotate(-14deg) saturate(1.16) brightness(0.86) contrast(1.06);
-}
 .arena-stage.endless-deep-1 .arena-scene::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(49, 46, 129, 0.28) 0%, rgba(124, 45, 18, 0.16) 58%, rgba(15, 23, 42, 0.24) 100%);
+  background: linear-gradient(180deg, rgba(49, 46, 129, 0.36) 0%, rgba(124, 45, 18, 0.22) 58%, rgba(15, 23, 42, 0.34) 100%);
 }
 
-.arena-stage.endless-deep-2 .arena-scene {
-  filter: hue-rotate(-34deg) saturate(1.38) brightness(0.76) contrast(1.14);
-}
 .arena-stage.endless-deep-2 .arena-scene::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 18%, rgba(220, 38, 38, 0.34) 0%, rgba(88, 28, 135, 0.28) 54%, rgba(9, 4, 20, 0.42) 100%);
+  background: radial-gradient(ellipse at 50% 18%, rgba(220, 38, 38, 0.42) 0%, rgba(88, 28, 135, 0.36) 54%, rgba(9, 4, 20, 0.52) 100%);
 }
 
-/* 7 大魔化異變色票變數與 WebP 精靈圖濾鏡（僅套用 .hero-manga-svg image，確保雙風格 Stand/DMG/KO 一致且清晰） */
+/* 7 大魔化異變色票變數與 WebP 精靈圖濾鏡（僅套用色調濾鏡，省略昂貴高斯 drop-shadow，由背景鬥氣與腳底光環承擔發光） */
 .fighter-wrap.mut-demon {
   --mut-main: #e11d48;
   --mut-glow: rgba(190, 24, 93, 0.76);
   --mut-mid: rgba(126, 34, 206, 0.42);
 }
 .fighter-wrap.mut-demon .hero-manga-svg image {
-  filter: sepia(0.84) hue-rotate(-58deg) saturate(2.45) contrast(1.14) brightness(0.92) drop-shadow(0 0 8px rgba(225, 29, 72, 0.76));
+  filter: sepia(0.84) hue-rotate(-58deg) saturate(2.45) contrast(1.14) brightness(0.92);
 }
 
 .fighter-wrap.mut-inferno {
@@ -627,7 +617,7 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
   --mut-mid: rgba(220, 38, 38, 0.44);
 }
 .fighter-wrap.mut-inferno .hero-manga-svg image {
-  filter: sepia(0.88) hue-rotate(-28deg) saturate(2.55) contrast(1.1) brightness(1.04) drop-shadow(0 0 9px rgba(249, 115, 22, 0.82));
+  filter: sepia(0.88) hue-rotate(-28deg) saturate(2.55) contrast(1.1) brightness(1.04);
 }
 
 .fighter-wrap.mut-frost {
@@ -636,7 +626,7 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
   --mut-mid: rgba(14, 165, 233, 0.42);
 }
 .fighter-wrap.mut-frost .hero-manga-svg image {
-  filter: sepia(0.92) hue-rotate(165deg) saturate(2.35) contrast(1.08) brightness(1.06) drop-shadow(0 0 9px rgba(56, 189, 248, 0.85));
+  filter: sepia(0.92) hue-rotate(165deg) saturate(2.35) contrast(1.08) brightness(1.06);
 }
 
 .fighter-wrap.mut-volt {
@@ -645,7 +635,7 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
   --mut-mid: rgba(250, 204, 21, 0.45);
 }
 .fighter-wrap.mut-volt .hero-manga-svg image {
-  filter: sepia(0.96) hue-rotate(178deg) saturate(0.9) contrast(1.24) brightness(1.16) drop-shadow(0 0 10px rgba(34, 211, 238, 0.92));
+  filter: sepia(0.96) hue-rotate(178deg) saturate(0.9) contrast(1.24) brightness(1.16);
 }
 
 .fighter-wrap.mut-phantom {
@@ -654,7 +644,7 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
   --mut-mid: rgba(52, 211, 153, 0.38);
 }
 .fighter-wrap.mut-phantom .hero-manga-svg image {
-  filter: sepia(0.92) hue-rotate(212deg) saturate(1.85) contrast(1.08) brightness(1.05) drop-shadow(0 0 10px rgba(168, 85, 247, 0.85));
+  filter: sepia(0.92) hue-rotate(212deg) saturate(1.85) contrast(1.08) brightness(1.05);
 }
 
 .fighter-wrap.mut-golden {
@@ -663,7 +653,7 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
   --mut-mid: rgba(245, 158, 11, 0.46);
 }
 .fighter-wrap.mut-golden .hero-manga-svg image {
-  filter: sepia(0.86) hue-rotate(8deg) saturate(2.35) contrast(1.08) brightness(1.1) drop-shadow(0 0 10px rgba(250, 204, 21, 0.88));
+  filter: sepia(0.86) hue-rotate(8deg) saturate(2.35) contrast(1.08) brightness(1.1);
 }
 
 .fighter-wrap.mut-void {
@@ -672,7 +662,7 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
   --mut-mid: rgba(147, 51, 234, 0.56);
 }
 .fighter-wrap.mut-void .hero-manga-svg image {
-  filter: sepia(0.84) hue-rotate(246deg) saturate(2.5) contrast(1.16) brightness(0.92) drop-shadow(0 0 12px rgba(244, 63, 94, 0.85));
+  filter: sepia(0.84) hue-rotate(246deg) saturate(2.5) contrast(1.16) brightness(0.92);
 }
 
 /* 魔化腳底光環與全身鬥氣場（雙風格通用，覆寫賽博 multiply 混色確保鮮明） */

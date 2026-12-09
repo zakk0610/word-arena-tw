@@ -1345,9 +1345,9 @@ export function triggerAttackAnimation(attackerSide, dmg, isSuper, combo = 1, is
     }
   }
 
-  if (stage && (isSuper || c >= 6)) {
+  if (stage && isSuper) {
     stage.classList.add('super-active');
-    scheduleBattleTimer(() => stage.classList.remove('super-active'), isSuper ? 680 : (c >= 10 ? 520 : 340), { key: 'super-active' });
+    scheduleBattleTimer(() => stage.classList.remove('super-active'), 680, { key: 'super-active' });
   }
 
   spawnAttackVfx(attackerSide, hero.color, hero.accent, isSuper, hero.vfx, c);
