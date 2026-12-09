@@ -622,3 +622,61 @@ test('CL4 shadow-clone invariants: filter-free #fighter-p2-ghost, wrapper shimme
   assert.match(cyber, /body\.style-cyber\s+\.fighter-wrap\.p2\.clone-active\s+\.fighter-aura\s*\{[^}]*filter\s*:\s*none/, 'theme-cyber.css must render a visible zero-filter ground ring for real body during clone encounter');
   assert.equal(/ctx\.shadowBlur\s*=/.test(vfxSrc), false, 'js/vfx.js must keep zero ctx.shadowBlur calls (including shadow-clone reticle)');
 });
+
+test('Retina & F30/shadow-clone performance regression invariants: zero battle-sprite drop-shadows, fighters-layer translate3d shake, VFX caps & zero Mirror Shield gradient', async () => {
+  const anim = stripComments(readCss('battle-animations.css'));
+  const ui = stripComments(readCss('battle-ui.css'));
+  const cyber = stripComments(readCss('theme-cyber.css'));
+  const vfxSrc = fs.readFileSync(path.join(ROOT, 'js', 'vfx.js'), 'utf8');
+  const battleSrc = fs.readFileSync(path.join(ROOT, 'js', 'battle.js'), 'utf8');
+  const vfxMod = await import('../../js/vfx.js');
+
+  // 1) Zero permanent/state drop-shadow filters on animated battle-stage sprites
+  assert.match(cyber, /body\.style-cyber\s+\.fighter-svg-box\s+\.cyber-hires-svg\s*\{[^}]*filter\s*:\s*none/, 'theme-cyber.css must keep .cyber-hires-svg filter-free on battle stage');
+  assert.equal(/body\.style-cyber\s+\.fighter-svg-box\s+\.hero-manga-svg/.test(cyber), false, 'theme-cyber.css must not apply drop-shadow to battle-stage .fighter-svg-box .hero-manga-svg');
+  assert.equal(/body\.style-cyber\s+\.fighter-aura\s*\{[^}]*(?:mix-blend-mode|filter\s*:\s*blur)/i.test(cyber), false, 'theme-cyber.css .fighter-aura must not use mix-blend-mode or blur filter');
+  assert.equal(/body\.style-cyber\s+\.fighter-wrap\.(?:hurt|super-attacking)\s+\.cyber-hires-svg\s*\{[^}]*drop-shadow/i.test(cyber), false, 'theme-cyber.css hurt/super-attacking must not use drop-shadow');
+  assert.equal(/\.fighter-wrap\.(?:awakened|invuln)\s+\.fighter-svg-box\s*\{[^}]*drop-shadow/i.test(ui), false, 'battle-ui.css .awakened/.invuln must not apply Gaussian drop-shadow');
+  assert.match(ui, /\.fighter-wrap\.invuln\s+\.hero-manga-svg\s*\{[^}]*animation\s*:[^;]*invulnBlink/, 'battle-ui.css must apply pure-opacity invulnBlink on .hero-manga-svg so it composes with .hurt');
+  assert.match(stripComments(readCss('theme-shonen.css')), /:not\(\.invuln\):not\(\.awakened\)\s+\.fighter-svg-box:has\(\.shonen-hires-svg\)/, 'theme-shonen.css idle rule must exclude .invuln and .awakened');
+  assert.match(cyber, /:not\(\.invuln\):not\(\.awakened\)\s+\.fighter-svg-box:has\(\.cyber-hires-svg\)/, 'theme-cyber.css idle rule must exclude .invuln and .awakened');
+  assert.match(cyber, /body\.style-cyber\s+\.arena-stage\s+\.fighter-wrap\.awakened\s+\.fighter-aura\s*\{[^}]*border\s*:/, 'theme-cyber.css must keep visible zero-filter .awakened ground ring in PvP');
+  assert.match(cyber, /body\.style-cyber\s+\.arena-stage\s+\.fighter-wrap\.invuln\s+\.fighter-aura\s*\{[^}]*border\s*:/, 'theme-cyber.css must keep visible zero-filter .invuln ground ring in PvP');
+  assert.equal(/@keyframes\s+hpAwakenPulse\s*\{[^}]*filter\s*:/i.test(ui), false, 'battle-ui.css hpAwakenPulse must animate opacity, not filter');
+  assert.equal(/\.fighter-wrap\.super-ready\s+\.fighter-svg-box\s*\{[^}]*drop-shadow/i.test(anim), false, 'battle-animations.css .super-ready must not apply drop-shadow');
+  assert.equal(/\.fighter-wrap\.p[12]\.super-attacking[^{]*\{[^}]*drop-shadow/i.test(anim), false, 'battle-animations.css .super-attacking must not apply drop-shadow');
+  assert.equal(/\.fighter-wrap\.hurt::after\s*\{[^}]*(?:repeating-conic-gradient|mask-image)/i.test(anim), false, 'battle-animations.css .hurt::after must not use repeating-conic-gradient or mask-image');
+  assert.equal(/@keyframes\s+hurtKnockbackP[12]\s*\{[^}]*filter\s*:/i.test(anim), false, 'battle-animations.css hurtKnockback must not animate CSS filter per frame');
+
+  // 2) Hit shakes must target .fighters-layer (not full #arena-stage) and omit scale()/rotate()
+  assert.equal(/\.arena-stage\.shake(?:-[1-6]|-heavy)?\s*\{/.test(anim), false, 'battle-animations.css must not shake the entire #arena-stage container');
+  assert.match(anim, /\.arena-stage\.shake-6\s+\.fighters-layer\s*\{/, 'battle-animations.css must scope shake animations to .fighters-layer');
+  for (const kf of ['stageShake1', 'stageShake2', 'stageShake3', 'stageShake4', 'stageShake5', 'stageShake6', 'stageShakeHeavy']) {
+    const m = anim.match(new RegExp(`@keyframes\\s+${kf}\\s*\\{([\\s\\S]*?)\\n\\}`));
+    assert.ok(m, `battle-animations.css must define @keyframes ${kf}`);
+    assert.equal(/\b(?:scale|rotate)\(/i.test(m[1]), false, `@keyframes ${kf} must use pure translate3d without scale() or rotate()`);
+  }
+
+  // 3) VFX caps, Tier 3 leaf Super non-eviction, zero Mirror Shield per-frame gradient, zero GO offsetWidth reflow
+  assert.ok(vfxMod.MAX_VFX_PARTICLES <= 90, `MAX_VFX_PARTICLES (${vfxMod.MAX_VFX_PARTICLES}) must stay <= 90 for Retina smoothness`);
+  assert.ok(vfxMod.MAX_VFX_EFFECTS >= 44, `MAX_VFX_EFFECTS (${vfxMod.MAX_VFX_EFFECTS}) must be >= 44 so Tier 3 Super never evicts active effects`);
+  const mirrorBlock = vfxSrc.slice(vfxSrc.indexOf('if (hasPersistentMirror)'), vfxSrc.indexOf('// 1. Complex Shonen Manga VFX Effects'));
+  assert.ok(mirrorBlock.length > 40, 'js/vfx.js must contain persistent Mirror Shield renderer');
+  assert.equal(/createLinearGradient/.test(mirrorBlock), false, 'Persistent Mirror Shield must not allocate createLinearGradient every frame');
+  assert.equal(/void\s+stage\.offsetWidth/.test(battleSrc), false, 'js/battle.js must use restartAnimClass instead of forced void stage.offsetWidth reflow');
+
+  const prevDoc = globalThis.document;
+  globalThis.document = { getElementById: () => null };
+  try {
+    vfxMod.clearVfx();
+    vfxMod.spawnAttackVfx(1, '#22c55e', '#facc15', true, 'leaf', 12, 3);
+    assert.ok(
+      vfxMod.vfxEffects.length < vfxMod.MAX_VFX_EFFECTS,
+      `Tier 3 leaf Super emitted ${vfxMod.vfxEffects.length} effects, must stay below MAX_VFX_EFFECTS (${vfxMod.MAX_VFX_EFFECTS})`
+    );
+    vfxMod.clearVfx();
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});
+

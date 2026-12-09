@@ -25,7 +25,7 @@
   animation: auraRingPulse 0.75s ease-in-out infinite alternate;
 }
 .fighter-wrap.super-ready .fighter-svg-box {
-  filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.65));
+  filter: none;
 }
 
 @keyframes kiReadyFlicker {
@@ -119,13 +119,10 @@
   100% { transform: translate(0, 0) scale(1); }
 }
 
-/* ===== 絕招必殺技爆發（全力爆氣＋怒吼發光眼） ===== */
-.fighter-wrap.p1.super-attacking {
-  filter: brightness(1.16) contrast(1.08) drop-shadow(0 0 22px rgba(250, 204, 21, 0.95));
-  z-index: 16;
-}
+/* ===== 絕招必殺技爆發（全力爆氣＋怒吼發光眼，零高斯濾鏡） ===== */
+.fighter-wrap.p1.super-attacking,
 .fighter-wrap.p2.super-attacking {
-  filter: brightness(1.16) contrast(1.08) drop-shadow(0 0 22px rgba(56, 189, 248, 0.95));
+  filter: none;
   z-index: 16;
 }
 .fighter-wrap.super-attacking .fighter-svg-box {
@@ -232,36 +229,32 @@
   z-index: 6;
   pointer-events: none;
   border-radius: 50%;
-  background:
-    radial-gradient(circle, rgba(255, 255, 255, 0.92) 0%, rgba(254, 240, 138, 0.72) 22%, rgba(239, 68, 68, 0.38) 48%, transparent 72%),
-    repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.85) 0deg 4deg, transparent 4deg 20deg);
-  -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 72%);
-  mask-image: radial-gradient(circle, #000 18%, transparent 72%);
-  animation: hurtMangaBurst 0.34s ease-out forwards;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.88) 0%, rgba(254, 240, 138, 0.65) 26%, rgba(239, 68, 68, 0.35) 54%, transparent 74%);
+  animation: hurtMangaBurst 0.30s ease-out forwards;
 }
 
 @keyframes hurtKnockbackP1 {
-  0% { transform: translateX(0) scaleX(0.84) scaleY(1.14); filter: brightness(2.35) saturate(0.4); }
-  14% { transform: translateX(-6px) scaleX(0.84) scaleY(1.14); filter: brightness(2.1) sepia(0.45) hue-rotate(-45deg) saturate(3.2); }
-  34% { transform: translateX(-28px) rotate(-11deg) scaleX(1.12) scaleY(0.88); filter: brightness(1.55) sepia(0.35) hue-rotate(-35deg) saturate(2.2); }
-  62% { transform: translateX(9px) rotate(4deg) scaleX(0.95) scaleY(1.04); filter: brightness(1.15); }
-  82% { transform: translateX(-5px) rotate(-2deg); filter: brightness(1.05); }
-  100% { transform: translateX(0) rotate(0) scale(1); filter: none; }
+  0% { transform: translateX(0) scaleX(0.86) scaleY(1.12); opacity: 0.78; }
+  16% { transform: translateX(-8px) scaleX(0.86) scaleY(1.12); opacity: 1; }
+  36% { transform: translateX(-26px) rotate(-10deg) scaleX(1.10) scaleY(0.90); opacity: 0.88; }
+  64% { transform: translateX(8px) rotate(4deg) scaleX(0.96) scaleY(1.03); opacity: 1; }
+  84% { transform: translateX(-4px) rotate(-2deg); }
+  100% { transform: translateX(0) rotate(0) scale(1); opacity: 1; }
 }
 
 @keyframes hurtKnockbackP2 {
-  0% { transform: translateX(0) scaleX(0.84) scaleY(1.14); filter: brightness(2.35) saturate(0.4); }
-  14% { transform: translateX(6px) scaleX(0.84) scaleY(1.14); filter: brightness(2.1) sepia(0.45) hue-rotate(-45deg) saturate(3.2); }
-  34% { transform: translateX(28px) rotate(11deg) scaleX(1.12) scaleY(0.88); filter: brightness(1.55) sepia(0.35) hue-rotate(-35deg) saturate(2.2); }
-  62% { transform: translateX(-9px) rotate(-4deg) scaleX(0.95) scaleY(1.04); filter: brightness(1.15); }
-  82% { transform: translateX(5px) rotate(2deg); filter: brightness(1.05); }
-  100% { transform: translateX(0) rotate(0) scale(1); filter: none; }
+  0% { transform: translateX(0) scaleX(0.86) scaleY(1.12); opacity: 0.78; }
+  16% { transform: translateX(8px) scaleX(0.86) scaleY(1.12); opacity: 1; }
+  36% { transform: translateX(26px) rotate(10deg) scaleX(1.10) scaleY(0.90); opacity: 0.88; }
+  64% { transform: translateX(-8px) rotate(-4deg) scaleX(0.96) scaleY(1.03); opacity: 1; }
+  84% { transform: translateX(4px) rotate(2deg); }
+  100% { transform: translateX(0) rotate(0) scale(1); opacity: 1; }
 }
 
 @keyframes hurtMangaBurst {
-  0% { transform: scale(0.35) rotate(0deg); opacity: 1; }
-  45% { transform: scale(1.15) rotate(16deg); opacity: 0.92; }
-  100% { transform: scale(1.42) rotate(32deg); opacity: 0; }
+  0% { transform: scale(0.35); opacity: 1; }
+  45% { transform: scale(1.12); opacity: 0.88; }
+  100% { transform: scale(1.38); opacity: 0; }
 }
 
 /* ===== 法術補血演出（浮空詠唱 + 旋轉聖光魔法陣 + 翡翠氣柱） ===== */
@@ -355,84 +348,79 @@
   45% { transform: translateY(-18px) scale(1.1); }
 }
 
-/* ===== 擂台 6 階遞增震動與全場漫畫速度線 (.speed-lines) ===== */
-.arena-stage.shake,
-.arena-stage.shake-1 {
-  animation: stageShake1 0.20s ease-out;
+/* ===== 擂台 6 階遞增震動（僅震動 .fighters-layer，純整數 translate3d 零 scale/rotate，避免全舞台 16MB 畫面外緩衝重繪） ===== */
+.arena-stage.shake .fighters-layer,
+.arena-stage.shake-1 .fighters-layer {
+  animation: stageShake1 0.18s ease-out;
 }
-.arena-stage.shake-2 {
-  animation: stageShake2 0.25s ease-out;
+.arena-stage.shake-2 .fighters-layer {
+  animation: stageShake2 0.22s ease-out;
 }
-.arena-stage.shake-3 {
-  animation: stageShake3 0.31s cubic-bezier(0.22, 1, 0.36, 1);
+.arena-stage.shake-3 .fighters-layer {
+  animation: stageShake3 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.arena-stage.shake-4 {
-  animation: stageShake4 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+.arena-stage.shake-4 .fighters-layer {
+  animation: stageShake4 0.30s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.arena-stage.shake-5 {
-  animation: stageShake5 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+.arena-stage.shake-5 .fighters-layer {
+  animation: stageShake5 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.arena-stage.shake-6 {
-  animation: stageShake6 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+.arena-stage.shake-6 .fighters-layer {
+  animation: stageShake6 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.arena-stage.shake-heavy {
-  animation: stageShakeHeavy 0.50s cubic-bezier(0.22, 1, 0.36, 1);
+.arena-stage.shake-heavy .fighters-layer {
+  animation: stageShakeHeavy 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes stageShake1 {
-  0%, 100% { transform: translate(0, 0); }
-  30% { transform: translate(-3px, 2px); }
-  65% { transform: translate(3px, -2px); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  30% { transform: translate3d(-3px, 2px, 0); }
+  65% { transform: translate3d(3px, -2px, 0); }
 }
 
 @keyframes stageShake2 {
-  0%, 100% { transform: translate(0, 0); }
-  25% { transform: translate(-6px, 3px); }
-  55% { transform: translate(6px, -3px); }
-  80% { transform: translate(-3px, 2px); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-6px, 3px, 0); }
+  55% { transform: translate3d(6px, -3px, 0); }
+  80% { transform: translate3d(-3px, 2px, 0); }
 }
 
 @keyframes stageShake3 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  20% { transform: translate(-10px, 5px) scale(1.008); }
-  45% { transform: translate(9px, -6px) scale(1.005); }
-  72% { transform: translate(-6px, 3px) scale(1.003); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  22% { transform: translate3d(-9px, 4px, 0); }
+  50% { transform: translate3d(8px, -5px, 0); }
+  76% { transform: translate3d(-4px, 2px, 0); }
 }
 
 @keyframes stageShake4 {
-  0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
-  18% { transform: translate(-14px, 7px) scale(1.015) rotate(-0.55deg); }
-  38% { transform: translate(13px, -8px) scale(1.011) rotate(0.5deg); }
-  60% { transform: translate(-9px, -5px) scale(1.008) rotate(-0.3deg); }
-  82% { transform: translate(6px, 4px) scale(1.003) rotate(0.2deg); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-12px, 6px, 0); }
+  45% { transform: translate3d(11px, -6px, 0); }
+  70% { transform: translate3d(-6px, 3px, 0); }
 }
 
 @keyframes stageShake5 {
-  0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
-  14% { transform: translate(-19px, 10px) scale(1.022) rotate(-0.95deg); }
-  30% { transform: translate(18px, -11px) scale(1.018) rotate(0.9deg); }
-  48% { transform: translate(-14px, -7px) scale(1.014) rotate(-0.6deg); }
-  68% { transform: translate(11px, 7px) scale(1.008) rotate(0.45deg); }
-  85% { transform: translate(-6px, -3px) scale(1.003) rotate(-0.2deg); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  18% { transform: translate3d(-15px, 7px, 0); }
+  40% { transform: translate3d(14px, -8px, 0); }
+  64% { transform: translate3d(-9px, 4px, 0); }
+  84% { transform: translate3d(5px, -2px, 0); }
 }
 
 @keyframes stageShake6 {
-  0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
-  10% { transform: translate(-24px, 13px) scale(1.032) rotate(-1.45deg); }
-  24% { transform: translate(23px, -14px) scale(1.026) rotate(1.35deg); }
-  38% { transform: translate(-19px, -10px) scale(1.022) rotate(-1.05deg); }
-  54% { transform: translate(16px, 10px) scale(1.016) rotate(0.85deg); }
-  70% { transform: translate(-11px, 6px) scale(1.01) rotate(-0.5deg); }
-  85% { transform: translate(7px, -4px) scale(1.004) rotate(0.25deg); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  15% { transform: translate3d(-18px, 9px, 0); }
+  34% { transform: translate3d(17px, -9px, 0); }
+  56% { transform: translate3d(-12px, 6px, 0); }
+  76% { transform: translate3d(8px, -4px, 0); }
 }
 
 @keyframes stageShakeHeavy {
-  0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
-  14% { transform: translate(-16px, 9px) scale(1.022) rotate(-0.8deg); }
-  30% { transform: translate(15px, -10px) scale(1.016) rotate(0.75deg); }
-  48% { transform: translate(-11px, -6px) scale(1.014) rotate(-0.45deg); }
-  68% { transform: translate(9px, 6px) scale(1.008) rotate(0.3deg); }
-  84% { transform: translate(-5px, -3px) scale(1); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  16% { transform: translate3d(-16px, 8px, 0); }
+  36% { transform: translate3d(15px, -8px, 0); }
+  58% { transform: translate3d(-10px, 5px, 0); }
+  78% { transform: translate3d(6px, -3px, 0); }
 }
 
 /* ===== 舞台浮動連擊稱號橫幅 (.combo-callout) ===== */

@@ -41,6 +41,12 @@ import { scheduleBattleTimer, cancelTimerEntry, resetAttackAnims, clearGameplayT
 import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt, syncPlayerTimerDom, revealClozeBlank, clearMistVeil } from './battle-questions.js';
 import { getComboMeta, getSuperReq, handleAnswer, triggerSuperMove, onWrongOrTimeout } from './battle-combat.js';
 
+function ensureSpritesHydrated(el) {
+  if (!el || el._spritesHydrated) return;
+  hydrateBattleSprites(el);
+  el._spritesHydrated = true;
+}
+
 export function syncCloneDom(battle = ctx.battle) {
   const clone = (battle?.solo?.isEndless && !battle.solo.isDrill) ? battle.solo.clone : null;
   const p2 = battle?.players?.[2];
@@ -61,7 +67,7 @@ export function syncCloneDom(battle = ctx.battle) {
     ghostEl.classList.toggle('clone-slot-right', showPair && clone.realSlot === 0);
     if (showPair && p2) {
       const stg = p2.hpStage || 1;
-      if (stg >= 2) hydrateBattleSprites(ghostEl);
+      if (stg >= 2) ensureSpritesHydrated(ghostEl);
       ghostEl.classList.toggle('awakened', !!(p2.awakened && !battle.ended));
       ghostEl.classList.toggle('hp-full', stg === 1);
       ghostEl.classList.toggle('hp-mid', stg === 2);
@@ -69,7 +75,16 @@ export function syncCloneDom(battle = ctx.battle) {
     }
   }
   if (showPair) {
-    updateCloneSlotAnchors();
+    if (typeof requestAnimationFrame === 'function') {
+      const mid = battle.matchId;
+      requestAnimationFrame(() => {
+        if (ctx.battle && ctx.battle.matchId === mid && !ctx.battle.ended) {
+          updateCloneSlotAnchors();
+        }
+      });
+    } else {
+      updateCloneSlotAnchors();
+    }
     if (!isVfxRunning()) startVfxLoop();
   }
 }
@@ -262,7 +277,7 @@ export function updateAllHud() {
     const isSoloSide2 = !!(battle.solo && side === 2);
     const fighterEl = $('fighter-p' + side);
     if (fighterEl) {
-      if (nextStage >= 2 || pl.hp <= 0) hydrateBattleSprites(fighterEl);
+      if (nextStage >= 2 || pl.hp <= 0) ensureSpritesHydrated(fighterEl);
       fighterEl.classList.toggle('super-ready', hasFullEnergy && !battle.ended && !transitionBlocked && !isSoloSide2);
       fighterEl.classList.toggle('awakened', pl.awakened && !battle.ended);
       fighterEl.classList.toggle('hp-full', nextStage === 1);
@@ -272,7 +287,7 @@ export function updateAllHud() {
     if (side === 2) {
       const ghostEl = $('fighter-p2-ghost');
       if (ghostEl && !ghostEl.classList.contains('hidden')) {
-        if (nextStage >= 2) hydrateBattleSprites(ghostEl);
+        if (nextStage >= 2) ensureSpritesHydrated(ghostEl);
         ghostEl.classList.toggle('awakened', pl.awakened && !battle.ended);
         ghostEl.classList.toggle('hp-full', nextStage === 1);
         ghostEl.classList.toggle('hp-mid', nextStage === 2);
@@ -797,7 +812,8 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
     f2El.className = 'fighter-wrap p2 hp-full' + (nextFloorCfg.boss ? ' boss-aura' : '') + mutCls + (isDragon ? ' zakk-giant' : '');
     const svg2 = $('fighter-svg-p2');
     if (svg2) svg2.innerHTML = renderBattleHeroSvg(h2, p2.gender, visualMutId);
-    hydrateBattleSprites(f2El);
+    f2El._spritesHydrated = false;
+    ensureSpritesHydrated(f2El);
     preloadHeroSprites(h2, p2.gender);
   }
   const ghostEl = $('fighter-p2-ghost');
@@ -805,8 +821,9 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   if (ghostSvg) {
     ghostSvg.innerHTML = hasClone ? renderBattleHeroSvg(h2, p2.gender, null) : '';
   }
-  if (ghostEl && hasClone) {
-    hydrateBattleSprites(ghostEl);
+  if (ghostEl) {
+    ghostEl._spritesHydrated = false;
+    if (hasClone) ensureSpritesHydrated(ghostEl);
   }
 
   updateP2StagePlate(h2, artStyle);
@@ -1155,7 +1172,8 @@ export function advanceSoloStage() {
       f2El.className = 'fighter-wrap p2 hp-full' + (nextCfg.boss ? ' boss-aura' : '') + (isDragon ? ' zakk-giant' : '');
       const svg2 = $('fighter-svg-p2');
       if (svg2) svg2.innerHTML = renderBattleHeroSvg(h2, p2.gender);
-      hydrateBattleSprites(f2El);
+      f2El._spritesHydrated = false;
+      ensureSpritesHydrated(f2El);
       preloadHeroSprites(h2, p2.gender);
     }
 

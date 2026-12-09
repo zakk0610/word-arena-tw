@@ -192,15 +192,14 @@ body.style-cyber .player-card.p2 {
   box-shadow: 5px 5px 0 #00f0ff;
 }
 
-/* Ink-Manga Hero Crisp Comic Outline Drop-Shadow & AAA Art Director Framing */
-body.style-cyber .fighter-svg-box .hero-manga-svg,
+/* Ink-Manga Hero Crisp Comic Outline Drop-Shadow on static cards; battle stage sprites stay filter-free for 60fps Retina */
 body.style-cyber .hero-live-art .hero-manga-svg,
 body.style-cyber .hero-opt-art .hero-manga-svg {
   filter: drop-shadow(2px 2px 0 #05070c);
 }
 
 body.style-cyber .fighter-svg-box .cyber-hires-svg {
-  filter: drop-shadow(0 0 6px rgba(5, 7, 12, 0.88)) drop-shadow(0 3px 8px rgba(0, 0, 0, 0.72));
+  filter: none;
 }
 
 /* 1) SF6 / GGST 3x2 Portrait Tiles — Unobstructed Face Framing & Clean Footer Label */
@@ -796,26 +795,24 @@ body.style-cyber .fighter-wrap.zakk-giant {
   z-index: 6;
 }
 
-/* Double-Layer AO Contact Shadow (Eliminates Floating Sticker Look!) */
+/* Double-Layer AO Contact Shadow (Zero blur/mix-blend-mode cost via multi-stop radial gradient) */
 body.style-cyber .fighter-aura {
   bottom: -2px;
   width: 68%;
   height: 16px;
   background: radial-gradient(
     ellipse at center,
-    rgba(2, 4, 10, 0.90) 0%,
-    rgba(2, 4, 10, 0.62) 38%,
-    rgba(2, 4, 10, 0.22) 64%,
+    rgba(2, 4, 10, 0.78) 0%,
+    rgba(2, 4, 10, 0.48) 42%,
+    rgba(2, 4, 10, 0.16) 66%,
     transparent 82%
   );
-  mix-blend-mode: multiply;
   border: none;
   box-shadow: none;
-  filter: blur(1.5px);
+  filter: none;
 }
 
 body.style-cyber .fighter-wrap.p2.clone-active .fighter-aura {
-  mix-blend-mode: normal;
   border: 1.5px solid rgba(56, 189, 248, 0.58);
   background: radial-gradient(ellipse at center, rgba(14, 165, 233, 0.36) 0%, rgba(2, 4, 10, 0.62) 56%, transparent 82%);
   filter: none;
@@ -830,6 +827,18 @@ body.style-cyber .arena-stage.stage-pvp .fighter-aura {
     rgba(2, 4, 10, 0.25) 68%,
     transparent 84%
   );
+}
+
+body.style-cyber .arena-stage .fighter-wrap.awakened .fighter-aura {
+  border: 2px solid #f97316;
+  background: radial-gradient(ellipse at center, rgba(254, 240, 138, 0.52) 0%, rgba(249, 115, 22, 0.72) 48%, rgba(220, 38, 38, 0.34) 70%, transparent 86%);
+  filter: none;
+}
+
+body.style-cyber .arena-stage .fighter-wrap.invuln .fighter-aura {
+  border: 2px solid #fde047;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.65) 0%, rgba(250, 204, 21, 0.72) 48%, rgba(245, 158, 11, 0.32) 72%, transparent 86%);
+  filter: none;
 }
 
 /* 專屬半血戰損立繪（≤60% HP）與 KO 單膝跪地戰敗立繪（不直接旋轉橫倒！） */
@@ -945,7 +954,7 @@ body.style-cyber .fighter-svg-box:has(.cyber-hires-svg) {
   transform-origin: bottom center;
 }
 
-body.style-cyber .fighter-wrap:not(.hurt):not(.attacking):not(.super-attacking):not(.healing):not(.ko) .fighter-svg-box:has(.cyber-hires-svg) {
+body.style-cyber .fighter-wrap:not(.hurt):not(.attacking):not(.super-attacking):not(.healing):not(.ko):not(.invuln):not(.awakened) .fighter-svg-box:has(.cyber-hires-svg) {
   animation: cyberHeroIdle 2.1s ease-in-out infinite;
 }
 
@@ -954,12 +963,9 @@ body.style-cyber .fighter-wrap:not(.hurt):not(.attacking):not(.super-attacking):
   50% { transform: scaleY(1.018) scaleX(0.992); }
 }
 
-body.style-cyber .fighter-wrap.hurt .cyber-hires-svg {
-  filter: brightness(1.45) sepia(0.55) hue-rotate(-32deg) saturate(2.6) drop-shadow(0 0 12px #ff2a85);
-}
-
+body.style-cyber .fighter-wrap.hurt .cyber-hires-svg,
 body.style-cyber .fighter-wrap.super-attacking .cyber-hires-svg {
-  filter: brightness(1.18) contrast(1.1) drop-shadow(0 0 16px #00f0ff) drop-shadow(0 0 28px #ff5a1f);
+  filter: none;
 }
 
 body.style-cyber .home-word-chip {

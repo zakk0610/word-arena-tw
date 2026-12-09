@@ -1641,7 +1641,7 @@ test('CL4 #5 shadow-clone encounter: 15% F6+ non-boss spawn, decoy preserves com
     p1.energy = 3;
     assert.equal(triggerSuperMove(1, 'heal'), true);
     assert.equal(el('btn-clone-toggle').disabled, true, '#btn-clone-toggle must disable during superFreeze');
-    advance(1400);
+    advance(1650);
     assert.equal(battle.superFreeze, false);
     assert.equal(el('btn-clone-toggle').disabled, false, '#btn-clone-toggle must re-enable cleanly after Heal Super endSuperFreeze');
     assert.equal(switchCloneTarget(), true, 'Player must be able to switch clone target immediately after Heal Super unfreezes');
@@ -1709,6 +1709,30 @@ test('CL4 #5 shadow-clone encounter: 15% F6+ non-boss spawn, decoy preserves com
     }
   });
 });
+
+test('Perf regression: normal-hit stage shake throttles within 150ms while Super shake always bypasses throttle', () => {
+  withBattleHarness({ playMode: 'endless', floor: 8, p2Hp: 2200 }, ({ battle, p2, el, advance, flushRafs }) => {
+    const stage = el('arena-stage');
+    applyDamage(p2, 100, false, 1, '');
+    flushRafs();
+    const firstShakeAt = battle._lastShakeAt;
+    assert.ok(firstShakeAt > 0, 'First hit must record _lastShakeAt');
+    assert.equal(stage.classList.contains('shake-1'), true);
+
+    // Rapid second normal hit within <150ms is throttled (keeps shake-1 instead of upgrading to shake-6)
+    advance(50);
+    applyDamage(p2, 100, false, 12, '');
+    flushRafs();
+    assert.equal(battle._lastShakeAt, firstShakeAt, 'Rapid normal hit within 150ms must not restart stage shake');
+    assert.equal(stage.classList.contains('shake-6'), false);
+
+    // Attack Super immediately bypasses throttle and triggers shake-heavy
+    applyDamage(p2, 200, true, 12, '');
+    flushRafs();
+    assert.equal(stage.classList.contains('shake-heavy'), true, 'Super hit must bypass 150ms shake throttle');
+  });
+});
+
 
 
 

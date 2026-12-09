@@ -542,7 +542,7 @@ body.style-shonen .fighter-svg-box:has(.shonen-hires-svg) {
   transform-origin: bottom center;
 }
 
-body.style-shonen .fighter-wrap:not(.hurt):not(.attacking):not(.super-attacking):not(.healing):not(.ko) .fighter-svg-box:has(.shonen-hires-svg) {
+body.style-shonen .fighter-wrap:not(.hurt):not(.attacking):not(.super-attacking):not(.healing):not(.ko):not(.invuln):not(.awakened) .fighter-svg-box:has(.shonen-hires-svg) {
   animation: shonenChibiIdle 2s ease-in-out infinite;
 }
 

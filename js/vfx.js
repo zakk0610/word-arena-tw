@@ -3,8 +3,8 @@ import { ctx as appCtx } from './state.js';
 
 const $ = (id) => document.getElementById(id);
 
-export const MAX_VFX_PARTICLES = 120;
-export const MAX_VFX_EFFECTS = 36;
+export const MAX_VFX_PARTICLES = 84;
+export const MAX_VFX_EFFECTS = 48;
 export const vfxEffects = [];
 export const vfxParticles = [];
 export const vfxBeams = [];
@@ -663,7 +663,7 @@ export function spawnAttackVfx(fromSide, color, accent, isSuper, heroVfxType = n
       });
     }
   } else if (vfxType === 'leaf') {
-    // 【森弓翡翠】22 支星辰箭雨傾瀉 + 雙重翡翠旋風月牙
+    // 【森弓翡翠】16 支星辰箭雨傾瀉 + 雙重翡翠旋風月牙
     for (let k = 0; k < 2; k++) {
       vfxEffects.push({
         type: 'crescentSlash',
@@ -673,7 +673,7 @@ export function spawnAttackVfx(fromSide, color, accent, isSuper, heroVfxType = n
         delay: k * 0.06, speed: 0.16, progress: 0, life: 1.0, decay: 0.04
       });
     }
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 16; i++) {
       const tx = end.x + (Math.random() - 0.5) * 130;
       const ty = end.y + 18 + (Math.random() - 0.5) * 38;
       vfxEffects.push({
@@ -1601,11 +1601,7 @@ export function startVfxLoop() {
         else ctx.lineTo(px, py);
       }
       ctx.closePath();
-      const grad = ctx.createLinearGradient(sx - rx, sy - ry, sx + rx, sy + ry);
-      grad.addColorStop(0, 'rgba(56, 189, 248, 0.42)');
-      grad.addColorStop(0.5, 'rgba(224, 242, 254, 0.58)');
-      grad.addColorStop(1, 'rgba(192, 132, 252, 0.36)');
-      ctx.fillStyle = grad;
+      ctx.fillStyle = `rgba(186, 230, 253, ${(0.34 + pulse * 0.14).toFixed(2)})`;
       ctx.fill();
       ctx.lineWidth = 4.5;
       ctx.strokeStyle = `rgba(56, 189, 248, ${(0.72 + pulse * 0.24).toFixed(2)})`;

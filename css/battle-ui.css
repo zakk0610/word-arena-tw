@@ -175,9 +175,13 @@ body.daylight .memory-card-pair span { color: #15803d; }
 
 /* #1 Canvas screenFlash handles hit-stop flash without full-stage CSS filter rasterization; #2 殘血不屈覺醒燃火 + 1.2s 爆盾無敵金光 */
 
-.fighter-wrap.awakened .fighter-svg-box {
-  filter: drop-shadow(0 0 14px rgba(249, 115, 22, 0.95)) drop-shadow(0 0 26px rgba(239, 68, 68, 0.8));
+.fighter-wrap.awakened:not(.hurt):not(.attacking):not(.super-attacking):not(.healing):not(.ko) .fighter-svg-box {
+  filter: none;
   animation: awakenBurn 0.55s ease-in-out infinite alternate;
+}
+.fighter-wrap.awakened .fighter-aura {
+  border: 2px solid #f97316;
+  background: radial-gradient(ellipse at center, rgba(254, 240, 138, 0.52) 0%, rgba(249, 115, 22, 0.68) 48%, rgba(220, 38, 38, 0.34) 70%, transparent 86%);
 }
 .fighter-wrap.awakened .ki-aura {
   opacity: 0.95 !important;
@@ -185,8 +189,14 @@ body.daylight .memory-card-pair span { color: #15803d; }
 }
 
 .fighter-wrap.invuln .fighter-svg-box {
-  filter: drop-shadow(0 0 18px #ffffff) drop-shadow(0 0 30px #fde047) brightness(1.22);
+  filter: none;
+}
+.fighter-wrap.invuln .hero-manga-svg {
   animation: invulnBlink 0.16s linear infinite alternate;
+}
+.fighter-wrap.invuln .fighter-aura {
+  border: 2px solid #fde047;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.65) 0%, rgba(250, 204, 21, 0.72) 48%, rgba(245, 158, 11, 0.32) 72%, transparent 86%);
 }
 
 .hp-fill.awakened {
@@ -212,12 +222,12 @@ body.daylight .memory-card-pair span { color: #15803d; }
   to { transform: translateY(-4px) scale(1.04); }
 }
 @keyframes invulnBlink {
-  from { opacity: 0.72; }
+  from { opacity: 0.65; }
   to { opacity: 1; }
 }
 @keyframes hpAwakenPulse {
-  from { filter: brightness(1); }
-  to { filter: brightness(1.38); }
+  from { opacity: 0.78; }
+  to { opacity: 1; }
 }
 
 #timer-text-p1,

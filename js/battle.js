@@ -11,6 +11,7 @@ import {
   scheduleBattleTimer,
   clearCountdownTimers,
   resetAttackAnims,
+  restartAnimClass,
   cleanupBattleResources
 } from './battle-timers.js';
 import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt } from './battle-questions.js';
@@ -398,11 +399,17 @@ function renderArena(setup) {
   if (ghostSvg) {
     ghostSvg.innerHTML = hasClone ? renderBattleHeroSvg(h2, g2, null) : '';
   }
-  $('fighter-p1').className = 'fighter-wrap p1 hp-full' + (s1.zakkBuff ? ' zakk-giant zakk-aura' : '');
+  const f1El = $('fighter-p1');
+  const f2El = $('fighter-p2');
+  const ghostEl = $('fighter-p2-ghost');
+  if (f1El) f1El._spritesHydrated = false;
+  if (f2El) f2El._spritesHydrated = false;
+  if (ghostEl) ghostEl._spritesHydrated = false;
+  f1El.className = 'fighter-wrap p1 hp-full' + (s1.zakkBuff ? ' zakk-giant zakk-aura' : '');
   const isBoss = isSolo ? !!activeStage?.boss : stageTheme === 'ai-hard';
   const mutCls = visualMutId ? ` mut-${visualMutId}` : '';
   const isP2Giant = s2.zakkBuff || h2.id === 'zakk_mecha';
-  $('fighter-p2').className = 'fighter-wrap p2 hp-full' + (isBoss ? ' boss-aura' : '') + mutCls + (isP2Giant ? ' zakk-giant' : '') + (s2.zakkBuff ? ' zakk-aura' : '');
+  f2El.className = 'fighter-wrap p2 hp-full' + (isBoss ? ' boss-aura' : '') + mutCls + (isP2Giant ? ' zakk-giant' : '') + (s2.zakkBuff ? ' zakk-aura' : '');
   syncCloneDom(ctx.battle);
 
   // Defer invisible DMG/KO/Cut-In preloading ~950ms into the 3-2-1 countdown so Stage & Standing sprites get exclusive first-second 4G bandwidth
@@ -784,9 +791,7 @@ export function runCountdown() {
     spawnCenterVfx(true);
     const stage = $('arena-stage');
     if (stage) {
-      stage.classList.remove(...SHAKE_CLASSES);
-      void stage.offsetWidth;
-      stage.classList.add('shake-3');
+      restartAnimClass(stage, SHAKE_CLASSES, 'shake-3');
     }
   }, 920, { group: 'countdown' });
 

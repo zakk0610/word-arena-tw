@@ -1437,8 +1437,13 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfI
 
   const stage = $('arena-stage');
   if (stage) {
-    const shakeCls = (isSuper || justClutched) ? 'shake-heavy' : getComboMeta(critTag ? Math.max(c, 5) : c).shakeCls;
-    restartAnimClass(stage, SHAKE_CLASSES, shakeCls);
+    const nowShake = performance.now();
+    const forceShake = !!(isSuper || justClutched);
+    if (forceShake || nowShake - (battle._lastShakeAt || 0) >= 150) {
+      battle._lastShakeAt = nowShake;
+      const shakeCls = forceShake ? 'shake-heavy' : getComboMeta(critTag ? Math.max(c, 5) : c).shakeCls;
+      restartAnimClass(stage, SHAKE_CLASSES, shakeCls);
+    }
   }
 
   if (target.hp <= 0) {
