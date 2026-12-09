@@ -492,3 +492,48 @@ test('Desktop large-screen performance invariants: VFX canvas width cap, idle cl
   }
 });
 
+test('Endless Boss archetype CSS & VFX invariants: dynamic super buttons, boss pill variants, zero-shadowBlur persistent mirror shield, and VFX helpers', async () => {
+  const ui = stripComments(readCss('battle-ui.css'));
+  const vfxSrc = fs.readFileSync(path.join(ROOT, 'js', 'vfx.js'), 'utf8');
+
+  for (const cls of [
+    '.super-trigger.boss-immune',
+    '.super-trigger.boss-purify',
+    '.super-trigger.mirror-warn',
+    '.super-trigger.overload-ready',
+    '.boss-charge-pill.mirror-alert',
+    '.boss-charge-pill.purify-hint',
+    '.boss-charge-pill.overload-alert'
+  ]) {
+    assert.ok(ui.includes(cls), `battle-ui.css must style ${cls}`);
+  }
+  assert.match(vfxSrc, /hasPersistentMirror[\s\S]{0,160}hasActiveVfx\s*=\s*hasPersistentMirror/, 'js/vfx.js must include hasPersistentMirror in hasActiveVfx so idle-skip never hides Mirror Shield');
+  const mirrorBlock = vfxSrc.slice(vfxSrc.indexOf('if (hasPersistentMirror)'), vfxSrc.indexOf('// 1. Complex Shonen Manga VFX Effects'));
+  assert.ok(mirrorBlock.length > 50, 'js/vfx.js must render persistent Mirror Shield block');
+  assert.equal(/ctx\.shadowBlur\s*=/.test(mirrorBlock), false, 'Persistent Mirror Shield renderer must stay zero-shadowBlur');
+
+  const vfxMod = await import('../../js/vfx.js');
+  for (const fn of ['spawnPurifyVfx', 'spawnMirrorReflectVfx', 'spawnMirrorShatterVfx', 'spawnDarkAbsorbVfx']) {
+    assert.equal(typeof vfxMod[fn], 'function', `js/vfx.js must export ${fn}`);
+  }
+  // Regression guard: helixBeam reads color/accent and starburst reads edge (never color1/color2)
+  const prevDoc = globalThis.document;
+  globalThis.document = { getElementById: () => null };
+  try {
+    vfxMod.vfxEffects.length = 0;
+    vfxMod.spawnPurifyVfx(1, 2, false);
+    vfxMod.spawnMirrorReflectVfx(2, 1);
+    const helixBeams = vfxMod.vfxEffects.filter(e => e.type === 'helixBeam');
+    const starbursts = vfxMod.vfxEffects.filter(e => e.type === 'starburst');
+    assert.equal(helixBeams.length, 2, 'spawnPurifyVfx + spawnMirrorReflectVfx should emit 2 helixBeams');
+    for (const hb of helixBeams) {
+      assert.ok(typeof hb.color === 'string' && hb.color.startsWith('#'), 'helixBeam must define hex color');
+      assert.ok(typeof hb.accent === 'string' && hb.accent.startsWith('#'), 'helixBeam must define hex accent');
+    }
+    assert.ok(starbursts.length >= 1 && typeof starbursts[0].edge === 'string' && starbursts[0].edge.startsWith('#'), 'Purify starburst must define hex edge');
+    vfxMod.clearVfx();
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});
+

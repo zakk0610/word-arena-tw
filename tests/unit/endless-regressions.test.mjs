@@ -38,8 +38,12 @@ import {
   triggerSuperMove,
   beginSuperFreeze,
   applyDamage,
+  handleAnswer,
   calcBossSuperRecoil,
   applyBossSuperRecoil,
+  calcBossMirrorReflectDmg,
+  applyBossMirrorReflect,
+  syncSoloQuizHeader,
   updateAllHud,
   finishBattle,
   finishEndlessEarly,
@@ -958,6 +962,162 @@ test('Hidden Dragon Boss: Solo Stage 3 dragon gets zakk-giant, dragon HUD label,
     assert.doesNotMatch(el('ko-banner-sub').textContent, /機神/);
     assert.match(el('ko-banner-sub').textContent, /機甲龍王/);
     assert.match(el('ko-banner-quote').textContent, /^機甲龍王：/);
+  });
+});
+
+test('F10 reverse_heal Mecha Dragon Boss: normal attacks absorb 0, Attack Super is foolproof-immune, Heal Purifies & pierces 1-HP shield', () => {
+  withBattleHarness({ playMode: 'endless', floor: 10 }, ({ battle, p1, p2, el, advance }) => {
+    const cfg = battle.solo.currentFloorCfg;
+    assert.equal(cfg.bossArchetype, 'reverse_heal');
+    assert.equal(cfg.heroId, 'zakk_mecha');
+    assert.equal(p2.shield, true);
+
+    updateAllHud();
+    syncSoloQuizHeader();
+    assert.equal(el('btn-super-atk-p1').textContent, '🚫 免疫 [Q]');
+    assert.equal(el('btn-super-atk-p1').classList.contains('boss-immune'), true);
+    assert.match(el('btn-super-heal-p1').textContent, /^✨ 聖光淨化 \d+傷 \[W\/E\]$/);
+    assert.equal(el('btn-super-heal-p1').classList.contains('boss-purify'), true);
+    assert.equal(el('boss-charge-p1').textContent, '✨ 弱點：滿能量按補血淨化');
+
+    // Normal answer deals 0 damage to Boss while charging energy & combo
+    const startBossHp = p2.hp;
+    p1.currentQ = { word: TEST_WORDS[0], choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    advance(400);
+    assert.equal(p2.hp, startBossHp, 'Normal attack must deal 0 damage to reverse_heal Boss');
+    assert.equal(p1.energy, 1, 'Normal attack must still grant energy on reverse_heal Boss');
+
+    // Attack Super is immune: deals 0 damage, refunds 2/3 energy, triggers zero recoil
+    const startP1Hp = p1.hp;
+    p1.energy = 3;
+    assert.equal(triggerSuperMove(1, 'attack'), true);
+    advance(1500);
+    assert.equal(p2.hp, startBossHp, 'Attack Super must deal 0 damage to reverse_heal Boss');
+    assert.equal(p1.energy, 2, 'Immune Attack Super must refund req - 1 energy');
+    assert.equal(p1.hp, startP1Hp, 'Immune Attack Super must not trigger Boss recoil');
+
+    // Heal Super heals P1 and deals Purify damage (piercing 1-HP shield on lethal hit)
+    p1.hp = Math.round(p1.maxHp * 0.5);
+    p1.energy = 3;
+    assert.equal(triggerSuperMove(1, 'heal'), true);
+    advance(1500);
+    assert.ok(p1.hp > Math.round(p1.maxHp * 0.5), 'Purify Heal must still heal P1');
+    assert.ok(p2.hp < startBossHp, 'Purify Heal must damage reverse_heal Boss');
+    assert.ok(startBossHp - p2.hp >= Math.round(p2.maxHp * 0.28), 'Purify damage must respect 28% Boss maxHp floor');
+
+    // Lethal Purify pierces Boss 1-HP shield cleanly
+    p2.hp = 500;
+    p2.shield = true;
+    p1.energy = 3;
+    assert.equal(triggerSuperMove(1, 'heal'), true);
+    advance(1500);
+    assert.equal(p2.hp, 0, 'Lethal Purify Heal must pierce F10 Boss 1-HP shield');
+    assert.equal(battle.solo.stageAdvancing, true);
+  });
+});
+
+test('F15/F25 super_only Boss: normal shatters mirror shield, heals damaged Boss to full, early Super chunks, full Overload one-shots, mirror reflect is non-lethal', () => {
+  withBattleHarness({ playMode: 'endless', floor: 15 }, ({ battle, p1, p2, el, advance }) => {
+    const cfg = battle.solo.currentFloorCfg;
+    assert.equal(cfg.bossArchetype, 'super_only');
+    assert.equal(cfg.mirrorChance, 0.40);
+    assert.equal(cfg.mirrorReflectRate, 1.4);
+
+    // 1) Active Mirror Shield UI warning + normal attack shatters shield with 0 reflect & 0 Boss heal
+    battle.solo.mirrorShieldHp = 1;
+    battle.solo.mirrorJustBroke = false;
+    battle.solo.superOverload = 0;
+    p2.hp = Math.round(p2.maxHp * 0.6);
+    const p1StartHp = p1.hp;
+    updateAllHud();
+    syncSoloQuizHeader();
+    assert.equal(el('btn-super-atk-p1').textContent, '⚠️ 鏡盾反彈 [Q]');
+    assert.equal(el('btn-super-atk-p1').classList.contains('mirror-warn'), true);
+    assert.equal(el('boss-charge-p1').textContent, '🪞 鏡盾 140% · 答對敲碎！');
+
+    p1.currentQ = { word: TEST_WORDS[0], choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    advance(400);
+    assert.equal(battle.solo.mirrorShieldHp, 0, 'Normal attack must shatter Mirror Shield');
+    assert.equal(battle.solo.mirrorJustBroke, true, 'Breaking Mirror Shield must set justBroke anti-repeat guard');
+    assert.equal(p2.hp, Math.round(p2.maxHp * 0.6), 'Breaking Mirror Shield must NOT heal Boss');
+    assert.equal(p1.hp, p1StartHp, 'Breaking Mirror Shield with normal attack must deal 0 reflect damage');
+    assert.equal(battle.solo.superOverload, 1, 'Breaking Mirror Shield must still build Super Overload');
+
+    // 2) Early Super (3/8 overload, no mirror) visibly chunks Boss HP without KO and without 45% recoil
+    battle.solo.superOverload = 3;
+    battle.solo.mirrorShieldHp = 0;
+    p2.hp = p2.maxHp;
+    p1.energy = 3;
+    assert.equal(triggerSuperMove(1, 'attack'), true);
+    advance(1650);
+    assert.ok(p2.hp > 0 && p2.hp < p2.maxHp, 'Early Super must visibly chunk Boss HP without one-shotting');
+    assert.equal(p1.hp, p1StartHp, 'super_only Boss must not trigger default 45% Super recoil');
+
+    // 3) Next normal attack (no mirror) snaps damaged Boss straight back to 100% maxHp while keeping Overload progress
+    battle.solo.mirrorShieldHp = 0;
+    p1.currentQ = { word: TEST_WORDS[1], choices: ['香蕉', '蘋果', '貓', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    advance(400);
+    assert.equal(p2.hp, p2.maxHp, 'Normal attack on unshielded super_only Boss must heal Boss to full maxHp');
+    assert.equal(battle.solo.superOverload, 4, 'Normal attack must still increment Super Overload');
+
+    // 4) Firing Super into an active Mirror Shield shatters shield, deals 0 Boss dmg, and reflects non-lethally (<= 18% maxHp, 1-HP floor)
+    battle.solo.mirrorShieldHp = 1;
+    p2.hp = p2.maxHp;
+    p1.hp = 80;
+    p1.shield = true;
+    p1.energy = 3;
+    assert.equal(calcBossMirrorReflectDmg(1800, 1000, 2.0), Math.round(1800 * 0.18));
+    assert.equal(triggerSuperMove(1, 'attack'), true);
+    advance(1650);
+    assert.equal(p2.hp, p2.maxHp, 'Super hitting Mirror Shield must deal 0 damage to Boss');
+    assert.equal(battle.solo.mirrorShieldHp, 0, 'Super hitting Mirror Shield must shatter the shield');
+    assert.equal(p1.hp, 1, 'Mirror Shield reflect must clamp at 1 HP (non-lethal)');
+    assert.equal(p1.shield, true, 'Non-lethal Mirror Shield reflect must not consume 1-HP shield clutch');
+
+    // 5) Full Overload (8/8, no mirror) shows overload-ready and one-shots full-HP Boss piercing 1-HP shield!
+    battle.solo.superOverload = 8;
+    battle.solo.mirrorShieldHp = 0;
+    p2.hp = p2.maxHp;
+    p2.shield = true;
+    p1.hp = p1.maxHp;
+    p1.energy = 3;
+    updateAllHud();
+    syncSoloQuizHeader();
+    assert.equal(el('btn-super-atk-p1').textContent, '⚡ 滿載斬殺 [Q]');
+    assert.equal(el('btn-super-atk-p1').classList.contains('overload-ready'), true);
+    assert.equal(el('boss-charge-p1').textContent, '⚡ 滿載完成！按必殺一刀斬殺');
+
+    assert.equal(triggerSuperMove(1, 'attack'), true);
+    advance(1500);
+    assert.equal(p2.hp, 0, 'Full Overload Super must one-shot full-HP super_only Boss piercing 1-HP shield');
+    assert.equal(battle.solo.stageAdvancing, true);
+
+    // Sanity check direct helper at 1 HP
+    p2.hp = 1000;
+    battle.solo.stageAdvancing = false;
+    p1.hp = 1;
+    assert.equal(applyBossMirrorReflect(p1, p2, cfg, 500), 0);
+  });
+
+  // 6) Fast-key [Q] pressed 20ms after Q8 (before impactDelay finishes) must read shattered shield + 8/8 overload and one-shot cleanly
+  withBattleHarness({ playMode: 'endless', floor: 15 }, ({ battle, p1, p2, advance }) => {
+    battle.solo.superOverload = 7;
+    battle.solo.mirrorShieldHp = 1;
+    p1.energy = 2;
+    const p1StartHp = p1.hp;
+    p1.currentQ = { word: TEST_WORDS[2], choices: ['貓', '蘋果', '香蕉', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    // Press [Q] after only 20ms (while 65-90ms impactDelay is still pending)
+    advance(20);
+    assert.equal(battle.solo.mirrorShieldHp, 0, 'Mirror Shield must shatter synchronously on answer');
+    assert.equal(battle.solo.superOverload, 8, 'Overload must reach 8/8 synchronously on answer');
+    assert.equal(triggerSuperMove(1, 'attack'), true);
+    advance(1650);
+    assert.equal(p2.hp, 0, 'Fast [Q] press after Q8 must execute one-shot KO instead of hitting stale mirror shield');
+    assert.equal(p1.hp, p1StartHp, 'Fast [Q] press must take 0 mirror reflect damage');
   });
 });
 

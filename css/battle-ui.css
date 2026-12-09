@@ -538,6 +538,28 @@ body.daylight .opt-btn.wrong { color: #7f1d1d; }
   box-shadow: 0 0 20px rgba(34, 197, 94, 0.78);
   animation-delay: -0.45s;
 }
+.super-trigger.boss-immune {
+  background: linear-gradient(135deg, #475569, #334155);
+  border: 2px solid #94a3b8;
+  box-shadow: none;
+  opacity: 0.76;
+  animation: none;
+}
+.super-trigger.boss-purify {
+  background: linear-gradient(135deg, #059669, #ca8a04);
+  border: 2px solid #fef08a;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.85);
+}
+.super-trigger.mirror-warn {
+  background: linear-gradient(135deg, #0369a1, #9a3412);
+  border: 2px solid #7dd3fc;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.8);
+}
+.super-trigger.overload-ready {
+  background: linear-gradient(135deg, #d97706, #dc2626);
+  border: 2px solid #fef08a;
+  box-shadow: 0 0 24px rgba(250, 204, 21, 0.92);
+}
 
 @keyframes superPulse {
   0%, 100% { transform: scale(1); }
@@ -1089,6 +1111,26 @@ body.style-shonen .solo-hint-btn {
   white-space: nowrap;
   box-shadow: 0 0 12px rgba(249, 115, 22, 0.72);
   animation: goldenPulse 0.7s ease-in-out infinite alternate;
+}
+
+.boss-charge-pill.mirror-alert {
+  background: linear-gradient(90deg, #0284c7, #6d28d9);
+  border-color: #bae6fd;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.72);
+}
+
+.boss-charge-pill.purify-hint {
+  background: linear-gradient(90deg, #047857, #a16207);
+  border-color: #fef08a;
+  box-shadow: none;
+  animation: none;
+}
+
+.boss-charge-pill.overload-alert {
+  background: linear-gradient(90deg, #9a3412, #b45309);
+  border-color: #fde047;
+  box-shadow: none;
+  animation: none;
 }
 
 .opt-btn.opt-eliminated {

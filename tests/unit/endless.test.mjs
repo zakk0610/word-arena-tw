@@ -11,9 +11,14 @@ import {
   BOSS_HIDDEN_DRAGON_CHANCE,
   MAX_ENDLESS_DEF_BONUS,
   MAX_ENDLESS_TOTAL_DEF,
+  ENDLESS_MIRROR_CHANCE,
   getEndlessMutation,
   generateEndlessFloor,
   applyEndlessFloorStats,
+  calcEndlessOverloadReq,
+  calcEndlessMirrorReflectRate,
+  calcReverseHealPurifyDmg,
+  rollBossMirrorShield,
   sanitizePolicy,
   sanitizeEndlessRecord,
   loadState,
@@ -303,6 +308,64 @@ test('generateEndlessFloor: 30% hidden dragon (zakk_mecha) spawns only on Boss f
     if (generateEndlessFloor(5).isHiddenDragon) dragonCount++;
   }
   assert.ok(dragonCount >= 70 && dragonCount <= 180, `unexpected hidden dragon rate: ${dragonCount}/400`);
+});
+
+test('Endless Boss archetypes: F5 standard, F10/20/30 guaranteed Mecha Dragon reverse_heal, F15/25/35 super_only + 2/5 mirror shield', () => {
+  // F5 stays standard Boss (keeps 30% surprise dragon roll, no mirror shield)
+  const f5 = generateEndlessFloor(5, { dragonRoll: 0.99 });
+  assert.equal(f5.bossArchetype, 'standard');
+  assert.equal(f5.mirrorChance, 0);
+  assert.equal(f5.mirrorReflectRate, 0);
+
+  // Every 10th floor (F10/20/30) ALWAYS spawns Mecha Dragon with reverse_heal even when dragonRoll = 0.99
+  for (const floor of [10, 20, 30]) {
+    const cfg = generateEndlessFloor(floor, { dragonRoll: 0.99 });
+    assert.equal(cfg.boss, true);
+    assert.equal(cfg.bossArchetype, 'reverse_heal');
+    assert.equal(cfg.isHiddenDragon, true, `F${floor} must guarantee Mecha Dragon`);
+    assert.equal(cfg.heroId, 'zakk_mecha');
+    assert.equal(cfg.mirrorChance, 0);
+    assert.equal(cfg.title, '暗蝕龍王降臨');
+  }
+
+  // F15/25/35 spawn 6-hero Void Bosses with super_only + 2/5 (40%) mirror shield & scaling reflect rate
+  assert.equal(ENDLESS_MIRROR_CHANCE, 0.40);
+  const expectedReflect = { 15: 1.4, 25: 2.0, 35: 2.2 };
+  for (const [fStr, expRate] of Object.entries(expectedReflect)) {
+    const f = Number(fStr);
+    const cfg = generateEndlessFloor(f, { dragonRoll: 0.01 });
+    assert.equal(cfg.boss, true);
+    assert.equal(cfg.bossArchetype, 'super_only');
+    assert.equal(cfg.isHiddenDragon, false, `F${f} should showcase 6-hero Void Bosses`);
+    assert.notEqual(cfg.heroId, 'zakk_mecha');
+    assert.equal(cfg.mirrorChance, 0.40);
+    assert.equal(cfg.mirrorReflectRate, expRate);
+    assert.equal(calcEndlessMirrorReflectRate(f), expRate);
+    assert.equal(cfg.title, '噬能魔神降臨');
+  }
+
+  // Overload requirement scales cleanly with ult_up blessings and floors at 5
+  assert.equal(calcEndlessOverloadReq(0), 8);
+  assert.equal(calcEndlessOverloadReq(0.25), 7);
+  assert.equal(calcEndlessOverloadReq(0.50), 6);
+  assert.equal(calcEndlessOverloadReq(0.75), 5);
+  assert.equal(calcEndlessOverloadReq(1.50), 5);
+
+  // Reverse-heal Purify damage protects low-mag heroes (>= 28% Boss maxHp), honors atk/ult blessings, and applies 1.5x Miracle Crit above floor
+  assert.equal(calcReverseHealPurifyDmg(2550, 260, null), 714);
+  assert.equal(calcReverseHealPurifyDmg(2550, 480, null), 1152);
+  assert.equal(calcReverseHealPurifyDmg(2550, 260, { atkBonus: 0.30, ultBonus: 0.50 }), 1071);
+  assert.equal(calcReverseHealPurifyDmg(4750, 260, null, false), 1330);
+  assert.equal(calcReverseHealPurifyDmg(4750, 260, null, true), 1995, 'Miracle Purify crit must scale 1.5x above the 28% Boss floor on F30');
+
+  // Mirror shield roll respects 2/5 threshold, justBroke anti-repeat guard, and non-number safety
+  const f15 = generateEndlessFloor(15);
+  assert.equal(rollBossMirrorShield(f15, false, 0.0), true);
+  assert.equal(rollBossMirrorShield(f15, false, 0.399), true);
+  assert.equal(rollBossMirrorShield(f15, false, 0.40), false);
+  assert.equal(rollBossMirrorShield(f15, true, 0.01), false, 'justBroke must prevent immediate back-to-back mirror shield');
+  assert.equal(rollBossMirrorShield(f15, false, null), false);
+  assert.equal(rollBossMirrorShield(f5, false, 0.01), false);
 });
 
 test('sanitizePolicy & sanitizeEndlessRecord & localStorage budget (<3KB)', () => {

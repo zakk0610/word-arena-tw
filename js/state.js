@@ -65,10 +65,42 @@ const DEFAULT_ENDLESS_HERO_IDS = ['blaze', 'frost', 'volt', 'sylvia', 'titan', '
 export const BOSS_HIDDEN_DRAGON_CHANCE = 0.30;
 export const MAX_ENDLESS_DEF_BONUS = 40;
 export const MAX_ENDLESS_TOTAL_DEF = 50;
+export const ENDLESS_MIRROR_CHANCE = 0.40;
+export const ENDLESS_OVERLOAD_BASE_REQ = 8;
+export const ENDLESS_OVERLOAD_MIN_REQ = 5;
 
 export function rollBossHiddenDragon(roll = Math.random()) {
   if (typeof roll !== 'number' || !Number.isFinite(roll)) return false;
   return roll >= 0 && roll < BOSS_HIDDEN_DRAGON_CHANCE;
+}
+
+export function calcEndlessOverloadReq(ultBonus = 0) {
+  const steps = Math.max(0, Math.floor(((Number(ultBonus) || 0) + 1e-6) / 0.25));
+  return Math.max(ENDLESS_OVERLOAD_MIN_REQ, ENDLESS_OVERLOAD_BASE_REQ - steps);
+}
+
+export function calcEndlessMirrorReflectRate(floor) {
+  const tier = Math.max(1, Math.floor((Number(floor) || 5) / 5));
+  return Math.min(2.2, +(0.8 + (tier - 1) * 0.3).toFixed(2));
+}
+
+export function calcReverseHealPurifyDmg(bossMaxHp, healAmt, blessings = null, isCrit = false) {
+  const atkB = Math.max(0, Number(blessings?.atkBonus) || 0);
+  const ultB = Math.max(0, Number(blessings?.ultBonus) || 0);
+  const blessingMult = 1 + Math.max(atkB, ultB);
+  const critMult = isCrit ? 1.5 : 1;
+  const base = Math.max(
+    Math.round((Number(bossMaxHp) || 0) * 0.28),
+    Math.round((Number(healAmt) || 0) * 2.4)
+  );
+  return Math.max(100, Math.round(base * blessingMult * critMult));
+}
+
+export function rollBossMirrorShield(floorCfg, justBroke = false, roll = Math.random()) {
+  if (!floorCfg || floorCfg.bossArchetype !== 'super_only' || justBroke) return false;
+  if (typeof roll !== 'number' || !Number.isFinite(roll)) return false;
+  const chance = Number(floorCfg.mirrorChance) || 0;
+  return chance > 0 && roll >= 0 && roll < chance;
 }
 
 export function applyEndlessFloorStats(baseStats, floorCfg) {
@@ -97,6 +129,11 @@ export function generateEndlessFloor(floorNum, opts = {}) {
   const dmgScale = Math.max(0.5, Math.min(1.5, safeScale));
   const isBoss = floor % 5 === 0;
   const tier = Math.floor(floor / 5);
+  const isEvery10Boss = isBoss && floor % 10 === 0;
+  const isSuperOnlyBoss = isBoss && floor >= 15 && floor % 10 === 5;
+  const bossArchetype = isEvery10Boss
+    ? 'reverse_heal'
+    : (isSuperOnlyBoss ? 'super_only' : (isBoss ? 'standard' : null));
 
   let mutationId = null;
   if (isBoss) {
@@ -112,9 +149,11 @@ export function generateEndlessFloor(floorNum, opts = {}) {
   }
   const mutation = getEndlessMutation(mutationId);
 
-  const isHiddenDragon = isBoss
-    && allowHiddenDragon !== false
-    && rollBossHiddenDragon(typeof dragonRoll === 'number' ? dragonRoll : Math.random());
+  // Every 10th floor (F10/20/30...) guarantees Mecha Dragon Boss; F5 keeps 30% surprise roll; F15/25/35... use 6-hero Void Bosses
+  const isHiddenDragon = allowHiddenDragon !== false && (
+    isEvery10Boss
+    || (bossArchetype === 'standard' && rollBossHiddenDragon(typeof dragonRoll === 'number' ? dragonRoll : Math.random()))
+  );
 
   let heroId;
   let gender;
@@ -160,10 +199,25 @@ export function generateEndlessFloor(floorNum, opts = {}) {
     : baseCounterDmg;
   const infernoBurn = Math.max(15, Math.round(40 * dmgScale));
   const defBonus = Math.min(MAX_ENDLESS_DEF_BONUS, tier * 4);
+  const mirrorChance = isSuperOnlyBoss ? ENDLESS_MIRROR_CHANCE : 0;
+  const mirrorReflectRate = isSuperOnlyBoss ? calcEndlessMirrorReflectRate(floor) : 0;
 
   const mod = ((floor - 1) % 5) + 1;
   const theme = mod <= 2 ? 'ai-easy' : (mod <= 4 ? 'ai-normal' : 'ai-hard');
   const deepStage = floor >= 11 ? 2 : (floor >= 6 ? 1 : 0);
+
+  let title;
+  if (isEvery10Boss) {
+    title = '暗蝕龍王降臨';
+  } else if (isSuperOnlyBoss) {
+    title = '噬能魔神降臨';
+  } else if (isHiddenDragon) {
+    title = '機甲龍王降臨';
+  } else if (isBoss) {
+    title = '魔神降臨';
+  } else {
+    title = mutation ? mutation.traitShort : '暖身試煉';
+  }
 
   return {
     floor,
@@ -176,8 +230,11 @@ export function generateEndlessFloor(floorNum, opts = {}) {
     infernoBurn,
     defBonus,
     label: `第 ${floor} 層`,
-    title: isHiddenDragon ? '機甲龍王降臨' : (isBoss ? '魔神降臨' : (mutation ? mutation.traitShort : '暖身試煉')),
+    title,
     boss: isBoss,
+    bossArchetype,
+    mirrorChance,
+    mirrorReflectRate,
     isHiddenDragon,
     heroId,
     gender,

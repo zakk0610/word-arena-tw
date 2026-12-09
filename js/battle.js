@@ -260,6 +260,9 @@ function createBattleState(setup, wb1, wb2, soloOpts = null) {
       blessings: { atkBonus: 0, ultBonus: 0, maxHints: 2 },
       awaitingBlessing: false,
       phantomShield: !!floor1.phantomShield,
+      mirrorShieldHp: 0,
+      mirrorJustBroke: false,
+      superOverload: 0,
       voltHits: 0,
       hintsLeft: 2,
       bossHits: 0,
@@ -447,6 +450,7 @@ function renderBattleLabels(setup) {
     const btn = $(id);
     if (!btn) return;
     btn.textContent = text;
+    btn.classList.remove('boss-immune', 'boss-purify', 'mirror-warn', 'overload-ready');
     btn.dataset.side = String(side);
     btn.dataset.mode = mode;
   });

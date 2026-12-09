@@ -17,6 +17,9 @@ import {
   ENDLESS_BLESSINGS,
   generateEndlessFloor,
   applyEndlessFloorStats,
+  calcEndlessOverloadReq,
+  calcReverseHealPurifyDmg,
+  rollBossMirrorShield,
   saveState,
   getHeroStats,
   getTurnOverdriveStage,
@@ -31,6 +34,51 @@ import { scheduleBattleTimer, cancelTimerEntry, resetAttackAnims, clearGameplayT
 import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt, syncPlayerTimerDom, revealClozeBlank } from './battle-questions.js';
 import { getComboMeta, getSuperReq, handleAnswer, triggerSuperMove, onWrongOrTimeout } from './battle-combat.js';
 
+export function syncSoloSuperButtons(battle = ctx.battle) {
+  if (!battle || !battle.solo?.isEndless || battle.solo.isDrill) return;
+  const p1 = battle.players?.[1];
+  const p2 = battle.players?.[2];
+  if (!p1 || !p2) return;
+  const atkBtn = $('btn-super-atk-p1');
+  const healBtn = $('btn-super-heal-p1');
+  const floorCfg = battle.solo.currentFloorCfg;
+  const archetype = floorCfg?.bossArchetype || null;
+  const ultBonus = battle.solo.blessings?.ultBonus || 0;
+  const boostedUlt = Math.round(p1.stats.ult * p1.dmgMult * (1 + ultBonus));
+
+  if (atkBtn) {
+    atkBtn.classList.remove('boss-immune', 'mirror-warn', 'overload-ready');
+    if (archetype === 'reverse_heal') {
+      atkBtn.textContent = '🚫 免疫 [Q]';
+      atkBtn.classList.add('boss-immune');
+    } else if (archetype === 'super_only') {
+      const req = calcEndlessOverloadReq(ultBonus);
+      const cur = Math.min(req, battle.solo.superOverload || 0);
+      if ((battle.solo.mirrorShieldHp || 0) > 0) {
+        atkBtn.textContent = '⚠️ 鏡盾反彈 [Q]';
+        atkBtn.classList.add('mirror-warn');
+      } else if (cur >= req) {
+        atkBtn.textContent = '⚡ 滿載斬殺 [Q]';
+        atkBtn.classList.add('overload-ready');
+      } else {
+        atkBtn.textContent = `⚡ ${p1.hero.superName} (${cur}/${req}) [Q]`;
+      }
+    } else {
+      atkBtn.textContent = `⚡ ${p1.hero.superName} ${boostedUlt}傷 [Q]`;
+    }
+  }
+  if (healBtn) {
+    healBtn.classList.remove('boss-purify');
+    if (archetype === 'reverse_heal') {
+      const estPurify = calcReverseHealPurifyDmg(p2.maxHp, p1.stats.mag, battle.solo.blessings);
+      healBtn.textContent = `✨ 聖光淨化 ${estPurify}傷 [W/E]`;
+      healBtn.classList.add('boss-purify');
+    } else {
+      healBtn.textContent = `💚 補血 +${p1.stats.mag} [W/E]`;
+    }
+  }
+}
+
 export function syncSuperDocks() {
   const battle = ctx.battle;
   if (!battle) return;
@@ -38,6 +86,7 @@ export function syncSuperDocks() {
   const isTurn = policy.playMode === 'turn';
   const isSingleMode = policy.playMode === 'ai' || policy.playMode === 'solo' || policy.playMode === 'endless';
   const transitionBlocked = !!(battle.solo && (battle.solo.stageAdvancing || battle.solo.awaitingBlessing || battle.solo.awaitingContinue));
+  syncSoloSuperButtons(battle);
   [1, 2].forEach(side => {
     const pl = battle.players[side];
     if (!pl) return;
@@ -585,9 +634,19 @@ function formatEndlessEnemyBannerInfo(floorCfg, artStyle) {
   const enemyShort = isDragon ? (artStyle === 'style2' ? '機神' : '機甲龍王') : h2.short;
   if (!mut) return { enemyName: enemyShort, traitHint: '' };
   const prefix = artStyle === 'style2' ? mut.prefix2 : mut.prefix1;
+  let traitHint;
+  if (floorCfg.bossArchetype === 'reverse_heal') {
+    traitHint = '（補血淨化有效）';
+  } else if (floorCfg.bossArchetype === 'super_only') {
+    traitHint = '（必殺限定 · 小心鏡盾）';
+  } else if (isDragon) {
+    traitHint = '（隱藏降臨）';
+  } else {
+    traitHint = `（${mut.traitShort}）`;
+  }
   return {
     enemyName: `${isDragon ? '🐉' : mut.icon} ${prefix}・${enemyShort}`,
-    traitHint: isDragon ? '（隱藏降臨）' : `（${mut.traitShort}）`
+    traitHint
   };
 }
 
@@ -615,6 +674,9 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
     solo.recentMutations = [...(solo.recentMutations || []), mutId].slice(-2);
   }
   solo.phantomShield = !!nextFloorCfg.phantomShield;
+  solo.mirrorJustBroke = false;
+  solo.mirrorShieldHp = rollBossMirrorShield(nextFloorCfg, false) ? 1 : 0;
+  solo.superOverload = 0;
   solo.voltHits = 0;
   solo.bossHits = 0;
   solo.bossCharged = false;

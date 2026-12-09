@@ -767,6 +767,157 @@ export function spawnHealVfx(side, isCrit = false) {
   enforceVfxCaps();
 }
 
+export function spawnPurifyVfx(fromSide, toSide, isCrit = false) {
+  const start = getFighterAnchor(fromSide);
+  const end = getFighterAnchor(toSide);
+  vfxEffects.push({
+    type: 'helixBeam',
+    x1: start.x, y1: start.y - 10,
+    x2: end.x, y2: end.y - 10,
+    color: isCrit ? '#fde047' : '#34d399',
+    accent: '#fef9c3',
+    width: isCrit ? 12 : 9,
+    life: 1.0,
+    decay: 0.028
+  });
+  vfxEffects.push({
+    type: 'starburst',
+    x: end.x, y: end.y - 12,
+    maxR: isCrit ? 112 : 84,
+    spikes: 10,
+    rot: 0.2,
+    color: isCrit ? '#fde047' : '#34d399',
+    edge: '#fef08a',
+    life: 1.0,
+    decay: 0.032
+  });
+  vfxEffects.push({
+    type: 'shockring',
+    x: end.x, y: end.y - 8,
+    maxR: isCrit ? 125 : 94,
+    lineW: isCrit ? 8 : 6,
+    color: '#fef08a',
+    life: 1.0,
+    decay: 0.034
+  });
+  const count = isCrit ? 42 : 28;
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const spd = 2.6 + Math.random() * 5.2;
+    vfxParticles.push({
+      x: end.x + (Math.random() - 0.5) * 34,
+      y: end.y - 10 + (Math.random() - 0.5) * 34,
+      vx: Math.cos(a) * spd,
+      vy: Math.sin(a) * spd - 1.2,
+      r: 4 + Math.random() * 4.5,
+      color: i % 3 === 0 ? '#fde047' : (i % 3 === 1 ? '#34d399' : '#ffffff'),
+      shape: i % 2 === 0 ? 'star5' : 'cross',
+      gravity: -0.02,
+      life: 1.1
+    });
+  }
+  enforceVfxCaps();
+}
+
+export function spawnMirrorReflectVfx(fromSide, toSide) {
+  const start = getFighterAnchor(fromSide);
+  const end = getFighterAnchor(toSide);
+  const shieldX = start.x + (fromSide === 2 ? -52 : 52);
+  vfxEffects.push({
+    type: 'helixBeam',
+    x1: shieldX, y1: start.y - 8,
+    x2: end.x, y2: end.y - 8,
+    color: '#38bdf8',
+    accent: '#f472b6',
+    width: 10,
+    life: 1.0,
+    decay: 0.032
+  });
+  vfxEffects.push({
+    type: 'shockring',
+    x: shieldX, y: start.y - 8,
+    maxR: 88,
+    lineW: 7,
+    color: '#38bdf8',
+    life: 1.0,
+    decay: 0.04
+  });
+  for (let i = 0; i < 24; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const spd = 2.5 + Math.random() * 5.0;
+    vfxParticles.push({
+      x: shieldX + (Math.random() - 0.5) * 18,
+      y: start.y - 8 + (Math.random() - 0.5) * 28,
+      vx: Math.cos(a) * spd,
+      vy: Math.sin(a) * spd,
+      r: 3.5 + Math.random() * 4,
+      color: i % 2 === 0 ? '#38bdf8' : '#e0f2fe',
+      shape: 'diamond',
+      gravity: 0.08,
+      life: 0.95
+    });
+  }
+  enforceVfxCaps();
+}
+
+export function spawnMirrorShatterVfx(side) {
+  const pt = getFighterAnchor(side);
+  const shieldX = pt.x + (side === 2 ? -52 : 52);
+  vfxEffects.push({
+    type: 'shockring',
+    x: shieldX, y: pt.y - 8,
+    maxR: 96,
+    lineW: 6,
+    color: '#7dd3fc',
+    life: 1.0,
+    decay: 0.042
+  });
+  for (let i = 0; i < 26; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const spd = 2.8 + Math.random() * 5.6;
+    vfxParticles.push({
+      x: shieldX + (Math.random() - 0.5) * 20,
+      y: pt.y - 8 + (Math.random() - 0.5) * 44,
+      vx: Math.cos(a) * spd,
+      vy: Math.sin(a) * spd - 1.0,
+      r: 4 + Math.random() * 4.5,
+      color: i % 3 === 0 ? '#ffffff' : (i % 3 === 1 ? '#38bdf8' : '#bae6fd'),
+      shape: 'diamond',
+      gravity: 0.14,
+      life: 1.0
+    });
+  }
+  enforceVfxCaps();
+}
+
+export function spawnDarkAbsorbVfx(side) {
+  const pt = getFighterAnchor(side);
+  vfxEffects.push({
+    type: 'shockring',
+    x: pt.x, y: pt.y - 8,
+    maxR: 68,
+    lineW: 5,
+    color: '#a855f7',
+    life: 1.0,
+    decay: 0.045
+  });
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    vfxParticles.push({
+      x: pt.x + Math.cos(a) * 46,
+      y: pt.y - 8 + Math.sin(a) * 34,
+      vx: -Math.cos(a) * 2.4,
+      vy: -Math.sin(a) * 2.0,
+      r: 3 + Math.random() * 2.5,
+      color: i % 2 === 0 ? '#c084fc' : '#6b21a8',
+      shape: 'circle',
+      gravity: 0,
+      life: 0.72
+    });
+  }
+  enforceVfxCaps();
+}
+
 export function spawnFloatText(side, text, color, offsetY = 0) {
   const pt = getFighterAnchor(side);
   vfxFloats.push({
@@ -942,7 +1093,8 @@ export function startVfxLoop() {
       }
     }
 
-    const hasActiveVfx = vfxEffects.length > 0 || vfxParticles.length > 0 || vfxBeams.length > 0 || vfxFloats.length > 0;
+    const hasPersistentMirror = !!(b && !b.ended && b.solo?.isEndless && (b.solo.mirrorShieldHp || 0) > 0 && b.players?.[2]?.hp > 0);
+    const hasActiveVfx = hasPersistentMirror || vfxEffects.length > 0 || vfxParticles.length > 0 || vfxBeams.length > 0 || vfxFloats.length > 0;
     if (!hasActiveVfx) {
       if (canvasDirty) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -954,6 +1106,49 @@ export function startVfxLoop() {
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     canvasDirty = true;
+
+    // 0.5 Persistent Boss Mirror Shield in front of P2 (zero shadowBlur)
+    if (hasPersistentMirror) {
+      const p2Pt = getFighterAnchor(2);
+      const sx = p2Pt.x - 52;
+      const sy = p2Pt.y - 6;
+      const pulse = 0.5 + 0.5 * Math.sin(ts * 0.006);
+      const rx = 20 + pulse * 3;
+      const ry = 54 + pulse * 4;
+      ctx.save();
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 - Math.PI / 2;
+        const px = sx + Math.cos(a) * rx;
+        const py = sy + Math.sin(a) * ry;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(sx - rx, sy - ry, sx + rx, sy + ry);
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0.42)');
+      grad.addColorStop(0.5, 'rgba(224, 242, 254, 0.58)');
+      grad.addColorStop(1, 'rgba(192, 132, 252, 0.36)');
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = `rgba(56, 189, 248, ${(0.72 + pulse * 0.24).toFixed(2)})`;
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.stroke();
+      // Inner crystalline prism facet lines
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - ry * 0.72);
+      ctx.lineTo(sx - rx * 0.58, sy);
+      ctx.lineTo(sx, sy + ry * 0.72);
+      ctx.moveTo(sx - rx * 0.58, sy);
+      ctx.lineTo(sx + rx * 0.58, sy);
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.75)';
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // 1. Complex Shonen Manga VFX Effects
     enforceVfxCaps();
