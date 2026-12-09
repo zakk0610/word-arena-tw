@@ -1,7 +1,7 @@
 /* ================= BATTLE ENGINE MODULE (LIFECYCLE & FACADE) ================= */
 import { HEROES, getHero, renderBattleHeroSvg, preloadHeroSprites, hydrateBattleSprites } from './heroes.js';
 import { STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
-import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, generateEndlessFloor, applyEndlessFloorStats, rollBossHiddenDragon, getEndlessSuperTier, initBossPhaseState, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
+import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, generateEndlessFloor, applyEndlessFloorStats, rollBossHiddenDragon, getEndlessSuperTier, initBossPhaseState, initCloneState, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
 import { unlockAudio, SFX, BGM, cancelSpeech } from './audio.js';
 import { clearVfx, resizeVfxCanvas, startVfxLoop, vfxEffects, vfxParticles } from './vfx.js';
 import { $, escapeHtml, shuffle, showToast, showView } from './ui.js';
@@ -14,7 +14,7 @@ import {
   cleanupBattleResources
 } from './battle-timers.js';
 import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt } from './battle-questions.js';
-import { updateAllHud, updateTurnVisual, battleTick, scheduleAiMove, finishBattle } from './battle-hud.js';
+import { updateAllHud, updateTurnVisual, battleTick, scheduleAiMove, finishBattle, syncCloneDom } from './battle-hud.js';
 
 export * from './battle-timers.js';
 export * from './battle-questions.js';
@@ -275,6 +275,7 @@ function createBattleState(setup, wb1, wb2, soloOpts = null) {
       siphonCharge: 0,
       fullEnergyStall: 0,
       mistVeiled: false,
+      clone: initCloneState(!!floor1.hasClone),
       evadeAttempts: 0,
       evadeStreak: 0,
       voltHits: 0,
@@ -388,14 +389,21 @@ function renderArena(setup) {
   $('arena-scene').innerHTML = getStageSceneSvg(stageTheme, artStyle);
 
   resetAttackAnims();
+  const hasClone = !!(isEndless && activeStage?.hasClone);
   const mutId = isEndless ? (activeStage?.mutationId || null) : null;
+  const visualMutId = hasClone ? null : mutId;
   $('fighter-svg-p1').innerHTML = renderBattleHeroSvg(h1, g1);
-  $('fighter-svg-p2').innerHTML = renderBattleHeroSvg(h2, g2, mutId);
+  $('fighter-svg-p2').innerHTML = renderBattleHeroSvg(h2, g2, visualMutId);
+  const ghostSvg = $('fighter-svg-p2-ghost');
+  if (ghostSvg) {
+    ghostSvg.innerHTML = hasClone ? renderBattleHeroSvg(h2, g2, null) : '';
+  }
   $('fighter-p1').className = 'fighter-wrap p1 hp-full' + (s1.zakkBuff ? ' zakk-giant zakk-aura' : '');
   const isBoss = isSolo ? !!activeStage?.boss : stageTheme === 'ai-hard';
-  const mutCls = mutId ? ` mut-${mutId}` : '';
+  const mutCls = visualMutId ? ` mut-${visualMutId}` : '';
   const isP2Giant = s2.zakkBuff || h2.id === 'zakk_mecha';
   $('fighter-p2').className = 'fighter-wrap p2 hp-full' + (isBoss ? ' boss-aura' : '') + mutCls + (isP2Giant ? ' zakk-giant' : '') + (s2.zakkBuff ? ' zakk-aura' : '');
+  syncCloneDom(ctx.battle);
 
   // Defer invisible DMG/KO/Cut-In preloading ~950ms into the 3-2-1 countdown so Stage & Standing sprites get exclusive first-second 4G bandwidth
   scheduleBattleTimer(() => {
@@ -676,6 +684,7 @@ export function togglePause(forcePaused) {
       scheduleAiMove();
     }
   }
+  syncSoloQuizHeader();
 }
 
 export function runCountdown() {

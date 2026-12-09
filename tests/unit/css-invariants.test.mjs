@@ -598,4 +598,27 @@ test('F20 high-combo & transition performance invariants: canvas width <= 960, b
   }
 });
 
+test('CL4 shadow-clone invariants: filter-free #fighter-p2-ghost, wrapper shimmer, theme baseline parity, #btn-clone-toggle DOM, and zero shadowBlur reticle', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const arena = stripComments(readCss('battle-arena.css'));
+  const shonen = stripComments(readCss('theme-shonen.css'));
+  const cyber = stripComments(readCss('theme-cyber.css'));
+  const vfxSrc = fs.readFileSync(path.join(ROOT, 'js', 'vfx.js'), 'utf8');
 
+  assert.match(html, /id="fighter-p2-ghost"/, 'index.html must include #fighter-p2-ghost');
+  assert.match(html, /id="btn-clone-toggle"/, 'index.html must include #btn-clone-toggle');
+
+  const cloneBlock = arena.slice(arena.indexOf('.fighter-wrap.clone-ghost'));
+  assert.ok(cloneBlock.length > 40, 'battle-arena.css must define .fighter-wrap.clone-ghost rules');
+  assert.match(
+    cloneBlock,
+    /\.fighter-wrap\.clone-ghost\s*\{[^}]*animation\s*:[^;]*cloneGhostShimmer/,
+    'cloneGhostShimmer must be placed directly on .fighter-wrap.clone-ghost (not .fighter-svg-box where theme CSS overrides animation)'
+  );
+  assert.equal(/\b(?:backdrop-)?filter\s*:/i.test(cloneBlock), false, 'Shadow-clone CSS must use zero CSS filters or backdrop-filters');
+  assert.equal(/\bbox-shadow\s*:/i.test(cloneBlock), false, 'Shadow-clone CSS must use zero box-shadow');
+  assert.match(shonen, /body\.style-shonen\s+\.fighter-wrap\.clone-ghost\s*\{[^}]*bottom\s*:\s*clamp\(/, 'theme-shonen.css must align clone-ghost baseline with .fighters-layer');
+  assert.match(cyber, /body\.style-cyber\s+\.fighter-wrap\.clone-ghost\s*\{[^}]*bottom\s*:\s*clamp\(/, 'theme-cyber.css must align clone-ghost baseline with .fighters-layer');
+  assert.match(cyber, /body\.style-cyber\s+\.fighter-wrap\.p2\.clone-active\s+\.fighter-aura\s*\{[^}]*filter\s*:\s*none/, 'theme-cyber.css must render a visible zero-filter ground ring for real body during clone encounter');
+  assert.equal(/ctx\.shadowBlur\s*=/.test(vfxSrc), false, 'js/vfx.js must keep zero ctx.shadowBlur calls (including shadow-clone reticle)');
+});

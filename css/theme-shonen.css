@@ -471,6 +471,11 @@ body.style-shonen .fighters-layer {
   padding: 0 clamp(6%, 11vw, 15%) clamp(10px, 2dvh, 18px);
 }
 
+body.style-shonen .fighter-wrap.clone-ghost {
+  right: clamp(6%, 11vw, 15%);
+  bottom: clamp(10px, 2dvh, 18px);
+}
+
 body.style-shonen .fighter-wrap:not(.zakk-giant) {
   width: clamp(134px, 23.5dvh, 218px);
   height: clamp(176px, 31dvh, 286px);

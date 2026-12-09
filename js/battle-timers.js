@@ -219,7 +219,7 @@ export function cleanupBattleResources() {
   [1, 2].forEach(side => {
     const fEl = $('fighter-p' + side);
     if (fEl) {
-      fEl.classList.remove('hurt', 'healing', 'invuln', 'ko', 'winner-dance', 'super-ready', 'awakened', 'boss-aura', 'evading');
+      fEl.classList.remove('hurt', 'healing', 'invuln', 'ko', 'winner-dance', 'super-ready', 'awakened', 'boss-aura', 'evading', 'clone-active', 'clone-slot-left', 'clone-slot-right');
       for (const cls of [...fEl.classList]) {
         if (cls.startsWith('mut-')) fEl.classList.remove(cls);
       }
@@ -234,12 +234,20 @@ export function cleanupBattleResources() {
       mem.classList.remove('solo-interactive');
     }
   });
+  const ghostEl = $('fighter-p2-ghost');
+  if (ghostEl) {
+    ghostEl.classList.add('hidden');
+    ghostEl.classList.remove('clone-active', 'clone-slot-left', 'clone-slot-right', 'hp-full', 'hp-mid', 'hp-low', 'awakened');
+    const ghostSvg = $('fighter-svg-p2-ghost');
+    if (ghostSvg) ghostSvg.innerHTML = '';
+  }
   const banner = $('cutin-banner');
   if (banner) banner.classList.remove('show');
   $('view-battle')?.classList.remove('solo-battle');
   $('quiz-deck')?.classList.remove('super-frozen', 'solo-mode');
   $('quiz-freeze-pill')?.classList.add('hidden');
   $('boss-charge-p1')?.classList.add('hidden');
+  $('btn-clone-toggle')?.classList.add('hidden');
   $('btn-solo-hint')?.classList.add('hidden');
   $('options-p1')?.classList.remove('mist-veiled');
   $('endless-blessing-overlay')?.classList.add('hidden');

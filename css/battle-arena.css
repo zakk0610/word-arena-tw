@@ -779,4 +779,37 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
   100% { transform: translateX(-50%) scale(1.08, 1.12); opacity: 0.92; }
 }
 
+/* ===== 影分身對決（純 GPU opacity / translate，零 CSS filter） ===== */
+.fighter-wrap.clone-ghost {
+  position: absolute;
+  right: 10%;
+  bottom: 10px;
+  z-index: 9;
+  pointer-events: none;
+  will-change: opacity, transform;
+  animation: cloneGhostShimmer 2.4s ease-in-out infinite;
+}
 
+.fighter-wrap.clone-active {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.fighter-wrap.clone-slot-left {
+  translate: -78% 0;
+}
+
+.fighter-wrap.clone-slot-right {
+  translate: 8% 0;
+}
+
+@media (max-width: 640px) {
+  .fighter-wrap.clone-slot-left {
+    translate: -64% 0;
+  }
+}
+
+@keyframes cloneGhostShimmer {
+  0%, 100% { opacity: 0.68; }
+  50% { opacity: 0.90; }
+}

@@ -210,6 +210,29 @@ export function syncSoloQuizHeader() {
       }
     }
   }
+  const cloneBtn = $('btn-clone-toggle');
+  if (cloneBtn) {
+    const showClone = !!(
+      isSolo
+      && battle.solo.isEndless
+      && !battle.solo.isDrill
+      && battle.solo.clone?.active
+      && !battle.solo.clone.decoyCleared
+      && !battle.solo.stageAdvancing
+      && (battle.players?.[2]?.hp || 0) > 0
+    );
+    cloneBtn.classList.toggle('hidden', !showClone);
+    if (showClone) {
+      const canToggle = battle.active
+        && !battle.paused
+        && !battle.ended
+        && !battle.superFreeze
+        && !battle.solo.awaitingContinue
+        && !battle.solo.stageAdvancing
+        && !battle.solo.awaitingBlessing;
+      cloneBtn.disabled = !canToggle;
+    }
+  }
   if (hintBtn) {
     hintBtn.classList.toggle('hidden', !isSolo);
     if (isSolo) {

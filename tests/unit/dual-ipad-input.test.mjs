@@ -437,6 +437,23 @@ test('createBattleDeckInputHandler: processes simultaneous 2-finger changedTouch
   });
   assert.equal(soloPrevented, false, 'solo hint tap must pass through without preventDefault');
 
+  const cloneToggle = createMockElement('button', 'btn-clone-toggle');
+  let cloneTouchPrevented = false;
+  let clonePtrPrevented = false;
+  handler.onTouchStart({
+    touches: [{ identifier: 10, target: cloneToggle }],
+    changedTouches: [{ identifier: 10, target: cloneToggle }],
+    preventDefault() { cloneTouchPrevented = true; }
+  });
+  handler.onPointerDown({
+    pointerType: 'mouse',
+    button: 0,
+    target: cloneToggle,
+    preventDefault() { clonePtrPrevented = true; }
+  });
+  assert.equal(cloneTouchPrevented, false, '#btn-clone-toggle touchstart must pass through without preventDefault');
+  assert.equal(clonePtrPrevented, false, '#btn-clone-toggle pointerdown must pass through without preventDefault');
+
   // 1g) touchmove & gesturestart call preventDefault
   let movePrevented = false;
   let gesturePrevented = false;

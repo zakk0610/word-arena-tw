@@ -59,6 +59,36 @@ export function isVfxRunning() {
 /* ================= CANVAS VFX ENGINE (SHONEN MANGA EDITION) ================= */
 export const MAX_VFX_CANVAS_W = 960;
 
+let cloneSlotAnchors = {
+  0: { xFrac: 0.72, yFrac: 0.64 },
+  1: { xFrac: 0.83, yFrac: 0.64 }
+};
+
+export function updateCloneSlotAnchors() {
+  const stage = $('arena-stage');
+  const f2 = $('fighter-p2');
+  const ghost = $('fighter-p2-ghost');
+  if (!stage || typeof stage.getBoundingClientRect !== 'function') return;
+  const sRect = stage.getBoundingClientRect();
+  if (!sRect || sRect.width <= 0 || sRect.height <= 0) return;
+  const measureEl = (el) => {
+    if (!el || el.classList?.contains?.('hidden') || typeof el.getBoundingClientRect !== 'function') return null;
+    const r = el.getBoundingClientRect();
+    if (!r || r.width <= 0 || r.height <= 0) return null;
+    return {
+      xFrac: Math.max(0.1, Math.min(0.95, (r.left + r.width * 0.5 - sRect.left) / sRect.width)),
+      yFrac: Math.max(0.15, Math.min(0.92, (r.top + r.height * 0.54 - sRect.top) / sRect.height))
+    };
+  };
+  for (const el of [f2, ghost]) {
+    if (!el || !el.classList) continue;
+    const pt = measureEl(el);
+    if (!pt) continue;
+    if (el.classList.contains('clone-slot-left')) cloneSlotAnchors[0] = pt;
+    else if (el.classList.contains('clone-slot-right')) cloneSlotAnchors[1] = pt;
+  }
+}
+
 export function resizeVfxCanvas() {
   const canvas = $('vfx-canvas');
   const stage = $('arena-stage');
@@ -69,6 +99,7 @@ export function resizeVfxCanvas() {
   const scale = stageW > MAX_VFX_CANVAS_W ? (MAX_VFX_CANVAS_W / stageW) : 1;
   canvas.width = Math.max(300, Math.round(stageW * scale));
   canvas.height = Math.max(180, Math.round(stageH * scale));
+  updateCloneSlotAnchors();
 }
 
 export function getFighterAnchor(side) {
@@ -78,6 +109,43 @@ export function getFighterAnchor(side) {
   const x = side === 1 ? w * 0.2 : w * 0.8;
   const y = h * 0.64;
   return { x, y };
+}
+
+export function getCloneSlotAnchor(slot) {
+  const canvas = $('vfx-canvas');
+  const w = canvas && canvas.width ? canvas.width : 900;
+  const h = canvas && canvas.height ? canvas.height : 320;
+  const frac = cloneSlotAnchors[slot === 0 ? 0 : 1] || { xFrac: slot === 0 ? 0.72 : 0.83, yFrac: 0.64 };
+  return { x: w * frac.xFrac, y: h * frac.yFrac };
+}
+
+export function spawnClonePopVfx(slot) {
+  const pt = getCloneSlotAnchor(slot);
+  vfxEffects.push({
+    type: 'shockring',
+    x: pt.x,
+    y: pt.y - 10,
+    maxR: 78,
+    lineW: 4.5,
+    color: '#e0f2fe',
+    life: 1.0,
+    decay: 0.065
+  });
+  for (let i = 0; i < 14 && vfxParticles.length < MAX_VFX_PARTICLES; i++) {
+    const angle = (i / 14) * Math.PI * 2 + (Math.random() - 0.5) * 0.3;
+    const speed = 2.0 + Math.random() * 4.2;
+    vfxParticles.push({
+      x: pt.x + (Math.random() - 0.5) * 20,
+      y: pt.y - 12 + (Math.random() - 0.5) * 26,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 0.8,
+      r: 6.5 + Math.random() * 6,
+      color: i % 3 === 0 ? '#bae6fd' : '#f8fafc',
+      shape: 'circle',
+      gravity: -0.03,
+      life: 0.82
+    });
+  }
 }
 
 export function spawnHurtVfx(targetSide, isSuper = false, combo = 1) {
@@ -1254,7 +1322,13 @@ export function startVfxLoop() {
         || (activeSpec === 'undying_core' && b.solo.undyingCoreIntact)
       )
     );
-    const hasActiveVfx = hasPersistentMirror || hasBossPhaseAura || hasSpecialtyAura || vfxEffects.length > 0 || vfxParticles.length > 0 || vfxBeams.length > 0 || vfxFloats.length > 0;
+    const activeClone = (
+      b && !b.ended && b.solo?.isEndless && !b.solo.isDrill
+      && b.solo.clone?.active && !b.solo.clone.decoyCleared
+      && !b.solo.stageAdvancing && b.players?.[2]?.hp > 0
+    ) ? b.solo.clone : null;
+    const hasCloneReticle = !!activeClone;
+    const hasActiveVfx = hasPersistentMirror || hasBossPhaseAura || hasSpecialtyAura || hasCloneReticle || vfxEffects.length > 0 || vfxParticles.length > 0 || vfxBeams.length > 0 || vfxFloats.length > 0;
     if (!hasActiveVfx) {
       if (canvasDirty) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1266,6 +1340,59 @@ export function startVfxLoop() {
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     canvasDirty = true;
+
+    // 0.41 Persistent Shadow-Clone Target Reticle (zero shadowBlur, high contrast in Dark & Daylight)
+    if (hasCloneReticle) {
+      const targetPt = getCloneSlotAnchor(activeClone.targetSlot);
+      const pulse = 0.5 + 0.5 * Math.sin(ts * 0.008);
+      const r = 34 + pulse * 4;
+      const cx = targetPt.x;
+      const cy = targetPt.y - 12;
+      const rot = ts * 0.0022;
+      ctx.save();
+      // Contrast backing ring
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.lineWidth = 4.6;
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+      ctx.stroke();
+      // Rotating golden dashed crosshair ring
+      ctx.setLineDash([12, 8]);
+      ctx.lineDashOffset = -rot * 18;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = '#facc15';
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Four cardinal lock ticks
+      ctx.beginPath();
+      const tickIn = r - 9;
+      const tickOut = r + 7;
+      ctx.moveTo(cx, cy - tickOut); ctx.lineTo(cx, cy - tickIn);
+      ctx.moveTo(cx, cy + tickIn); ctx.lineTo(cx, cy + tickOut);
+      ctx.moveTo(cx - tickOut, cy); ctx.lineTo(cx - tickIn, cy);
+      ctx.moveTo(cx + tickIn, cy); ctx.lineTo(cx + tickOut, cy);
+      ctx.lineWidth = 4.4;
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.6)';
+      ctx.stroke();
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = '#fef08a';
+      ctx.stroke();
+      // Bobbing overhead chevron arrow above targeted fighter
+      const arrowY = cy - r - 18 + Math.sin(ts * 0.01) * 4;
+      ctx.beginPath();
+      ctx.moveTo(cx, arrowY + 11);
+      ctx.lineTo(cx - 9, arrowY);
+      ctx.lineTo(cx + 9, arrowY);
+      ctx.closePath();
+      ctx.fillStyle = '#facc15';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#0f172a';
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // 0.42 Persistent Endless Floor Specialty Visual Cues (zero shadowBlur, spoiler-free)
     if (hasSpecialtyAura) {

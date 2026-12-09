@@ -779,6 +779,11 @@ body.style-cyber .fighters-layer {
   padding: 0 clamp(6%, 11vw, 15%) clamp(10px, 2dvh, 18px);
 }
 
+body.style-cyber .fighter-wrap.clone-ghost {
+  right: clamp(6%, 11vw, 15%);
+  bottom: clamp(10px, 2dvh, 18px);
+}
+
 body.style-cyber .fighter-wrap:not(.zakk-giant) {
   width: clamp(134px, 24dvh, 224px);
   height: clamp(176px, 31.5dvh, 294px);
@@ -807,6 +812,13 @@ body.style-cyber .fighter-aura {
   border: none;
   box-shadow: none;
   filter: blur(1.5px);
+}
+
+body.style-cyber .fighter-wrap.p2.clone-active .fighter-aura {
+  mix-blend-mode: normal;
+  border: 1.5px solid rgba(56, 189, 248, 0.58);
+  background: radial-gradient(ellipse at center, rgba(14, 165, 233, 0.36) 0%, rgba(2, 4, 10, 0.62) 56%, transparent 82%);
+  filter: none;
 }
 
 body.style-cyber .arena-stage.stage-pvp .fighter-aura {

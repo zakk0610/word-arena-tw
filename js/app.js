@@ -35,6 +35,7 @@ import {
   retrySoloCurrentStage,
   startSoloWrongDrill,
   useSoloHint,
+  switchCloneTarget,
   continueFromSoloMemoryCard,
   finishEndlessEarly,
   handleAnswer,
@@ -46,7 +47,7 @@ import {
 } from './battle.js';
 
 const DECK_ACTION_SELECTOR = '.opt-btn, .super-trigger, .speak-btn';
-const SOLO_PASSTHROUGH_SELECTOR = '.memory-card.solo-interactive, #btn-solo-hint';
+const SOLO_PASSTHROUGH_SELECTOR = '.memory-card.solo-interactive, #btn-solo-hint, #btn-clone-toggle';
 
 export function createBattleDeckInputHandler({
   handleAnswer: onAnswer,
@@ -260,6 +261,11 @@ function wireKeyboardControls() {
       e.preventDefault(); triggerSuperMove(1, 'heal');
     } else if (isSoloLike && (code === 'KeyH' || k === 'h' || k === 'ㄘ')) {
       e.preventDefault(); useSoloHint();
+    } else if (isSoloLike && battle.solo?.clone?.active && !battle.solo.clone.decoyCleared && (code === 'Tab' || code === 'ArrowLeft' || code === 'ArrowRight')) {
+      e.preventDefault();
+      if (code === 'ArrowLeft') switchCloneTarget(0);
+      else if (code === 'ArrowRight') switchCloneTarget(1);
+      else switchCloneTarget();
     } else if (isSingle && code in numCodes) {
       e.preventDefault(); handleAnswer(1, numCodes[code]);
     } else if (isSingle && code === 'Space') {
@@ -429,6 +435,28 @@ function wireBattleControls() {
     $('btn-solo-hint').onclick = () => {
       unlockAudio();
       useSoloHint();
+    };
+  }
+  if ($('btn-clone-toggle')) {
+    $('btn-clone-toggle').onclick = () => {
+      unlockAudio();
+      switchCloneTarget();
+    };
+  }
+  if ($('fighter-p2')) {
+    $('fighter-p2').onclick = () => {
+      const clone = ctx.battle?.solo?.clone;
+      if (!clone || !clone.active || clone.decoyCleared) return;
+      unlockAudio();
+      switchCloneTarget(clone.realSlot);
+    };
+  }
+  if ($('fighter-p2-ghost')) {
+    $('fighter-p2-ghost').onclick = () => {
+      const clone = ctx.battle?.solo?.clone;
+      if (!clone || !clone.active || clone.decoyCleared) return;
+      unlockAudio();
+      switchCloneTarget(1 - clone.realSlot);
     };
   }
 

@@ -286,6 +286,49 @@ export function calcBloodPactRecoil(curHp, cost) {
   return Math.min(c, hp - 1);
 }
 
+export const ENDLESS_CLONE_CHANCE = 0.15;
+
+export function rollEndlessCloneFloor(floorCfg, roll = Math.random()) {
+  if (!floorCfg || floorCfg.boss || (Number(floorCfg.floor) || 1) < 6 || floorCfg.specialtyId) return false;
+  return typeof roll === 'number' && Number.isFinite(roll) && roll >= 0 && roll < ENDLESS_CLONE_CHANCE;
+}
+
+export function initCloneState(active = false, rng = Math.random) {
+  if (!active) {
+    return { active: false, realSlot: 1, targetSlot: 1, revealedHits: 0, decoyCleared: true };
+  }
+  const r = typeof rng === 'function' ? rng() : Math.random();
+  const realSlot = r < 0.5 ? 0 : 1;
+  return {
+    active: true,
+    realSlot,
+    targetSlot: 0,
+    revealedHits: 0,
+    decoyCleared: false
+  };
+}
+
+export function toggleCloneTarget(clone, explicitSlot = null) {
+  if (!clone || !clone.active || clone.decoyCleared) return false;
+  if (explicitSlot === 0 || explicitSlot === 1) {
+    if (clone.targetSlot === explicitSlot) return false;
+    clone.targetSlot = explicitSlot;
+    return true;
+  }
+  clone.targetSlot = clone.targetSlot === 0 ? 1 : 0;
+  return true;
+}
+
+export function reshuffleCloneSlots(clone, rng = Math.random) {
+  if (!clone || !clone.active) return false;
+  const r = typeof rng === 'function' ? rng() : Math.random();
+  clone.realSlot = r < 0.5 ? 0 : 1;
+  clone.decoyCleared = false;
+  clone.revealedHits = 0;
+  if (clone.targetSlot !== 0 && clone.targetSlot !== 1) clone.targetSlot = 0;
+  return true;
+}
+
 export function applyEndlessFloorStats(baseStats, floorCfg) {
   if (!baseStats) return baseStats;
   const bonus = Math.max(0, Number(floorCfg?.defBonus) || 0);
@@ -309,7 +352,9 @@ export function generateEndlessFloor(floorNum, opts = {}) {
     allowHiddenDragon = true,
     dragonRoll = null,
     specialtyRoll = null,
-    specialtyId: forcedSpecialtyId = null
+    specialtyId: forcedSpecialtyId = null,
+    cloneRoll = null,
+    forceClone = false
   } = opts;
   const safeScale = (Number.isFinite(Number(hpScale)) && Number(hpScale) > 0) ? Number(hpScale) : 1;
   const dmgScale = Math.max(0.5, Math.min(1.5, safeScale));
@@ -321,12 +366,25 @@ export function generateEndlessFloor(floorNum, opts = {}) {
     ? 'reverse_heal'
     : (isSuperOnlyBoss ? 'super_only' : (isBoss ? 'standard' : null));
 
+  let hasClone = false;
+  if (!isBoss) {
+    if (forceClone) {
+      hasClone = true;
+    } else if (!forcedSpecialtyId && floor >= 6) {
+      const explicitSpec = typeof specialtyRoll === 'number' && Number.isFinite(specialtyRoll);
+      const cRoll = (typeof cloneRoll === 'number' && Number.isFinite(cloneRoll))
+        ? cloneRoll
+        : (explicitSpec ? 1 : Math.random());
+      hasClone = rollEndlessCloneFloor({ boss: false, floor, specialtyId: null }, cRoll);
+    }
+  }
+
   let mutationId = null;
   if (isBoss) {
     mutationId = 'void';
   } else if (floor >= 3) {
     const eligible = ENDLESS_MUTATIONS
-      .filter(m => m.id !== 'void' && (m.id !== 'golden' || floor >= 7))
+      .filter(m => m.id !== 'void' && (m.id !== 'golden' || floor >= 7) && (!hasClone || m.id !== 'phantom'))
       .map(m => m.id);
     const recentMuts = Array.isArray(recentMutations) ? recentMutations.slice(-2) : [];
     const pool = eligible.filter(id => !recentMuts.includes(id));
@@ -336,7 +394,7 @@ export function generateEndlessFloor(floorNum, opts = {}) {
   const mutation = getEndlessMutation(mutationId);
 
   let specialtyId = null;
-  if (!isBoss) {
+  if (!isBoss && !hasClone) {
     if (forcedSpecialtyId && getEndlessSpecialty(forcedSpecialtyId)) {
       specialtyId = forcedSpecialtyId;
     } else if (floor >= 6) {
@@ -448,6 +506,7 @@ export function generateEndlessFloor(floorNum, opts = {}) {
     mutation,
     specialtyId,
     specialty,
+    hasClone,
     hasShield: isBoss && floor >= 10,
     phantomShield: mutationId === 'phantom'
   };

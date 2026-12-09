@@ -36,6 +36,11 @@ import {
   calcBloodPactX,
   calcBloodPactCost,
   calcBloodPactRecoil,
+  ENDLESS_CLONE_CHANCE,
+  rollEndlessCloneFloor,
+  initCloneState,
+  toggleCloneTarget,
+  reshuffleCloneSlots,
   getHeroStats,
   allocateMatchId
 } from '../../js/state.js';
@@ -65,6 +70,8 @@ import {
   speakQuestionPrompt,
   useSoloHint,
   clearMistVeil,
+  syncCloneDom,
+  switchCloneTarget,
   renderQuestion,
   updateAllHud,
   finishBattle,
@@ -312,7 +319,10 @@ function withBattleHarness(opts, fn) {
   reg('endless-blessing-title');
   reg('endless-blessing-choices');
   reg('boss-charge-p1', 'span', ['hidden']);
+  reg('btn-clone-toggle', 'button', ['hidden']);
   reg('btn-solo-hint', 'button', ['hidden']);
+  reg('fighter-p2-ghost', 'div', ['hidden']);
+  reg('fighter-svg-p2-ghost');
   reg('countdown-overlay', 'div', ['hidden']);
 
   for (const s of [1, 2]) {
@@ -399,7 +409,9 @@ function withBattleHarness(opts, fn) {
       p1HeroId: 'blaze',
       hpScale: 1,
       specialtyId: opts.specialtyId || null,
-      specialtyRoll: opts.specialtyId ? 0 : 1
+      specialtyRoll: opts.specialtyId ? 0 : 1,
+      forceClone: !!opts.forceClone,
+      cloneRoll: opts.forceClone ? 0 : (opts.cloneRoll ?? 1)
     });
     p2.maxHp = opts.p2Hp ?? floorCfg.hp;
     p2.hp = p2.maxHp;
@@ -438,6 +450,7 @@ function withBattleHarness(opts, fn) {
       siphonCharge: 0,
       fullEnergyStall: 0,
       mistVeiled: false,
+      clone: initCloneState(!!floorCfg.hasClone, opts.cloneRng || (() => 0.8)),
       evadeAttempts: 0,
       evadeStreak: 0,
       voltHits: 0,
@@ -1537,6 +1550,166 @@ test('CL3 #7 & #8: evade_reflect, combo_armor, undying_core, energy_siphon, wind
     clearMistVeil(battle, false);
   });
 });
+
+test('CL4 #5 shadow-clone encounter: 15% F6+ non-boss spawn, decoy preserves combo/+1 energy, 1.25x real crit, 2-hit reveal re-split, Super sweep & cleanup', () => {
+  // 1) Pure spawn & state helpers
+  assert.equal(ENDLESS_CLONE_CHANCE, 0.15);
+  assert.equal(rollEndlessCloneFloor({ floor: 5, boss: true, specialtyId: null }, 0.01), false);
+  assert.equal(rollEndlessCloneFloor({ floor: 4, boss: false, specialtyId: null }, 0.01), false);
+  assert.equal(rollEndlessCloneFloor({ floor: 8, boss: false, specialtyId: 'blood_pact' }, 0.01), false);
+  assert.equal(rollEndlessCloneFloor({ floor: 8, boss: false, specialtyId: null }, 0.14), true);
+  assert.equal(rollEndlessCloneFloor({ floor: 8, boss: false, specialtyId: null }, 0.15), false);
+
+  const f8Clone = generateEndlessFloor(8, { cloneRoll: 0.05 });
+  assert.equal(f8Clone.hasClone, true);
+  assert.equal(f8Clone.specialtyId, null, 'Shadow-clone floor must be mutually exclusive with specialties');
+  assert.notEqual(f8Clone.mutationId, 'phantom', 'Shadow-clone floor must never stack phantom first-hit block');
+  assert.equal(generateEndlessFloor(10, { forceClone: true }).hasClone, false, 'Boss floors must never spawn shadow clone');
+
+  const st = initCloneState(true, () => 0.8); // realSlot = 1, targetSlot = 0 (decoy)
+  assert.deepEqual(st, { active: true, realSlot: 1, targetSlot: 0, revealedHits: 0, decoyCleared: false });
+  assert.equal(toggleCloneTarget(st), true);
+  assert.equal(st.targetSlot, 1);
+  assert.equal(toggleCloneTarget(st, 1), false, 'Selecting already-active slot is a no-op');
+  assert.equal(toggleCloneTarget(st, 0), true);
+  assert.equal(st.targetSlot, 0);
+  st.decoyCleared = true;
+  assert.equal(toggleCloneTarget(st), false, 'Toggle disabled once decoy is cleared');
+  assert.equal(reshuffleCloneSlots(st, () => 0.2), true);
+  assert.equal(st.realSlot, 0);
+  assert.equal(st.decoyCleared, false);
+
+  // 2) Hitting decoy preserves combo & +1 energy, pops decoy for 2 revealed hits, then re-splits on hit #2
+  withBattleHarness({ playMode: 'endless', floor: 8, forceClone: true, cloneRng: () => 0.8, p2Hp: 2200 }, ({ battle, p1, p2, el, advance }) => {
+    syncCloneDom(battle);
+    syncSoloQuizHeader();
+    assert.equal(battle.solo.clone.active, true);
+    assert.equal(battle.solo.clone.realSlot, 1);
+    assert.equal(battle.solo.clone.targetSlot, 0);
+    assert.equal(el('fighter-p2-ghost').classList.contains('hidden'), false, 'Ghost fighter must be visible on clone floor');
+    assert.equal(el('btn-clone-toggle').classList.contains('hidden'), false, 'Toggle button must be visible while decoy is active');
+
+    // Switch blocked when paused or superFreeze
+    battle.paused = true;
+    assert.equal(switchCloneTarget(), false, 'switchCloneTarget must reject while paused');
+    battle.paused = false;
+    battle.superFreeze = true;
+    assert.equal(switchCloneTarget(), false, 'switchCloneTarget must reject during superFreeze');
+    battle.superFreeze = false;
+
+    // Hit decoy (slot 0 != realSlot 1): 0 HP dmg, combo = 1, energy = 1, decoy pops with revealedHits = 2
+    const hpBeforeDecoy = p2.hp;
+    vfxEffects.length = 0;
+    p1.qStartTime = performance.now() - 5000;
+    p1.currentQ = { word: TEST_WORDS[0], choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    advance(400);
+    assert.equal(p2.hp, hpBeforeDecoy, 'Hitting decoy must deal 0 HP damage');
+    assert.equal(p1.combo, 1, 'Hitting decoy must preserve player combo');
+    assert.equal(p1.energy, 1, 'Hitting decoy must still grant +1 energy');
+    assert.equal(battle.solo.clone.decoyCleared, true);
+    assert.equal(battle.solo.clone.revealedHits, 2);
+    assert.equal(battle.solo.clone.targetSlot, battle.solo.clone.realSlot);
+    assert.equal(el('fighter-p2-ghost').classList.contains('hidden'), true, 'Ghost fighter must hide after decoy pops');
+    assert.equal(el('btn-clone-toggle').classList.contains('hidden'), true, 'Toggle button must hide once decoy is cleared');
+    assert.ok(vfxEffects.some(e => e.type === 'shockring' && e.color === '#e0f2fe'), 'Decoy pop must emit shockring smoke VFX');
+
+    // Revealed hit #1 deals damage & leaves revealedHits = 1
+    p1.currentQ = { word: TEST_WORDS[1], choices: ['香蕉', '蘋果', '貓', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    advance(400);
+    assert.ok(p2.hp < hpBeforeDecoy, 'First revealed hit must damage real body');
+    assert.equal(battle.solo.clone.revealedHits, 1);
+    assert.equal(battle.solo.clone.decoyCleared, true);
+
+    // Drop enemy below 60% HP before revealed hit #2 so re-split must mirror hp-mid onto ghost
+    p2.hp = Math.round(p2.maxHp * 0.50);
+    updateAllHud();
+    assert.equal(p2.hpStage, 2);
+
+    // Revealed hit #2 depletes reveal window and re-splits clone while enemy is alive
+    p1.currentQ = { word: TEST_WORDS[2], choices: ['貓', '蘋果', '香蕉', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    advance(400);
+    assert.equal(battle.solo.clone.decoyCleared, false, 'Enemy must re-split after 2 revealed hits');
+    assert.equal(el('fighter-p2-ghost').classList.contains('hidden'), false, 'Ghost fighter must reappear on re-split');
+    assert.equal(el('fighter-p2-ghost').classList.contains('hp-mid'), true, 'Re-split ghost must mirror hp-mid damage state so it never spoils real body');
+    assert.equal(el('btn-clone-toggle').classList.contains('hidden'), false, 'Toggle button must reappear on re-split');
+
+    // Regression: casting Heal Super on clone floor freezes then unfreezes cleanly and re-enables #btn-clone-toggle
+    p1.hp = 1000;
+    p1.energy = 3;
+    assert.equal(triggerSuperMove(1, 'heal'), true);
+    assert.equal(el('btn-clone-toggle').disabled, true, '#btn-clone-toggle must disable during superFreeze');
+    advance(1400);
+    assert.equal(battle.superFreeze, false);
+    assert.equal(el('btn-clone-toggle').disabled, false, '#btn-clone-toggle must re-enable cleanly after Heal Super endSuperFreeze');
+    assert.equal(switchCloneTarget(), true, 'Player must be able to switch clone target immediately after Heal Super unfreezes');
+  });
+
+  // 3) Hitting real body directly gives 1.25x crit & pops unused decoy; Attack Super sweeps decoy cleanly
+  withBattleHarness({ playMode: 'endless', floor: 8, forceClone: true, cloneRng: () => 0.8, p2Hp: 2200 }, ({ battle, p1, p2, el, advance }) => {
+    syncCloneDom(battle);
+    // Toggle target from decoy (0) -> real body (1)
+    assert.equal(switchCloneTarget(1), true);
+    assert.equal(battle.solo.clone.targetSlot, 1);
+
+    p1.qStartTime = performance.now() - 5000;
+    const hp0 = p2.hp;
+    p1.currentQ = { word: TEST_WORDS[0], choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    advance(400);
+    const realCritDmg = hp0 - p2.hp;
+    assert.ok(realCritDmg > 0, 'Hitting real body directly must deal damage');
+    assert.equal(battle.solo.clone.decoyCleared, true, 'Direct real-body hit must shatter unused decoy');
+    assert.equal(battle.solo.clone.revealedHits, 2);
+
+    // Re-split and fire Attack Super while targeting decoy (0): Super sweeps decoy AND deals full damage
+    reshuffleCloneSlots(battle.solo.clone, () => 0.8);
+    battle.solo.clone.targetSlot = 0; // pointing at decoy
+    syncCloneDom(battle);
+    const hpBeforeSuper = p2.hp;
+    p1.energy = 3;
+    assert.equal(triggerSuperMove(1, 'attack'), true);
+    advance(1650);
+    assert.equal(battle.solo.clone.decoyCleared, true, 'Attack Super must sweep active decoy');
+    assert.ok(p2.hp < hpBeforeSuper, 'Attack Super must deal full damage to real body even when reticle was on decoy');
+    assert.equal(el('fighter-p2-ghost').classList.contains('hidden'), true);
+
+    // Cleanup resets all clone DOM classes cleanly
+    reshuffleCloneSlots(battle.solo.clone, () => 0.8);
+    syncCloneDom(battle);
+    cleanupBattleResources();
+    assert.equal(el('fighter-p2-ghost').classList.contains('hidden'), true);
+    assert.equal(el('fighter-p2-ghost').classList.contains('hp-mid'), false);
+    assert.equal(el('fighter-p2').classList.contains('clone-active'), false);
+    assert.equal(el('btn-clone-toggle').classList.contains('hidden'), true);
+  });
+
+  // 4) Regression: advancing from F6 into a shadow-clone F7 must call syncCloneDom AFTER stageAdvancing = false
+  withBattleHarness({ playMode: 'endless', floor: 6, p2Hp: 50 }, ({ battle, p2, el, advance }) => {
+    const origRandom = Math.random;
+    Math.random = () => 0.05; // < 0.15 guarantees F7 spawns with hasClone = true
+    try {
+      p2.hp = 0;
+      advanceSoloStage();
+      advance(1500);
+      assert.equal(battle.solo.floor, 7);
+      assert.equal(battle.solo.currentFloorCfg.hasClone, true);
+      assert.equal(battle.solo.stageAdvancing, false);
+      assert.equal(el('fighter-p2-ghost').classList.contains('hidden'), false, 'Ghost fighter must be immediately visible on shadow-clone floor entry');
+      assert.equal(el('fighter-p2').classList.contains('clone-active'), true, '#fighter-p2 must immediately gain clone-active on floor entry');
+      assert.ok(
+        el('fighter-p2').classList.contains('clone-slot-left') || el('fighter-p2').classList.contains('clone-slot-right'),
+        '#fighter-p2 must immediately be placed into a clone slot on floor entry'
+      );
+      assert.equal(el('btn-clone-toggle').classList.contains('hidden'), false);
+    } finally {
+      Math.random = origRandom;
+    }
+  });
+});
+
 
 
 

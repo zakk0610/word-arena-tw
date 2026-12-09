@@ -14,6 +14,7 @@ import {
   rollPrdEvade,
   rollEnemySuperReflect,
   calcBloodPactRecoil,
+  reshuffleCloneSlots,
   getTurnOverdriveDmgMult,
   isListenQType
 } from './state.js';
@@ -30,6 +31,7 @@ import {
   spawnMirrorShatterVfx,
   spawnDarkAbsorbVfx,
   spawnPhaseShiftVfx,
+  spawnClonePopVfx,
   spawnFloatText
 } from './vfx.js';
 import { $, escapeHtml } from './ui.js';
@@ -44,7 +46,7 @@ import {
   scheduleSaveState
 } from './battle-timers.js';
 import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt, revealClozeBlank, clearMistVeil } from './battle-questions.js';
-import { updateAllHud, advanceTurnAndSync, scheduleAiMove, maybeScheduleAiSuper, advanceSoloStage, finishBattle } from './battle-hud.js';
+import { updateAllHud, advanceTurnAndSync, scheduleAiMove, maybeScheduleAiSuper, advanceSoloStage, finishBattle, syncCloneDom } from './battle-hud.js';
 
 export function invalidateStageMetrics() {
   if (ctx.battle) ctx.battle._stageMetrics = null;
@@ -374,7 +376,17 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl, onImpactDo
   SFX.correct(pl.combo);
   speakCorrectAnswer(q, side);
 
-  const isCritHit = !!(speedCrit || luckyCrit || q.isGolden || bossBroken);
+  const clone = (solo && solo.isEndless && !solo.isDrill && solo.clone?.active) ? solo.clone : null;
+  const cloneActivePair = !!(clone && !clone.decoyCleared);
+  const cloneHitSlot = cloneActivePair ? clone.targetSlot : -1;
+  const cloneHitDecoy = cloneActivePair && cloneHitSlot !== clone.realSlot;
+  const cloneHitReal = cloneActivePair && !cloneHitDecoy;
+  if (cloneHitReal) {
+    dmg = Math.round(dmg * 1.25);
+    if (!q.isGolden && !bossBroken) critTag = '🎯 識破暴擊';
+  }
+
+  const isCritHit = !!(speedCrit || luckyCrit || q.isGolden || bossBroken || cloneHitReal);
   const bossArchetype = (solo && solo.isEndless && !solo.isDrill) ? getEffectiveBossArchetype(solo) : null;
   let brokeMirror = false;
   if (bossArchetype === 'super_only') {
@@ -414,6 +426,19 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl, onImpactDo
   const curCombo = pl.combo;
   const runImpact = () => {
     if (!ctx.battle || ctx.battle.ended) return;
+    if (cloneHitDecoy) {
+      clone.decoyCleared = true;
+      clone.revealedHits = 2;
+      clone.targetSlot = clone.realSlot;
+      spawnClonePopVfx(cloneHitSlot);
+      SFX.shield();
+      spawnFloatText(opp.side, '💨 破影！', '#38bdf8', -20);
+      syncCloneDom(ctx.battle);
+      updateAllHud();
+      syncSoloQuizHeader();
+      if (onImpactDone) onImpactDone();
+      return;
+    }
     if (bossArchetype === 'reverse_heal') {
       spawnDarkAbsorbVfx(opp.side);
       SFX.shield();
@@ -480,6 +505,28 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl, onImpactDo
       triggerHitStop((q.isGolden || bossBroken) ? '#fde047' : '#ffffff', oppPt.x, oppPt.y - 8);
     }
     applyDamage(opp, dmg, false, curCombo, critTag);
+    if (clone && !ctx.battle.ended) {
+      if (opp.hp <= 0 || solo.stageAdvancing) {
+        syncCloneDom(ctx.battle);
+      } else if (cloneHitReal) {
+        const decoySlot = 1 - clone.realSlot;
+        clone.decoyCleared = true;
+        clone.revealedHits = 2;
+        clone.targetSlot = clone.realSlot;
+        spawnClonePopVfx(decoySlot);
+        syncCloneDom(ctx.battle);
+        syncSoloQuizHeader();
+      } else if (clone.decoyCleared) {
+        clone.revealedHits = Math.max(0, (clone.revealedHits || 0) - 1);
+        if (clone.revealedHits <= 0) {
+          reshuffleCloneSlots(clone);
+          spawnClonePopVfx(1 - clone.realSlot);
+          SFX.shield();
+          syncCloneDom(ctx.battle);
+          syncSoloQuizHeader();
+        }
+      }
+    }
     // Blood-Pact (1/X entryHp recoil on normal attacks; exempt on killing blow; 1-HP glass-cannon floor)
     if (specialtyId === 'blood_pact' && opp.hp > 0 && !ctx.battle.ended && !solo.stageAdvancing) {
       const burnRecoil = calcBloodPactRecoil(pl.hp, solo.bloodPactCost || 0);
@@ -817,6 +864,7 @@ export function beginSuperFreeze(battle, durationMs, labelText) {
       endSuperFreeze();
     }, Math.max(0, targetUntil - now), { key: 'super-freeze' });
   }
+  syncSoloQuizHeader();
 }
 
 function endSuperFreeze() {
@@ -869,6 +917,7 @@ function endSuperFreeze() {
       if (battle.players?.[s]) battle.players[s]._invulnDuringSuperCast = false;
     });
   }
+  syncSoloQuizHeader();
   if (!battle.ended && !battle.paused && battle.active && ctx.state.policy.playMode === 'turn' && battle._pendingTurnSpeakSide === battle.turnSide) {
     const speakSide = battle._pendingTurnSpeakSide;
     battle._pendingTurnSpeakSide = 0;
@@ -1084,9 +1133,22 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
       syncSoloQuizHeader();
       return;
     }
+    if (side === 1 && solo?.isEndless && !solo.isDrill && solo.clone?.active && !solo.clone.decoyCleared) {
+      const decoySlot = 1 - solo.clone.realSlot;
+      solo.clone.decoyCleared = true;
+      solo.clone.revealedHits = 2;
+      solo.clone.targetSlot = solo.clone.realSlot;
+      spawnClonePopVfx(decoySlot);
+      spawnFloatText(opp.side, '💨 影散！', '#38bdf8', -36);
+      syncCloneDom(battle);
+      syncSoloQuizHeader();
+    }
     const oppPt = getFighterAnchor(opp.side);
     triggerHitStop('#fde047', oppPt.x, oppPt.y - 10, 110, true);
     applyDamage(opp, dmg, true, superCombo, isFullOverload ? '⚡ 一擊必殺' : '');
+    if (opp.hp <= 0 && solo?.clone?.active) {
+      syncCloneDom(battle);
+    }
     updateAllHud();
     if (side === 1 && solo && !battle.ended && !solo.stageAdvancing && opp.hp > 0) {
       // Read live phase after hitMs so mid-delay phase rotations never attach a ghost Mirror Shield to another phase
