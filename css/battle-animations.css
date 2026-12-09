@@ -1015,3 +1015,14 @@ body.daylight .res-combo-badge.tier-5 {
   100% { transform: translateY(0) scale(1); opacity: 1; }
 }
 
+.fighter-wrap.evading {
+  animation: fighterEvadeStep 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes fighterEvadeStep {
+  0% { transform: translateX(0); opacity: 1; }
+  38% { transform: translateX(26px) translateY(-8px); opacity: 0.42; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+
+

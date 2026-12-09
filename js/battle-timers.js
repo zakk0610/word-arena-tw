@@ -219,7 +219,7 @@ export function cleanupBattleResources() {
   [1, 2].forEach(side => {
     const fEl = $('fighter-p' + side);
     if (fEl) {
-      fEl.classList.remove('hurt', 'healing', 'invuln', 'ko', 'winner-dance', 'super-ready', 'awakened', 'boss-aura');
+      fEl.classList.remove('hurt', 'healing', 'invuln', 'ko', 'winner-dance', 'super-ready', 'awakened', 'boss-aura', 'evading');
       for (const cls of [...fEl.classList]) {
         if (cls.startsWith('mut-')) fEl.classList.remove(cls);
       }

@@ -68,6 +68,22 @@ export const MAX_ENDLESS_TOTAL_DEF = 50;
 export const ENDLESS_MIRROR_CHANCE = 0.40;
 export const ENDLESS_OVERLOAD_BASE_REQ = 8;
 export const ENDLESS_OVERLOAD_MIN_REQ = 5;
+export const ENDLESS_PRD_EVADE_C = 0.084744;
+export const ENDLESS_EVADE_MAX_STREAK = 2;
+export const ENDLESS_SUPER_REFLECT_CHANCE = 0.15;
+export const BOSS_ROTATION_POOL = Object.freeze([
+  'reverse_heal',
+  'mirror_stance',
+  'evade_stance',
+  'berserk_charge'
+]);
+
+const SUPER_TIER_TABLE = Object.freeze([
+  Object.freeze({ tier: 0, prefix: '', ultBonus: 0, healBonus: 0 }),
+  Object.freeze({ tier: 1, prefix: '真・', ultBonus: 0.30, healBonus: 0.15 }),
+  Object.freeze({ tier: 2, prefix: '極・', ultBonus: 0.60, healBonus: 0.30 }),
+  Object.freeze({ tier: 3, prefix: '神・', ultBonus: 0.90, healBonus: 0.45 })
+]);
 
 export function rollBossHiddenDragon(roll = Math.random()) {
   if (typeof roll !== 'number' || !Number.isFinite(roll)) return false;
@@ -84,6 +100,126 @@ export function calcEndlessMirrorReflectRate(floor) {
   return Math.min(2.2, +(0.8 + (tier - 1) * 0.3).toFixed(2));
 }
 
+export function calcSuperNullRecoilDmg(curHp) {
+  const h = Math.max(0, Math.floor(Number(curHp) || 0));
+  return h >= 2 ? Math.floor(h / 2) : 0;
+}
+
+export function getEndlessSuperTier(floor) {
+  const f = Math.max(0, Math.floor(Number(floor) || 0));
+  return Math.min(SUPER_TIER_TABLE.length - 1, Math.floor(f / 15));
+}
+
+export function getEndlessSuperTierMeta(tier) {
+  const idx = Math.max(0, Math.min(SUPER_TIER_TABLE.length - 1, Math.floor(Number(tier) || 0)));
+  return SUPER_TIER_TABLE[idx];
+}
+
+export function getBossRotationInterval(superReq = 3) {
+  const req = Math.max(2, Math.floor(Number(superReq) || 3));
+  return Math.max(4, req + 1);
+}
+
+export function initBossPhaseState(floorCfg, superReq = 3) {
+  const enabled = !!(
+    floorCfg
+    && floorCfg.boss
+    && (Number(floorCfg.floor) || 0) >= 20
+    && floorCfg.bossArchetype !== 'super_only'
+  );
+  if (!enabled) {
+    return {
+      enabled: false,
+      activePhase: null,
+      turnCount: 0,
+      rotateEvery: getBossRotationInterval(superReq),
+      pool: []
+    };
+  }
+  // On 15-floor Super Awakening milestones (F30/60/90...), open with berserk_charge so players can test their newly awakened Super immediately instead of hitting reverse_heal turn 1
+  const isSuperMilestone = (Number(floorCfg.floor) || 0) % 15 === 0;
+  const initialPhase = isSuperMilestone
+    ? 'berserk_charge'
+    : (BOSS_ROTATION_POOL.includes(floorCfg.bossArchetype) ? floorCfg.bossArchetype : BOSS_ROTATION_POOL[0]);
+  return {
+    enabled: true,
+    activePhase: initialPhase,
+    turnCount: 0,
+    rotateEvery: getBossRotationInterval(superReq),
+    pool: [...BOSS_ROTATION_POOL]
+  };
+}
+
+export function getEffectiveBossArchetype(solo) {
+  if (!solo || !solo.isEndless || solo.isDrill) return null;
+  if (solo.bossPhase?.enabled && solo.bossPhase.activePhase) {
+    return solo.bossPhase.activePhase;
+  }
+  return solo.currentFloorCfg?.bossArchetype || null;
+}
+
+export function stepBossMechanicRotation(solo, rng = Math.random) {
+  const bp = solo?.bossPhase;
+  if (!bp || !bp.enabled || !Array.isArray(bp.pool) || bp.pool.length < 2) {
+    return { switched: false, prevPhase: bp?.activePhase || null, nextPhase: bp?.activePhase || null };
+  }
+  const prevPhase = bp.activePhase;
+  bp.turnCount = (bp.turnCount || 0) + 1;
+  const interval = Math.max(2, bp.rotateEvery || 4);
+  if (bp.turnCount < interval) {
+    return { switched: false, prevPhase, nextPhase: prevPhase };
+  }
+  bp.turnCount = 0;
+  const candidates = bp.pool.filter(p => p !== prevPhase);
+  const rawRoll = typeof rng === 'function' ? rng() : Math.random();
+  const safeRoll = (typeof rawRoll === 'number' && Number.isFinite(rawRoll) && rawRoll >= 0 && rawRoll < 1) ? rawRoll : 0;
+  const nextPhase = candidates[Math.floor(safeRoll * candidates.length)] || candidates[0];
+  bp.activePhase = nextPhase;
+
+  if (prevPhase === 'mirror_stance' && nextPhase !== 'mirror_stance') {
+    solo.mirrorShieldHp = 0;
+    solo.mirrorJustBroke = false;
+  }
+  if (nextPhase === 'mirror_stance') {
+    solo.mirrorShieldHp = 1;
+    solo.mirrorJustBroke = false;
+  }
+  if (prevPhase === 'evade_stance' && nextPhase !== 'evade_stance') {
+    solo.evadeAttempts = 0;
+    solo.evadeStreak = 0;
+  }
+  if (nextPhase === 'berserk_charge') {
+    solo.bossCharged = true;
+    solo.bossHits = 0;
+  }
+  return { switched: true, prevPhase, nextPhase };
+}
+
+export function rollPrdEvade(stateObj, roll = Math.random()) {
+  if (!stateObj) return false;
+  if ((stateObj.evadeStreak || 0) >= ENDLESS_EVADE_MAX_STREAK) {
+    stateObj.evadeStreak = 0;
+    stateObj.evadeAttempts = 1;
+    return false;
+  }
+  const attempts = Math.max(1, (stateObj.evadeAttempts || 0) + 1);
+  const prob = Math.min(1, attempts * ENDLESS_PRD_EVADE_C);
+  const r = (typeof roll === 'number' && Number.isFinite(roll)) ? roll : Math.random();
+  if (r >= 0 && r < prob) {
+    stateObj.evadeAttempts = 0;
+    stateObj.evadeStreak = (stateObj.evadeStreak || 0) + 1;
+    return true;
+  }
+  stateObj.evadeAttempts = attempts;
+  stateObj.evadeStreak = 0;
+  return false;
+}
+
+export function rollEnemySuperReflect(roll = Math.random()) {
+  if (typeof roll !== 'number' || !Number.isFinite(roll)) return false;
+  return roll >= 0 && roll < ENDLESS_SUPER_REFLECT_CHANCE;
+}
+
 export function calcReverseHealPurifyDmg(bossMaxHp, healAmt, blessings = null, isCrit = false) {
   const atkB = Math.max(0, Number(blessings?.atkBonus) || 0);
   const ultB = Math.max(0, Number(blessings?.ultBonus) || 0);
@@ -97,7 +233,7 @@ export function calcReverseHealPurifyDmg(bossMaxHp, healAmt, blessings = null, i
 }
 
 export function rollBossMirrorShield(floorCfg, justBroke = false, roll = Math.random()) {
-  if (!floorCfg || floorCfg.bossArchetype !== 'super_only' || justBroke) return false;
+  if (!floorCfg || (floorCfg.bossArchetype !== 'super_only' && floorCfg.bossArchetype !== 'mirror_stance') || justBroke) return false;
   if (typeof roll !== 'number' || !Number.isFinite(roll)) return false;
   const chance = Number(floorCfg.mirrorChance) || 0;
   return chance > 0 && roll >= 0 && roll < chance;

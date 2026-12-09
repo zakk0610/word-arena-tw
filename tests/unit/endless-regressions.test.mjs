@@ -19,14 +19,26 @@ import {
   ctx,
   DEFAULT_POLICY,
   SOLO_STAGES,
+  BOSS_ROTATION_POOL,
   generateEndlessFloor,
+  calcSuperNullRecoilDmg,
+  calcReverseHealPurifyDmg,
+  calcEndlessOverloadReq,
+  getEndlessSuperTier,
+  getEndlessSuperTierMeta,
+  getBossRotationInterval,
+  initBossPhaseState,
+  getEffectiveBossArchetype,
+  stepBossMechanicRotation,
+  rollPrdEvade,
+  rollEnemySuperReflect,
   getHeroStats,
   allocateMatchId
 } from '../../js/state.js';
 import { HEROES, getHero } from '../../js/heroes.js';
 import { STAGE_THEMES, getStageTheme } from '../../js/stages.js';
 import { SFX, cancelSpeech } from '../../js/audio.js';
-import { vfxFloats } from '../../js/vfx.js';
+import { vfxEffects, vfxFloats, spawnAttackVfx } from '../../js/vfx.js';
 import { DEFAULT_WORDBANKS } from '../../js/wordbanks.js';
 import {
   createPlayerState,
@@ -42,6 +54,7 @@ import {
   handleAnswer,
   calcBossSuperRecoil,
   applyBossSuperRecoil,
+  applySuperNullRecoil,
   calcBossMirrorReflectDmg,
   applyBossMirrorReflect,
   syncSoloQuizHeader,
@@ -393,6 +406,13 @@ function withBattleHarness(opts, fn) {
       blessings: { atkBonus: 0, ultBonus: 0, maxHints: opts.maxHints ?? 2 },
       awaitingBlessing: false,
       phantomShield: !!floorCfg.phantomShield,
+      mirrorShieldHp: 0,
+      mirrorJustBroke: false,
+      superOverload: 0,
+      superTier: getEndlessSuperTier(floorNum),
+      bossPhase: initBossPhaseState(floorCfg, ctx.state.policy.superReq),
+      evadeAttempts: 0,
+      evadeStreak: 0,
       voltHits: 0,
       hintsLeft: opts.maxHints ?? 2,
       bossHits: 0,
@@ -988,14 +1008,17 @@ test('F10 reverse_heal Mecha Dragon Boss: normal attacks absorb 0, Attack Super 
     assert.equal(p2.hp, startBossHp, 'Normal attack must deal 0 damage to reverse_heal Boss');
     assert.equal(p1.energy, 1, 'Normal attack must still grant energy on reverse_heal Boss');
 
-    // Attack Super is immune: deals 0 damage, refunds 2/3 energy, triggers zero recoil
+    // Attack Super is nullified: deals 0 damage, consumes full energy (cannot immediately pick Heal), reflects half current HP (>= 1 HP, no shield burn)
     const startP1Hp = p1.hp;
+    p1.shield = true;
     p1.energy = 3;
     assert.equal(triggerSuperMove(1, 'attack'), true);
-    advance(1500);
+    assert.equal(p1.energy, 0, 'Nullified Attack Super must immediately consume full energy so player cannot pick Heal right away');
+    assert.equal(triggerSuperMove(1, 'heal'), false, 'Player cannot chain Heal right after a nullified Attack Super');
+    advance(1650);
     assert.equal(p2.hp, startBossHp, 'Attack Super must deal 0 damage to reverse_heal Boss');
-    assert.equal(p1.energy, 2, 'Immune Attack Super must refund req - 1 energy');
-    assert.equal(p1.hp, startP1Hp, 'Immune Attack Super must not trigger Boss recoil');
+    assert.equal(p1.hp, startP1Hp - Math.floor(startP1Hp / 2), 'Nullified Attack Super must reflect half of caster current HP');
+    assert.equal(p1.shield, true, 'Half-HP super-null recoil must not consume 1-HP clutch shield');
 
     // Heal Super heals P1 and deals Purify damage (piercing 1-HP shield on lethal hit)
     vfxFloats.length = 0;
@@ -1019,7 +1042,7 @@ test('F10 reverse_heal Mecha Dragon Boss: normal attacks absorb 0, Attack Super 
   });
 });
 
-test('F15/F25 super_only Boss: normal shatters mirror shield, heals damaged Boss to full, early Super chunks, full Overload one-shots, mirror reflect is non-lethal', () => {
+test('F15/F25 super_only Boss: normal shatters mirror shield, heals damaged Boss to full, early Super chunks, full Overload one-shots, mirror reflect halves current HP non-lethally', () => {
   withBattleHarness({ playMode: 'endless', floor: 15 }, ({ battle, p1, p2, el, advance }) => {
     const cfg = battle.solo.currentFloorCfg;
     assert.equal(cfg.bossArchetype, 'super_only');
@@ -1064,7 +1087,7 @@ test('F15/F25 super_only Boss: normal shatters mirror shield, heals damaged Boss
     assert.equal(p2.hp, p2.maxHp, 'Normal attack on unshielded super_only Boss must heal Boss to full maxHp');
     assert.equal(battle.solo.superOverload, 4, 'Normal attack must still increment Super Overload');
 
-    // 4) Firing Super into an active Mirror Shield shatters shield, deals 0 Boss dmg, and reflects non-lethally (<= 18% maxHp, 1-HP floor)
+    // 4) Firing Super into an active Mirror Shield shatters shield, deals 0 Boss dmg, consumes full energy, and reflects half current HP non-lethally
     battle.solo.mirrorShieldHp = 1;
     p2.hp = p2.maxHp;
     p1.hp = 80;
@@ -1072,10 +1095,11 @@ test('F15/F25 super_only Boss: normal shatters mirror shield, heals damaged Boss
     p1.energy = 3;
     assert.equal(calcBossMirrorReflectDmg(1800, 1000, 2.0), Math.round(1800 * 0.18));
     assert.equal(triggerSuperMove(1, 'attack'), true);
+    assert.equal(p1.energy, 0, 'Mirror-reflected Super must consume full energy');
     advance(1650);
     assert.equal(p2.hp, p2.maxHp, 'Super hitting Mirror Shield must deal 0 damage to Boss');
     assert.equal(battle.solo.mirrorShieldHp, 0, 'Super hitting Mirror Shield must shatter the shield');
-    assert.equal(p1.hp, 1, 'Mirror Shield reflect must clamp at 1 HP (non-lethal)');
+    assert.equal(p1.hp, 40, 'Mirror Shield super-null reflect must halve current HP (80 -> 40)');
     assert.equal(p1.shield, true, 'Non-lethal Mirror Shield reflect must not consume 1-HP shield clutch');
 
     // 5) Full Overload (8/8, no mirror) adds subtle visual glow without spoiling text and one-shots full-HP Boss piercing 1-HP shield!
@@ -1097,11 +1121,12 @@ test('F15/F25 super_only Boss: normal shatters mirror shield, heals damaged Boss
     assert.ok(vfxFloats.some(f => /⚡ 一擊必殺 -\d+!!!/.test(f.text)), 'Full Overload Super must render ⚡ 一擊必殺 float text');
     assert.equal(battle.solo.stageAdvancing, true);
 
-    // Sanity check direct helper at 1 HP
+    // Sanity check direct helpers at 1 HP
     p2.hp = 1000;
     battle.solo.stageAdvancing = false;
     p1.hp = 1;
     assert.equal(applyBossMirrorReflect(p1, p2, cfg, 500), 0);
+    assert.equal(applySuperNullRecoil(p1, p2, '🌑 反噬'), 0);
   });
 
   // Public player-facing docs must not spoil high-floor Boss solutions
@@ -1128,5 +1153,152 @@ test('F15/F25 super_only Boss: normal shatters mirror shield, heals damaged Boss
     assert.equal(p1.hp, p1StartHp, 'Fast [Q] press must take 0 mirror reflect damage');
   });
 });
+
+test('CL2 #4 & #3: half-HP super-null math, 15-floor superTier isolation from blessings.ultBonus, button titles & upgraded VFX layers', () => {
+  // #4 half-HP recoil boundary math
+  assert.equal(calcSuperNullRecoilDmg(2000), 1000);
+  assert.equal(calcSuperNullRecoilDmg(81), 40);
+  assert.equal(calcSuperNullRecoilDmg(2), 1);
+  assert.equal(calcSuperNullRecoilDmg(1), 0);
+  assert.equal(calcSuperNullRecoilDmg(0), 0);
+
+  // #3 15-floor tier curve
+  assert.equal(getEndlessSuperTier(14), 0);
+  assert.equal(getEndlessSuperTier(15), 1);
+  assert.equal(getEndlessSuperTier(29), 1);
+  assert.equal(getEndlessSuperTier(30), 2);
+  assert.equal(getEndlessSuperTier(45), 3);
+  assert.equal(getEndlessSuperTier(99), 3);
+
+  assert.deepEqual(getEndlessSuperTierMeta(0), { tier: 0, prefix: '', ultBonus: 0, healBonus: 0 });
+  assert.deepEqual(getEndlessSuperTierMeta(1), { tier: 1, prefix: '真・', ultBonus: 0.30, healBonus: 0.15 });
+  assert.deepEqual(getEndlessSuperTierMeta(2), { tier: 2, prefix: '極・', ultBonus: 0.60, healBonus: 0.30 });
+  assert.deepEqual(getEndlessSuperTierMeta(3), { tier: 3, prefix: '神・', ultBonus: 0.90, healBonus: 0.45 });
+
+  // Strict isolation: F30 superTier boosts Attack Super +60% & Heal +30%, WITHOUT leaking into blessings.ultBonus
+  withBattleHarness({ playMode: 'endless', floor: 30 }, ({ battle, p1, el }) => {
+    assert.equal(battle.solo.superTier, 2);
+    assert.equal(battle.solo.blessings.ultBonus, 0, 'superTier must never mutate blessings.ultBonus');
+    assert.equal(calcEndlessOverloadReq(battle.solo.blessings.ultBonus), 8, 'Overload threshold must stay isolated from superTier');
+    const purifyAtF30 = calcReverseHealPurifyDmg(4750, p1.stats.mag, battle.solo.blessings, false);
+    assert.equal(purifyAtF30, Math.max(Math.round(4750 * 0.28), Math.round(p1.stats.mag * 2.4)), 'Purify damage must stay isolated from superTier');
+
+    updateAllHud();
+    const expectedUlt = Math.round(p1.stats.ult * p1.dmgMult * 1.6);
+    const expectedHeal = Math.round(p1.stats.mag * 1.3);
+    assert.match(el('btn-super-atk-p1').textContent, new RegExp(`極・.*${expectedUlt}傷`));
+    assert.match(el('btn-super-heal-p1').textContent, new RegExp(`\\+${expectedHeal}`));
+
+    // Upgraded Canvas VFX layers grow distinctly across Tier 0 -> 1 -> 2 -> 3
+    vfxEffects.length = 0;
+    spawnAttackVfx(1, '#f97316', '#facc15', true, 'fire', 1, 0);
+    const t0Count = vfxEffects.length;
+    vfxEffects.length = 0;
+    spawnAttackVfx(1, '#f97316', '#facc15', true, 'fire', 1, 2);
+    const t2Count = vfxEffects.length;
+    assert.ok(t2Count > t0Count, `Tier 2 Super VFX (${t2Count}) must emit additional layers beyond Tier 0 (${t0Count})`);
+    assert.ok(vfxEffects.some(e => e.type === 'crossSlash'), 'Tier >= 1 Super VFX must emit extra crossSlash');
+    assert.ok(vfxEffects.some(e => e.type === 'impactPillar' && e.color === '#38bdf8'), 'Tier >= 2 Super VFX must emit secondary prismatic impactPillar');
+  });
+});
+
+test('CL2 #2: F20+ dynamic Boss mechanic rotation respects safe whitelist, interval >= superReq+1, no repeats, and evade_stance PRD', () => {
+  // Safe whitelist redline: super_only & bloodburn must NEVER enter Boss rotation pool
+  assert.equal(BOSS_ROTATION_POOL.includes('super_only'), false);
+  assert.equal(BOSS_ROTATION_POOL.includes('bloodburn'), false);
+  assert.equal(getBossRotationInterval(3), 4);
+  assert.equal(getBossRotationInterval(4), 5);
+
+  // Disabled on F10/F15/F25 (super_only), enabled on F20/F30
+  assert.equal(initBossPhaseState(generateEndlessFloor(10), 3).enabled, false);
+  assert.equal(initBossPhaseState(generateEndlessFloor(15), 3).enabled, false);
+  assert.equal(initBossPhaseState(generateEndlessFloor(25), 3).enabled, false);
+  const f20Phase = initBossPhaseState(generateEndlessFloor(20), 3);
+  assert.equal(f20Phase.enabled, true);
+  assert.equal(f20Phase.activePhase, 'reverse_heal');
+  assert.equal(f20Phase.rotateEvery, 4);
+
+  // Step 4 turns -> switches to a different phase; entering mirror_stance raises mirrorShieldHp = 1, leaving clears it
+  const mockSolo = {
+    isEndless: true,
+    isDrill: false,
+    currentFloorCfg: generateEndlessFloor(20),
+    bossPhase: f20Phase,
+    mirrorShieldHp: 0,
+    mirrorJustBroke: false,
+    evadeAttempts: 0,
+    evadeStreak: 0
+  };
+  for (let i = 0; i < 3; i++) {
+    assert.equal(stepBossMechanicRotation(mockSolo, () => 0).switched, false);
+  }
+  const shift1 = stepBossMechanicRotation(mockSolo, () => 0); // candidates without reverse_heal -> ['mirror_stance', 'evade_stance', 'berserk_charge'] -> index 0 = mirror_stance
+  assert.equal(shift1.switched, true);
+  assert.equal(shift1.prevPhase, 'reverse_heal');
+  assert.equal(shift1.nextPhase, 'mirror_stance');
+  assert.equal(getEffectiveBossArchetype(mockSolo), 'mirror_stance');
+  assert.equal(mockSolo.mirrorShieldHp, 1, 'Entering mirror_stance must immediately activate Mirror Shield');
+  assert.equal(mockSolo.currentFloorCfg.bossArchetype, 'reverse_heal', 'Rotation must never mutate immutable floorCfg');
+
+  // Next 4 turns -> shifts away from mirror_stance & clears mirrorShieldHp
+  for (let i = 0; i < 3; i++) stepBossMechanicRotation(mockSolo, () => 0.4);
+  const shift2 = stepBossMechanicRotation(mockSolo, () => 0.4);
+  assert.equal(shift2.switched, true);
+  assert.notEqual(shift2.nextPhase, 'mirror_stance');
+  assert.equal(mockSolo.mirrorShieldHp, 0, 'Leaving mirror_stance must clear stale Mirror Shield');
+
+  // F30 (Super Awakening milestone) opens on berserk_charge instead of reverse_heal so newly awakened Super is usable immediately
+  const f30Phase = initBossPhaseState(generateEndlessFloor(30), 3);
+  assert.equal(f30Phase.enabled, true);
+  assert.equal(f30Phase.activePhase, 'berserk_charge');
+
+  // Entering berserk_charge arms solo.bossCharged immediately; berserk_charge shortens Boss charge cadence to 1 hit & 1.6x counter
+  withBattleHarness({ playMode: 'endless', floor: 30 }, ({ battle, p1, p2, advance }) => {
+    battle.solo.bossPhase.activePhase = 'berserk_charge';
+    battle.solo.bossCharged = false;
+    battle.solo.bossHits = 0;
+    p1.currentQ = { word: TEST_WORDS[0], choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    advance(400);
+    assert.equal(battle.solo.bossCharged, true, 'berserk_charge must arm bossCharged in 1 hit (not 2)');
+
+    // Breaking Boss charge during evade_stance must pierce evade & deal damage
+    battle.solo.bossPhase.activePhase = 'evade_stance';
+    battle.solo.evadeAttempts = 20; // would be 100% PRD evade otherwise
+    battle.solo.evadeStreak = 0;
+    const hpBeforeBreak = p2.hp;
+    p1.currentQ = { word: TEST_WORDS[1], choices: ['香蕉', '蘋果', '貓', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    advance(400);
+    assert.ok(p2.hp < hpBeforeBreak, 'bossBroken crit must pierce evade_stance and deal damage');
+
+    // Mid-delay phase switch from mirror_stance -> reverse_heal during Attack Super must never attach a ghost Mirror Shield
+    battle.solo.bossPhase.activePhase = 'mirror_stance';
+    battle.solo.mirrorShieldHp = 0;
+    battle.solo.mirrorJustBroke = false;
+    p2.hp = p2.maxHp;
+    p1.energy = 3;
+    const origRandom = Math.random;
+    Math.random = () => 0.01;
+    try {
+      assert.equal(triggerSuperMove(1, 'attack'), true);
+      battle.solo.bossPhase.activePhase = 'reverse_heal';
+      advance(1650);
+      assert.equal(battle.solo.mirrorShieldHp, 0, 'Async super-hit must check live phase and never attach a ghost Mirror Shield to reverse_heal');
+    } finally {
+      Math.random = origRandom;
+    }
+  });
+
+  // PRD evade respects max streak 2 (3rd consecutive roll guaranteed hit)
+  const evState = { evadeAttempts: 0, evadeStreak: 0 };
+  assert.equal(rollPrdEvade(evState, 0.01), true);
+  assert.equal(rollPrdEvade(evState, 0.01), true);
+  assert.equal(rollPrdEvade(evState, 0.0), false, '3rd consecutive roll must never evade (max streak = 2)');
+  assert.equal(rollEnemySuperReflect(0.14), true);
+  assert.equal(rollEnemySuperReflect(0.15), false);
+});
+
+
 
 

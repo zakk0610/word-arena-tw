@@ -508,13 +508,13 @@ test('Endless Boss archetype CSS & VFX invariants: subtle overload glow, zero sp
   for (const removedCls of ['.super-trigger.boss-immune', '.super-trigger.boss-purify', '.super-trigger.mirror-warn']) {
     assert.equal(ui.includes(removedCls), false, `battle-ui.css should not retain spoiler class ${removedCls}`);
   }
-  assert.match(vfxSrc, /hasPersistentMirror[\s\S]{0,160}hasActiveVfx\s*=\s*hasPersistentMirror/, 'js/vfx.js must include hasPersistentMirror in hasActiveVfx so idle-skip never hides Mirror Shield');
-  const mirrorBlock = vfxSrc.slice(vfxSrc.indexOf('if (hasPersistentMirror)'), vfxSrc.indexOf('// 1. Complex Shonen Manga VFX Effects'));
-  assert.ok(mirrorBlock.length > 50, 'js/vfx.js must render persistent Mirror Shield block');
-  assert.equal(/ctx\.shadowBlur\s*=/.test(mirrorBlock), false, 'Persistent Mirror Shield renderer must stay zero-shadowBlur');
+  assert.match(vfxSrc, /hasPersistentMirror[\s\S]{0,450}hasActiveVfx\s*=\s*hasPersistentMirror\s*\|\|\s*hasBossPhaseAura/, 'js/vfx.js must include hasPersistentMirror and hasBossPhaseAura in hasActiveVfx');
+  const mirrorBlock = vfxSrc.slice(vfxSrc.indexOf('if (hasBossPhaseAura)'), vfxSrc.indexOf('// 1. Complex Shonen Manga VFX Effects'));
+  assert.ok(mirrorBlock.length > 50, 'js/vfx.js must render persistent Boss phase aura & Mirror Shield blocks');
+  assert.equal(/ctx\.shadowBlur\s*=/.test(mirrorBlock), false, 'Persistent Boss phase aura & Mirror Shield renderers must stay zero-shadowBlur');
 
   const vfxMod = await import('../../js/vfx.js');
-  for (const fn of ['spawnPurifyVfx', 'spawnMirrorReflectVfx', 'spawnMirrorShatterVfx', 'spawnDarkAbsorbVfx']) {
+  for (const fn of ['spawnPurifyVfx', 'spawnMirrorReflectVfx', 'spawnMirrorShatterVfx', 'spawnDarkAbsorbVfx', 'spawnPhaseShiftVfx', 'spawnSuperTierUpVfx']) {
     assert.equal(typeof vfxMod[fn], 'function', `js/vfx.js must export ${fn}`);
   }
   // Regression guard: helixBeam reads color/accent and starburst reads edge (never color1/color2)

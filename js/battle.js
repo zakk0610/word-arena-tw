@@ -1,7 +1,7 @@
 /* ================= BATTLE ENGINE MODULE (LIFECYCLE & FACADE) ================= */
 import { HEROES, getHero, renderBattleHeroSvg, preloadHeroSprites, hydrateBattleSprites } from './heroes.js';
 import { STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
-import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, generateEndlessFloor, applyEndlessFloorStats, rollBossHiddenDragon, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
+import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, generateEndlessFloor, applyEndlessFloorStats, rollBossHiddenDragon, getEndlessSuperTier, initBossPhaseState, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
 import { unlockAudio, SFX, BGM, cancelSpeech } from './audio.js';
 import { clearVfx, resizeVfxCanvas, startVfxLoop, vfxEffects, vfxParticles } from './vfx.js';
 import { $, escapeHtml, shuffle, showToast, showView } from './ui.js';
@@ -263,6 +263,10 @@ function createBattleState(setup, wb1, wb2, soloOpts = null) {
       mirrorShieldHp: 0,
       mirrorJustBroke: false,
       superOverload: 0,
+      superTier: getEndlessSuperTier(floor1.floor || 1),
+      bossPhase: initBossPhaseState(floor1, p.superReq),
+      evadeAttempts: 0,
+      evadeStreak: 0,
       voltHits: 0,
       hintsLeft: 2,
       bossHits: 0,

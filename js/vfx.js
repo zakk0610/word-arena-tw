@@ -153,13 +153,14 @@ export function spawnHurtVfx(targetSide, isSuper = false, combo = 1) {
   enforceVfxCaps();
 }
 
-export function spawnAttackVfx(fromSide, color, accent, isSuper, heroVfxType = null, combo = 1) {
+export function spawnAttackVfx(fromSide, color, accent, isSuper, heroVfxType = null, combo = 1, superTier = 0) {
   const start = getFighterAnchor(fromSide);
   const targetSide = fromSide === 1 ? 2 : 1;
   const end = getFighterAnchor(targetSide);
   const dir = end.x >= start.x ? 1 : -1;
   const b = appCtx.battle;
   const vfxType = heroVfxType || (b && b.players && b.players[fromSide] && b.players[fromSide].hero ? b.players[fromSide].hero.vfx : 'fire');
+  const tier = isSuper ? Math.max(0, Math.min(3, Math.floor(superTier || 0))) : 0;
 
   // ===== 一般普攻：6 英雄專屬超帥元素招式 + 連擊次數不斷升級！ =====
   if (!isSuper) {
@@ -410,11 +411,73 @@ export function spawnAttackVfx(fromSide, color, accent, isSuper, heroVfxType = n
     vfxEffects.push({
       type: 'shockring',
       x: end.x, y: end.y - 4,
-      maxR: 95 + sr * 48,
+      maxR: 95 + sr * 48 + tier * 14,
       lineW: 10 - sr * 2,
-      color: sr === 0 ? '#ffffff' : color,
+      color: sr === 0 ? '#ffffff' : (tier >= 2 && sr === 2 ? '#ec4899' : color),
       delay: 0.08 + sr * 0.06,
       life: 1.0, decay: 0.036
+    });
+  }
+  if (tier >= 1) {
+    // Lv.2+ 真・奧義：熾金外環與延遲交叉斬擊
+    vfxEffects.push({
+      type: 'shockring',
+      x: end.x, y: end.y - 6,
+      maxR: 178 + tier * 12,
+      lineW: 7,
+      color: '#fef08a',
+      delay: 0.14,
+      life: 1.0, decay: 0.038
+    });
+    vfxEffects.push({
+      type: 'crossSlash',
+      x: end.x, y: end.y - 10,
+      size: 112 + tier * 14,
+      color: '#ffffff',
+      edge: tier >= 2 ? '#ec4899' : '#f59e0b',
+      delay: 0.12,
+      life: 1.0, decay: 0.042
+    });
+  }
+  if (tier >= 2) {
+    // Lv.3+ 極・奧義：二段天降沖天光柱＋稜彩雙震波
+    vfxEffects.push({
+      type: 'impactPillar',
+      x: end.x, y: end.y + 8,
+      width: 96,
+      color: '#38bdf8', accent: '#fef08a',
+      delay: 0.2,
+      life: 1.0, decay: 0.034
+    });
+    vfxEffects.push({
+      type: 'shockring',
+      x: end.x, y: end.y - 6,
+      maxR: 215,
+      lineW: 6,
+      color: '#38bdf8',
+      delay: 0.22,
+      life: 1.0, decay: 0.038
+    });
+  }
+  if (tier >= 3) {
+    // Lv.4 神・奧義：追加黃金螺旋光束與三層星芒炸裂
+    vfxEffects.push({
+      type: 'helixBeam',
+      x1: start.x + dir * 24, y1: start.y - 16,
+      x2: end.x, y2: end.y - 10,
+      width: 24,
+      color: '#facc15', accent: '#ffffff',
+      delay: 0.16,
+      life: 1.0, decay: 0.036
+    });
+    vfxEffects.push({
+      type: 'starburst',
+      x: end.x, y: end.y - 10,
+      maxR: 162, spikes: 16,
+      color: '#fef08a', edge: '#ec4899',
+      rot: Math.random() * Math.PI,
+      delay: 0.24,
+      life: 1.0, decay: 0.04
     });
   }
 
@@ -912,6 +975,93 @@ export function spawnDarkAbsorbVfx(side) {
   enforceVfxCaps();
 }
 
+export function spawnPhaseShiftVfx(targetSide, phase) {
+  const pt = getFighterAnchor(targetSide);
+  const colorMap = {
+    reverse_heal: '#c084fc',
+    mirror_stance: '#38bdf8',
+    evade_stance: '#e2e8f0',
+    berserk_charge: '#f97316'
+  };
+  const ringColor = colorMap[phase] || '#fde047';
+  vfxEffects.push({
+    type: 'shockring',
+    x: pt.x,
+    y: pt.y - 8,
+    maxR: 128,
+    lineW: 7,
+    color: ringColor,
+    life: 1.0,
+    decay: 0.045
+  });
+  vfxEffects.push({
+    type: 'shockring',
+    x: pt.x,
+    y: pt.y - 8,
+    maxR: 84,
+    lineW: 4,
+    color: '#ffffff',
+    delay: 0.06,
+    life: 1.0,
+    decay: 0.055
+  });
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    vfxParticles.push({
+      x: pt.x + Math.cos(a) * 18,
+      y: pt.y - 8 + Math.sin(a) * 18,
+      vx: Math.cos(a) * (3.2 + Math.random() * 2.2),
+      vy: Math.sin(a) * (2.8 + Math.random() * 2.0),
+      r: 3 + Math.random() * 2.4,
+      color: i % 2 === 0 ? ringColor : '#ffffff',
+      shape: 'star5',
+      gravity: 0,
+      life: 0.82
+    });
+  }
+  enforceVfxCaps();
+}
+
+export function spawnSuperTierUpVfx(side, tier = 1) {
+  const pt = getFighterAnchor(side);
+  const accent = tier >= 3 ? '#ec4899' : (tier >= 2 ? '#38bdf8' : '#fef08a');
+  vfxEffects.push({
+    type: 'impactPillar',
+    x: pt.x,
+    y: pt.y + 8,
+    width: 72 + tier * 10,
+    color: '#facc15',
+    accent,
+    life: 1.0,
+    decay: 0.045
+  });
+  vfxEffects.push({
+    type: 'shockring',
+    x: pt.x,
+    y: pt.y - 8,
+    maxR: 118 + tier * 14,
+    lineW: 6,
+    color: accent,
+    life: 1.0,
+    decay: 0.048
+  });
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    vfxParticles.push({
+      x: pt.x + (Math.random() - 0.5) * 24,
+      y: pt.y - 6 + (Math.random() - 0.5) * 20,
+      vx: Math.cos(a) * (2.6 + Math.random() * 2.8),
+      vy: Math.sin(a) * (2.4 + Math.random() * 2.2) - 1.4,
+      r: 3.4 + Math.random() * 2.4,
+      color: i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? '#fde047' : accent),
+      shape: 'star5',
+      gravity: -0.02,
+      life: 0.95
+    });
+  }
+  enforceVfxCaps();
+}
+
 export function spawnFloatText(side, text, color, offsetY = 0) {
   const pt = getFighterAnchor(side);
   vfxFloats.push({
@@ -1086,7 +1236,11 @@ export function startVfxLoop() {
     }
 
     const hasPersistentMirror = !!(b && !b.ended && b.solo?.isEndless && (b.solo.mirrorShieldHp || 0) > 0 && b.players?.[2]?.hp > 0);
-    const hasActiveVfx = hasPersistentMirror || vfxEffects.length > 0 || vfxParticles.length > 0 || vfxBeams.length > 0 || vfxFloats.length > 0;
+    const activeBossPhase = (b && !b.ended && b.solo?.isEndless && b.solo.bossPhase?.enabled && b.players?.[2]?.hp > 0)
+      ? b.solo.bossPhase.activePhase
+      : null;
+    const hasBossPhaseAura = !!(activeBossPhase && (activeBossPhase !== 'mirror_stance' || !hasPersistentMirror));
+    const hasActiveVfx = hasPersistentMirror || hasBossPhaseAura || vfxEffects.length > 0 || vfxParticles.length > 0 || vfxBeams.length > 0 || vfxFloats.length > 0;
     if (!hasActiveVfx) {
       if (canvasDirty) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1098,6 +1252,63 @@ export function startVfxLoop() {
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     canvasDirty = true;
+
+    // 0.45 Persistent Dynamic Boss Phase Visual Cue around P2 (zero shadowBlur, spoiler-free)
+    if (hasBossPhaseAura) {
+      const p2Pt = getFighterAnchor(2);
+      const pulse = 0.5 + 0.5 * Math.sin(ts * 0.0055);
+      ctx.save();
+      if (activeBossPhase === 'reverse_heal') {
+        // Dark violet inward void ring
+        const r = 46 + pulse * 6;
+        ctx.beginPath();
+        ctx.arc(p2Pt.x, p2Pt.y - 6, r, 0, Math.PI * 2);
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = `rgba(192, 132, 252, ${(0.52 + pulse * 0.28).toFixed(2)})`;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(p2Pt.x, p2Pt.y - 6, r * 0.72, ts * 0.003, ts * 0.003 + Math.PI * 1.45);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.72)';
+        ctx.stroke();
+      } else if (activeBossPhase === 'mirror_stance') {
+        // Subtle light-cyan base ring while Mirror Shield is temporarily shattered
+        const r = 46 + pulse * 5;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.arc(p2Pt.x, p2Pt.y - 6, r, 0, Math.PI * 2);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = `rgba(56, 189, 248, ${(0.38 + pulse * 0.22).toFixed(2)})`;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (activeBossPhase === 'evade_stance') {
+        // Twin silver-cyan wind crescent arcs around P2
+        const rot = ts * 0.005;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = `rgba(56, 189, 248, ${(0.58 + pulse * 0.25).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(p2Pt.x, p2Pt.y - 8, 52, rot, rot + Math.PI * 0.65);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.75)';
+        ctx.beginPath();
+        ctx.arc(p2Pt.x, p2Pt.y - 8, 52, rot + Math.PI, rot + Math.PI * 1.65);
+        ctx.stroke();
+      } else if (activeBossPhase === 'berserk_charge') {
+        // Crimson-amber flaring battle ring
+        const r = 48 + pulse * 8;
+        ctx.beginPath();
+        ctx.arc(p2Pt.x, p2Pt.y - 6, r, 0, Math.PI * 2);
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = `rgba(249, 115, 22, ${(0.55 + pulse * 0.3).toFixed(2)})`;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(p2Pt.x, p2Pt.y - 6, r - 8, 0, Math.PI * 2);
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.65)';
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     // 0.5 Persistent Boss Mirror Shield in front of P2 (zero shadowBlur)
     if (hasPersistentMirror) {

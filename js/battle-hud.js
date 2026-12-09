@@ -19,6 +19,10 @@ import {
   applyEndlessFloorStats,
   calcEndlessOverloadReq,
   rollBossMirrorShield,
+  getEndlessSuperTier,
+  getEndlessSuperTierMeta,
+  initBossPhaseState,
+  getEffectiveBossArchetype,
   saveState,
   getHeroStats,
   getTurnOverdriveStage,
@@ -27,7 +31,7 @@ import {
   isAudioQuestion
 } from './state.js';
 import { SFX, BGM } from './audio.js';
-import { getFighterAnchor, vfxParticles } from './vfx.js';
+import { getFighterAnchor, vfxParticles, spawnSuperTierUpVfx, spawnFloatText } from './vfx.js';
 import { $, escapeHtml, shuffle, showToast } from './ui.js';
 import { scheduleBattleTimer, cancelTimerEntry, resetAttackAnims, clearGameplayTimers, restartAnimClass, flushPendingSaveState } from './battle-timers.js';
 import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt, syncPlayerTimerDom, revealClozeBlank } from './battle-questions.js';
@@ -39,13 +43,14 @@ export function syncSoloSuperButtons(battle = ctx.battle) {
   if (!p1) return;
   const atkBtn = $('btn-super-atk-p1');
   const healBtn = $('btn-super-heal-p1');
-  const floorCfg = battle.solo.currentFloorCfg;
-  const archetype = floorCfg?.bossArchetype || null;
+  const archetype = getEffectiveBossArchetype(battle.solo);
   const ultBonus = battle.solo.blessings?.ultBonus || 0;
-  const boostedUlt = Math.round(p1.stats.ult * p1.dmgMult * (1 + ultBonus));
+  const tierMeta = getEndlessSuperTierMeta(battle.solo.superTier || 0);
+  const boostedUlt = Math.round(p1.stats.ult * p1.dmgMult * (1 + ultBonus + tierMeta.ultBonus));
+  const boostedHeal = Math.round(p1.stats.mag * (1 + tierMeta.healBonus));
 
   if (atkBtn) {
-    const atkTxt = `⚡ ${p1.hero.superName} ${boostedUlt}傷 [Q]`;
+    const atkTxt = `⚡ ${tierMeta.prefix}${p1.hero.superName} ${boostedUlt}傷 [Q]`;
     if (atkBtn.textContent !== atkTxt) atkBtn.textContent = atkTxt;
     const isOverloadReady = archetype === 'super_only'
       && (battle.solo.mirrorShieldHp || 0) <= 0
@@ -53,7 +58,7 @@ export function syncSoloSuperButtons(battle = ctx.battle) {
     atkBtn.classList.toggle('overload-ready', isOverloadReady);
   }
   if (healBtn) {
-    const healTxt = `💚 補血 +${p1.stats.mag} [W/E]`;
+    const healTxt = `💚 補血 +${boostedHeal} [W/E]`;
     if (healBtn.textContent !== healTxt) healBtn.textContent = healTxt;
   }
 }
@@ -642,6 +647,8 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   const isDragon = h2.id === 'zakk_mecha';
   const enemyShort = isDragon ? (artStyle === 'style2' ? '機神' : '機甲龍王') : h2.short;
 
+  const prevSuperTier = solo.superTier || 0;
+  const nextSuperTier = getEndlessSuperTier(nextFloorCfg.floor);
   solo.floor = nextFloorCfg.floor;
   solo.stageIdx = nextFloorCfg.floor - 1;
   solo.currentFloorCfg = nextFloorCfg;
@@ -652,11 +659,17 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   }
   solo.phantomShield = !!nextFloorCfg.phantomShield;
   solo.mirrorJustBroke = false;
-  solo.mirrorShieldHp = rollBossMirrorShield(nextFloorCfg, false) ? 1 : 0;
+  solo.bossPhase = initBossPhaseState(nextFloorCfg, ctx.state.policy.superReq);
+  solo.mirrorShieldHp = (solo.bossPhase.enabled && solo.bossPhase.activePhase === 'mirror_stance')
+    ? 1
+    : (rollBossMirrorShield(nextFloorCfg, false) ? 1 : 0);
   solo.superOverload = 0;
+  solo.superTier = nextSuperTier;
+  solo.evadeAttempts = 0;
+  solo.evadeStreak = 0;
   solo.voltHits = 0;
   solo.bossHits = 0;
-  solo.bossCharged = false;
+  solo.bossCharged = !!(solo.bossPhase.enabled && solo.bossPhase.activePhase === 'berserk_charge');
   solo.hintsLeft = solo.blessings?.maxHints || 2;
 
   // Enforce zero super carryover on floor entry
@@ -725,6 +738,10 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   curBattle.lastTick = performance.now();
   if (ctx.state.policy.bgmOn && !curBattle.paused) BGM.start();
   if (isDragon) SFX.zakkBuff();
+  if (nextSuperTier > prevSuperTier) {
+    spawnSuperTierUpVfx(1, nextSuperTier);
+    spawnFloatText(1, '✨ 絕招覺醒！', '#fde047', -26);
+  }
   SFX.go();
   updateAllHud();
   nextQuestion(1);
@@ -785,11 +802,6 @@ function showEndlessBlessingOverlay(battle, clearedFloor, nextFloorCfg) {
         showToast(`💡 每層提示 ×${solo.blessings.maxHints}！`);
       } else if (bid === 'ult_up') {
         solo.blessings.ultBonus = +((solo.blessings.ultBonus || 0) + 0.25).toFixed(2);
-        const ultBtn = $('btn-super-atk-p1');
-        if (ultBtn) {
-          const boostedUlt = Math.round(p1.stats.ult * p1.dmgMult * (1 + solo.blessings.ultBonus));
-          ultBtn.textContent = `⚡ ${p1.hero.superName} ${boostedUlt}傷 [Q]`;
-        }
         const totalUltPct = Math.round(solo.blessings.ultBonus * 100);
         showToast(totalUltPct > 25
           ? `⚡ 整場必殺技累計 +${totalUltPct}%！`
