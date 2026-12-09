@@ -13,6 +13,8 @@ import {
   hasDocsChecked,
   hasTestsChecked,
   isBugfixCommit,
+  isFeatureCommit,
+  evaluateDocSyncStreak,
   extractAddedCodeLinesByFile,
   isShallowTruncatedCommit
 } from '../../scripts/presubmit-gate.mjs';
@@ -95,13 +97,13 @@ test('Gate 2 (specialist sign-off): blocks missing sign-off and accepts PASS or 
 
   const passed = evaluatePresubmit({
     files: ['artbook.html', 'assets/cyber/GALLERY.md'],
-    commitMessage: 'docs: update artbook copy\n\nSign-off: professional-copy-reader (PASS)'
+    commitMessage: 'docs: update artbook copy\n\nSign-off: professional-copy-reader (PASS)\nDocs-Checked: dev-diary (isolated gate 2 fixture)'
   });
   assert.equal(passed.ok, true);
 
   const skippedWithReason = evaluatePresubmit({
     files: ['artbook.html'],
-    commitMessage: 'style: adjust margin\n\nSkip-Sign-off: professional-copy-reader (CSS margin only, zero text change)'
+    commitMessage: 'style: adjust margin\n\nSkip-Sign-off: professional-copy-reader (CSS margin only, zero text change)\nDocs-Checked: dev-diary (CSS margin only, zero text change)'
   });
   assert.equal(skippedWithReason.ok, true);
 
@@ -295,8 +297,7 @@ test('Gate 5 (regression unit tests): catches c74a80b-style miss where cloze tes
     'Sign-off: professional-copy-reader (PASS)',
     'Sign-off: web-perf-expert (PASS)',
     'Sign-off: game-studio-subagents (PASS)',
-    'Docs-Checked: proposal (fixture)',
-    'Docs-Checked: dev-diary (fixture)'
+    'Docs-Checked: proposal (fixture for gate 5)'
   ].join('\n');
 
   const incomplete = evaluatePresubmit({
@@ -306,6 +307,7 @@ test('Gate 5 (regression unit tests): catches c74a80b-style miss where cloze tes
       'js/battle-questions.js',
       'js/battle-combat.js',
       'css/battle-ui.css',
+      'docs/game-dev-diary.md',
       'tests/unit/cloze.test.mjs',
       'tests/unit/state.test.mjs'
     ],
@@ -328,6 +330,7 @@ test('Gate 5 (regression unit tests): catches c74a80b-style miss where cloze tes
       'js/battle-questions.js',
       'js/battle-combat.js',
       'css/battle-ui.css',
+      'docs/game-dev-diary.md',
       'tests/unit/cloze.test.mjs',
       'tests/unit/state.test.mjs',
       'tests/unit/css-invariants.test.mjs'
@@ -343,12 +346,12 @@ test('Gate 5 (regression unit tests): catches 05edca0-style miss where distracto
     'tests/unit/distractors.test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { pickSmartDistractors } from '../../js/distractors.js';\nimport { getSelectedWb } from '../../js/state.js';\ntest('d', () => { assert.ok(pickSmartDistractors && getSelectedWb); });\n"
   };
   const res = evaluatePresubmit({
-    files: ['js/distractors.js', 'js/state.js', 'tests/unit/distractors.test.mjs'],
+    files: ['js/distractors.js', 'js/state.js', 'docs/game-dev-diary.md', 'tests/unit/distractors.test.mjs'],
     commitMessage: [
       'feat: smart distractors',
       '',
-      'Sign-off: web-perf-expert (PASS)',
-      'Docs-Checked: dev-diary (fixture)'
+      'Sign-off: professional-copy-reader (PASS)',
+      'Sign-off: web-perf-expert (PASS)'
     ].join('\n'),
     readFileFn: (f) => mockFiles[f] ?? ''
   });
@@ -439,7 +442,7 @@ test('Gate 5 (regression unit tests): Tests-Checked rejects lazy/short excuses a
   assert.deepEqual(uiUnmatched.missingTests.map((t) => t.scope), ['ui-app']);
 });
 
-test('CI shallow-clone guard: detects truncated fetch-depth=1 boundary and ci.yml configures fetch-depth >= 2 (or 0)', () => {
+test('CI shallow-clone guard: detects truncated fetch-depth=1 boundary and ci.yml configures fetch-depth >= 10 (or 0) for Gate 3B streak checks', () => {
   assert.equal(isShallowTruncatedCommit(['abc1234'], true), true);
   assert.equal(isShallowTruncatedCommit(['abc1234', 'def5678'], true), false);
   assert.equal(isShallowTruncatedCommit(['abc1234'], false), false);
@@ -447,9 +450,139 @@ test('CI shallow-clone guard: detects truncated fetch-depth=1 boundary and ci.ym
 
   const ciYml = fs.readFileSync(path.join(REPO_ROOT, '.github/workflows/ci.yml'), 'utf8');
   const match = ciYml.match(/actions\/checkout@v\d+[\s\S]*?fetch-depth:\s*(\d+)/);
-  assert.ok(match, '.github/workflows/ci.yml must configure fetch-depth on actions/checkout so HEAD~1 exists for presubmit-gate.mjs --ci');
+  assert.ok(match, '.github/workflows/ci.yml must configure fetch-depth on actions/checkout so HEAD~1 and streak history exist for presubmit-gate.mjs --ci');
   const depth = Number(match[1]);
-  assert.ok(depth === 0 || depth >= 2, `fetch-depth must be 0 or >= 2, got ${depth}`);
+  assert.ok(depth === 0 || depth >= 10, `fetch-depth must be 0 or >= 10, got ${depth}`);
 });
+
+test('Gate 3 (strict Docs-Checked & expanded triggers): blocks lazy excuses, blocks feat: skipping dev-diary, and triggers on artbook/test/CI edits', () => {
+  assert.equal(hasDocsChecked('Docs-Checked: dev-diary ()', 'dev-diary'), false);
+  assert.equal(hasDocsChecked('Docs-Checked: dev-diary (skip)', 'dev-diary'), false);
+  assert.equal(hasDocsChecked('Docs-Checked: dev-diary (ok)', 'dev-diary'), false);
+  assert.equal(hasDocsChecked('Docs-Checked: dev-diary (之後補)', 'dev-diary'), false);
+  assert.equal(hasDocsChecked('Docs-Checked: dev-diary (short)', 'dev-diary'), false);
+  assert.equal(hasDocsChecked('Docs-Checked: dev-diary (純視覺微調不影響文件紀錄)', 'dev-diary'), true);
+
+  assert.equal(isFeatureCommit('feat(battle): add new mode'), true);
+  assert.equal(isFeatureCommit('fix(battle): clamp damage'), false);
+
+  // feat: commit CANNOT skip dev-diary even with a long Docs-Checked reason
+  const featSkipBlocked = evaluatePresubmit({
+    files: ['js/state.js', 'tests/unit/state.test.mjs'],
+    commitMessage: [
+      'feat(state): add new persistence flag',
+      '',
+      'Sign-off: web-perf-expert (PASS)',
+      'Docs-Checked: dev-diary (trying to skip dev diary on a feature commit)'
+    ].join('\n')
+  });
+  assert.equal(featSkipBlocked.ok, false);
+  assert.deepEqual(featSkipBlocked.missingDocs.map((d) => d.scope), ['dev-diary']);
+  assert.equal(featSkipBlocked.missingDocs[0].featureSkipBlocked, true);
+
+  // Standalone artbook, unit-test infra, and CI edits all trigger dev-diary
+  for (const rel of ['artbook.html', 'tests/unit/webp-alpha.mjs', '.github/workflows/ci.yml']) {
+    const res = evaluatePresubmit({
+      files: [rel],
+      commitMessage: 'chore: update infrastructure'
+    });
+    assert.ok(
+      res.triggeredDocs.some((d) => d.scope === 'dev-diary'),
+      `${rel} must trigger dev-diary co-change rule`
+    );
+  }
+});
+
+test('Gate 3B (cumulative doc-sync streak): allows 1 skip, blocks 2nd consecutive skip on same scope, and resets once docs update', () => {
+  const prevSkipped = {
+    rev: '18bc3ac',
+    files: ['assets/shonen/frost_f.webp'],
+    commitMessage: 'fix(shonen): redraw frost_f\n\nSign-off: art-specialist (PASS)\nDocs-Checked: dev-diary (visual fix only)'
+  };
+  const olderSynced = {
+    rev: '0b25e3e',
+    files: ['scripts/presubmit-gate.mjs', 'docs/game-dev-diary.md'],
+    commitMessage: 'chore: sync diary'
+  };
+
+  // 1st skip after a synced commit is allowed
+  const firstSkip = evaluatePresubmit({
+    files: ['assets/shonen/frost_f.webp'],
+    commitMessage: [
+      'fix(shonen): redraw frost_f',
+      '',
+      'Sign-off: art-specialist (PASS)',
+      'Docs-Checked: shonen-artbook (artbook loads sprite directly)',
+      'Docs-Checked: dev-diary (single visual touch-up commit)'
+    ].join('\n'),
+    recentCommits: [olderSynced]
+  });
+  assert.equal(firstSkip.ok, true);
+  assert.equal(firstSkip.docStreakViolations.length, 0);
+
+  // 2nd consecutive skip on dev-diary is HARD-BLOCKED even with valid Docs-Checked!
+  const secondSkipBlocked = evaluatePresubmit({
+    files: ['assets/shonen/nova_f.webp'],
+    commitMessage: [
+      'fix(shonen): redraw nova_f',
+      '',
+      'Sign-off: art-specialist (PASS)',
+      'Docs-Checked: shonen-artbook (artbook loads sprite directly)',
+      'Docs-Checked: dev-diary (second visual touch-up commit)'
+    ].join('\n'),
+    recentCommits: [prevSkipped, olderSynced]
+  });
+  assert.equal(secondSkipBlocked.ok, false);
+  assert.deepEqual(
+    secondSkipBlocked.docStreakViolations.map((v) => v.scope),
+    ['shonen-artbook', 'dev-diary']
+  );
+
+  // Updating the docs on the 2nd commit immediately resets the streak and passes Gate 3B
+  const syncedNow = evaluatePresubmit({
+    files: ['assets/shonen/nova_f.webp', 'artbook-shonen.html', 'docs/game-dev-diary.md'],
+    commitMessage: [
+      'fix(shonen): redraw nova_f and sync diary',
+      '',
+      'Sign-off: art-specialist (PASS)',
+      'Sign-off: professional-copy-reader (PASS)'
+    ].join('\n'),
+    recentCommits: [prevSkipped, olderSynced]
+  });
+  assert.equal(syncedNow.ok, true);
+  assert.equal(syncedNow.docStreakViolations.length, 0);
+
+  // Pure function check: unrelated scopes do not pollute each other
+  const isolated = evaluateDocSyncStreak(
+    [
+      { rev: 'c2', files: ['js/state.js'], commitMessage: 'fix: state 2' },
+      { rev: 'c1', files: ['assets/shonen/nova_f.webp'], commitMessage: 'fix: art 1' }
+    ],
+    { scopes: ['shonen-artbook'], maxConsecutiveSkips: 1 }
+  );
+  assert.equal(isolated.length, 0);
+});
+
+test('Gate 4.6 & docs:guard wiring: catches Shonen Cut-In spec drift and enforces package.json + pre-push hook wiring', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wa-cutin-parity-'));
+  try {
+    fs.mkdirSync(path.join(tmp, 'docs/skills/word-arena-shonen-style'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, 'tests/unit'), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'docs/skills/README.md'), './word-arena-shonen-style/SKILL.md\n');
+    fs.writeFileSync(path.join(tmp, 'docs/skills/word-arena-shonen-style/SKILL.md'), '- **16:9 Cut-In (`960×540` WebP)**: old spec\n');
+    fs.writeFileSync(path.join(tmp, 'tests/unit/sprites-facing.test.mjs'), 'const cutin = { width: 768, height: 432 };\n');
+    const issues = checkRepoDocIntegrity(tmp);
+    assert.ok(issues.some((i) => i.ruleId === 'shonen-cutin-dim-drift'), 'expected shonen-cutin-dim-drift');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+
+  const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts['docs:guard'], 'node scripts/presubmit-gate.mjs --check-docs');
+
+  const prePush = fs.readFileSync(path.join(REPO_ROOT, '.githooks/pre-push'), 'utf8');
+  assert.match(prePush, /presubmit-gate\.mjs\s+--check-docs/);
+});
+
 
 

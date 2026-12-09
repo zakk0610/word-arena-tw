@@ -70,13 +70,13 @@ Before wiring procedural audio, animations, or color themes into production, bui
 ### Lesson 6 — Treat Skills & Docs Like Versioned Code (Enforce Doc Sync & Regression Tests in Presubmit)
 - **Split Project vs. Global Skills**: Commit domain-coupled specs (art bibles, copy laws, audio recipes) in-repo under `docs/skills/`; keep project-agnostic auditors (perf, copy, blind playtester) as account-level global skills reusable across every repo.
 - **Grow Skills from Real Failures**: Start lean on Day 0; whenever you correct the agent or fix a recurring mistake, append the exact rule + concrete bad/good example to the right Skill instead of leaving it buried in chat history.
-- **Never Rely on Reminders (or Asking the User) for Doc Sync or Bugfix Unit Tests**: Agents routinely ask *"Would you like me to also update README / docs?"* and ship review-caught bugfixes with tests covering only one layer (e.g., algorithm tests added while battle-layer or CSS fixes go untested). Enforce proactive co-change mechanically inside a single **5-gate presubmit script** (`scripts/presubmit-gate.mjs` wired to `.githooks/commit-msg`, `.githooks/pre-push`, CI, `npm run presubmit`, and `npm run test:guard`, with `--audit <rev>` for historical backtesting):
+- **Never Rely on Reminders (or Asking the User) for Doc Sync or Bugfix Unit Tests**: Agents routinely ask *"Would you like me to also update README / docs?"* and ship review-caught bugfixes with tests covering only one layer (e.g., algorithm tests added while battle-layer or CSS fixes go untested). Enforce proactive co-change mechanically inside a single **5-gate presubmit script** (`scripts/presubmit-gate.mjs` wired to `.githooks/commit-msg`, `.githooks/pre-push`, CI, `npm run presubmit`, `npm run docs:guard`, and `npm run test:guard`, with `--audit <rev>` for historical backtesting):
   1. **Static Copy Lint** on user-facing docs/UI.
   2. **Specialist Sign-Off Routing** (`Sign-off: <role> (PASS)` whenever files enter a specialist's strike zone).
-  3. **Co-Change Doc Gate** (feature/art/skill/workflow edits must update their paired docs in the same commit without asking, or provide an explicit `Docs-Checked: <scope> (<reason>)`).
-  4. **Repo-Wide Doc Integrity Gate** (verifies skills index completeness, artbook links, zero broken relative markdown links, living-doc header hygiene, and live code-to-doc count parity).
+  3. **Co-Change Doc Gate + Cumulative Streak Guard (`Gate 3B` / `npm run docs:guard`)**: Per-commit `Docs-Checked:` escape hatches invite *"Death by a Thousand Skips"*—agents rationalize skipping docs on 4–5 consecutive "small" commits until the user catches stale diaries/skills. Close the loophole mechanically: reject short `<6-char`/lazy `Docs-Checked:` reasons, forbid `feat:` commits from skipping `dev-diary`, cover artbooks/tests/CI/hooks in trigger patterns, and run `evaluateDocSyncStreak()` across `commit-msg`, `pre-push` (`--check-docs`), and CI so **2 consecutive skips on the same doc scope hard-block commit and push**.
+  4. **Repo-Wide Doc Integrity Gate** (verifies skills index completeness, artbook links, zero broken relative markdown links, living-doc header hygiene, live code-to-doc count parity, and Skill-vs-unit-test spec parity such as Shonen Cut-In dimensions).
   5. **Regression Unit-Test Gate** (maps every runtime code & CSS domain to its matching unit test suite, verifies modified test files target the changed domain via suite mapping or module import/reference and add substantive non-comment code lines, catches `fix:`/`bugfix:` runtime commits lacking unit tests, and rejects short `<6-char` or lazy `Tests-Checked:` excuses).
-- **Guard CI Checkout Depth (`fetch-depth: 2`)**: `actions/checkout@v4` defaults to a shallow clone (`fetch-depth: 1`), which truncates `HEAD~1` and makes `git diff-tree --root HEAD` falsely list every file in the repo during CI presubmit checks. Configure `fetch-depth: 2` (or `0`) in `.github/workflows/ci.yml`, fail fast on shallow-truncated boundaries (`isShallowTruncatedCommit()`), and lock the workflow config in unit tests.
+- **Guard CI Checkout Depth (`fetch-depth: 10`)**: `actions/checkout@v4` defaults to a shallow clone (`fetch-depth: 1`), which truncates `HEAD~1` and makes `git diff-tree --root HEAD` falsely list every file in the repo during CI presubmit checks. Configure `fetch-depth: 10` (or `0`) in `.github/workflows/ci.yml` so both single-commit diffing and multi-commit Gate 3B streak lookback work on CI, fail fast on shallow-truncated boundaries (`isShallowTruncatedCommit()`), and lock the workflow config in unit tests.
 
 ---
 
@@ -84,11 +84,11 @@ Before wiring procedural audio, animations, or color themes into production, bui
 
 ### Step 1 — Day-0 Repo Setup (~10 minutes)
 1. Add a lean root `AGENTS.md` (<80 lines) using the starter template in §4 (including the **"update related docs without asking"** and **"every bugfix adds a regression unit test"** rules).
-2. Add a zero-dependency `scripts/presubmit-gate.mjs` + `.githooks/commit-msg` & `.githooks/pre-push` wired via `package.json` (`"prepare": "git config core.hooksPath .githooks || true"`) running all 5 presubmit gates, lint, and fast unit tests (<3s).
-3. Enable CI with presubmit gate, lint, unit tests, and at least one headless smoke test that fails on any uncaught runtime error.
+2. Add a zero-dependency `scripts/presubmit-gate.mjs` + `.githooks/commit-msg` & `.githooks/pre-push` wired via `package.json` (`"prepare": "git config core.hooksPath .githooks || true"`) running all 5 presubmit gates (including cumulative doc-sync & regression unit-test guards), lint, and fast unit tests (<3s).
+3. Enable CI (`fetch-depth: 10` or `0`) with presubmit gate, lint, unit tests, and at least one headless smoke test that fails on any uncaught runtime error.
 
 ### Step 2 — Feature Loop & Subagent Invocation Matrix
-**Feature loop**: Audition → Small single-topic CLs (use barrel facades when splitting large modules) → Clean-Context Audit (below) → Lock every caught bug in L2 unit tests (`npm run test:guard`) → Atomic Rebase & CI Watch → Distill recurring fixes into L2 tests or L3 Skills.
+**Feature loop**: Audition → Small single-topic CLs (use barrel facades when splitting large modules) → Clean-Context Audit (below) → Lock every caught bug in L2 unit tests (`npm run test:guard`) & sync coupled docs (`npm run docs:guard`) → Atomic Rebase & CI Watch → Distill recurring fixes into L2 tests or L3 Skills.
 
 | When You Are Doing… | Summon / Load | Permission Mode | Key Output to Demand |
 | :--- | :--- | :--- | :--- |
@@ -108,12 +108,12 @@ Before wiring procedural audio, animations, or color themes into production, bui
 
 ## 1. Git Workflow & Proactive Doc Sync
 - Rebase onto latest `origin/main` (or follow team PR policy); keep CLs small and single-topic.
-- **Update related docs without asking**: whenever code, assets, or skills affect README, specs, indexes, or diaries, update them in the same commit instead of asking the user.
+- **Update related docs without asking**: whenever code, assets, or skills affect README, specs, indexes, or diaries, update them in the same commit instead of asking the user (never skip the same doc scope twice in a row).
 - Ask for push approval before pushing unless explicitly authorized in the current turn.
 - Never commit build outputs, dependencies, or scratch test artifacts.
 
 ## 2. Zero-Exception Verification & Presubmit Gate (Even for 1-Line Edits)
-1. Presubmit gate: `npm run presubmit && npm run test:guard` (copy lint, specialist sign-off, co-change docs, repo doc integrity, domain regression unit tests)
+1. Presubmit gate: `npm run presubmit && npm run docs:guard && npm run test:guard` (copy lint, specialist sign-off, co-change & cumulative doc sync, repo doc integrity, domain regression unit tests)
    - **Every bugfix adds a regression unit test**: any runtime domain change or caught bug must ship with a substantive matching unit test in the same commit.
 2. Lint: `<lint command>` (0 errors)
 3. Fast unit tests: `<unit test command>`

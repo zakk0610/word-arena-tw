@@ -254,11 +254,16 @@ export const DOC_COCHANGE_RULES = [
     triggerPatterns: [
       /^js\/.+\.js$/,
       /^index\.html$/,
-      /^assets\/(?:cyber|shonen)\/.+\.webp$/,
+      /^artbook(-shonen)?\.html$/,
+      /^assets\/(?:cyber|shonen|artbook|artbook-shonen)\/.+\.webp$/,
       /^scripts\/presubmit-gate\.mjs$/,
+      /^\.github\/workflows\/ci\.yml$/,
+      /^\.githooks\//,
+      /^tests\/unit\/.+\.m?js$/,
       /^docs\/skills\/[^/]+\/SKILL\.md$/
     ],
     mode: 'any',
+    noFeatureSkip: true,
     requiredDocs: ['docs/game-dev-diary.md', 'docs/ai-agent-skill-dev-diary.md']
   }
 ];
@@ -393,6 +398,26 @@ export function checkRepoDocIntegrity(repoRoot) {
             message: `${docRel} 未同步更新為現行內建題庫數（${expected}，來自 js/wordbanks.js）`
           });
         }
+      }
+    }
+  }
+
+  // 4.6 Shonen Cut-In dimension parity between SKILL.md and tests/unit/sprites-facing.test.mjs
+  const shonenSkill = readIfExists('docs/skills/word-arena-shonen-style/SKILL.md');
+  const spriteTest = readIfExists('tests/unit/sprites-facing.test.mjs');
+  if (shonenSkill !== null && spriteTest !== null) {
+    const testDimMatch = spriteTest.match(/shonen.*cutin[\s\S]{0,120}?width:\s*(\d+)[\s\S]{0,40}?height:\s*(\d+)|cutin[^}]*?768[^}]*?432/i);
+    const expectedCutin = testDimMatch && testDimMatch[1] && testDimMatch[2]
+      ? `${testDimMatch[1]}×${testDimMatch[2]}`
+      : (spriteTest.includes('768') && spriteTest.includes('432') ? '768×432' : null);
+    if (expectedCutin) {
+      const skillCutinMatch = shonenSkill.match(/Cut-In\s*\(`?(\d+[×x]\d+)`?\s*WebP`?\)/i);
+      if (skillCutinMatch && skillCutinMatch[1].replace('x', '×') !== expectedCutin) {
+        issues.push({
+          ruleId: 'shonen-cutin-dim-drift',
+          file: 'docs/skills/word-arena-shonen-style/SKILL.md',
+          message: `SKILL.md 標註 Cut-In 為 ${skillCutinMatch[1]}，與 tests/unit/sprites-facing.test.mjs 驗證的 ${expectedCutin} 不符`
+        });
       }
     }
   }
@@ -553,6 +578,16 @@ function escapeRegExp(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+const FEATURE_SUBJECT_RE = /^feat(?:\([^)]*\))?!?:/i;
+const LAZY_DOCS_CHECKED_RE = /^(?:none|n\/a|na|skip|skipped|later|todo|tbd|minor|trivial|ok|pass|checked|無|略|跳過|暫時|之後補|晚點補|免更新|不影響)$/i;
+
+export function isFeatureCommit(commitMessage = '') {
+  const trimmed = String(commitMessage || '').trim();
+  if (!trimmed) return false;
+  const subject = trimmed.split(/\r?\n/)[0] || '';
+  return FEATURE_SUBJECT_RE.test(subject);
+}
+
 export function hasRoleSignOff(commitMessage, role) {
   const r = escapeRegExp(role);
   const passRe = new RegExp(`^Sign-off:\\s*${r}\\s*\\(\\s*PASS(?:\\b[^)]*)?\\)\\s*$`, 'im');
@@ -562,8 +597,13 @@ export function hasRoleSignOff(commitMessage, role) {
 
 export function hasDocsChecked(commitMessage, scope) {
   const s = escapeRegExp(scope);
-  const re = new RegExp(`^Docs-Checked:\\s*${s}\\s*\\(\\s*[^)\\s][^)]*\\)\\s*$`, 'im');
-  return re.test(commitMessage);
+  const re = new RegExp(`^Docs-Checked:\\s*${s}\\s*\\(\\s*([^)]+)\\s*\\)\\s*$`, 'im');
+  const m = commitMessage.match(re);
+  if (!m) return false;
+  const reason = m[1].trim();
+  if (reason.replace(/\s+/g, '').length < 6) return false;
+  if (LAZY_DOCS_CHECKED_RE.test(reason)) return false;
+  return true;
 }
 
 export function hasTestsChecked(commitMessage, scope) {
@@ -577,12 +617,50 @@ export function hasTestsChecked(commitMessage, scope) {
   return true;
 }
 
+export function evaluateDocSyncStreak(commits, { scopes = null, maxConsecutiveSkips = 1 } = {}) {
+  const violations = [];
+  if (!Array.isArray(commits) || commits.length === 0) return violations;
+  const scopeFilter = scopes ? new Set(scopes) : null;
+
+  for (const rule of DOC_COCHANGE_RULES) {
+    if (scopeFilter && !scopeFilter.has(rule.scope)) continue;
+    const skippedCommits = [];
+    for (const c of commits) {
+      const files = (c.files || []).map((f) => f.replace(/\\/g, '/'));
+      const fset = new Set(files);
+      const docsPresent =
+        rule.mode === 'any'
+          ? rule.requiredDocs.some((d) => fset.has(d))
+          : rule.requiredDocs.every((d) => fset.has(d));
+      if (docsPresent) break; // real doc update resets streak for this scope
+
+      const matched = files.filter((f) => rule.triggerPatterns.some((re) => re.test(f)));
+      if (matched.length > 0) {
+        const subject = String(c.commitMessage || '').trim().split(/\r?\n/)[0] || '(working/staged)';
+        skippedCommits.push({ rev: c.rev || 'staged', subject, matchedFiles: matched });
+      }
+    }
+    if (skippedCommits.length > maxConsecutiveSkips) {
+      violations.push({
+        scope: rule.scope,
+        label: rule.label,
+        requiredDocs: rule.requiredDocs,
+        skippedCommits,
+        maxConsecutiveSkips
+      });
+    }
+  }
+  return violations;
+}
+
 export function evaluatePresubmit({
   files,
   commitMessage = '',
   readFileFn = null,
   repoRoot = null,
-  unitTestAddedLines = null
+  unitTestAddedLines = null,
+  recentCommits = null,
+  maxConsecutiveDocSkips = 1
 }) {
   const normalizedFiles = [...new Set(files.map((f) => f.replace(/\\/g, '/')))];
   const fileSet = new Set(normalizedFiles);
@@ -612,6 +690,7 @@ export function evaluatePresubmit({
   }
 
   // Gate 3: Co-change documentation gate
+  const isFeature = isFeatureCommit(commitMessage);
   const triggeredDocs = [];
   const missingDocs = [];
   for (const rule of DOC_COCHANGE_RULES) {
@@ -625,24 +704,36 @@ export function evaluatePresubmit({
       rule.mode === 'any'
         ? (docsPresent ? [] : rule.requiredDocs)
         : rule.requiredDocs.filter((d) => !fileSet.has(d));
+    const featureSkipBlocked = Boolean(rule.noFeatureSkip && isFeature);
 
     triggeredDocs.push({
       scope: rule.scope,
       label: rule.label,
       matchedFiles,
       docsPresent,
-      missingRequiredFiles
+      missingRequiredFiles,
+      featureSkipBlocked
     });
 
-    if (!docsPresent && !hasDocsChecked(commitMessage, rule.scope)) {
+    const skipAllowed = !featureSkipBlocked && hasDocsChecked(commitMessage, rule.scope);
+    if (!docsPresent && !skipAllowed) {
       missingDocs.push({
         scope: rule.scope,
         label: rule.label,
         matchedFiles,
-        missingRequiredFiles
+        missingRequiredFiles,
+        featureSkipBlocked
       });
     }
   }
+
+  // Gate 3B: Cumulative consecutive Docs-Checked streak guard (prevents multi-commit doc amnesia)
+  const docStreakViolations = Array.isArray(recentCommits) && triggeredDocs.length > 0
+    ? evaluateDocSyncStreak(
+      [{ rev: 'current', files: normalizedFiles, commitMessage }, ...recentCommits],
+      { scopes: triggeredDocs.map((d) => d.scope), maxConsecutiveSkips: maxConsecutiveDocSkips }
+    )
+    : [];
 
   // Gate 4: Repo-wide doc integrity check (when repoRoot is provided)
   const docIntegrityIssues = repoRoot ? checkRepoDocIntegrity(repoRoot) : [];
@@ -703,6 +794,7 @@ export function evaluatePresubmit({
     copyViolations.length === 0 &&
     missingSignOffs.length === 0 &&
     missingDocs.length === 0 &&
+    docStreakViolations.length === 0 &&
     docIntegrityIssues.length === 0 &&
     missingTests.length === 0;
 
@@ -714,7 +806,9 @@ export function evaluatePresubmit({
     missingSignOffs,
     triggeredDocs,
     missingDocs,
+    docStreakViolations,
     docIntegrityIssues,
+    isFeature,
     isBugfix,
     emptyTouchTests,
     triggeredTests,
@@ -771,7 +865,7 @@ function getCommitInfo(rev = 'HEAD') {
   }
   if (isShallowTruncatedCommit(parents, isShallow)) {
     throw new Error(
-      `[presubmit-gate] 偵測到淺層 clone（fetch-depth: 1）缺少 ${rev}~1，無法正確計算單一 commit 的檔案變更。請在 CI actions/checkout 設定 fetch-depth: 2（或 0）。`
+      `[presubmit-gate] 偵測到淺層 clone（fetch-depth: 1）缺少 ${rev}~1，無法正確計算單一 commit 的檔案變更。請在 CI actions/checkout 設定 fetch-depth: 10（或 0）。`
     );
   }
   const diffArgs = ['diff-tree', '--no-commit-id', '--name-only', '-r', '--diff-filter=ACMR'];
@@ -781,6 +875,64 @@ function getCommitInfo(rev = 'HEAD') {
   const files = filesOut ? filesOut.split(/\r?\n/).filter(Boolean) : [];
   const commitMessage = git(['log', '-1', '--pretty=%B', rev]);
   return { isMerge, files, commitMessage, isRoot: parents.length < 2 };
+}
+
+function getRecentCommits(startRev = 'HEAD', limit = 10) {
+  let isShallow = false;
+  try {
+    isShallow = git(['rev-parse', '--is-shallow-repository']) === 'true';
+  } catch {
+    isShallow = false;
+  }
+  let shas = [];
+  try {
+    const out = git(['rev-list', `--max-count=${limit}`, startRev]);
+    shas = out ? out.split(/\r?\n/).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+  const commits = [];
+  for (const sha of shas) {
+    const parents = git(['rev-list', '--parents', '-n', '1', sha]).split(/\s+/).filter(Boolean);
+    if (isShallowTruncatedCommit(parents, isShallow)) break;
+    if (parents.length > 2) continue; // skip merge commits
+    const diffArgs = ['diff-tree', '--no-commit-id', '--name-only', '-r', '--diff-filter=ACMR'];
+    if (parents.length < 2) diffArgs.push('--root');
+    diffArgs.push(sha);
+    const filesOut = git(diffArgs);
+    const files = filesOut ? filesOut.split(/\r?\n/).filter(Boolean) : [];
+    const commitMessage = git(['log', '-1', '--pretty=%B', sha]);
+    commits.push({ rev: sha.slice(0, 7), files, commitMessage });
+  }
+  return commits;
+}
+
+function getUnpushedCommits(baseRef = 'origin/main', limit = 12) {
+  try {
+    git(['rev-parse', '--verify', baseRef]);
+  } catch {
+    return [];
+  }
+  let shas = [];
+  try {
+    const out = git(['rev-list', `--max-count=${limit}`, `${baseRef}..HEAD`]);
+    shas = out ? out.split(/\r?\n/).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+  const commits = [];
+  for (const sha of shas) {
+    const parents = git(['rev-list', '--parents', '-n', '1', sha]).split(/\s+/).filter(Boolean);
+    if (parents.length > 2) continue;
+    const diffArgs = ['diff-tree', '--no-commit-id', '--name-only', '-r', '--diff-filter=ACMR'];
+    if (parents.length < 2) diffArgs.push('--root');
+    diffArgs.push(sha);
+    const filesOut = git(diffArgs);
+    const files = filesOut ? filesOut.split(/\r?\n/).filter(Boolean) : [];
+    const commitMessage = git(['log', '-1', '--pretty=%B', sha]);
+    commits.push({ rev: sha.slice(0, 7), files, commitMessage });
+  }
+  return commits;
 }
 
 function getUnitTestAddedLines(mode, files, rev = 'HEAD', { isRoot = false } = {}) {
@@ -828,7 +980,50 @@ function makeCommitFileReader(rev) {
   };
 }
 
-function printReport(result, { checkOnly = false, testsOnly = false } = {}) {
+function printDocStreakViolations(violations) {
+  if (!violations || violations.length === 0) return;
+  console.error('\n❌ [Gate 3B: 累計未同步文件攔截] 連續多次改動命中下列文件領域卻未更新（禁止連續以 Docs-Checked 跳過）：');
+  for (const v of violations) {
+    console.error(`  - ${v.label}（連續 ${v.skippedCommits.length} 筆未更新，上限 ${v.maxConsecutiveSkips} 筆）`);
+    for (const c of v.skippedCommits) {
+      console.error(`    • ${c.rev}: ${c.subject}`);
+    }
+    console.error(`    請直接一併更新：${v.requiredDocs.join(' / ')}（勿反問使用者！）`);
+  }
+}
+
+function printReport(result, { checkOnly = false, testsOnly = false, docsOnly = false, unpushedStreakViolations = [] } = {}) {
+  if (docsOnly) {
+    console.log('\n📚 [Gate 3 / 3B / 4: 連動文件同步守門檢查]');
+    if (result.triggeredDocs.length === 0) {
+      console.log('  ✅ 工作區改動未命中須同步的連動文件');
+    } else {
+      for (const d of result.triggeredDocs) {
+        if (d.docsPresent) {
+          console.log(`  ✅ ${d.label}：已同步更新`);
+        } else {
+          console.error(`  ❌ ${d.label}：尚未同步更新（缺少：${d.missingRequiredFiles.join(', ')}）`);
+          console.error(`     命中檔案：${d.matchedFiles.slice(0, 5).join(', ')}${d.matchedFiles.length > 5 ? ` 等 ${d.matchedFiles.length} 個檔案` : ''}`);
+        }
+      }
+    }
+    const allStreak = [...(result.docStreakViolations || []), ...unpushedStreakViolations];
+    if (allStreak.length === 0) {
+      console.log('  ✅ 累計未同步文件檢查（Gate 3B）：無連續跳過紀錄');
+    } else {
+      printDocStreakViolations(allStreak);
+    }
+    if (result.docIntegrityIssues.length === 0) {
+      console.log('  ✅ 全專案文件一致性（Gate 4）：通過');
+    } else {
+      console.error('\n❌ [Gate 4: 全專案文件一致性檢查失敗]：');
+      for (const issue of result.docIntegrityIssues) {
+        console.error(`  - ${issue.file} [${issue.ruleId}] ${issue.message}`);
+      }
+    }
+    return;
+  }
+
   if (testsOnly) {
     console.log('\n🧪 [Gate 5: 回歸單元測試檢查]');
     if (result.triggeredTests.length === 0) {
@@ -886,9 +1081,12 @@ function printReport(result, { checkOnly = false, testsOnly = false } = {}) {
           console.log(`  ✅ Gate 3 連動文件（${d.scope}）：已同步更新`);
         } else {
           console.log(`  ⚠️  Gate 3 連動文件（${d.scope}）尚未同步更新：${d.missingRequiredFiles.join(', ')}`);
-          console.log(`      原則：凡影響相關文件就直接一併更新，不要反問使用者；僅純內部修正不影響文件時才填寫 Docs-Checked: ${d.scope} (<理由>)`);
+          console.log(`      原則：凡影響相關文件就直接一併更新，不要反問使用者；僅純內部修正不影響文件時才填寫 Docs-Checked: ${d.scope} (<至少6字具體理由>)`);
         }
       }
+    }
+    if ((result.docStreakViolations || []).length > 0) {
+      printDocStreakViolations(result.docStreakViolations);
     }
     if (result.docIntegrityIssues.length === 0) {
       console.log('  ✅ Gate 4 全專案文件一致性：通過');
@@ -928,10 +1126,16 @@ function printReport(result, { checkOnly = false, testsOnly = false } = {}) {
       console.error(`  - ${d.label}`);
       console.error(`    命中檔案：${d.matchedFiles.slice(0, 5).join(', ')}${d.matchedFiles.length > 5 ? ` 等 ${d.matchedFiles.length} 個檔案` : ''}`);
       console.error(`    缺少更新：${d.missingRequiredFiles.join(', ')}`);
-      console.error(`    請直接同步更新上述文件；僅確認屬純內部修正不影響文件內容時，才在 commit message 加入：`);
-      console.error(`      Docs-Checked: ${d.scope} (<理由>)`);
+      if (d.featureSkipBlocked) {
+        console.error(`    🚫 feat commit 嚴禁以 Docs-Checked 跳過 ${d.scope}，請務必於同 commit 直接同步文件！`);
+      } else {
+        console.error(`    請直接同步更新上述文件；僅確認屬純內部修正不影響文件內容時，才在 commit message 加入：`);
+        console.error(`      Docs-Checked: ${d.scope} (<至少6字具體理由，禁止連續兩筆 commit 跳過>)`);
+      }
     }
   }
+
+  printDocStreakViolations(result.docStreakViolations);
 
   if (result.missingTests.length > 0) {
     const bugBanner = result.isBugfix
@@ -956,9 +1160,47 @@ function main() {
   if (args.includes('--check')) {
     const files = getWorkingFiles();
     const unitTestAddedLines = getUnitTestAddedLines('working', files);
-    const res = evaluatePresubmit({ files, commitMessage: '', readFileFn: readDiskFile, repoRoot, unitTestAddedLines });
+    const recentCommits = getRecentCommits('HEAD', 10);
+    const res = evaluatePresubmit({ files, commitMessage: '', readFileFn: readDiskFile, repoRoot, unitTestAddedLines, recentCommits });
     printReport(res, { checkOnly: true });
-    process.exit(res.copyViolations.length > 0 || res.docIntegrityIssues.length > 0 ? 1 : 0);
+    process.exit(res.copyViolations.length > 0 || res.docIntegrityIssues.length > 0 || res.docStreakViolations.length > 0 ? 1 : 0);
+  }
+
+  if (args.includes('--check-docs')) {
+    const files = getWorkingFiles();
+    const recentCommits = getRecentCommits('HEAD', 10);
+    const res = evaluatePresubmit({ files, commitMessage: '', readFileFn: readDiskFile, repoRoot, recentCommits });
+
+    // Also inspect unpushed commit range (origin/main..HEAD) so pre-push blocks cumulative skips across commits
+    let unpushedStreakViolations = [];
+    const unpushed = getUnpushedCommits('origin/main', 12);
+    if (unpushed.length > 0) {
+      const triggeredScopes = new Set();
+      for (const c of unpushed) {
+        for (const rule of DOC_COCHANGE_RULES) {
+          if (c.files.some((f) => rule.triggerPatterns.some((re) => re.test(f)))) {
+            triggeredScopes.add(rule.scope);
+          }
+        }
+      }
+      if (triggeredScopes.size > 0) {
+        const seen = new Set(unpushed.map((c) => c.rev));
+        const combined = [...unpushed, ...recentCommits.filter((c) => !seen.has(c.rev))];
+        const workingViolatedScopes = new Set(res.docStreakViolations.map((v) => v.scope));
+        unpushedStreakViolations = evaluateDocSyncStreak(combined, {
+          scopes: [...triggeredScopes].filter((s) => !workingViolatedScopes.has(s)),
+          maxConsecutiveSkips: 1
+        });
+      }
+    }
+
+    printReport(res, { docsOnly: true, unpushedStreakViolations });
+    const hasFail =
+      res.missingDocs.length > 0 ||
+      res.docStreakViolations.length > 0 ||
+      unpushedStreakViolations.length > 0 ||
+      res.docIntegrityIssues.length > 0;
+    process.exit(hasFail ? 1 : 0);
   }
 
   if (args.includes('--check-tests')) {
@@ -980,12 +1222,13 @@ function main() {
     if (/^Merge\s/i.test(commitMessage.trim())) process.exit(0);
     const files = getStagedFiles();
     const unitTestAddedLines = getUnitTestAddedLines('staged', files);
-    const res = evaluatePresubmit({ files, commitMessage, readFileFn: readDiskFile, repoRoot, unitTestAddedLines });
+    const recentCommits = getRecentCommits('HEAD', 10);
+    const res = evaluatePresubmit({ files, commitMessage, readFileFn: readDiskFile, repoRoot, unitTestAddedLines, recentCommits });
     if (!res.ok) {
       printReport(res);
       process.exit(1);
     }
-    console.log('✅ Presubmit Gate 通過（靜態文本快篩 + 專員背書 + 連動文件 + 全專案文件一致性 + 回歸單元測試）');
+    console.log('✅ Presubmit Gate 通過（靜態文本快篩 + 專員背書 + 連動文件 + 累計文件守門 + 全專案文件一致性 + 回歸單元測試）');
     process.exit(0);
   }
 
@@ -996,12 +1239,13 @@ function main() {
       process.exit(0);
     }
     const unitTestAddedLines = getUnitTestAddedLines('commit', files, 'HEAD', { isRoot });
-    const res = evaluatePresubmit({ files, commitMessage, readFileFn: readDiskFile, repoRoot, unitTestAddedLines });
+    const recentCommits = isRoot ? [] : getRecentCommits('HEAD~1', 10);
+    const res = evaluatePresubmit({ files, commitMessage, readFileFn: readDiskFile, repoRoot, unitTestAddedLines, recentCommits });
     if (!res.ok) {
       printReport(res);
       process.exit(1);
     }
-    console.log('✅ CI Presubmit Gate 通過（靜態文本快篩 + 專員背書 + 連動文件 + 全專案文件一致性 + 回歸單元測試）');
+    console.log('✅ CI Presubmit Gate 通過（靜態文本快篩 + 專員背書 + 連動文件 + 累計文件守門 + 全專案文件一致性 + 回歸單元測試）');
     process.exit(0);
   }
 
@@ -1014,22 +1258,24 @@ function main() {
       process.exit(0);
     }
     const unitTestAddedLines = getUnitTestAddedLines('commit', files, rev, { isRoot });
+    const recentCommits = isRoot ? [] : getRecentCommits(`${rev}~1`, 10);
     const res = evaluatePresubmit({
       files,
       commitMessage,
       readFileFn: makeCommitFileReader(rev),
       repoRoot: null,
-      unitTestAddedLines
+      unitTestAddedLines,
+      recentCommits
     });
     if (!res.ok) {
       printReport(res);
       process.exit(1);
     }
-    console.log(`✅ Commit ${rev} 通過 5 道 Presubmit Gate`);
+    console.log(`✅ Commit ${rev} 通過 5 道 Presubmit Gate（含 Gate 3B 累計文件守門）`);
     process.exit(0);
   }
 
-  console.error('Usage: node scripts/presubmit-gate.mjs [--check | --check-tests | --commit-msg <file> | --ci | --audit <rev>]');
+  console.error('Usage: node scripts/presubmit-gate.mjs [--check | --check-docs | --check-tests | --commit-msg <file> | --ci | --audit <rev>]');
   process.exit(2);
 }
 

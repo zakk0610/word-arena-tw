@@ -14,8 +14,8 @@ description: Word Arena TW solo-dev Git workflow, push-approval gate, mandatory 
   git fetch && git rebase origin/main && npm run test:unit && ([ ! -d node_modules ] || npm run lint) && git push origin main
   ```
   只要 `git rebase origin/main` 拉入任何遠端新 commit，**不可沿用 rebase 前的測試結果直接 push**；若新進 commit 或自身改動涉及 UI／對戰流程，亦須重跑 E2E。
-- **本機 `commit-msg` 與 `pre-push` 防呆**：執行 `npm run hooks:install`（或 `npm ci`）啟用 `.githooks/commit-msg`（執行 `scripts/presubmit-gate.mjs --commit-msg`）與 `.githooks/pre-push`（執行 `scripts/presubmit-gate.mjs --ci`、`npm run test:unit` 與 `npm run lint`）。
-- **連動文件主動同步（不要反問使用者）**：凡本次修改影響到相關文件（`docs/word_arena_teaching_proposal.md`、`README.md`、`artbook*.html`、`assets/cyber/GALLERY.md`、`docs/skills/README.md`、開發日記、`AGENTS.md` 等），**直接一併更新，不要反問使用者「要不要順便更新」**；僅純內部修正不影響文件內容時，才在 commit message 註明 `Docs-Checked: <scope> (<理由>)`。
+- **本機 `commit-msg` 與 `pre-push` 防呆**：執行 `npm run hooks:install`（或 `npm ci`）啟用 `.githooks/commit-msg`（執行 `scripts/presubmit-gate.mjs --commit-msg`）與 `.githooks/pre-push`（執行 `scripts/presubmit-gate.mjs --ci`、`--check-docs`、`npm run test:unit` 與 `npm run lint`）。
+- **連動文件主動同步（不要反問使用者）**：凡本次修改影響到相關文件（`docs/word_arena_teaching_proposal.md`、`README.md`、`artbook*.html`、`assets/cyber/GALLERY.md`、`docs/skills/README.md`、開發日記、`AGENTS.md` 等），**直接一併更新，不要反問使用者「要不要順便更新」**；`feat:` 嚴禁以 `Docs-Checked:` 跳過 `dev-diary`，且 Gate 3B 禁止同一文件領域連續兩筆 commit 跳過未更新（其餘單次純內部修正須填至少 6 字具體理由）。
 - **CL 越小越獨立越好**：一次只做一個主題或拆分一個大函式，不把無關修改混在同一個 commit。
 - **不進垃圾檔**：絕不提交 `node_modules/`、`dist/`、`test-results/` 或暫存測試檔。
 
@@ -24,7 +24,7 @@ description: Word Arena TW solo-dev Git workflow, push-approval gate, mandatory 
 > - **零例外原則**：任何對 `js/`、`css/`、`index.html`、`tests/` 的修改——**包含只改 1 行預設名單（`DEFAULT_ROSTER`）、題庫、文案或常數**——一律禁止跳過 `npm run test:unit`（零依賴、約 1 秒）。
 > - `node --check` 只能抓單檔語法錯誤，抓不到跨模組漏 import／export 導致的執行期 `ReferenceError`，因此必跑 ESLint 與測試。
 
-1. **五道 Presubmit 閘門**：`npm run presubmit && npm run test:guard`（靜態文本快篩、Skill 專員背書、連動文件同步、全專案文件一致性與**回歸單元測試**）：
+1. **五道 Presubmit 閘門＋文件／測試守門**：`npm run presubmit && npm run docs:guard && npm run test:guard`（靜態文本快篩、Skill 專員背書、連動文件與 **Gate 3B 累計防漏**、全專案文件一致性與**回歸單元測試**）：
    - 命中專員範圍須實際跑過對應 subagent 審核，並附上 `Sign-off: <role> (PASS)`。
    - 凡修改執行期領域（`state`、`distractors`、`wordbanks`、`battle`、`css`、`ui-app`、`presubmit`）或修復任何 Bug，皆須於同 commit 補齊對應且具實質斷言的 `tests/unit/*.test.mjs`；`Tests-Checked: <scope> (<至少6字具體理由>)` 僅限純視覺／註解微調等無行為變更之例外，Bug 修復嚴禁跳過。
 2. **Lint（抓 ES Module 缺漏 import/export）**：`npm run lint`（須為 0 errors）
@@ -35,7 +35,7 @@ description: Word Arena TW solo-dev Git workflow, push-approval gate, mandatory 
    node scripts/bundle-singlefile.mjs /tmp/test_bundle.html && rm -f /tmp/test_bundle.html
    ```
 6. **純重構確認**：無行為變更的大函式拆分應比對字串常數無增減、隨機數呼叫順序不變。
-7. **推上後確認 CI（結案必備）**：`git push` 後必用 `gh run list --limit 3` 與 `gh run watch <run-id> --exit-status` 確認 GitHub Actions `ci`（`.github/workflows/ci.yml` 維持 `fetch-depth: 2` 供 `presubmit-gate.mjs --ci` 比對 `HEAD~1`）與 `pages-build-deployment` 皆綠燈才可回報完成；若紅燈須立即修復，不可把紅燈留在 `main`。
+7. **推上後確認 CI（結案必備）**：`git push` 後必用 `gh run list --limit 3` 與 `gh run watch <run-id> --exit-status` 確認 GitHub Actions `ci`（`.github/workflows/ci.yml` 維持 `fetch-depth: 10` 供 `presubmit-gate.mjs --ci` 比對 `HEAD~1` 與 Gate 3B 連續紀錄）與 `pages-build-deployment` 皆綠燈才可回報完成；若紅燈須立即修復，不可把紅燈留在 `main`。
 
 ## 3. 核心架構、模組拆分與效能不變量（避免回歸）
 - **CSS / ESM 模組拆分**：

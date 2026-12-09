@@ -5,6 +5,7 @@
   "scripts": {
     "lint": "eslint js/",
     "presubmit": "node scripts/presubmit-gate.mjs --check",
+    "docs:guard": "node scripts/presubmit-gate.mjs --check-docs",
     "test:guard": "node scripts/presubmit-gate.mjs --check-tests",
     "test:unit": "node --test \"tests/unit/*.test.mjs\"",
     "test:solo": "node tests/e2e/solo-challenge.mjs",

@@ -4,7 +4,7 @@
 
 | Skill 名稱 | 適用情境 | 文件連結 |
 | :--- | :--- | :--- |
-| `word-arena-dev-workflow` | Solo Dev Git 流程、五道 Presubmit 閘門（含回歸單元測試與連動文件同步）、推前驗證清單（ESLint / Unit：含像素朝向測試 / E2E / 單檔打包 / CI `fetch-depth`）、CSS/ESM 模組化與效能不變量 | [SKILL.md](./word-arena-dev-workflow/SKILL.md) |
+| `word-arena-dev-workflow` | Solo Dev Git 流程、五道 Presubmit 閘門（含 Gate 3B 累計文件防漏 `docs:guard` 與回歸單元測試）、推前驗證清單（ESLint / Unit：含像素朝向測試 / E2E / 單檔打包 / CI `fetch-depth`）、CSS/ESM 模組化與效能不變量 | [SKILL.md](./word-arena-dev-workflow/SKILL.md) |
 | `word-arena-copy-guidelines` | 台灣師生友善 UI 文案、按鈕／分頁去贅字、禁多餘編號、同螢幕零重複與全站用語統一規範 | [SKILL.md](./word-arena-copy-guidelines/SKILL.md) |
 | `word-arena-audio-design` | 純 Web Audio API 即時合成 BGM 設計、試聽工坊流程、6 首關卡配樂對照與 Pinch／TTS Ducking 規則 | [SKILL.md](./word-arena-audio-design/SKILL.md) |
 | `word-arena-shonen-style` | 熱血王道（晴空金紅 Q 版武道會）美術聖經：2.75 頭身萌帥與等頭圍、男女五官黃金鐵律、統一 3/4 朝右與防畫風飄移重繪錨點、亮背景粗墨線、反鋼彈原創防線與 5 關 QA 驗收 | [SKILL.md](./word-arena-shonen-style/SKILL.md) |

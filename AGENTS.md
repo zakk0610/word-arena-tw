@@ -9,14 +9,14 @@
 
 ## 2. 連動文件主動同步（不要反問使用者）
 - 凡是修改影響到相關文件（`docs/word_arena_teaching_proposal.md`、`README.md`、`artbook*.html`、`assets/cyber/GALLERY.md`、`docs/skills/README.md`、`docs/game-dev-diary.md`、`docs/ai-agent-skill-dev-diary.md`、`AGENTS.md`、`LICENSE` 等），**直接一併更新，不要反問使用者「要不要順便更新」**。
-- 僅在確認屬純內部修正、完全不影響對外文件內容時，才於 commit message 填寫 `Docs-Checked: <scope> (<理由>)`。
+- `feat:` commit 嚴禁以 `Docs-Checked:` 跳過 `dev-diary`；其餘純內部修正才可填寫 `Docs-Checked: <scope> (<至少6字具體理由>)`，且 **Gate 3B 禁止同一文件領域連續兩筆 commit 跳過未更新**（`commit-msg`、`pre-push` 與 CI 自動攔截）。
 
 ## 3. 零例外驗證與 Presubmit 閘門（小改動亦不得跳過）
 任何改動都必須在本機通過驗證：
 
-1. **五道 Presubmit 閘門**（靜態文本快篩 ＋ Skill 專員背書 ＋ 連動文件同步 ＋ 全專案文件一致性 ＋ **回歸單元測試**；`.githooks/commit-msg`、`.githooks/pre-push` 與 CI 自動執行）：
+1. **五道 Presubmit 閘門＋文件／測試守門**（靜態文本快篩 ＋ Skill 專員背書 ＋ 連動文件與 **Gate 3B 累計防漏** ＋ 全專案文件一致性 ＋ **回歸單元測試**；`.githooks/commit-msg`、`.githooks/pre-push` 與 CI 自動執行）：
    ```bash
-   npm run presubmit && npm run test:guard
+   npm run presubmit && npm run docs:guard && npm run test:guard
    ```
    - 凡命中專員範圍的檔案，須實際召喚對應 subagent 審核通過後，於 commit message 附上 `Sign-off: <role> (PASS)`（未實際跑過嚴禁偽造）。
    - **抓到 Bug 必補 Unit Test（Gate 5）**：凡修改任一執行期領域（`state`、`distractors`、`wordbanks`、`battle`、`css`、`ui-app`、`presubmit`）或修復任何 Bug（含自測、subagent 審核與使用者回報），須於同一個 commit 補齊對應且具實質斷言的 `tests/unit/*.test.mjs`；`Tests-Checked: <scope> (<至少6字具體理由>)` 僅限純視覺／註解微調等無行為變更之例外，Bug 修復嚴禁跳過。
