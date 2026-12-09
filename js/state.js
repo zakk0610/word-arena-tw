@@ -239,6 +239,53 @@ export function rollBossMirrorShield(floorCfg, justBroke = false, roll = Math.ra
   return chance > 0 && roll >= 0 && roll < chance;
 }
 
+export const ENDLESS_SPECIALTY_CHANCE = 0.38;
+export const ENDLESS_SPECIALTIES = Object.freeze([
+  Object.freeze({ id: 'combo_armor', minFloor: 6 }),
+  Object.freeze({ id: 'blood_pact', minFloor: 7 }),
+  Object.freeze({ id: 'evade_reflect', minFloor: 7 }),
+  Object.freeze({ id: 'wind_resonance', minFloor: 7 }),
+  Object.freeze({ id: 'undying_core', minFloor: 8 }),
+  Object.freeze({ id: 'energy_siphon', minFloor: 9 }),
+  Object.freeze({ id: 'mist_veil', minFloor: 12 })
+]);
+
+export function getEndlessSpecialty(id) {
+  return ENDLESS_SPECIALTIES.find(s => s.id === id) || null;
+}
+
+export function calcBloodPactX(enemyHp, enemyDef = 0, p1Atk = 100, p1DmgMult = 1, atkBonus = 0) {
+  const targetHp = Math.max(100, Math.floor(Number(enemyHp) || 900));
+  const defMult = 1 - Math.min(MAX_ENDLESS_TOTAL_DEF, Math.max(0, Number(enemyDef) || 0)) / 100;
+  const atk = Math.max(40, Number(p1Atk) || 100);
+  const dmgMult = Math.max(0.25, Number(p1DmgMult) || 1);
+  const bonusMult = 1 + Math.max(0, Number(atkBonus) || 0);
+  let rem = targetHp;
+  let hitsToKill = 0;
+  while (rem > 0 && hitsToKill < 100) {
+    hitsToKill += 1;
+    const base = hitsToKill >= 3 ? 220 : (hitsToKill === 2 ? 150 : 100);
+    const raw = Math.round(base * (atk / 100) * dmgMult * bonusMult);
+    const eff = Math.max(10, Math.round(raw * defMult));
+    rem -= eff;
+  }
+  return Math.max(6, Math.ceil(hitsToKill * 1.15) + 2);
+}
+
+export function calcBloodPactCost(entryHp, x) {
+  const baseHp = Math.max(1, Math.floor(Number(entryHp) || 1));
+  const denom = Math.max(1, Math.floor(Number(x) || 6));
+  return Math.max(1, Math.ceil(baseHp / denom));
+}
+
+export function calcBloodPactRecoil(curHp, cost) {
+  const hp = Math.max(0, Math.floor(Number(curHp) || 0));
+  const c = Math.max(0, Math.floor(Number(cost) || 0));
+  if (hp <= 1 || c <= 0) return 0;
+  // Non-lethal 1-HP glass-cannon floor: never kills player on a correct answer or burns 1-HP clutch shield
+  return Math.min(c, hp - 1);
+}
+
 export function applyEndlessFloorStats(baseStats, floorCfg) {
   if (!baseStats) return baseStats;
   const bonus = Math.max(0, Number(floorCfg?.defBonus) || 0);
@@ -257,9 +304,12 @@ export function generateEndlessFloor(floorNum, opts = {}) {
     hpScale = 1,
     recentHeroIds = [],
     recentMutations = [],
+    recentSpecialties = [],
     heroIds = DEFAULT_ENDLESS_HERO_IDS,
     allowHiddenDragon = true,
-    dragonRoll = null
+    dragonRoll = null,
+    specialtyRoll = null,
+    specialtyId: forcedSpecialtyId = null
   } = opts;
   const safeScale = (Number.isFinite(Number(hpScale)) && Number(hpScale) > 0) ? Number(hpScale) : 1;
   const dmgScale = Math.max(0.5, Math.min(1.5, safeScale));
@@ -284,6 +334,27 @@ export function generateEndlessFloor(floorNum, opts = {}) {
     mutationId = pickFrom[Math.floor(Math.random() * pickFrom.length)];
   }
   const mutation = getEndlessMutation(mutationId);
+
+  let specialtyId = null;
+  if (!isBoss) {
+    if (forcedSpecialtyId && getEndlessSpecialty(forcedSpecialtyId)) {
+      specialtyId = forcedSpecialtyId;
+    } else if (floor >= 6) {
+      const sRoll = (typeof specialtyRoll === 'number' && Number.isFinite(specialtyRoll)) ? specialtyRoll : Math.random();
+      if (sRoll >= 0 && sRoll < ENDLESS_SPECIALTY_CHANCE) {
+        const eligibleSpecs = ENDLESS_SPECIALTIES
+          .filter(s => floor >= s.minFloor)
+          .map(s => s.id);
+        const recentSpecs = Array.isArray(recentSpecialties) ? recentSpecialties.slice(-2) : [];
+        const specPool = eligibleSpecs.filter(id => !recentSpecs.includes(id));
+        const pickSpec = specPool.length ? specPool : eligibleSpecs;
+        if (pickSpec.length) {
+          specialtyId = pickSpec[Math.floor(Math.random() * pickSpec.length)];
+        }
+      }
+    }
+  }
+  const specialty = getEndlessSpecialty(specialtyId);
 
   // Every 10th floor (F10/20/30...) guarantees Mecha Dragon Boss; F5 keeps 30% surprise roll; F15/25/35... use 6-hero Void Bosses
   const isHiddenDragon = allowHiddenDragon !== false && (
@@ -322,6 +393,9 @@ export function generateEndlessFloor(floorNum, opts = {}) {
   }
   if (mutationId === 'golden') {
     baseHp = Math.round(baseHp * 1.15);
+  }
+  if (specialtyId === 'undying_core') {
+    baseHp = Math.round(baseHp * 0.65);
   }
   const hp = Math.max(300, Math.round(baseHp * safeScale));
 
@@ -372,6 +446,8 @@ export function generateEndlessFloor(floorNum, opts = {}) {
     gender,
     mutationId,
     mutation,
+    specialtyId,
+    specialty,
     hasShield: isBoss && floor >= 10,
     phantomShield: mutationId === 'phantom'
   };

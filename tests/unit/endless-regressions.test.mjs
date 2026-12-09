@@ -32,6 +32,10 @@ import {
   stepBossMechanicRotation,
   rollPrdEvade,
   rollEnemySuperReflect,
+  ENDLESS_SPECIALTIES,
+  calcBloodPactX,
+  calcBloodPactCost,
+  calcBloodPactRecoil,
   getHeroStats,
   allocateMatchId
 } from '../../js/state.js';
@@ -58,6 +62,10 @@ import {
   calcBossMirrorReflectDmg,
   applyBossMirrorReflect,
   syncSoloQuizHeader,
+  speakQuestionPrompt,
+  useSoloHint,
+  clearMistVeil,
+  renderQuestion,
   updateAllHud,
   finishBattle,
   finishEndlessEarly,
@@ -371,6 +379,7 @@ function withBattleHarness(opts, fn) {
     customWordbanks: [],
     roster: [],
     studentStats: {},
+    weakWords: {},
     soloRecord: { clears: 0, bestStage: 0, wordsReviewed: 0 },
     endlessRecord: { bestFloor: 0, totalFloors: 0, bestRunWords: 0 }
   };
@@ -386,10 +395,18 @@ function withBattleHarness(opts, fn) {
   let solo = null;
   if (playMode === 'endless' && !opts.isDrill) {
     const floorNum = opts.floor || 1;
-    const floorCfg = generateEndlessFloor(floorNum, { p1HeroId: 'blaze', hpScale: 1 });
+    const floorCfg = generateEndlessFloor(floorNum, {
+      p1HeroId: 'blaze',
+      hpScale: 1,
+      specialtyId: opts.specialtyId || null,
+      specialtyRoll: opts.specialtyId ? 0 : 1
+    });
     p2.maxHp = opts.p2Hp ?? floorCfg.hp;
     p2.hp = p2.maxHp;
     p2.shield = opts.p2Shield !== undefined ? !!opts.p2Shield : !!floorCfg.hasShield;
+    const specId = floorCfg.specialtyId || null;
+    const bpX = specId === 'blood_pact' ? calcBloodPactX(p2.maxHp, s2.def, s1.atk, 1, 0) : 0;
+    const bpCost = specId === 'blood_pact' ? calcBloodPactCost(p1.hp, bpX) : 0;
     solo = {
       isEndless: true,
       floor: floorNum,
@@ -403,6 +420,7 @@ function withBattleHarness(opts, fn) {
       currentFloorCfg: floorCfg,
       recentHeroIds: [floorCfg.heroId],
       recentMutations: floorCfg.mutationId && floorCfg.mutationId !== 'void' ? [floorCfg.mutationId] : [],
+      recentSpecialties: specId ? [specId] : [],
       blessings: { atkBonus: 0, ultBonus: 0, maxHints: opts.maxHints ?? 2 },
       awaitingBlessing: false,
       phantomShield: !!floorCfg.phantomShield,
@@ -411,6 +429,15 @@ function withBattleHarness(opts, fn) {
       superOverload: 0,
       superTier: getEndlessSuperTier(floorNum),
       bossPhase: initBossPhaseState(floorCfg, ctx.state.policy.superReq),
+      specialtyId: specId,
+      bloodPactX: bpX,
+      bloodPactCost: bpCost,
+      bloodPactEntryHp: specId === 'blood_pact' ? p1.hp : 0,
+      armorPlates: specId === 'combo_armor' ? 3 : 0,
+      undyingCoreIntact: specId === 'undying_core',
+      siphonCharge: 0,
+      fullEnergyStall: 0,
+      mistVeiled: false,
       evadeAttempts: 0,
       evadeStreak: 0,
       voltHits: 0,
@@ -1298,6 +1325,219 @@ test('CL2 #2: F20+ dynamic Boss mechanic rotation respects safe whitelist, inter
   assert.equal(rollEnemySuperReflect(0.14), true);
   assert.equal(rollEnemySuperReflect(0.15), false);
 });
+
+test('CL3 #6 blood_pact: dynamic X from floor HP/DEF/ATK, fixed entryHp/X cost, non-lethal 1-HP glass-cannon floor, killing blow & Super exempt', () => {
+  // Pure math sanity checks
+  const xF8 = calcBloodPactX(1950, 13, 120, 1, 0);
+  const xF22 = calcBloodPactX(3570, 25, 120, 1, 0.30);
+  assert.ok(xF8 >= 10 && xF8 <= 18, `F8 Blaze X should be reasonable (~14), got ${xF8}`);
+  assert.ok(xF22 > xF8, `F22 X (${xF22}) should scale above F8 X (${xF8})`);
+  assert.equal(calcBloodPactCost(2000, 10), 200);
+  assert.equal(calcBloodPactRecoil(2000, 200), 200);
+  assert.equal(calcBloodPactRecoil(120, 200), 119, 'Blood-Pact must leave 1 HP (non-lethal glass cannon)');
+  assert.equal(calcBloodPactRecoil(1, 200), 0);
+
+  // Never rolls on Boss floors or F1-F5
+  assert.equal(generateEndlessFloor(5, { specialtyRoll: 0 }).specialtyId, null);
+  assert.equal(generateEndlessFloor(10, { specialtyRoll: 0 }).specialtyId, null);
+  assert.equal(generateEndlessFloor(4, { specialtyRoll: 0 }).specialtyId, null);
+  assert.equal(ENDLESS_SPECIALTIES.length, 7);
+
+  withBattleHarness({ playMode: 'endless', floor: 8, specialtyId: 'blood_pact' }, ({ battle, p1, p2, advance }) => {
+    assert.equal(battle.solo.specialtyId, 'blood_pact');
+    const cost = battle.solo.bloodPactCost;
+    assert.ok(cost > 0);
+
+    // Normal non-lethal hit deducts fixed cost
+    const startHp = p1.hp;
+    p1.currentQ = { word: TEST_WORDS[0], choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    advance(400);
+    assert.equal(p1.hp, startHp - cost, 'Normal hit on blood_pact must deduct fixed entryHp/X cost');
+
+    // Low HP hit clamps at 1 HP without consuming 1-HP clutch shield
+    p1.hp = Math.max(2, Math.floor(cost / 2));
+    p1.shield = true;
+    p1.currentQ = { word: TEST_WORDS[1], choices: ['香蕉', '蘋果', '貓', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    advance(400);
+    assert.equal(p1.hp, 1, 'Blood-Pact recoil must stop at 1 HP glass cannon');
+    assert.equal(p1.shield, true, 'Blood-Pact must never consume 1-HP clutch shield');
+
+    // Attack Super is completely exempt from blood_pact self-recoil
+    p1.hp = 1000;
+    p2.hp = 1800;
+    p1.energy = 3;
+    assert.equal(triggerSuperMove(1, 'attack'), true);
+    advance(1650);
+    assert.equal(p1.hp, 1000, 'Attack Super must not trigger Blood-Pact recoil');
+
+    // Killing blow on normal attack is exempt from blood_pact recoil (triggers +20% F8 floor-clear heal = 1400, not 1000 - cost + 400)
+    p1.hp = 1000;
+    p2.hp = 50;
+    p1.currentQ = { word: TEST_WORDS[2], choices: ['貓', '蘋果', '香蕉', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    advance(400);
+    assert.equal(p2.hp, 0);
+    const expectedAfterClear = 1000 + Math.round(p1.maxHp * (battle.solo.currentFloorCfg.mutationId === 'golden' ? 0.45 : 0.20));
+    assert.equal(p1.hp, expectedAfterClear, 'Killing blow must be exempt from Blood-Pact recoil');
+  });
+});
+
+test('CL3 #7 & #8: evade_reflect, combo_armor, undying_core, energy_siphon, wind_resonance & mist_veil specialties behave cleanly', () => {
+  // 1) evade_reflect: 25% PRD evade preserves combo/+1 energy, 15% Super reflect is moderate (<= 18% maxHp, 1-HP floor)
+  withBattleHarness({ playMode: 'endless', floor: 8, specialtyId: 'evade_reflect' }, ({ battle, p1, p2, advance }) => {
+    const origRandom = Math.random;
+    Math.random = () => 0.01;
+    try {
+      p1.qStartTime = performance.now() - 5000; // slow answer (no speedCrit)
+      const hpBefore = p2.hp;
+      p1.currentQ = { word: TEST_WORDS[0], choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
+      handleAnswer(1, 0, null);
+      advance(400);
+      assert.equal(p2.hp, hpBefore, 'evade_reflect must dodge normal attack on low roll');
+      assert.equal(p1.combo, 1, 'Evade must preserve player combo');
+      assert.equal(p1.energy, 1, 'Evade must still grant +1 energy');
+
+      // 15% moderate Super reflect
+      p1.hp = 1800;
+      p1.energy = 3;
+      assert.equal(triggerSuperMove(1, 'attack'), true);
+      advance(1650);
+      assert.ok(p1.hp < 1800 && p1.hp >= 1800 - Math.round(p1.maxHp * 0.18), '15% Super reflect must deal moderate non-lethal damage capped at 18% maxHp');
+    } finally {
+      Math.random = origRandom;
+    }
+  });
+
+  // 2) combo_armor: 3 golden plates reduce damage by 70%, 0 plates = 1.6x vulnerable, wrong restores all 3
+  withBattleHarness({ playMode: 'endless', floor: 7, specialtyId: 'combo_armor' }, ({ battle, p1, p2, advance }) => {
+    assert.equal(battle.solo.armorPlates, 3);
+    p1.qStartTime = performance.now() - 5000;
+    const hp0 = p2.hp;
+    p1.currentQ = { word: TEST_WORDS[0], choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    advance(400);
+    const dmgPlated = hp0 - p2.hp;
+    assert.equal(battle.solo.armorPlates, 2, 'Correct answer shatters 1 armor plate');
+
+    // Break remaining 2 plates
+    battle.solo.armorPlates = 0;
+    const hpBroken = p2.hp;
+    p1.combo = 0;
+    p1.qStartTime = performance.now() - 5000;
+    p1.currentQ = { word: TEST_WORDS[1], choices: ['香蕉', '蘋果', '貓', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    advance(400);
+    const dmgVuln = hpBroken - p2.hp;
+    assert.ok(dmgVuln > dmgPlated * 3, `Broken-armor hit (${dmgVuln}) must vastly exceed 70%-DR plated hit (${dmgPlated})`);
+
+    // Wrong answer restores all 3 plates
+    p1.currentQ = { word: TEST_WORDS[2], choices: ['貓', '蘋果', '香蕉', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 1, null);
+    advance(400);
+    assert.equal(battle.solo.armorPlates, 3, 'Wrong answer must restore all 3 combo_armor plates');
+  });
+
+  // 3) undying_core: normal KO revives once to 55% HP; Super KO shatters core & skips revive
+  withBattleHarness({ playMode: 'endless', floor: 9, specialtyId: 'undying_core' }, ({ battle, p1, p2, advance }) => {
+    assert.equal(battle.solo.undyingCoreIntact, true);
+    p2.hp = 40;
+    p1.currentQ = { word: TEST_WORDS[0], choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    advance(400);
+    assert.equal(battle.solo.undyingCoreIntact, false);
+    assert.equal(p2.hp, Math.max(100, Math.round(p2.maxHp * 0.55)), 'Normal KO must trigger 1-time 55% phoenix revive');
+    assert.equal(battle.solo.stageAdvancing, false);
+  });
+  withBattleHarness({ playMode: 'endless', floor: 9, specialtyId: 'undying_core' }, ({ battle, p1, p2, advance }) => {
+    p2.hp = 100;
+    p1.energy = 3;
+    assert.equal(triggerSuperMove(1, 'attack'), true);
+    advance(1650);
+    assert.equal(battle.solo.undyingCoreIntact, false);
+    assert.equal(p2.hp, 0, 'Attack Super KO must shatter undying_core and skip revive');
+    assert.equal(battle.solo.stageAdvancing, true);
+  });
+
+  // 4) energy_siphon: hoarding full energy >2 answers siphons 1 energy & builds enemy charge
+  withBattleHarness({ playMode: 'endless', floor: 11, specialtyId: 'energy_siphon' }, ({ battle, p1, advance }) => {
+    p1.energy = 3;
+    battle.solo.fullEnergyStall = 2;
+    p1.currentQ = { word: TEST_WORDS[0], choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    advance(400);
+    assert.equal(p1.energy, 2, 'Hoarding full energy >2 answers must siphon 1 energy');
+    assert.equal(battle.solo.siphonCharge, 1);
+  });
+
+  // 5) wind_resonance: fast answer (<=2.5s) deals 2.0x vs slow 0.6x
+  withBattleHarness({ playMode: 'endless', floor: 8, specialtyId: 'wind_resonance' }, ({ p1, p2, advance }) => {
+    p1.qStartTime = performance.now() - 5000;
+    const hp0 = p2.hp;
+    p1.currentQ = { word: TEST_WORDS[0], choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    advance(400);
+    const slowDmg = hp0 - p2.hp;
+
+    p1.combo = 0;
+    p1.qStartTime = performance.now() - 500; // <= 2.5s fast speedCrit
+    const hp1 = p2.hp;
+    p1.currentQ = { word: TEST_WORDS[1], choices: ['香蕉', '蘋果', '貓', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    advance(400);
+    const fastDmg = hp1 - p2.hp;
+    assert.ok(fastDmg > slowDmg * 3, `Fast wind_resonance hit (${fastDmg}) must vastly beat slow 0.6x hit (${slowDmg})`);
+  });
+
+  // 6) mist_veil: options stay clear for 4s, veil at 4s, manual speak or hint dispels immediately
+  withBattleHarness({ playMode: 'endless', floor: 13, specialtyId: 'mist_veil' }, ({ battle, p1, el, advance }) => {
+    p1.currentQ = { word: TEST_WORDS[0], dir: 'en2zh', choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
+    renderQuestion(1);
+    assert.equal(el('options-p1').classList.contains('mist-veiled'), false, 'Options must stay clear initially');
+    advance(3500);
+    assert.equal(el('options-p1').classList.contains('mist-veiled'), false, 'Options must stay clear before 4s');
+    advance(600);
+    assert.equal(el('options-p1').classList.contains('mist-veiled'), true, 'Options should veil after 4s');
+    assert.equal(battle.solo.mistVeiled, true);
+
+    // Manual speak dispels mist immediately
+    speakQuestionPrompt(1, { manual: true });
+    assert.equal(el('options-p1').classList.contains('mist-veiled'), false, 'Manual speak must dispel mist_veil');
+    assert.equal(battle.solo.mistVeiled, false);
+
+    // Hint also dispels mist
+    battle.solo.mistVeiled = true;
+    el('options-p1').classList.add('mist-veiled');
+    assert.equal(useSoloHint(), true);
+    assert.equal(el('options-p1').classList.contains('mist-veiled'), false, 'Hint must dispel mist_veil');
+
+    // Regression: early manual speak at 1.5s must genuinely cancel the pending 4s mist-veil timer
+    p1.currentQ = { word: TEST_WORDS[1], dir: 'en2zh', choices: ['香蕉', '蘋果', '貓', '狗'], correctIdx: 0, answered: false };
+    renderQuestion(1);
+    advance(1500);
+    speakQuestionPrompt(1, { manual: true });
+    advance(3000);
+    assert.equal(el('options-p1').classList.contains('mist-veiled'), false, 'Early manual speak must cancel pending 4s mist-veil timer');
+    assert.equal(battle.solo.mistVeiled, false);
+
+    // Regression: zh2en questions have no free speak button and must NOT trigger mist_veil
+    p1.currentQ = { word: TEST_WORDS[0], dir: 'zh2en', choices: ['apple', 'banana', 'cat', 'dog'], correctIdx: 0, answered: false };
+    renderQuestion(1);
+    advance(4500);
+    assert.equal(el('options-p1').classList.contains('mist-veiled'), false, 'zh2en questions must not trigger mist_veil');
+
+    // Regression: superFreeze must block mist_veil from firing mid-Super
+    p1.currentQ = { word: TEST_WORDS[0], dir: 'en2zh', choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
+    renderQuestion(1);
+    battle.superFreeze = true;
+    advance(4500);
+    assert.equal(el('options-p1').classList.contains('mist-veiled'), false, 'superFreeze must block mist_veil');
+    battle.superFreeze = false;
+    clearMistVeil(battle, false);
+  });
+});
+
 
 
 

@@ -3,7 +3,9 @@ import { generateMathQuestion, generateClockQuestion, renderClockSvg } from './w
 import { pickSmartDistractors, buildClozeQuestion } from './distractors.js';
 import { ctx, getEffectiveTimeLimit, isAudioQuestion, isListenQType } from './state.js';
 import { SFX, speakWord, speakZh } from './audio.js';
+import { spawnFloatText } from './vfx.js';
 import { $, escapeHtml, shuffle } from './ui.js';
+import { scheduleBattleTimer, cancelTimerEntry } from './battle-timers.js';
 
 /* ================= SHUFFLE BAG & QUESTIONS ================= */
 export function refillWordBag(pl, wb) {
@@ -125,6 +127,22 @@ function resetQuestionTimer(battle, pl) {
   syncPlayerTimerDom(pl);
 }
 
+export function clearMistVeil(battle = ctx.battle, showCue = false) {
+  if (battle?.timers) {
+    for (const entry of [...battle.timers]) {
+      if (entry.key === 'mist-veil') cancelTimerEntry(battle, entry);
+    }
+  }
+  const grid = $('options-p1');
+  const wasVeiled = !!(battle?.solo?.mistVeiled || grid?.classList?.contains('mist-veiled'));
+  if (battle?.solo) battle.solo.mistVeiled = false;
+  if (grid) grid.classList.remove('mist-veiled');
+  if (showCue && wasVeiled && battle && !battle.ended) {
+    spawnFloatText(1, '💨 迷霧消散', '#bae6fd', -18);
+  }
+  return wasVeiled;
+}
+
 export function speakQuestionPrompt(side, opts = {}) {
   const battle = ctx.battle;
   const q = battle?.players?.[side]?.currentQ;
@@ -133,6 +151,9 @@ export function speakQuestionPrompt(side, opts = {}) {
   const speechOpts = coalesceMs > 0 ? { coalesceMs } : {};
 
   if (manual) {
+    if (side === 1 && battle?.solo?.specialtyId === 'mist_veil') {
+      clearMistVeil(battle, true);
+    }
     if ((q.isMath || q.isClock) && q.speechZh) {
       speakZh(q.speechZh, speechOpts);
       return true;
@@ -228,6 +249,10 @@ export function useSoloHint() {
   const pl = battle.players[1];
   const q = pl?.currentQ;
   if (!q || q.answered || q.hintUsed || !Array.isArray(q.choices) || q.choices.length < 4) return false;
+
+  if (battle.solo.specialtyId === 'mist_veil') {
+    clearMistVeil(battle, true);
+  }
 
   const wrongIdxs = [];
   for (let i = 0; i < q.choices.length; i++) {
@@ -547,7 +572,39 @@ export function renderQuestion(side) {
     });
   }
 
-  if (side === 1) syncSoloQuizHeader();
+  if (side === 1) {
+    clearMistVeil(battle, false);
+    if (
+      battle.solo?.isEndless
+      && !battle.solo.isDrill
+      && battle.solo.specialtyId === 'mist_veil'
+      && q
+      && !q.isClock
+      && q.dir !== 'zh2en'
+      && !(q.isMath && !q.speechZh)
+      && !q.answered
+    ) {
+      scheduleBattleTimer(() => {
+        const curB = ctx.battle;
+        const curQ = curB?.players?.[1]?.currentQ;
+        if (
+          !curB
+          || curB.ended
+          || curB.paused
+          || curB.superFreeze
+          || curB.solo?.awaitingContinue
+          || curB.solo?.stageAdvancing
+          || curB.solo?.awaitingBlessing
+          || !curQ
+          || curQ !== q
+          || curQ.answered
+        ) return;
+        curB.solo.mistVeiled = true;
+        $('options-p1')?.classList.add('mist-veiled');
+      }, 4000, { key: 'mist-veil' });
+    }
+    syncSoloQuizHeader();
+  }
 }
 
 // Classify quiz option text into short / med / long tiers by visual em width (CJK=1.0, ASCII=0.58, space=0.30)

@@ -1240,7 +1240,21 @@ export function startVfxLoop() {
       ? b.solo.bossPhase.activePhase
       : null;
     const hasBossPhaseAura = !!(activeBossPhase && (activeBossPhase !== 'mirror_stance' || !hasPersistentMirror));
-    const hasActiveVfx = hasPersistentMirror || hasBossPhaseAura || vfxEffects.length > 0 || vfxParticles.length > 0 || vfxBeams.length > 0 || vfxFloats.length > 0;
+    const activeSpec = (b && !b.ended && b.solo?.isEndless && !b.solo.isDrill && b.solo.specialtyId && b.players?.[2]?.hp > 0)
+      ? b.solo.specialtyId
+      : null;
+    const hasSpecialtyAura = !!(
+      activeSpec && (
+        activeSpec === 'blood_pact'
+        || activeSpec === 'evade_reflect'
+        || activeSpec === 'wind_resonance'
+        || activeSpec === 'energy_siphon'
+        || activeSpec === 'mist_veil'
+        || (activeSpec === 'combo_armor' && (b.solo.armorPlates || 0) > 0)
+        || (activeSpec === 'undying_core' && b.solo.undyingCoreIntact)
+      )
+    );
+    const hasActiveVfx = hasPersistentMirror || hasBossPhaseAura || hasSpecialtyAura || vfxEffects.length > 0 || vfxParticles.length > 0 || vfxBeams.length > 0 || vfxFloats.length > 0;
     if (!hasActiveVfx) {
       if (canvasDirty) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1252,6 +1266,138 @@ export function startVfxLoop() {
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     canvasDirty = true;
+
+    // 0.42 Persistent Endless Floor Specialty Visual Cues (zero shadowBlur, spoiler-free)
+    if (hasSpecialtyAura) {
+      const p1Pt = getFighterAnchor(1);
+      const p2Pt = getFighterAnchor(2);
+      const pulse = 0.5 + 0.5 * Math.sin(ts * 0.0055);
+      ctx.save();
+      if (activeSpec === 'blood_pact') {
+        const burnCost = Math.max(1, b.solo.bloodPactCost || 100);
+        const maxOrbs = Math.min(18, Math.max(1, b.solo.bloodPactX || 8));
+        const remOrbs = Math.min(maxOrbs, Math.max(0, Math.ceil(Math.max(0, (b.players[1]?.hp || 1) - 1) / burnCost)));
+        const y1 = p1Pt.y - 12;
+        const y2 = p2Pt.y - 12;
+        const cxMid = (p1Pt.x + p2Pt.x) * 0.5;
+        const cyMid = Math.min(y1, y2) - 22 - pulse * 6;
+        ctx.beginPath();
+        ctx.moveTo(p1Pt.x + 28, y1);
+        ctx.quadraticCurveTo(cxMid, cyMid, p2Pt.x - 28, y2);
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = `rgba(225, 29, 72, ${(0.45 + pulse * 0.25).toFixed(2)})`;
+        ctx.stroke();
+        // Glowing blood orbs along the tether indicating remaining safe swings
+        const span = Math.max(1, maxOrbs);
+        ctx.fillStyle = '#fb7185';
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = '#fff1f2';
+        for (let oi = 0; oi < remOrbs; oi++) {
+          const t = (oi + 0.5) / span;
+          const inv = 1 - t;
+          const ox = inv * inv * (p1Pt.x + 28) + 2 * inv * t * cxMid + t * t * (p2Pt.x - 28);
+          const oy = inv * inv * y1 + 2 * inv * t * cyMid + t * t * y2;
+          ctx.beginPath();
+          ctx.arc(ox, oy, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else if (activeSpec === 'combo_armor') {
+        const plates = Math.max(0, Math.min(3, b.solo.armorPlates || 0));
+        const rot = ts * 0.0028;
+        for (let pi = 0; pi < plates; pi++) {
+          const a = rot + (pi / 3) * Math.PI * 2;
+          const px = p2Pt.x + Math.cos(a) * 52;
+          const py = p2Pt.y - 10 + Math.sin(a) * 28;
+          ctx.beginPath();
+          for (let s = 0; s < 6; s++) {
+            const sa = (s / 6) * Math.PI * 2;
+            const vx = px + Math.cos(sa) * 10;
+            const vy = py + Math.sin(sa) * 12;
+            if (s === 0) ctx.moveTo(vx, vy);
+            else ctx.lineTo(vx, vy);
+          }
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.72)';
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#fef9c3';
+          ctx.stroke();
+        }
+      } else if (activeSpec === 'undying_core') {
+        const r = 11 + pulse * 4;
+        const cx = p2Pt.x;
+        const cy = p2Pt.y - 12;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - r);
+        ctx.lineTo(cx + r * 0.78, cy);
+        ctx.lineTo(cx, cy + r);
+        ctx.lineTo(cx - r * 0.78, cy);
+        ctx.closePath();
+        ctx.fillStyle = `rgba(239, 68, 68, ${(0.72 + pulse * 0.24).toFixed(2)})`;
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = '#fef08a';
+        ctx.stroke();
+      } else if (activeSpec === 'energy_siphon') {
+        const filled = Math.max(0, Math.min(3, b.solo.siphonCharge || 0));
+        const baseX = p2Pt.x - 58;
+        const baseY = p2Pt.y - 34;
+        for (let si = 0; si < 3; si++) {
+          const sy = baseY + si * 18;
+          ctx.fillStyle = si < filled ? '#c084fc' : 'rgba(30, 27, 75, 0.72)';
+          ctx.fillRect(baseX, sy, 11, 13);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = si < filled ? '#ffffff' : 'rgba(216, 180, 254, 0.9)';
+          ctx.strokeRect(baseX, sy, 11, 13);
+        }
+      } else if (activeSpec === 'wind_resonance') {
+        const rot = ts * 0.008;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = `rgba(250, 204, 21, ${(0.58 + pulse * 0.28).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(p2Pt.x, p2Pt.y + 34, 48, 12, 0, rot, rot + Math.PI * 1.35);
+        ctx.stroke();
+      } else if (activeSpec === 'evade_reflect') {
+        const rot = ts * 0.005;
+        ctx.lineWidth = 2.8;
+        ctx.strokeStyle = `rgba(56, 189, 248, ${(0.55 + pulse * 0.25).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(p2Pt.x, p2Pt.y - 8, 50, rot, rot + Math.PI * 0.65);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.78)';
+        ctx.beginPath();
+        ctx.arc(p2Pt.x, p2Pt.y - 8, 50, rot + Math.PI, rot + Math.PI * 1.65);
+        ctx.stroke();
+        // Twin tiny prism diamonds on arc tips to distinguish evade+reflect from Boss pure evade_stance
+        for (const aTip of [rot, rot + Math.PI]) {
+          const dx = p2Pt.x + Math.cos(aTip) * 50;
+          const dy = p2Pt.y - 8 + Math.sin(aTip) * 50;
+          ctx.beginPath();
+          ctx.moveTo(dx, dy - 6);
+          ctx.lineTo(dx + 5, dy);
+          ctx.lineTo(dx, dy + 6);
+          ctx.lineTo(dx - 5, dy);
+          ctx.closePath();
+          ctx.fillStyle = '#e0f2fe';
+          ctx.fill();
+          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = '#38bdf8';
+          ctx.stroke();
+        }
+      } else if (activeSpec === 'mist_veil') {
+        // Subtle pale-blue floating mist band around P2 feet
+        const drift = Math.sin(ts * 0.003) * 8;
+        ctx.fillStyle = `rgba(186, 230, 253, ${(0.24 + pulse * 0.12).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(p2Pt.x + drift, p2Pt.y + 32, 54, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(p2Pt.x - drift * 0.7, p2Pt.y + 24, 38, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
 
     // 0.45 Persistent Dynamic Boss Phase Visual Cue around P2 (zero shadowBlur, spoiler-free)
     if (hasBossPhaseAura) {

@@ -23,6 +23,8 @@ import {
   getEndlessSuperTierMeta,
   initBossPhaseState,
   getEffectiveBossArchetype,
+  calcBloodPactX,
+  calcBloodPactCost,
   saveState,
   getHeroStats,
   getTurnOverdriveStage,
@@ -34,7 +36,7 @@ import { SFX, BGM } from './audio.js';
 import { getFighterAnchor, vfxParticles, spawnSuperTierUpVfx, spawnFloatText } from './vfx.js';
 import { $, escapeHtml, shuffle, showToast } from './ui.js';
 import { scheduleBattleTimer, cancelTimerEntry, resetAttackAnims, clearGameplayTimers, restartAnimClass, flushPendingSaveState } from './battle-timers.js';
-import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt, syncPlayerTimerDom, revealClozeBlank } from './battle-questions.js';
+import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt, syncPlayerTimerDom, revealClozeBlank, clearMistVeil } from './battle-questions.js';
 import { getComboMeta, getSuperReq, handleAnswer, triggerSuperMove, onWrongOrTimeout } from './battle-combat.js';
 
 export function syncSoloSuperButtons(battle = ctx.battle) {
@@ -561,6 +563,7 @@ function hideBattleOverlays(battle) {
   }
   $('quiz-deck')?.classList.remove('super-frozen');
   $('quiz-freeze-pill')?.classList.add('hidden');
+  clearMistVeil(battle, false);
   battle.superFreeze = false;
   battle.superFreezeAt = 0;
   battle.superFreezeUntil = 0;
@@ -665,6 +668,27 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
     : (rollBossMirrorShield(nextFloorCfg, false) ? 1 : 0);
   solo.superOverload = 0;
   solo.superTier = nextSuperTier;
+  const specId = nextFloorCfg.specialtyId || null;
+  solo.specialtyId = specId;
+  if (specId) {
+    solo.recentSpecialties = [...(solo.recentSpecialties || []), specId].slice(-2);
+  }
+  if (specId === 'blood_pact') {
+    const bpX = calcBloodPactX(nextFloorCfg.hp, s2.def, p1.stats.atk, p1.dmgMult, solo.blessings?.atkBonus || 0);
+    solo.bloodPactEntryHp = Math.max(1, p1.hp);
+    solo.bloodPactX = bpX;
+    solo.bloodPactCost = calcBloodPactCost(solo.bloodPactEntryHp, bpX);
+  } else {
+    solo.bloodPactEntryHp = 0;
+    solo.bloodPactX = 0;
+    solo.bloodPactCost = 0;
+  }
+  solo.armorPlates = specId === 'combo_armor' ? 3 : 0;
+  solo.undyingCoreIntact = specId === 'undying_core';
+  solo.siphonCharge = 0;
+  solo.fullEnergyStall = 0;
+  solo.mistVeiled = false;
+  $('options-p1')?.classList.remove('mist-veiled');
   solo.evadeAttempts = 0;
   solo.evadeStreak = 0;
   solo.voltHits = 0;
@@ -862,12 +886,14 @@ export function advanceSoloStage() {
         entry.key === 'super-anim-1' ||
         entry.key === 'super-hit-1' ||
         entry.key === 'heal-vfx-1' ||
-        entry.key === 'boss-charge-float'
+        entry.key === 'boss-charge-float' ||
+        entry.key === 'mist-veil'
       ) {
         cancelTimerEntry(battle, entry);
       }
     }
   }
+  clearMistVeil(battle, false);
   if (battle.cutinRafId) {
     cancelAnimationFrame(battle.cutinRafId);
     battle.cutinRafId = null;
@@ -918,6 +944,7 @@ export function advanceSoloStage() {
       hpScale,
       recentHeroIds: solo.recentHeroIds || [],
       recentMutations: solo.recentMutations || [],
+      recentSpecialties: solo.recentSpecialties || [],
       heroIds: HEROES.map(h => h.id)
     });
     const artStyle = battle.artStyle === 'style2' ? 'style2' : 'style1';

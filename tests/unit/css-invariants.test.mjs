@@ -508,10 +508,13 @@ test('Endless Boss archetype CSS & VFX invariants: subtle overload glow, zero sp
   for (const removedCls of ['.super-trigger.boss-immune', '.super-trigger.boss-purify', '.super-trigger.mirror-warn']) {
     assert.equal(ui.includes(removedCls), false, `battle-ui.css should not retain spoiler class ${removedCls}`);
   }
-  assert.match(vfxSrc, /hasPersistentMirror[\s\S]{0,450}hasActiveVfx\s*=\s*hasPersistentMirror\s*\|\|\s*hasBossPhaseAura/, 'js/vfx.js must include hasPersistentMirror and hasBossPhaseAura in hasActiveVfx');
-  const mirrorBlock = vfxSrc.slice(vfxSrc.indexOf('if (hasBossPhaseAura)'), vfxSrc.indexOf('// 1. Complex Shonen Manga VFX Effects'));
-  assert.ok(mirrorBlock.length > 50, 'js/vfx.js must render persistent Boss phase aura & Mirror Shield blocks');
-  assert.equal(/ctx\.shadowBlur\s*=/.test(mirrorBlock), false, 'Persistent Boss phase aura & Mirror Shield renderers must stay zero-shadowBlur');
+  assert.match(vfxSrc, /hasPersistentMirror[\s\S]{0,900}hasActiveVfx\s*=\s*hasPersistentMirror\s*\|\|\s*hasBossPhaseAura\s*\|\|\s*hasSpecialtyAura/, 'js/vfx.js must include hasPersistentMirror, hasBossPhaseAura, and hasSpecialtyAura in hasActiveVfx');
+  const mirrorBlock = vfxSrc.slice(vfxSrc.indexOf('if (hasSpecialtyAura)'), vfxSrc.indexOf('// 1. Complex Shonen Manga VFX Effects'));
+  assert.ok(mirrorBlock.length > 50, 'js/vfx.js must render persistent Specialty, Boss phase aura & Mirror Shield blocks');
+  assert.equal(/ctx\.shadowBlur\s*=/.test(mirrorBlock), false, 'Persistent Specialty, Boss phase aura & Mirror Shield renderers must stay zero-shadowBlur');
+  const mistRule = ui.match(/\.options-grid\.mist-veiled[^{]*\{([^}]+)\}/);
+  assert.ok(mistRule, 'battle-ui.css must style .options-grid.mist-veiled');
+  assert.equal(/backdrop-filter\s*:/i.test(mistRule[1]), false, '.options-grid.mist-veiled must never use backdrop-filter');
 
   const vfxMod = await import('../../js/vfx.js');
   for (const fn of ['spawnPurifyVfx', 'spawnMirrorReflectVfx', 'spawnMirrorShatterVfx', 'spawnDarkAbsorbVfx', 'spawnPhaseShiftVfx', 'spawnSuperTierUpVfx']) {

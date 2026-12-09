@@ -12,6 +12,8 @@ import {
   stepBossMechanicRotation,
   rollBossMirrorShield,
   rollPrdEvade,
+  rollEnemySuperReflect,
+  calcBloodPactRecoil,
   getTurnOverdriveDmgMult,
   isListenQType
 } from './state.js';
@@ -41,7 +43,7 @@ import {
   restartAnimClass,
   scheduleSaveState
 } from './battle-timers.js';
-import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt, revealClozeBlank } from './battle-questions.js';
+import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt, revealClozeBlank, clearMistVeil } from './battle-questions.js';
 import { updateAllHud, advanceTurnAndSync, scheduleAiMove, maybeScheduleAiSuper, advanceSoloStage, finishBattle } from './battle-hud.js';
 
 export function invalidateStageMetrics() {
@@ -285,8 +287,10 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl, onImpactDo
 
   // #1 黃金題 / #6 錯題再考 / 魔王破招 均直接給予 +2 能量！
   const energyGain = (q.isGolden || q.isReview || bossBroken) ? 2 : 1;
-  pl.energy = Math.min(getSuperReq(pl), pl.energy + energyGain);
-  if (isAiSide && pl.energy >= getSuperReq(pl)) {
+  const superReq = getSuperReq(pl);
+  const wasFullEnergy = pl.energy >= superReq;
+  pl.energy = Math.min(superReq, pl.energy + energyGain);
+  if (isAiSide && pl.energy >= superReq) {
     maybeScheduleAiSuper(false);
   }
 
@@ -310,6 +314,46 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl, onImpactDo
   // 無限「霜獄／極寒」冰甲減傷：一般攻擊 -10%（必殺技無視）
   if (mutId === 'frost') {
     dmg = Math.max(10, Math.round(dmg * 0.9));
+  }
+
+  const specialtyId = (solo && solo.isEndless && !solo.isDrill) ? (solo.specialtyId || null) : null;
+  let shatteredArmor = false;
+  if (specialtyId === 'combo_armor') {
+    if ((solo.armorPlates || 0) > 0) {
+      dmg = Math.max(10, Math.round(dmg * 0.3));
+      solo.armorPlates = Math.max(0, solo.armorPlates - 1);
+      shatteredArmor = true;
+    } else {
+      dmg = Math.round(dmg * 1.6);
+      if (!critTag) critTag = '💥 破甲重擊';
+    }
+  } else if (specialtyId === 'wind_resonance') {
+    if (speedCrit) {
+      dmg = Math.round(dmg * 2.0);
+      critTag = '⚡ 疾風共鳴';
+    } else if (!q.isGolden && !bossBroken) {
+      dmg = Math.max(10, Math.round(dmg * 0.6));
+    }
+  }
+
+  let siphonTriggered = false;
+  let siphonBlast = false;
+  if (specialtyId === 'energy_siphon') {
+    if (wasFullEnergy) {
+      solo.fullEnergyStall = (solo.fullEnergyStall || 0) + 1;
+      if (solo.fullEnergyStall > 2 && pl.energy > 0) {
+        pl.energy = Math.max(0, pl.energy - 1);
+        solo.fullEnergyStall = 0;
+        solo.siphonCharge = (solo.siphonCharge || 0) + 1;
+        siphonTriggered = true;
+        if (solo.siphonCharge >= 3) {
+          solo.siphonCharge = 0;
+          siphonBlast = true;
+        }
+      }
+    } else {
+      solo.fullEnergyStall = 0;
+    }
   }
 
   // 單人錯題特訓收尾關：每答對 1 題即從剩餘清單移除，最後 1 題清零即過關
@@ -351,7 +395,7 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl, onImpactDo
     updateAllHud();
     syncSoloQuizHeader();
   }
-  const canEvadeNormal = bossArchetype === 'evade_stance' && !speedCrit && !q.isGolden && !bossBroken;
+  const canEvadeNormal = (bossArchetype === 'evade_stance' || specialtyId === 'evade_reflect') && !speedCrit && !q.isGolden && !bossBroken;
   const enemyEvaded = canEvadeNormal ? rollPrdEvade(solo) : false;
 
   const maybeRotateBossPhase = () => {
@@ -426,12 +470,31 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl, onImpactDo
       SFX.goldenHit();
       spawnFloatText(opp.side, '🪞 破盾！', '#38bdf8', -26);
     }
+    if (shatteredArmor) {
+      SFX.goldenHit();
+      spawnFloatText(opp.side, solo.armorPlates === 0 ? '💥 破甲！' : '🛡️ 碎甲', '#facc15', -28);
+    }
     // #1 暴擊／黃金題白閃與星芒（與飛衝命中點精準對拍）
     if (isCritHit) {
       const oppPt = getFighterAnchor(opp.side);
       triggerHitStop((q.isGolden || bossBroken) ? '#fde047' : '#ffffff', oppPt.x, oppPt.y - 8);
     }
     applyDamage(opp, dmg, false, curCombo, critTag);
+    // Blood-Pact (1/X entryHp recoil on normal attacks; exempt on killing blow; 1-HP glass-cannon floor)
+    if (specialtyId === 'blood_pact' && opp.hp > 0 && !ctx.battle.ended && !solo.stageAdvancing) {
+      const burnRecoil = calcBloodPactRecoil(pl.hp, solo.bloodPactCost || 0);
+      if (burnRecoil > 0) {
+        pl.hp -= burnRecoil;
+        spawnFloatText(pl.side, `🩸 -${burnRecoil}`, '#fb7185', -18);
+      }
+    }
+    if (siphonTriggered && opp.hp > 0 && !ctx.battle.ended && !solo.stageAdvancing) {
+      spawnFloatText(pl.side, '🔋 吸能！', '#c084fc', -36);
+      if (siphonBlast) {
+        const blastDmg = Math.max(60, Math.round((stageCfg?.baseCounterDmg || 220) * 0.85));
+        applyDamage(pl, blastDmg, false, 1, '⚡ 噬能衝擊');
+      }
+    }
     if (bossArchetype === 'mirror_stance' && !brokeMirror && opp.hp > 0 && !ctx.battle.ended) {
       const rolledMirror = rollBossMirrorShield({ bossArchetype: 'mirror_stance', mirrorChance: 0.40 }, solo.mirrorJustBroke);
       solo.mirrorJustBroke = false;
@@ -470,6 +533,7 @@ export function handleAnswer(side, choiceIdx, btnEl = null) {
   const battle = ctx.battle;
   if (!battle || !battle.active || battle.paused || battle.superFreeze || battle.ended) return;
   if (battle.solo && (battle.solo.awaitingContinue || battle.solo.stageAdvancing || battle.solo.awaitingBlessing)) return;
+  if (side === 1 && battle.solo?.specialtyId === 'mist_veil') clearMistVeil(battle, false);
   const isTurnMode = ctx.state.policy.playMode === 'turn';
   if (isTurnMode && (battle.turnSide !== side || battle.turnTransitioning)) return;
 
@@ -647,6 +711,23 @@ export function onWrongOrTimeout(pl, opp, word, q = null) {
           }
         }
       }
+      if (!ctx.battle.ended && solo.isEndless && !solo.isDrill && opp.hp > 0) {
+        const specId = solo.specialtyId || null;
+        if (specId === 'combo_armor' && (solo.armorPlates || 0) < 3) {
+          solo.armorPlates = 3;
+          spawnFloatText(opp.side, '🛡️ 裝甲復原', '#facc15', -28);
+        } else if (specId === 'energy_siphon' && pl.energy > 0) {
+          pl.energy = Math.max(0, pl.energy - 1);
+          solo.fullEnergyStall = 0;
+          solo.siphonCharge = (solo.siphonCharge || 0) + 1;
+          spawnFloatText(pl.side, '🔋 吸能！', '#c084fc', -36);
+          if (solo.siphonCharge >= 3) {
+            solo.siphonCharge = 0;
+            const blastDmg = Math.max(60, Math.round((stageCfg?.baseCounterDmg || 220) * 0.85));
+            applyDamage(pl, blastDmg, false, 1, '⚡ 噬能衝擊');
+          }
+        }
+      }
       if (!ctx.battle.ended && solo.bossPhase?.enabled && opp.hp > 0) {
         const res = stepBossMechanicRotation(solo);
         if (res.switched) {
@@ -817,6 +898,7 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
     : getEndlessSuperTierMeta(0);
 
   pl.energy = 0;
+  if (solo) solo.fullEnergyStall = 0;
   const copy = STYLE_COPY[battle.artStyle === 'style2' ? 'style2' : 'style1'] || STYLE_COPY.style1;
   const banner = $('cutin-banner');
   const portraitEl = $('cutin-portrait');
@@ -939,7 +1021,9 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
   const overloadReq = isSuperOnlyBoss ? calcEndlessOverloadReq(solo.blessings?.ultBonus || 0) : 0;
   const curOverload = isSuperOnlyBoss ? (solo.superOverload || 0) : 0;
   const isFullOverload = isSuperOnlyBoss && curOverload >= overloadReq;
+  if (solo) solo.fullEnergyStall = 0;
   const hitMirrorShield = (isSuperOnlyBoss || bossArchetype === 'mirror_stance') && (solo.mirrorShieldHp || 0) > 0;
+  const hitSpecialtyReflect = !isReverseHealBoss && !hitMirrorShield && solo?.specialtyId === 'evade_reflect' && rollEnemySuperReflect();
   const displaySuperName = `${tierMeta.prefix}${pl.hero.superName}`;
 
   if (isSuperOnlyBoss && !hitMirrorShield) {
@@ -990,6 +1074,12 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
       solo.mirrorShieldHp = 0;
       solo.mirrorJustBroke = true;
       applySuperNullRecoil(pl, opp, '🪞 反彈');
+      updateAllHud();
+      syncSoloQuizHeader();
+      return;
+    }
+    if (hitSpecialtyReflect) {
+      applyBossMirrorReflect(pl, opp, { mirrorReflectRate: 0.5 }, baseUltDmg);
       updateAllHud();
       syncSoloQuizHeader();
       return;
@@ -1293,6 +1383,18 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfI
     if (battle.solo && target.side === 2 && battle.solo.isDrill && battle.solo.drillRemaining.length > 0) {
       target.hp = 1;
       return;
+    }
+    if (battle.solo?.isEndless && !battle.solo.isDrill && target.side === 2 && battle.solo.undyingCoreIntact) {
+      battle.solo.undyingCoreIntact = false;
+      if (!isSuper) {
+        target.hp = Math.max(100, Math.round(target.maxHp * 0.55));
+        spawnHealVfx(2, true);
+        SFX.healCrit();
+        spawnFloatText(2, '🔥 核心重生！', '#fb923c', -24);
+        updateAllHud();
+        return;
+      }
+      spawnFloatText(2, '💥 核心粉碎！', '#fde047', -28);
     }
     const koPt = getFighterAnchor(target.side);
     triggerHitStop('#ffffff', koPt.x, koPt.y - 12, 160, true);

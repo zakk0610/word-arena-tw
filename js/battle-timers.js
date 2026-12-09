@@ -241,6 +241,7 @@ export function cleanupBattleResources() {
   $('quiz-freeze-pill')?.classList.add('hidden');
   $('boss-charge-p1')?.classList.add('hidden');
   $('btn-solo-hint')?.classList.add('hidden');
+  $('options-p1')?.classList.remove('mist-veiled');
   $('endless-blessing-overlay')?.classList.add('hidden');
   const blessChoices = $('endless-blessing-choices');
   if (blessChoices) blessChoices.innerHTML = '';

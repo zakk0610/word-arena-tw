@@ -217,15 +217,24 @@ test('generateEndlessFloor: floors 1..25 enforce mutation cadence, boss rules, d
     );
   }
 
-  // Progressive non-boss base HP scaling (normalize golden's 1.15x bonus to compare underlying curve)
+  // Progressive non-boss base HP scaling (normalize golden's 1.15x & undying_core's 0.65x to compare underlying curve)
   const nonBosses = floors.filter(c => !c.boss);
-  const normHp = (c) => (c.mutationId === 'golden' ? Math.round(c.hp / 1.15) : c.hp);
+  const normHp = (c) => {
+    let base = c.hp;
+    if (c.specialtyId === 'undying_core') base = base / 0.65;
+    if (c.mutationId === 'golden') base = base / 1.15;
+    return Math.round(base);
+  };
   for (let i = 1; i < nonBosses.length; i++) {
     assert.ok(
       normHp(nonBosses[i]) > normHp(nonBosses[i - 1]),
       `non-boss base HP did not scale from F${nonBosses[i - 1].floor} (${normHp(nonBosses[i - 1])}) to F${nonBosses[i].floor} (${normHp(nonBosses[i])})`
     );
   }
+  const f9Base = generateEndlessFloor(9, { hpScale: 1, specialtyRoll: 1 });
+  const f9Undying = generateEndlessFloor(9, { hpScale: 1, specialtyId: 'undying_core' });
+  assert.equal(f9Undying.specialtyId, 'undying_core');
+  assert.equal(Math.round(normHp(f9Undying) / 10), Math.round(normHp(f9Base) / 10), 'undying_core HP should scale cleanly at 0.65x base HP');
 
   // Verify extreme floor counterattack cap holds even at F100/F101, Blitz 1000-HP scaling, and Infinity floor guard
   const f100 = generateEndlessFloor(100, { hpScale: 1 });

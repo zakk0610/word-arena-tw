@@ -403,6 +403,11 @@ body.style-shonen .cloze-blank.revealed {
   touch-action: none;
 }
 
+.options-grid.mist-veiled .opt-btn:not(.correct):not(.wrong):not(.opt-eliminated) {
+  opacity: 0.40;
+  transition: opacity 0.35s ease;
+}
+
 .opt-btn {
   position: relative;
   container-type: inline-size;
