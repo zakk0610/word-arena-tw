@@ -240,11 +240,13 @@ export function rollBossMirrorShield(floorCfg, justBroke = false, roll = Math.ra
 }
 
 export const ENDLESS_SPECIALTY_CHANCE = 0.38;
+export const ENDLESS_HEAL_MIRROR_MULT = 2;
 export const ENDLESS_SPECIALTIES = Object.freeze([
   Object.freeze({ id: 'combo_armor', minFloor: 6 }),
   Object.freeze({ id: 'blood_pact', minFloor: 7 }),
   Object.freeze({ id: 'evade_reflect', minFloor: 7 }),
   Object.freeze({ id: 'wind_resonance', minFloor: 7 }),
+  Object.freeze({ id: 'heal_mirror', minFloor: 7 }),
   Object.freeze({ id: 'undying_core', minFloor: 8 }),
   Object.freeze({ id: 'energy_siphon', minFloor: 9 }),
   Object.freeze({ id: 'mist_veil', minFloor: 12 })
@@ -252,6 +254,26 @@ export const ENDLESS_SPECIALTIES = Object.freeze([
 
 export function getEndlessSpecialty(id) {
   return ENDLESS_SPECIALTIES.find(s => s.id === id) || null;
+}
+
+export function calcHealMirrorShieldGain(healAmt, maxCap = 0) {
+  const h = Math.max(0, Math.floor(Number(healAmt) || 0));
+  if (h <= 0) return 0;
+  const gain = Math.round(h * ENDLESS_HEAL_MIRROR_MULT);
+  const cap = Math.floor(Number(maxCap) || 0);
+  return cap > 0 ? Math.min(cap, gain) : gain;
+}
+
+export function absorbMirrorBarrierDmg(barrierHp, rawDmg) {
+  const cur = Math.max(0, Math.floor(Number(barrierHp) || 0));
+  const dmg = Math.max(0, Math.floor(Number(rawDmg) || 0));
+  if (cur <= 0 || dmg <= 0) {
+    return { absorbed: 0, overflow: dmg, remaining: cur, shattered: false };
+  }
+  const absorbed = Math.min(cur, dmg);
+  const remaining = cur - absorbed;
+  const overflow = dmg - absorbed;
+  return { absorbed, overflow, remaining, shattered: remaining === 0 };
 }
 
 export function calcBloodPactX(enemyHp, enemyDef = 0, p1Atk = 100, p1DmgMult = 1, atkBonus = 0) {

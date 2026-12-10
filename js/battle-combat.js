@@ -14,6 +14,8 @@ import {
   rollPrdEvade,
   rollEnemySuperReflect,
   calcBloodPactRecoil,
+  calcHealMirrorShieldGain,
+  absorbMirrorBarrierDmg,
   reshuffleCloneSlots,
   getTurnOverdriveDmgMult,
   isListenQType
@@ -29,6 +31,8 @@ import {
   spawnPurifyVfx,
   spawnMirrorReflectVfx,
   spawnMirrorShatterVfx,
+  spawnMirrorBarrierGainVfx,
+  spawnMirrorBarrierChipVfx,
   spawnDarkAbsorbVfx,
   spawnPhaseShiftVfx,
   spawnClonePopVfx,
@@ -993,6 +997,9 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
     const actualHeal = pl.hp - before;
     if (isHealCrit) pl.healCrits = (pl.healCrits || 0) + 1;
     const isPurify = bossArchetype === 'reverse_heal';
+    const isHealMirror = side === 1 && !!(solo?.isEndless && !solo.isDrill && solo.specialtyId === 'heal_mirror');
+    const mirrorBarrierCap = isHealMirror ? Math.max(0, Math.floor(opp.maxHp * 3)) : 0;
+    const healMirrorGain = isHealMirror ? calcHealMirrorShieldGain(healAmt, mirrorBarrierCap) : 0;
     // Purify damage stays strictly isolated from superTier so F20/F30 bosses keep their 3-4 cast pacing
     const purifyDmg = isPurify ? calcReverseHealPurifyDmg(opp.maxHp, pl.stats.mag, solo.blessings, isHealCrit) : 0;
 
@@ -1023,7 +1030,7 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
       scheduleBattleTimer(() => banner.classList.remove('show'), 720, { key: 'cutin' });
     }
 
-    // Phase 2 (740ms~): Cut-In clears -> Sanctuary Heal VFX (& surprise Purify beam on reverse_heal Boss)!
+    // Phase 2 (740ms~): Cut-In clears -> Sanctuary Heal VFX (& surprise Purify beam on reverse_heal Boss or 2x Mirror Barrier on heal_mirror floor)!
     scheduleBattleTimer(() => {
       if (isHealCrit) {
         const pt = getFighterAnchor(side);
@@ -1047,6 +1054,15 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
         triggerHitStop(isHealCrit ? '#fde047' : '#34d399', oppPt.x, oppPt.y - 10, 100, true);
         spawnPurifyVfx(side, opp.side, isHealCrit);
         applyDamage(opp, purifyDmg, true, Math.max(1, pl.combo), '✨ 逆轉重創');
+      }
+      if (isHealMirror && healMirrorGain > 0 && !battle.ended && !solo?.stageAdvancing && opp.hp > 0) {
+        const cap = Math.max(0, Math.floor(opp.maxHp * 3));
+        const prevBar = Math.max(0, Math.floor(solo.mirrorBarrierHp || 0));
+        solo.mirrorBarrierHp = Math.min(cap, prevBar + healMirrorGain);
+        const added = solo.mirrorBarrierHp - prevBar;
+        spawnMirrorBarrierGainVfx(side, opp.side);
+        SFX.shield();
+        spawnFloatText(opp.side, added > 0 ? `🪞 鏡盾 +${added}` : '🪞 鏡盾上限', '#38bdf8', -24);
       }
       updateAllHud();
       syncSoloQuizHeader();
@@ -1127,6 +1143,13 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
       syncSoloQuizHeader();
       return;
     }
+    // Read live mirrorBarrierHp at impact so an in-flight normal attack shattering the barrier before hitMs never triggers a ghost reflect
+    if (side === 1 && solo?.isEndless && !solo.isDrill && (solo.mirrorBarrierHp || 0) > 0) {
+      applySuperNullRecoil(pl, opp, '🪞 反彈', { shattered: false });
+      updateAllHud();
+      syncSoloQuizHeader();
+      return;
+    }
     if (hitSpecialtyReflect) {
       applyBossMirrorReflect(pl, opp, { mirrorReflectRate: 0.5 }, baseUltDmg);
       updateAllHud();
@@ -1176,18 +1199,23 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
   return true;
 }
 
-export function applySuperNullRecoil(caster, boss, label = '🌑 反噬') {
+export function applySuperNullRecoil(caster, boss, label = '🌑 反噬', opts = {}) {
   const battle = ctx.battle;
   if (!battle || battle.ended || battle.solo?.stageAdvancing) return 0;
   if (!caster || caster.hp <= 0 || !boss || boss.hp <= 0) return 0;
+  const shattered = opts?.shattered !== false;
   const now = performance.now();
   const effInvuln = (battle.superFreeze && battle.superFreezeAt && caster.invulnUntil > battle.superFreezeAt)
     ? caster.invulnUntil + Math.max(0, now - battle.superFreezeAt)
     : caster.invulnUntil;
   if (effInvuln && now < effInvuln) {
     SFX.shield();
-    if (label.includes('🪞')) spawnMirrorShatterVfx(boss.side);
-    else spawnDarkAbsorbVfx(boss.side);
+    if (label.includes('🪞')) {
+      if (shattered) spawnMirrorShatterVfx(boss.side);
+      else spawnMirrorBarrierChipVfx(boss.side);
+    } else {
+      spawnDarkAbsorbVfx(boss.side);
+    }
     spawnFloatText(caster.side, label.includes('🪞') ? '✨ 無敵擋下反彈！' : '✨ 無敵擋下反噬！', '#fde047');
     return 0;
   }
@@ -1331,19 +1359,42 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfI
 
   const c = Math.max(1, combo || 1);
   const defPct = (!isSuper && target.stats && target.stats.def > 0) ? target.stats.def : 0;
-  let actual = defPct >= 100
-    ? 1
-    : (defPct > 0 ? Math.max(10, Math.round(dmg * (1 - defPct / 100))) : dmg);
+  let preDefDmg = dmg;
 
   // 無限「幽影／幻影」開場薄盾：首下一般攻擊減半並破盾；必殺技直接全額破盾
   if (target.side === 2 && battle.solo?.isEndless && battle.solo.phantomShield) {
     battle.solo.phantomShield = false;
     if (!isSuper) {
-      actual = Math.max(10, Math.round(actual * 0.5));
+      preDefDmg = Math.max(10, Math.round(preDefDmg * 0.5));
     }
     const phPrefix = getMutPrefix(battle, battle.solo.currentFloorCfg?.mutation, '幽影', '幻影');
     spawnFloatText(target.side, `👻 ${phPrefix}破盾！`, '#c084fc', -34);
   }
+
+  // 無限「禁療鏡壁」2 倍鏡盾：一般攻擊無視敵防優先削盾，擊碎後溢出傷害依敵防貫穿本體
+  if (target.side === 2 && !isSuper && battle.solo?.isEndless && !battle.solo.isDrill && (battle.solo.mirrorBarrierHp || 0) > 0) {
+    const res = absorbMirrorBarrierDmg(battle.solo.mirrorBarrierHp, preDefDmg);
+    battle.solo.mirrorBarrierHp = res.remaining;
+    if (!res.shattered) {
+      SFX.shield();
+      spawnFloatText(target.side, `🪞 鏡盾 -${res.absorbed}`, '#38bdf8', -16);
+      spawnMirrorBarrierChipVfx(target.side);
+      updateAllHud();
+      return;
+    }
+    spawnMirrorShatterVfx(target.side);
+    SFX.goldenHit();
+    spawnFloatText(target.side, '🪞 破盾！', '#38bdf8', -34);
+    if (res.overflow <= 0) {
+      updateAllHud();
+      return;
+    }
+    preDefDmg = res.overflow;
+  }
+
+  const actual = defPct >= 100
+    ? 1
+    : (defPct > 0 ? Math.max(10, Math.round(preDefDmg * (1 - defPct / 100))) : preDefDmg);
 
   let justClutched = false;
   if (target.hp - actual <= 0 && target.shield && !isSuper && !selfInflicted) {

@@ -508,9 +508,10 @@ test('Endless Boss archetype CSS & VFX invariants: subtle overload glow, zero sp
   for (const removedCls of ['.super-trigger.boss-immune', '.super-trigger.boss-purify', '.super-trigger.mirror-warn']) {
     assert.equal(ui.includes(removedCls), false, `battle-ui.css should not retain spoiler class ${removedCls}`);
   }
-  assert.match(vfxSrc, /hasPersistentMirror[\s\S]{0,900}hasActiveVfx\s*=\s*hasPersistentMirror\s*\|\|\s*hasBossPhaseAura\s*\|\|\s*hasSpecialtyAura/, 'js/vfx.js must include hasPersistentMirror, hasBossPhaseAura, and hasSpecialtyAura in hasActiveVfx');
+  assert.match(vfxSrc, /hasPersistentMirror[\s\S]{0,1400}hasActiveVfx\s*=\s*hasPersistentMirror\s*\|\|\s*hasBossPhaseAura\s*\|\|\s*hasSpecialtyAura/, 'js/vfx.js must include hasPersistentMirror, hasBossPhaseAura, and hasSpecialtyAura in hasActiveVfx');
   const mirrorBlock = vfxSrc.slice(vfxSrc.indexOf('if (hasSpecialtyAura)'), vfxSrc.indexOf('// 1. Complex Shonen Manga VFX Effects'));
   assert.ok(mirrorBlock.length > 50, 'js/vfx.js must render persistent Specialty, Boss phase aura & Mirror Shield blocks');
+  assert.ok(mirrorBlock.includes("activeSpec === 'heal_mirror'"), 'js/vfx.js must render spoiler-free visual cue for heal_mirror');
   assert.equal(/ctx\.shadowBlur\s*=/.test(mirrorBlock), false, 'Persistent Specialty, Boss phase aura & Mirror Shield renderers must stay zero-shadowBlur');
   const mistRule = ui.match(/\.options-grid\.mist-veiled[^{]*\{([^}]+)\}/);
   assert.ok(mistRule, 'battle-ui.css must style .options-grid.mist-veiled');

@@ -215,7 +215,10 @@ export function updateAllHud() {
       cache.trailTransform = scaleStr;
     }
     const hpTextEl = $('hp-text-p' + side);
-    const hpTxt = `${pl.hp} / ${pl.maxHp}`;
+    const mirrorBar = (side === 2 && battle.solo?.isEndless && !battle.solo.isDrill && pl.hp > 0)
+      ? Math.max(0, Math.floor(battle.solo.mirrorBarrierHp || 0))
+      : 0;
+    const hpTxt = mirrorBar > 0 ? `${pl.hp} / ${pl.maxHp} · 🪞${mirrorBar}` : `${pl.hp} / ${pl.maxHp}`;
     if (hpTextEl && cache.hpTxt !== hpTxt) {
       hpTextEl.textContent = hpTxt;
       cache.hpTxt = hpTxt;
@@ -741,6 +744,7 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   solo.mirrorShieldHp = (solo.bossPhase.enabled && solo.bossPhase.activePhase === 'mirror_stance')
     ? 1
     : (rollBossMirrorShield(nextFloorCfg, false) ? 1 : 0);
+  solo.mirrorBarrierHp = 0;
   solo.superOverload = 0;
   solo.superTier = nextSuperTier;
   const specId = nextFloorCfg.specialtyId || null;

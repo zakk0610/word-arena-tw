@@ -36,6 +36,8 @@ import {
   calcBloodPactX,
   calcBloodPactCost,
   calcBloodPactRecoil,
+  calcHealMirrorShieldGain,
+  absorbMirrorBarrierDmg,
   ENDLESS_CLONE_CHANCE,
   rollEndlessCloneFloor,
   initCloneState,
@@ -437,6 +439,7 @@ function withBattleHarness(opts, fn) {
       awaitingBlessing: false,
       phantomShield: !!floorCfg.phantomShield,
       mirrorShieldHp: 0,
+      mirrorBarrierHp: 0,
       mirrorJustBroke: false,
       superOverload: 0,
       superTier: getEndlessSuperTier(floorNum),
@@ -1354,7 +1357,7 @@ test('CL3 #6 blood_pact: dynamic X from floor HP/DEF/ATK, fixed entryHp/X cost, 
   assert.equal(generateEndlessFloor(5, { specialtyRoll: 0 }).specialtyId, null);
   assert.equal(generateEndlessFloor(10, { specialtyRoll: 0 }).specialtyId, null);
   assert.equal(generateEndlessFloor(4, { specialtyRoll: 0 }).specialtyId, null);
-  assert.equal(ENDLESS_SPECIALTIES.length, 7);
+  assert.equal(ENDLESS_SPECIALTIES.length, 8);
 
   withBattleHarness({ playMode: 'endless', floor: 8, specialtyId: 'blood_pact' }, ({ battle, p1, p2, advance }) => {
     assert.equal(battle.solo.specialtyId, 'blood_pact');
@@ -1732,6 +1735,165 @@ test('Perf regression: normal-hit stage shake throttles within 150ms while Super
     assert.equal(stage.classList.contains('shake-heavy'), true, 'Super hit must bypass 150ms shake throttle');
   });
 });
+
+test('heal_mirror specialty: Heal Super grants enemy 2x Mirror Barrier (capped at 3*maxHp), reflects Attack Super safely, pre-DEF normal chipping + overflow, 20ms fast-[Q] race & floor reset', () => {
+  // Pure math checks
+  assert.equal(calcHealMirrorShieldGain(350), 700);
+  assert.equal(calcHealMirrorShieldGain(350, 500), 500);
+  assert.equal(calcHealMirrorShieldGain(0), 0);
+  assert.equal(calcHealMirrorShieldGain(-50), 0);
+
+  assert.deepEqual(absorbMirrorBarrierDmg(700, 200), { absorbed: 200, overflow: 0, remaining: 500, shattered: false });
+  assert.deepEqual(absorbMirrorBarrierDmg(200, 200), { absorbed: 200, overflow: 0, remaining: 0, shattered: true });
+  assert.deepEqual(absorbMirrorBarrierDmg(150, 260), { absorbed: 150, overflow: 110, remaining: 0, shattered: true });
+  assert.deepEqual(absorbMirrorBarrierDmg(0, 100), { absorbed: 0, overflow: 100, remaining: 0, shattered: false });
+
+  // Never rolls below minFloor 7 or on Boss floors
+  const f6 = generateEndlessFloor(6, { specialtyRoll: 0, cloneRoll: 0.99 });
+  assert.notEqual(f6.specialtyId, 'heal_mirror');
+  const f10 = generateEndlessFloor(10, { specialtyRoll: 0 });
+  assert.equal(f10.specialtyId, null);
+
+  withBattleHarness({ playMode: 'endless', floor: 8, specialtyId: 'heal_mirror', p2Hp: 2000 }, ({ battle, p1, p2, el, advance }) => {
+    const origRandom = Math.random;
+    Math.random = () => 0.5; // non-crit heal (1.0x mag)
+    try {
+      assert.equal(battle.solo.specialtyId, 'heal_mirror');
+      assert.equal(battle.solo.mirrorBarrierHp, 0);
+      battle.solo.phantomShield = false;
+
+      // 1) Passive revenge-heal (isReview: true -> +80 HP) must actually heal P1 AND NOT trigger heal_mirror
+      p1.hp = 1200;
+      p1.currentQ = { word: TEST_WORDS[0], choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false, isReview: true };
+      handleAnswer(1, 0, null);
+      advance(400);
+      assert.ok(p1.hp > 1200, 'isReview correct answer must actually trigger passive revenge heal');
+      assert.equal(battle.solo.mirrorBarrierHp, 0, 'Passive revenge heal must not grant enemy Mirror Barrier');
+
+      // 2) Casting Heal Super grants enemy 2x healAmt Mirror Barrier (even when P1 is at full HP!)
+      const expectedHeal = p1.stats.mag;
+      const expectedGain = expectedHeal * 2;
+      p1.hp = p1.maxHp;
+      p1.energy = 3;
+      assert.equal(triggerSuperMove(1, 'heal'), true);
+      advance(800);
+      assert.equal(battle.solo.mirrorBarrierHp, expectedGain, `Heal Super must grant enemy exactly 2x healAmt (${expectedGain}) Mirror Barrier`);
+      assert.ok(el('hp-text-p2').textContent.includes(`🪞${expectedGain}`), 'P2 HP HUD text must show active Mirror Barrier readout');
+      advance(700); // finish heal super freeze
+
+      // 3) Attack Super while Mirror Barrier > 0 reflects half of P1 current HP and keeps Mirror Barrier intact
+      p1.hp = 1600;
+      p1.energy = 3;
+      const p2HpBeforeSuper = p2.hp;
+      assert.equal(triggerSuperMove(1, 'attack'), true);
+      advance(1650);
+      assert.equal(p1.hp, 800, 'Attack Super into Mirror Barrier must reflect half of P1 current HP');
+      assert.equal(p2.hp, p2HpBeforeSuper, 'Reflected Attack Super must deal 0 HP damage to enemy');
+      assert.equal(battle.solo.mirrorBarrierHp, expectedGain, 'Reflected Attack Super must leave Mirror Barrier intact');
+
+      // 3b) 1-HP Attack Super into Mirror Barrier stays non-lethal (1 HP) and preserves 1-HP clutch shield
+      p1.hp = 1;
+      p1.shield = true;
+      p1.energy = 3;
+      assert.equal(triggerSuperMove(1, 'attack'), true);
+      advance(1650);
+      assert.equal(p1.hp, 1, 'Mirror Barrier reflect must remain non-lethal at 1 HP');
+      assert.equal(p1.shield, true, 'Mirror Barrier reflect must never consume 1-HP clutch shield');
+
+      // 3c) Invuln-window Attack Super into Mirror Barrier blocks recoil, keeps barrier intact & does NOT emit shatter shockring
+      vfxEffects.length = 0;
+      p1.hp = 1000;
+      p1.invulnUntil = performance.now() + 2500;
+      p1.energy = 3;
+      assert.equal(triggerSuperMove(1, 'attack'), true);
+      advance(1650);
+      assert.equal(p1.hp, 1000, 'Invuln window must block Mirror Barrier recoil');
+      assert.equal(battle.solo.mirrorBarrierHp, expectedGain, 'Invuln-blocked Super must leave Mirror Barrier intact');
+      assert.equal(
+        vfxEffects.some(e => e.type === 'shockring' && e.color === '#7dd3fc'),
+        false,
+        'Invuln-blocked Super against intact Mirror Barrier must not emit shatter shockring'
+      );
+      p1.invulnUntil = 0;
+
+      // 4) Normal attack chips Mirror Barrier BEFORE enemy DEF (so high DEF never stretches break count)
+      p2.stats = { ...p2.stats, def: 50 };
+      const p2HpBeforeChip = p2.hp;
+      applyDamage(p2, 200, false, 1, '');
+      assert.equal(p2.hp, p2HpBeforeChip, 'Normal attack absorbed by Mirror Barrier must leave P2 HP unchanged');
+      assert.equal(battle.solo.mirrorBarrierHp, expectedGain - 200, 'Normal attack must chip pre-DEF full 200 off Mirror Barrier even with 50% enemy DEF');
+
+      // 4b) Overflow after shattering Mirror Barrier still respects enemy DEF (50% of 160 overflow = 80 HP)
+      battle.solo.mirrorBarrierHp = 100;
+      const p2HpBeforeOverflow = p2.hp;
+      applyDamage(p2, 260, false, 1, '');
+      assert.equal(battle.solo.mirrorBarrierHp, 0);
+      assert.equal(p2.hp, p2HpBeforeOverflow - 80, 'Overflow damage after shattering barrier must apply enemy 50% DEF (160 -> 80)');
+
+      // 5) Shattering normal attack via handleAnswer carries overflow damage into P2 HP and clears HUD readout
+      battle.solo.mirrorBarrierHp = 50;
+      p2.stats = { ...p2.stats, def: 0 };
+      const p2HpBeforeBreak = p2.hp;
+      p1.currentQ = { word: TEST_WORDS[1], choices: ['香蕉', '蘋果', '貓', '狗'], correctIdx: 0, answered: false };
+      handleAnswer(1, 0, null);
+      advance(400);
+      assert.equal(battle.solo.mirrorBarrierHp, 0, 'Shattering hit must reduce Mirror Barrier to 0');
+      assert.ok(p2.hp < p2HpBeforeBreak, 'Overflow damage after shattering Mirror Barrier must hit P2 HP');
+      assert.equal(el('hp-text-p2').textContent.includes('🪞'), false, 'Shattered Mirror Barrier must clear HUD readout');
+
+      // 5b) Regression: 20ms fast-[Q] after answering against tiny residual Mirror Barrier must NOT ghost-reflect once in-flight normal hit shatters barrier
+      battle.solo.mirrorBarrierHp = 40;
+      p1.hp = 1600;
+      p1.energy = 2; // answering brings energy to 3 synchronously, while normal hit lands at ~65ms
+      p2.hp = 2000;
+      p1.currentQ = { word: TEST_WORDS[2], choices: ['貓', '蘋果', '香蕉', '狗'], correctIdx: 0, answered: false };
+      handleAnswer(1, 0, null);
+      advance(20);
+      assert.equal(battle.solo.mirrorBarrierHp, 40, 'In-flight normal hit has not landed yet at t=20ms');
+      assert.equal(triggerSuperMove(1, 'attack'), true, 'Fast [Q] at t=20ms should cast Super');
+      advance(1700);
+      assert.equal(battle.solo.mirrorBarrierHp, 0, 'In-flight normal hit must shatter residual Mirror Barrier');
+      assert.equal(p1.hp, 1600, 'Fast [Q] after in-flight shatter must NOT suffer ghost Mirror Barrier reflection');
+      assert.ok(p2.hp < 1800, 'Attack Super must deal full damage after in-flight normal hit shattered barrier');
+
+      // 6) Heal Crit (1.5x) grants 2x crit heal & repeat Heal Super stacks additively up to strict 3 * opp.maxHp cap
+      Math.random = () => 0.01; // force 10% Heal Crit (1.5x mag)
+      const critHeal = Math.round(p1.stats.mag * 1.5);
+      p1.hp = 1000;
+      p1.energy = 3;
+      assert.equal(triggerSuperMove(1, 'heal'), true);
+      advance(1500);
+      assert.equal(battle.solo.mirrorBarrierHp, critHeal * 2, 'First Heal Crit must grant 2x crit heal amount');
+
+      // Second Heal Crit stacks additively
+      p1.energy = 3;
+      assert.equal(triggerSuperMove(1, 'heal'), true);
+      advance(1500);
+      assert.equal(battle.solo.mirrorBarrierHp, Math.min(p2.maxHp * 3, critHeal * 4), 'Repeat Heal Super must stack additively');
+
+      // Strict 3 * opp.maxHp cap holds even when a single 2 * healAmt exceeds 3 * opp.maxHp
+      battle.solo.mirrorBarrierHp = 0;
+      const origMaxHp = p2.maxHp;
+      p2.maxHp = 200; // cap = 600, whereas critHeal * 2 > 600
+      p2.hp = 200;
+      p1.energy = 3;
+      assert.equal(triggerSuperMove(1, 'heal'), true);
+      advance(1500);
+      assert.equal(battle.solo.mirrorBarrierHp, 600, 'Single oversized Heal Super must strictly obey 3 * opp.maxHp cap');
+      p2.maxHp = origMaxHp;
+
+      // 7) Floor transition cleanly resets mirrorBarrierHp to 0
+      p2.hp = 0;
+      advanceSoloStage();
+      advance(1500);
+      assert.equal(battle.solo.mirrorBarrierHp, 0, 'Advancing to the next Endless floor must reset mirrorBarrierHp to 0');
+    } finally {
+      Math.random = origRandom;
+    }
+  });
+});
+
+
 
 
 

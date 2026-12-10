@@ -1015,6 +1015,67 @@ export function spawnMirrorShatterVfx(side) {
   enforceVfxCaps();
 }
 
+export function spawnMirrorBarrierGainVfx(fromSide, toSide) {
+  const start = getFighterAnchor(fromSide);
+  const end = getFighterAnchor(toSide);
+  const shieldX = end.x + (toSide === 2 ? -52 : 52);
+  vfxEffects.push({
+    type: 'helixBeam',
+    x1: start.x, y1: start.y - 8,
+    x2: shieldX, y2: end.y - 8,
+    color: '#34d399',
+    accent: '#38bdf8',
+    width: 9,
+    life: 1.0,
+    decay: 0.034
+  });
+  vfxEffects.push({
+    type: 'shockring',
+    x: shieldX, y: end.y - 8,
+    maxR: 86,
+    lineW: 7,
+    color: '#38bdf8',
+    life: 1.0,
+    decay: 0.04
+  });
+  for (let i = 0; i < 20; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const spd = 2.2 + Math.random() * 4.4;
+    vfxParticles.push({
+      x: shieldX + (Math.random() - 0.5) * 18,
+      y: end.y - 8 + (Math.random() - 0.5) * 34,
+      vx: Math.cos(a) * spd,
+      vy: Math.sin(a) * spd,
+      r: 3.2 + Math.random() * 3.6,
+      color: i % 2 === 0 ? '#34d399' : '#38bdf8',
+      shape: 'diamond',
+      gravity: 0.06,
+      life: 0.9
+    });
+  }
+  enforceVfxCaps();
+}
+
+export function spawnMirrorBarrierChipVfx(side) {
+  const pt = getFighterAnchor(side);
+  const shieldX = pt.x + (side === 2 ? -52 : 52);
+  for (let k = 0; k < 8; k++) {
+    const a = Math.random() * Math.PI * 2;
+    vfxParticles.push({
+      x: shieldX + (Math.random() - 0.5) * 16,
+      y: pt.y - 6 + (Math.random() - 0.5) * 32,
+      vx: Math.cos(a) * (2.2 + Math.random() * 2.4),
+      vy: Math.sin(a) * (2.2 + Math.random() * 2.4) - 0.8,
+      r: 3 + Math.random() * 2.2,
+      color: k % 2 === 0 ? '#38bdf8' : '#e0f2fe',
+      shape: 'diamond',
+      gravity: 0.14,
+      life: 0.58
+    });
+  }
+  enforceVfxCaps();
+}
+
 export function spawnDarkAbsorbVfx(side) {
   const pt = getFighterAnchor(side);
   vfxEffects.push({
@@ -1303,7 +1364,10 @@ export function startVfxLoop() {
       }
     }
 
-    const hasPersistentMirror = !!(b && !b.ended && b.solo?.isEndless && (b.solo.mirrorShieldHp || 0) > 0 && b.players?.[2]?.hp > 0);
+    const mirrorBarHp = (b && !b.ended && b.solo?.isEndless && !b.solo.isDrill && b.players?.[2]?.hp > 0)
+      ? Math.max(0, Math.floor(b.solo.mirrorBarrierHp || 0))
+      : 0;
+    const hasPersistentMirror = !!(b && !b.ended && b.solo?.isEndless && ((b.solo.mirrorShieldHp || 0) > 0 || mirrorBarHp > 0) && b.players?.[2]?.hp > 0);
     const activeBossPhase = (b && !b.ended && b.solo?.isEndless && b.solo.bossPhase?.enabled && b.players?.[2]?.hp > 0)
       ? b.solo.bossPhase.activePhase
       : null;
@@ -1316,6 +1380,7 @@ export function startVfxLoop() {
         activeSpec === 'blood_pact'
         || activeSpec === 'evade_reflect'
         || activeSpec === 'wind_resonance'
+        || activeSpec === 'heal_mirror'
         || activeSpec === 'energy_siphon'
         || activeSpec === 'mist_veil'
         || (activeSpec === 'combo_armor' && (b.solo.armorPlates || 0) > 0)
@@ -1512,6 +1577,36 @@ export function startVfxLoop() {
           ctx.strokeStyle = '#38bdf8';
           ctx.stroke();
         }
+      } else if (activeSpec === 'heal_mirror') {
+        // 4 alternating emerald-cyan crystalline shards with dark contrast outline (distinct from 3-plate combo_armor, zero shadowBlur)
+        const rot = ts * 0.0034;
+        for (let hi = 0; hi < 4; hi++) {
+          const a = rot + (hi / 4) * Math.PI * 2;
+          const hx = p2Pt.x + Math.cos(a) * 52;
+          const hy = p2Pt.y - 10 + Math.sin(a) * 26;
+          ctx.beginPath();
+          ctx.moveTo(hx, hy - 11);
+          ctx.lineTo(hx + 7, hy);
+          ctx.lineTo(hx, hy + 11);
+          ctx.lineTo(hx - 7, hy);
+          ctx.closePath();
+          ctx.lineWidth = 3.6;
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
+          ctx.stroke();
+          ctx.fillStyle = hi % 2 === 0 ? 'rgba(52, 211, 153, 0.85)' : 'rgba(56, 189, 248, 0.85)';
+          ctx.fill();
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = '#e0f2fe';
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(p2Pt.x, p2Pt.y - 10, 44 + pulse * 4, rot, rot + Math.PI * 1.15);
+        ctx.lineWidth = 3.6;
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+        ctx.stroke();
+        ctx.lineWidth = 2.0;
+        ctx.strokeStyle = `rgba(52, 211, 153, ${(0.58 + pulse * 0.24).toFixed(2)})`;
+        ctx.stroke();
       } else if (activeSpec === 'mist_veil') {
         // Subtle pale-blue floating mist band around P2 feet
         const drift = Math.sin(ts * 0.003) * 8;
@@ -1583,7 +1678,7 @@ export function startVfxLoop() {
       ctx.restore();
     }
 
-    // 0.5 Persistent Boss Mirror Shield in front of P2 (zero shadowBlur)
+    // 0.5 Persistent Boss / Heal-Mirror Shield in front of P2 (zero shadowBlur; numeric HP shown once in #hp-text-p2)
     if (hasPersistentMirror) {
       const p2Pt = getFighterAnchor(2);
       const sx = p2Pt.x - 52;

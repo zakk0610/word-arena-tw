@@ -362,7 +362,12 @@ try {
           if (!snap.stageClasses.includes('endless-deep-1')) {
             throw new Error(`F6 should apply .endless-deep-1 to #arena-stage, got: ${snap.stageClasses.join(' ')}`);
           }
-          if (snap.mutClasses.length !== 1 || snap.mutClasses[0] === 'mut-void' || snap.mutFxCount !== 1) {
+          const isF6Clone = snap.f2Classes.includes('clone-active');
+          if (isF6Clone) {
+            if (snap.mutClasses.length !== 0 || snap.mutFxCount !== 0) {
+              throw new Error(`F6 shadow-clone must suppress .mut-* & .mutation-fx, got ${JSON.stringify(snap)}`);
+            }
+          } else if (snap.mutClasses.length !== 1 || snap.mutClasses[0] === 'mut-void' || snap.mutFxCount !== 1) {
             throw new Error(`F6 should have mutated non-boss + .mutation-fx, got ${JSON.stringify(snap)}`);
           }
           reachedF6 = true;

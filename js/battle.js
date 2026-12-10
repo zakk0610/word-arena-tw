@@ -263,6 +263,7 @@ function createBattleState(setup, wb1, wb2, soloOpts = null) {
       awaitingBlessing: false,
       phantomShield: !!floor1.phantomShield,
       mirrorShieldHp: 0,
+      mirrorBarrierHp: 0,
       mirrorJustBroke: false,
       superOverload: 0,
       superTier: getEndlessSuperTier(floor1.floor || 1),
