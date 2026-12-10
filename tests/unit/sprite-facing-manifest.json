@@ -408,12 +408,12 @@
   },
   "assets/shonen/nova_ko_f.webp": {
     "facing": "right",
-    "sha256": "266a74a3250f23dd",
+    "sha256": "5adb0643e2561499",
     "pairSymmetry": "aligned"
   },
   "assets/shonen/nova_ko_m.webp": {
     "facing": "right",
-    "sha256": "cfa0bb90a0bf340c",
+    "sha256": "53d25dbcfc544e14",
     "pairSymmetry": "aligned"
   },
   "assets/shonen/nova_m.webp": {
@@ -543,7 +543,7 @@
   },
   "assets/shonen/volt_ko_m.webp": {
     "facing": "right",
-    "sha256": "51ab80c1c1140441",
+    "sha256": "8be7719cd38980b6",
     "pairSymmetry": "aligned"
   },
   "assets/shonen/volt_m.webp": {

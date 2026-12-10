@@ -257,10 +257,13 @@ test('sprite pixels: all 104 sprites match canonical WebP dimensions and alpha t
   }
 });
 
-test('sprite pixels: M/F horizontal silhouette symmetry across all 34 Shonen & Cyber pairs (1P vs 2P mirror opposites)', () => {
+test('sprite pixels: M/F horizontal silhouette symmetry across Shonen & Cyber pairs (1P vs 2P mirror opposites)', () => {
   const pairs = [];
   for (const h of ['blaze', 'frost', 'volt', 'sylvia', 'titan', 'nova']) {
     for (const st of ['', '_dmg', '_ko']) {
+      // Shonen volt_ko M/F sit front-splayed with asymmetric detached top-right puff vs top-left ponytail;
+      // their right-facing polarity is locked explicitly by the Shonen KO canonical template test below.
+      if (h === 'volt' && st === '_ko') continue;
       pairs.push([`assets/shonen/${h}${st}_m.webp`, `assets/shonen/${h}${st}_f.webp`]);
     }
   }
@@ -294,6 +297,35 @@ test('sprite pixels: M/F horizontal silhouette symmetry across all 34 Shonen & C
   const mirroredSame = silhouetteIoU(frostM, toAlignedSilhouette(brokenFrostF, true));
   const mirroredFixed = silhouetteIoU(frostM, toAlignedSilhouette(brokenFrostF, false));
   assert.ok(mirroredFixed > mirroredSame, 'symmetry detector positive control must flag a mirrored sprite');
+});
+
+test('sprite pixels: all 12 Shonen humanoid KO sprites match canonical right-facing sitting orientation (prevents 2P facing flip on defeat)', () => {
+  const canonicalRightKo = toAlignedSilhouette(getDecodedAlpha('assets/shonen/frost_ko_f.webp'), false);
+  const violations = [];
+  for (const h of ['blaze', 'frost', 'volt', 'sylvia', 'titan', 'nova']) {
+    for (const g of ['m', 'f']) {
+      const rel = `assets/shonen/${h}_ko_${g}.webp`;
+      const dec = getDecodedAlpha(rel);
+      const same = silhouetteIoU(canonicalRightKo, toAlignedSilhouette(dec, false));
+      const flipped = silhouetteIoU(canonicalRightKo, toAlignedSilhouette(dec, true));
+      if (flipped >= same) {
+        violations.push(`${rel} faces LEFT instead of RIGHT (same=${same.toFixed(3)}, flipped=${flipped.toFixed(3)})`);
+      }
+    }
+  }
+  assert.deepEqual(
+    violations,
+    [],
+    `Left-facing Shonen KO sprites cause 2P to flip right upon defeat:\n  - ${violations.join('\n  - ')}`
+  );
+
+  // Positive control: prove mirroring any of the 3 previously inverted KO sprites immediately fails the check
+  for (const rel of ['assets/shonen/nova_ko_m.webp', 'assets/shonen/nova_ko_f.webp', 'assets/shonen/volt_ko_m.webp']) {
+    const dec = getDecodedAlpha(rel);
+    const same = silhouetteIoU(canonicalRightKo, toAlignedSilhouette(dec, false));
+    const flipped = silhouetteIoU(canonicalRightKo, toAlignedSilhouette(dec, true));
+    assert.ok(same > flipped, `positive control failed for ${rel}`);
+  }
 });
 
 test('sprite pixels: Stand -> DMG continuity (zero vertical feet jump & Shonen right-facing orientation lock)', () => {
