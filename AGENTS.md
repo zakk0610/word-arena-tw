@@ -18,7 +18,10 @@
    ```bash
    npm run presubmit && npm run docs:guard && npm run test:guard
    ```
-   - 凡命中專員範圍的檔案，須實際召喚對應 subagent 審核通過後，於 commit message 附上 `Sign-off: <role> (PASS)`（未實際跑過嚴禁偽造）；例行唯讀審核（如 `professional-copy-reader`、`research`）可使用 `flash` 模型節省 token。
+   - 凡命中專員範圍的檔案，須實際召喚對應 subagent 審核通過後，於 commit message 附上 `Sign-off: <role> (PASS)`（未實際跑過嚴禁偽造），並**依工作性質分級選用模型與精準送審**：
+     - **`flash`（規則核對／純檢索）**：`professional-copy-reader`（文案去贅字、字數與禁用詞核對）與 `research`（檔案／呼叫點盤點）一律指定 `Model: "flash"`。
+     - **`inherit`（跨模組推理／實機診斷）**：`web-perf-expert`（CDP 效能、跨視窗排版流與緩衝區實測）、`game-studio-subagents`（玩法取捨、數值與狀態機時序邊界）、`art-specialist`（像素與構圖驗收）維持 `Model: "inherit"`，不降級為 `flash`。
+     - **送審前自檢＋聚焦 `git diff`（減少高階專員來回輪數）**：送審前主代理須先自檢特效／粒子上限與窄螢幕（如 `390×844`）排版同寬不重疊，且 Prompt 僅聚焦本次 `git diff` 相關檔案與行號，避免專員通讀無關大檔或多輪返工。
    - **抓到 Bug 必補 Unit Test（Gate 5）**：凡修改任一執行期領域（`state`、`distractors`、`wordbanks`、`battle`、`css`、`ui-app`、`presubmit`）或修復任何 Bug（含自測、subagent 審核與使用者回報），須於同一個 commit 補齊對應且具實質斷言的 `tests/unit/*.test.mjs`；`Tests-Checked: <scope> (<至少6字具體理由>)` 僅限純視覺／註解微調等無行為變更之例外，Bug 修復嚴禁跳過。
 2. **單元測試（零依賴，約 1 秒，絕不跳過；日常可用 `npm run test:unit:dot` 精簡輸出）**：
    ```bash

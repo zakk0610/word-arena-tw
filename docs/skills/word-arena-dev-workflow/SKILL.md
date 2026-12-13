@@ -25,7 +25,7 @@ description: Word Arena TW solo-dev Git workflow, push-approval gate, mandatory 
 > - `node --check` 只能抓單檔語法錯誤，抓不到跨模組漏 import／export 導致的執行期 `ReferenceError`，因此必跑 ESLint 與測試。
 
 1. **五道 Presubmit 閘門＋文件／測試守門**：`npm run presubmit && npm run docs:guard && npm run test:guard`（靜態文本快篩、Skill 專員背書、連動文件與 **Gate 3B 累計防漏**、全專案文件一致性與**回歸單元測試**）：
-   - 命中專員範圍須實際跑過對應 subagent 審核，並附上 `Sign-off: <role> (PASS)`；例行唯讀審核（如 `professional-copy-reader`、`research`）可使用 `flash` 模型節省 token。
+   - 命中專員範圍須實際跑過對應 subagent 審核並附上 `Sign-off: <role> (PASS)`，且**依工作性質分流模型**：規則核對／檢索型（`professional-copy-reader`、`research`）一律用 `Model: "flash"`；跨模組狀態推理與實機診斷型（`web-perf-expert`、`game-studio-subagents`、`art-specialist`）維持 `Model: "inherit"`（送審前先自檢特效上限與 `390×844` 窄螢幕排版不重疊，並在 Prompt 聚焦本次 `git diff` 區段以單輪過關、避免多輪重測燒 token）。
    - 凡修改執行期領域（`state`、`distractors`、`wordbanks`、`battle`、`css`、`ui-app`、`presubmit`）或修復任何 Bug，皆須於同 commit 補齊對應且具實質斷言的 `tests/unit/*.test.mjs`；`Tests-Checked: <scope> (<至少6字具體理由>)` 僅限純視覺／註解微調等無行為變更之例外，Bug 修復嚴禁跳過。
 2. **Lint（抓 ES Module 缺漏 import/export）**：`npm run lint`（須為 0 errors）
 3. **單元測試**：`npm run test:unit:dot`（或完整 TAP 輸出 `npm run test:unit`，含題庫／數學／時鐘、干擾項／拼字填空、`state.js` 遷移／`sanitizePolicy`、對戰行為回歸、CSS 不變量、零依賴純 JS WebP 像素對稱／Stand→DMG 接地連續性與對戰設定頁朝向測試 `sprites-facing.test.mjs` / `setup-facing.test.mjs`，以及 `presubmit-gate` 測試）
