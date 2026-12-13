@@ -432,7 +432,7 @@ yellow|黃色;yes|是;yesterday|昨天;yet|尚未*;you|你；你們;young|年輕
 `)
   },
 
-  // ─── 👟 耐吉（38 字）───
+  // ─── 👟 耐吉（60 字）───
   {
     id: 'wb-naiji',
     name: '耐吉',
@@ -477,7 +477,29 @@ yellow|黃色;yes|是;yesterday|昨天;yet|尚未*;you|你；你們;young|年輕
       { en: 'spoke', zh: '說', star: false },
       { en: 'enormous', zh: '巨大的', star: true },
       { en: 'a pile of', zh: '一堆', star: false },
-      { en: 'laughed', zh: '笑', star: true }
+      { en: 'laughed', zh: '笑', star: true },
+      { en: 'thought', zh: '想法', star: false },
+      { en: 'expeditions', zh: '考察', star: true },
+      { en: 'record', zh: '記錄', star: false },
+      { en: 'location', zh: '地點', star: true },
+      { en: 'height', zh: '高度', star: true },
+      { en: 'top of', zh: '最高的', star: false },
+      { en: 'explorer', zh: '探險家', star: true },
+      { en: 'large', zh: '大的', star: false },
+      { en: 'include', zh: '包含', star: true },
+      { en: 'porter', zh: '搬運工', star: true },
+      { en: 'guide', zh: '領隊', star: false },
+      { en: 'part of', zh: '一部分', star: false },
+      { en: 'equipment', zh: '裝備', star: true },
+      { en: 'enough', zh: '足夠的', star: true },
+      { en: 'oxygen', zh: '氧氣', star: true },
+      { en: 'continue', zh: '繼續', star: true },
+      { en: 'climbers', zh: '登山者；爬山的', star: true },
+      { en: 'give up', zh: '放棄', star: false },
+      { en: 'summit', zh: '頂峰', star: true },
+      { en: 'tent', zh: '帳篷', star: false },
+      { en: 'near', zh: '靠近', star: false },
+      { en: 'slept', zh: '睡覺', star: false }
     ]
   },
 

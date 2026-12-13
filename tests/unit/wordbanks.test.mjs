@@ -91,14 +91,18 @@ test('American Family and Friends 3 (2nd Ed) banks: 5 groups, US spelling, disti
   }
 });
 
-test('耐吉 built-in bank: 38 words, distinct zh, corrected spellings', () => {
+test('耐吉 built-in bank: 60 words, distinct zh, corrected spellings', () => {
   const wb = DEFAULT_WORDBANKS.find(w => w.id === 'wb-naiji');
   assert.ok(wb, 'missing wb-naiji');
   assert.equal(wb.name, '耐吉');
   assert.equal(wb.builtin, true);
-  assert.equal(wb.words.length, 38);
-  assert.equal(new Set(wb.words.map(w => w.zh)).size, 38);
-  for (const expected of ['sauce', 'January', 'February', 'pilgrim', 'arrive', 'instead of', 'disappeared', 'a pile of', 'laughed']) {
+  assert.equal(wb.words.length, 60);
+  assert.equal(new Set(wb.words.map(w => w.zh)).size, 60);
+  for (const expected of [
+    'sauce', 'January', 'February', 'pilgrim', 'arrive', 'instead of', 'disappeared', 'a pile of', 'laughed',
+    'thought', 'expeditions', 'record', 'location', 'height', 'top of', 'explorer', 'porter',
+    'equipment', 'oxygen', 'climbers', 'give up', 'summit', 'tent', 'slept'
+  ]) {
     assert.ok(wb.words.some(w => w.en === expected), `missing ${expected}`);
   }
 });

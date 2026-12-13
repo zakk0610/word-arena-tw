@@ -171,3 +171,4 @@
 - **數學題庫拆分**：「10 以內加減法」改為純減法「➖ 10 以內減法」（`sub10`）；「20 以內加減法」拆成「➕ 20 以內加法」（`add20`）與「➖ 20 以內減法」（`sub20`，新增 `wb-math-sub20`）；舊存檔的 `k10` 模式會退回純減法，既有題庫 id 不變，不需遷移。
 - **新增 *Family & Friends 3*（第 2 版）5 組題庫**：依官方字彙表整理為 U1–3、U4–6、U7–9、U10–12、U13–15 共 244 字，一律改為美式用字（如 `fall`、`movie theater`、`pants`、`flashlight`、`sunscreen`），歸入「進階英文」標籤。
 - **回歸測試**：`tests/unit/wordbanks.test.mjs` 新增拆分後各模式只出單一運算子、答案範圍、注音 37 符號全覆蓋、F&F3 美式用字與中文釋義不重複等斷言；`distractors.test.mjs` 與 `cloze.test.mjs` 的題庫數量與效能預算隨字庫（1,631 個不重複字）同步調整。
+- **擴充「耐吉」題庫（`wb-naiji`，38 → 60 字）**：新增 22 個登山探險主題單字（`thought`、`expeditions`、`record`、`location`、`height`、`top of`、`explorer`、`large`、`include`、`porter`、`guide`、`part of`、`equipment`、`enough`、`oxygen`、`continue`、`climbers`、`give up`、`summit`、`tent`、`near`、`slept`），並同步更新教案字數統計（2,043 筆條目／1,644 不重複字）與 `wordbanks.test.mjs`、`distractors.test.mjs` 回歸測試。
