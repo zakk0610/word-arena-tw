@@ -1483,15 +1483,45 @@ test('CL3 #7 & #8: evade_reflect, combo_armor, undying_core, energy_siphon, wind
     assert.equal(battle.solo.stageAdvancing, true);
   });
 
-  // 4) energy_siphon: hoarding full energy >2 answers siphons 1 energy & builds enemy charge
+  // 4) energy_siphon: hoarding full energy >=2 answers siphons 1 energy, every 2nd normal answer charges +1, 3 charges trigger 1.15x blast, Super discharges 1 charge
   withBattleHarness({ playMode: 'endless', floor: 11, specialtyId: 'energy_siphon' }, ({ battle, p1, advance }) => {
     p1.energy = 3;
-    battle.solo.fullEnergyStall = 2;
+    battle.solo.fullEnergyStall = 1;
     p1.currentQ = { word: TEST_WORDS[0], choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
     handleAnswer(1, 0, null);
     advance(400);
-    assert.equal(p1.energy, 2, 'Hoarding full energy >2 answers must siphon 1 energy');
+    assert.equal(p1.energy, 2, 'Hoarding full energy >=2 answers must siphon 1 energy');
     assert.equal(battle.solo.siphonCharge, 1);
+
+    // Passive charge on every 2nd normal answer (without hoarding)
+    p1.energy = 0;
+    battle.solo.siphonTick = 0;
+    p1.currentQ = { word: TEST_WORDS[1], choices: ['香蕉', '蘋果', '貓', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    advance(400);
+    assert.equal(battle.solo.siphonCharge, 1, '1st normal answer should only tick siphonTick');
+    assert.equal(battle.solo.siphonTick, 1);
+
+    p1.currentQ = { word: TEST_WORDS[2], choices: ['貓', '香蕉', '蘋果', '狗'], correctIdx: 0, answered: false };
+    handleAnswer(1, 0, null);
+    advance(400);
+    assert.equal(battle.solo.siphonCharge, 2, '2nd normal answer must charge siphonCharge to 2');
+
+    // Super move discharges 1 siphonCharge as counterplay
+    p1.energy = 3;
+    triggerSuperMove(1, 'atk');
+    advance(1700);
+    assert.equal(battle.solo.siphonCharge, 1, 'Casting Super must discharge 1 siphonCharge');
+
+    // Wrong answer charges siphon even at 0 player energy and triggers 1.15x blast at 3/3
+    p1.energy = 0;
+    battle.solo.siphonCharge = 2;
+    const hpBeforeBlast = p1.hp;
+    p1.currentQ = { word: TEST_WORDS[3], choices: ['狗', '香蕉', '貓', '蘋果'], correctIdx: 0, answered: false };
+    handleAnswer(1, 1, null);
+    advance(400);
+    assert.equal(battle.solo.siphonCharge, 0, 'Reaching 3/3 siphonCharge must reset after blast');
+    assert.ok(p1.hp < hpBeforeBlast, 'Reaching 3/3 siphonCharge must deal siphon blast damage');
   });
 
   // 5) wind_resonance: fast answer (<=2.5s) deals 2.0x vs slow 0.6x

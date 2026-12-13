@@ -831,7 +831,8 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   }
   solo.armorPlates = specId === 'combo_armor' ? 3 : 0;
   solo.undyingCoreIntact = specId === 'undying_core';
-  solo.siphonCharge = 0;
+  solo.siphonCharge = specId === 'energy_siphon' ? 1 : 0;
+  solo.siphonTick = 0;
   solo.fullEnergyStall = 0;
   solo.mistVeiled = false;
   $('options-p1')?.classList.remove('mist-veiled');

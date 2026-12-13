@@ -345,22 +345,33 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl, onImpactDo
   }
 
   let siphonTriggered = false;
+  let siphonPassiveCharge = false;
   let siphonBlast = false;
   if (specialtyId === 'energy_siphon') {
     if (wasFullEnergy) {
       solo.fullEnergyStall = (solo.fullEnergyStall || 0) + 1;
-      if (solo.fullEnergyStall > 2 && pl.energy > 0) {
+      if (solo.fullEnergyStall >= 2 && pl.energy > 0) {
         pl.energy = Math.max(0, pl.energy - 1);
         solo.fullEnergyStall = 0;
+        solo.siphonTick = 0;
         solo.siphonCharge = (solo.siphonCharge || 0) + 1;
         siphonTriggered = true;
-        if (solo.siphonCharge >= 3) {
-          solo.siphonCharge = 0;
-          siphonBlast = true;
-        }
       }
     } else {
       solo.fullEnergyStall = 0;
+      solo.siphonTick = (solo.siphonTick || 0) + 1;
+      if (solo.siphonTick >= 2) {
+        solo.siphonTick = 0;
+        solo.siphonCharge = (solo.siphonCharge || 0) + 1;
+        siphonPassiveCharge = true;
+      }
+    }
+    if ((solo.siphonCharge || 0) >= 3) {
+      solo.siphonCharge = 0;
+      siphonBlast = true;
+      if (!siphonTriggered && pl.energy > 0) {
+        pl.energy = Math.max(0, pl.energy - 1);
+      }
     }
   }
 
@@ -544,10 +555,14 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl, onImpactDo
         spawnFloatText(pl.side, `🩸 -${burnRecoil}`, '#fb7185', -18);
       }
     }
-    if (siphonTriggered && opp.hp > 0 && !ctx.battle.ended && !solo.stageAdvancing) {
-      spawnFloatText(pl.side, '🔋 吸能！', '#c084fc', -36);
+    if ((siphonTriggered || siphonPassiveCharge || siphonBlast) && opp.hp > 0 && !ctx.battle.ended && !solo.stageAdvancing) {
+      if (siphonTriggered) {
+        spawnFloatText(pl.side, '🔋 吸能！', '#c084fc', -36);
+      } else if (siphonPassiveCharge && !siphonBlast) {
+        spawnFloatText(opp.side, `🔋 噬能 ${solo.siphonCharge}/3`, '#c084fc', -36);
+      }
       if (siphonBlast) {
-        const blastDmg = Math.max(60, Math.round((stageCfg?.baseCounterDmg || 220) * 0.85));
+        const blastDmg = Math.max(100, Math.round((stageCfg?.baseCounterDmg || 220) * 1.15));
         applyDamage(pl, blastDmg, false, 1, '⚡ 噬能衝擊');
       }
     }
@@ -772,15 +787,18 @@ export function onWrongOrTimeout(pl, opp, word, q = null) {
         if (specId === 'combo_armor' && (solo.armorPlates || 0) < 3) {
           solo.armorPlates = 3;
           spawnFloatText(opp.side, '🛡️ 裝甲復原', '#facc15', -28);
-        } else if (specId === 'energy_siphon' && pl.energy > 0) {
-          pl.energy = Math.max(0, pl.energy - 1);
+        } else if (specId === 'energy_siphon') {
+          const drained = pl.energy > 0;
+          if (drained) pl.energy = Math.max(0, pl.energy - 1);
           solo.fullEnergyStall = 0;
+          solo.siphonTick = 0;
           solo.siphonCharge = (solo.siphonCharge || 0) + 1;
-          spawnFloatText(pl.side, '🔋 吸能！', '#c084fc', -36);
           if (solo.siphonCharge >= 3) {
             solo.siphonCharge = 0;
-            const blastDmg = Math.max(60, Math.round((stageCfg?.baseCounterDmg || 220) * 0.85));
+            const blastDmg = Math.max(100, Math.round((stageCfg?.baseCounterDmg || 220) * 1.15));
             applyDamage(pl, blastDmg, false, 1, '⚡ 噬能衝擊');
+          } else {
+            spawnFloatText(drained ? pl.side : opp.side, drained ? '🔋 吸能！' : `🔋 噬能 ${solo.siphonCharge}/3`, '#c084fc', -36);
           }
         }
       }
@@ -956,7 +974,13 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
     : getEndlessSuperTierMeta(0);
 
   pl.energy = 0;
-  if (solo) solo.fullEnergyStall = 0;
+  if (solo) {
+    solo.fullEnergyStall = 0;
+    solo.siphonTick = 0;
+    if (solo.specialtyId === 'energy_siphon' && (solo.siphonCharge || 0) > 0) {
+      solo.siphonCharge = Math.max(0, solo.siphonCharge - 1);
+    }
+  }
   const copy = STYLE_COPY[battle.artStyle === 'style2' ? 'style2' : 'style1'] || STYLE_COPY.style1;
   const banner = $('cutin-banner');
   const portraitEl = $('cutin-portrait');

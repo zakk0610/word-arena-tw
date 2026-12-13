@@ -1581,15 +1581,28 @@ export function startVfxLoop() {
         ctx.stroke();
       } else if (activeSpec === 'energy_siphon') {
         const filled = Math.max(0, Math.min(3, b.solo.siphonCharge || 0));
-        const baseX = p2Pt.x - 58;
-        const baseY = p2Pt.y - 34;
+        const baseX = p2Pt.x - 66;
+        const baseY = p2Pt.y - 38;
+        const danger = filled >= 2;
+        ctx.fillStyle = 'rgba(15, 10, 36, 0.78)';
+        ctx.fillRect(baseX - 4, baseY - 4, 23, 67);
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = danger ? `rgba(244, 114, 182, ${(0.55 + pulse * 0.45).toFixed(2)})` : 'rgba(192, 132, 252, 0.55)';
+        ctx.strokeRect(baseX - 4, baseY - 4, 23, 67);
         for (let si = 0; si < 3; si++) {
-          const sy = baseY + si * 18;
-          ctx.fillStyle = si < filled ? '#c084fc' : 'rgba(30, 27, 75, 0.72)';
-          ctx.fillRect(baseX, sy, 11, 13);
+          const sy = baseY + (2 - si) * 21;
+          const isLit = si < filled;
+          ctx.fillStyle = isLit ? (danger ? '#e879f9' : '#c084fc') : 'rgba(30, 27, 75, 0.85)';
+          ctx.fillRect(baseX, sy, 15, 17);
+          if (isLit) {
+            ctx.fillStyle = '#fae8ff';
+            ctx.fillRect(baseX + 4, sy + 4, 7, 9);
+          }
           ctx.lineWidth = 2;
-          ctx.strokeStyle = si < filled ? '#ffffff' : 'rgba(216, 180, 254, 0.9)';
-          ctx.strokeRect(baseX, sy, 11, 13);
+          ctx.strokeStyle = isLit
+            ? '#ffffff'
+            : (danger && si === 2 ? `rgba(244, 114, 182, ${(0.55 + pulse * 0.45).toFixed(2)})` : 'rgba(216, 180, 254, 0.85)');
+          ctx.strokeRect(baseX, sy, 15, 17);
         }
       } else if (activeSpec === 'wind_resonance') {
         const rot = ts * 0.008;
