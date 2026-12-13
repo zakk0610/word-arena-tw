@@ -147,7 +147,7 @@ test('buildClozeQuestion: zero-shadowing phonics accuracy, consonant-checked end
   assert.ok(positions.size >= 2, `expected teacher to vary blank positions, got ${[...positions].join(', ')}`);
 });
 
-test('buildClozeQuestion: performance budget (< 35ms for 1,700+ words)', () => {
+test('buildClozeQuestion: performance budget (< 50ms for 2,000+ words)', () => {
   const words = ENGLISH_BANKS.flatMap(wb => wb.words);
   const t0 = performance.now();
   let generated = 0;
@@ -155,8 +155,8 @@ test('buildClozeQuestion: performance budget (< 35ms for 1,700+ words)', () => {
     if (buildClozeQuestion(w)) generated++;
   }
   const elapsedMs = performance.now() - t0;
-  assert.ok(generated > 1700);
-  assert.ok(elapsedMs < 35, `buildClozeQuestion sweep (${words.length} words) took ${elapsedMs.toFixed(2)}ms (budget < 35ms)`);
+  assert.ok(generated > 1900);
+  assert.ok(elapsedMs < 50, `buildClozeQuestion sweep (${words.length} words) took ${elapsedMs.toFixed(2)}ms (budget < 50ms)`);
 });
 
 /* ================= BATTLE-LAYER BEHAVIORAL REGRESSION TESTS ================= */

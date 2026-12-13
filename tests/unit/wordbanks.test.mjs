@@ -14,6 +14,8 @@ import {
   formatEditorCount,
   parseWordLines,
   generateMathQuestion,
+  generateZhuyinQuestion,
+  ZHUYIN_SYMBOLS,
   generateClockQuestion
 } from '../../js/wordbanks.js';
 
@@ -67,6 +69,28 @@ test('American Family and Friends 4 (2nd Ed) banks: 5 review groups, US vocab, d
   }
 });
 
+test('American Family and Friends 3 (2nd Ed) banks: 5 groups, US spelling, distinct zh', () => {
+  const ids = ['wb-aff3-u1-3', 'wb-aff3-u4-6', 'wb-aff3-u7-9', 'wb-aff3-u10-12', 'wb-aff3-u13-15'];
+  const allEns = new Set();
+  for (const id of ids) {
+    const wb = DEFAULT_WORDBANKS.find(w => w.id === id);
+    assert.ok(wb, `missing ${id}`);
+    assert.equal(wb.grade, '美語');
+    assert.equal(wb.tag, '進階英文');
+    assert.equal(wb.builtin, true);
+    assert.ok(wb.words.length >= 40, `${id} too small`);
+    const zhs = wb.words.map(w => w.zh);
+    assert.equal(new Set(zhs).size, zhs.length, `${id} has duplicate zh definitions`);
+    wb.words.forEach(w => allEns.add(w.en.toLowerCase()));
+  }
+  for (const us of ['fall', 'movie theater', 'pants', 'sports center', 'flashlight', 'trash can', 'sunscreen']) {
+    assert.ok(allEns.has(us), `missing US edition term: ${us}`);
+  }
+  for (const uk of ['autumn', 'cinema', 'trousers', 'torch', 'sun cream', 'bin']) {
+    assert.ok(!allEns.has(uk), `British term should not appear: ${uk}`);
+  }
+});
+
 test('耐吉 built-in bank: 38 words, distinct zh, corrected spellings', () => {
   const wb = DEFAULT_WORDBANKS.find(w => w.id === 'wb-naiji');
   assert.ok(wb, 'missing wb-naiji');
@@ -84,9 +108,12 @@ test('wordbank tags: 小學, 進階英文 (耐吉 + 美語 + 1200字), 幼稚園
   assert.deepEqual(byTag('小學'), ['wb-star-3', 'wb-star-4', 'wb-star-5', 'wb-star-6']);
   assert.deepEqual(byTag('進階英文'), [
     'wb-moe-1200', 'wb-naiji',
-    'wb-aff4-u1-3', 'wb-aff4-u4-6', 'wb-aff4-u7-9', 'wb-aff4-u10-12', 'wb-aff4-u13-15'
+    'wb-aff4-u1-3', 'wb-aff4-u4-6', 'wb-aff4-u7-9', 'wb-aff4-u10-12', 'wb-aff4-u13-15',
+    'wb-aff3-u1-3', 'wb-aff3-u4-6', 'wb-aff3-u7-9', 'wb-aff3-u10-12', 'wb-aff3-u13-15'
   ]);
-  assert.deepEqual(byTag('幼稚園'), ['wb-k-pic', 'wb-math-add10', 'wb-math-k', 'wb-clock-k', 'wb-math-20']);
+  assert.deepEqual(byTag('幼稚園'), [
+    'wb-k-pic', 'wb-math-add10', 'wb-math-k', 'wb-clock-k', 'wb-zhuyin-k', 'wb-math-20', 'wb-math-sub20'
+  ]);
   const pic = DEFAULT_WORDBANKS.find(w => w.id === 'wb-k-pic');
   assert.equal(pic.name, '🍎 看圖學英文');
   assert.ok(!pic.name.includes('免認國字'));
@@ -320,7 +347,7 @@ test('Settings & Setup UI files share wordbank formatters and block copy regress
   );
 });
 
-const mathModes = [...new Set(DEFAULT_WORDBANKS.filter(w => w.kind === 'math').map(w => w.mathMode))];
+const mathModes = [...new Set(DEFAULT_WORDBANKS.filter(w => w.kind === 'math' && w.mathMode !== 'zhuyin').map(w => w.mathMode))];
 
 for (const mode of mathModes) {
   test(`generateMathQuestion(${mode}): 4 unique choices, correct answer, non-negative`, () => {
@@ -347,3 +374,87 @@ for (const dir of ['clock2time', 'time2clock']) {
     }
   });
 }
+
+function parseExpr(en) {
+  const m = /^(\d+) ([+-]) (\d+)(?: = \?)?$/.exec(en);
+  assert.ok(m, `bad expression ${en}`);
+  return { a: Number(m[1]), op: m[2], b: Number(m[3]) };
+}
+
+test('math banks: 10以內減法 / 20以內加法 / 20以內減法 are split and single-operator', () => {
+  const find = (id) => DEFAULT_WORDBANKS.find(w => w.id === id);
+  assert.equal(find('wb-math-k').name, '➖ 10 以內減法');
+  assert.equal(find('wb-math-k').mathMode, 'sub10');
+  assert.equal(find('wb-math-20').name, '➕ 20 以內加法');
+  assert.equal(find('wb-math-20').mathMode, 'add20');
+  assert.equal(find('wb-math-sub20').name, '➖ 20 以內減法');
+  assert.equal(find('wb-math-sub20').mathMode, 'sub20');
+  for (const id of ['wb-math-k', 'wb-math-sub20']) {
+    for (const w of find(id).words) assert.equal(parseExpr(w.en).op, '-', `${id} sample ${w.en}`);
+  }
+  assert.ok(find('wb-math-20').words.every(w => parseExpr(w.en).op === '+'));
+  for (const bank of DEFAULT_WORDBANKS.filter(w => w.kind === 'math' && w.mathMode !== 'zhuyin')) {
+    for (const w of bank.words) {
+      const { a, op, b } = parseExpr(w.en);
+      assert.equal(String(op === '+' ? a + b : a - b), w.zh, `${bank.id}: ${w.en} sample answer wrong`);
+    }
+  }
+});
+
+for (const [mode, op, max] of [['sub10', '-', 10], ['add20', '+', 20], ['sub20', '-', 20]]) {
+  test(`generateMathQuestion(${mode}): only "${op}" questions within ${max}`, () => {
+    for (let i = 0; i < 1500; i++) {
+      const q = generateMathQuestion(mode);
+      const { a, op: o, b } = parseExpr(q.word.en);
+      assert.equal(o, op, `${mode} produced ${q.word.en}`);
+      assert.ok(a <= max && a >= 1 && b >= 1);
+      assert.ok(q.word.ans >= 1 && q.word.ans <= max);
+      assert.equal(q.word.ans, op === '+' ? a + b : a - b);
+    }
+  });
+}
+
+test('legacy k10 mathMode falls back to subtraction-only (no mixed 加減)', () => {
+  for (let i = 0; i < 500; i++) assert.equal(parseExpr(generateMathQuestion('k10').word.en).op, '-');
+});
+
+test('generateZhuyinQuestion: 37 symbols, 4 unique choices, correct answer, speaks exemplar', () => {
+  assert.equal(ZHUYIN_SYMBOLS.length, 37);
+  assert.equal(new Set(ZHUYIN_SYMBOLS.map(z => z.sym)).size, 37);
+  assert.equal(new Set(ZHUYIN_SYMBOLS.map(z => z.say)).size, 37);
+  const seen = new Set();
+  for (let i = 0; i < 3000; i++) {
+    const q = generateMathQuestion('zhuyin');
+    assert.equal(q.isZhuyin, true);
+    assert.equal(q.isMath, true);
+    assert.equal(q.choices.length, 4);
+    assert.equal(new Set(q.choices.map(c => c.en)).size, 4);
+    assert.equal(q.choices[q.correctIdx].en, q.word.en);
+    assert.ok(q.speechZh && q.speechZh === q.word.zh);
+    assert.ok(q.choices.every(c => ZHUYIN_SYMBOLS.some(z => z.sym === c.en)));
+    seen.add(q.word.en);
+  }
+  assert.equal(seen.size, 37, 'every symbol must be asked eventually');
+  assert.equal(generateZhuyinQuestion('ㄆ').word.en, 'ㄆ');
+});
+
+test('zhuyin bank: kindergarten tag, dynamic math-kind, selectable as 注音-only', () => {
+  const wb = DEFAULT_WORDBANKS.find(w => w.id === 'wb-zhuyin-k');
+  assert.ok(wb);
+  assert.equal(wb.tag, '幼稚園');
+  assert.equal(wb.mathMode, 'zhuyin');
+  assert.equal(wb.name, '🔤 注音符號');
+});
+
+test('generateZhuyinQuestion: no ambiguous distractors (initial/vowel pools stay separate, ㄝ never offers ㄧ)', () => {
+  const isVowel = (sym) => ZHUYIN_SYMBOLS.find(z => z.sym === sym).group === 'vowel';
+  for (const { sym } of ZHUYIN_SYMBOLS) {
+    for (let i = 0; i < 200; i++) {
+      const q = generateZhuyinQuestion(sym);
+      assert.equal(q.word.en, sym);
+      assert.equal(q.choices[q.correctIdx].en, sym);
+      assert.ok(q.choices.every(c => isVowel(c.en) === isVowel(sym)), `${sym}: mixed initial/vowel choices`);
+      if (sym === 'ㄝ') assert.ok(!q.choices.some(c => c.en === 'ㄧ'), 'ㄝ exemplar 耶 also sounds ㄧ');
+    }
+  }
+});

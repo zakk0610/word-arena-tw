@@ -811,6 +811,302 @@ yellow|黃色;yes|是;yesterday|昨天;yet|尚未*;you|你；你們;young|年輕
     ]
   },
 
+  // ─── 📗 美語・American Family and Friends 3 (2nd Edition) 全冊 15 課（依 Review 1–5 拆成 5 組，依官方單字表整理）───
+  {
+    id: 'wb-aff3-u1-3',
+    name: 'Family & Friends 3 U1–3',
+    grade: '美語',
+    tag: '進階英文',
+    builtin: true,
+    words: [
+      { en: 'Australia', zh: '澳洲', star: false },
+      { en: 'Brazil', zh: '巴西', star: false },
+      { en: 'Egypt', zh: '埃及', star: false },
+      { en: 'Russia', zh: '俄羅斯', star: false },
+      { en: 'Spain', zh: '西班牙', star: false },
+      { en: 'Thailand', zh: '泰國', star: false },
+      { en: 'the UK', zh: '英國', star: false },
+      { en: 'the USA', zh: '美國', star: false },
+      { en: 'season', zh: '季節', star: false },
+      { en: 'spring', zh: '春天', star: false },
+      { en: 'summer', zh: '夏天', star: false },
+      { en: 'fall', zh: '秋天', star: false },
+      { en: 'winter', zh: '冬天', star: false },
+      { en: 'garden', zh: '花園', star: false },
+      { en: 'ride a bike', zh: '騎腳踏車', star: false },
+      { en: 'cook', zh: '烹飪；做菜', star: false },
+      { en: 'do gymnastics', zh: '做體操', star: false },
+      { en: 'fish', zh: '釣魚', star: false },
+      { en: 'paint', zh: '畫畫', star: false },
+      { en: 'play basketball', zh: '打籃球', star: false },
+      { en: 'play chess', zh: '下西洋棋', star: false },
+      { en: 'play the guitar', zh: '彈吉他', star: false },
+      { en: 'play the piano', zh: '彈鋼琴', star: false },
+      { en: 'play volleyball', zh: '打排球', star: false },
+      { en: 'read comics', zh: '看漫畫', star: false },
+      { en: 'shop', zh: '購物', star: false },
+      { en: 'skateboard', zh: '玩滑板', star: false },
+      { en: 'take photos', zh: '拍照', star: false },
+      { en: 'visit family', zh: '拜訪家人', star: false },
+      { en: 'badges', zh: '徽章', star: false },
+      { en: 'camera', zh: '相機', star: false },
+      { en: 'CD player', zh: 'CD 播放機', star: false },
+      { en: 'comics', zh: '漫畫書', star: false },
+      { en: 'computer', zh: '電腦', star: false },
+      { en: 'DVD player', zh: 'DVD 播放機', star: false },
+      { en: 'MP3 player', zh: 'MP3 播放機', star: false },
+      { en: 'postcards', zh: '明信片', star: false },
+      { en: 'posters', zh: '海報', star: false },
+      { en: 'shells', zh: '貝殼', star: false },
+      { en: 'stickers', zh: '貼紙', star: false },
+      { en: 'turn on', zh: '打開', star: false },
+      { en: 'turn off', zh: '關掉', star: false },
+      { en: 'TV', zh: '電視', star: false },
+      { en: 'park', zh: '公園', star: false }
+    ]
+  },
+
+  {
+    id: 'wb-aff3-u4-6',
+    name: 'Family & Friends 3 U4–6',
+    grade: '美語',
+    tag: '進階英文',
+    builtin: true,
+    words: [
+      { en: 'beautiful', zh: '美麗的', star: false },
+      { en: 'clean', zh: '乾淨的', star: false },
+      { en: 'dangerous', zh: '危險的', star: false },
+      { en: 'dive', zh: '潛水', star: false },
+      { en: 'kayak', zh: '划獨木舟', star: false },
+      { en: 'polluted', zh: '受汙染的', star: false },
+      { en: 'safe', zh: '安全的', star: false },
+      { en: 'sail', zh: '航行；駕帆船', star: false },
+      { en: 'snorkel', zh: '浮潛', star: false },
+      { en: 'surf', zh: '衝浪', star: false },
+      { en: 'swim', zh: '游泳', star: false },
+      { en: 'ugly', zh: '醜陋的', star: false },
+      { en: 'waterski', zh: '滑水', star: false },
+      { en: 'windsurf', zh: '風帆衝浪', star: false },
+      { en: 'camel', zh: '駱駝', star: false },
+      { en: 'crocodile', zh: '鱷魚', star: false },
+      { en: 'flamingo', zh: '紅鶴', star: false },
+      { en: 'kangaroo', zh: '袋鼠', star: false },
+      { en: 'lizard', zh: '蜥蜴', star: false },
+      { en: 'monkey', zh: '猴子', star: false },
+      { en: 'penguin', zh: '企鵝', star: false },
+      { en: 'zebra', zh: '斑馬', star: false },
+      { en: 'funny', zh: '好笑的', star: false },
+      { en: 'scared', zh: '害怕的', star: false },
+      { en: 'horse', zh: '馬', star: false },
+      { en: 'shark', zh: '鯊魚', star: false },
+      { en: 'yawn', zh: '打哈欠', star: false },
+      { en: 'on the weekend', zh: '在週末', star: false },
+      { en: 'brush my hair', zh: '梳頭髮', star: false },
+      { en: 'brush my teeth', zh: '刷牙', star: false },
+      { en: 'catch the bus', zh: '趕公車', star: false },
+      { en: 'every day', zh: '每天', star: false },
+      { en: 'finally', zh: '最後；終於', star: false },
+      { en: 'first', zh: '首先', star: false },
+      { en: 'get dressed', zh: '穿好衣服', star: false },
+      { en: 'get up', zh: '起床', star: false },
+      { en: 'take a shower', zh: '洗澡', star: false },
+      { en: 'have breakfast', zh: '吃早餐', star: false },
+      { en: 'next', zh: '接下來', star: false },
+      { en: 'then', zh: '然後', star: false },
+      { en: 'walk to school', zh: '走路上學', star: false }
+    ]
+  },
+
+  {
+    id: 'wb-aff3-u7-9',
+    name: 'Family & Friends 3 U7–9',
+    grade: '美語',
+    tag: '進階英文',
+    builtin: true,
+    words: [
+      { en: 'actor', zh: '演員', star: false },
+      { en: 'café', zh: '咖啡館', star: false },
+      { en: 'movie theater', zh: '電影院', star: false },
+      { en: 'clown', zh: '小丑', star: false },
+      { en: 'concert', zh: '音樂會', star: false },
+      { en: 'cow', zh: '乳牛', star: false },
+      { en: 'movie', zh: '電影', star: false },
+      { en: 'flower', zh: '花', star: false },
+      { en: 'library', zh: '圖書館', star: false },
+      { en: 'museum', zh: '博物館', star: false },
+      { en: 'playground', zh: '遊樂場', star: false },
+      { en: 'shopping mall', zh: '購物中心', star: false },
+      { en: 'singer', zh: '歌手', star: false },
+      { en: 'sports center', zh: '運動中心', star: false },
+      { en: 'swimming pool', zh: '游泳池', star: false },
+      { en: 'theater', zh: '劇院', star: false },
+      { en: 'pants', zh: '褲子', star: false },
+      { en: 'adult', zh: '成年人', star: false },
+      { en: 'belt', zh: '腰帶', star: false },
+      { en: 'bread', zh: '麵包', star: false },
+      { en: 'butter', zh: '奶油', star: false },
+      { en: 'cereal', zh: '麥片', star: false },
+      { en: 'cheese', zh: '起司', star: false },
+      { en: 'child', zh: '孩童', star: false },
+      { en: 'cucumber', zh: '小黃瓜', star: false },
+      { en: 'lemon', zh: '檸檬', star: false },
+      { en: 'meat', zh: '肉', star: false },
+      { en: 'melon', zh: '甜瓜', star: false },
+      { en: 'onion', zh: '洋蔥', star: false },
+      { en: 'pasta', zh: '義大利麵', star: false },
+      { en: 'peas', zh: '豌豆', star: false },
+      { en: 'pepper', zh: '胡椒', star: false },
+      { en: 'potato', zh: '馬鈴薯', star: false },
+      { en: 'salt', zh: '鹽', star: false },
+      { en: 'bridge', zh: '橋', star: false },
+      { en: 'building', zh: '建築物', star: false },
+      { en: 'camp', zh: '露營', star: false },
+      { en: 'country', zh: '國家；鄉村', star: false },
+      { en: 'deep', zh: '深的', star: false },
+      { en: 'high', zh: '高的', star: false },
+      { en: 'lake', zh: '湖', star: false },
+      { en: 'long', zh: '長的', star: false },
+      { en: 'mountain', zh: '山', star: false },
+      { en: 'ocean', zh: '海洋', star: false },
+      { en: 'old', zh: '老的；舊的', star: false },
+      { en: 'plant', zh: '植物', star: false },
+      { en: 'pond', zh: '池塘', star: false },
+      { en: 'river', zh: '河流', star: false },
+      { en: 'sand', zh: '沙子', star: false },
+      { en: 'tent', zh: '帳篷', star: false },
+      { en: 'waterfall', zh: '瀑布', star: false },
+      { en: 'wide', zh: '寬的', star: false }
+    ]
+  },
+
+  {
+    id: 'wb-aff3-u10-12',
+    name: 'Family & Friends 3 U10–12',
+    grade: '美語',
+    tag: '進階英文',
+    builtin: true,
+    words: [
+      { en: 'trash can', zh: '垃圾桶', star: false },
+      { en: 'case', zh: '箱子；盒子', star: false },
+      { en: 'catch', zh: '接住；抓住', star: false },
+      { en: 'chase', zh: '追逐', star: false },
+      { en: 'cross', zh: '穿越；越過', star: false },
+      { en: 'fountain', zh: '噴泉', star: false },
+      { en: 'grass', zh: '草地', star: false },
+      { en: 'laugh', zh: '大笑', star: false },
+      { en: 'litter', zh: '垃圾；亂丟垃圾', star: false },
+      { en: 'meet', zh: '遇見；會面', star: false },
+      { en: 'path', zh: '小徑', star: false },
+      { en: 'race', zh: '賽跑；比賽', star: false },
+      { en: 'rain', zh: '雨', star: false },
+      { en: 'shout', zh: '大喊', star: false },
+      { en: 'train', zh: '火車', star: false },
+      { en: 'tray', zh: '托盤', star: false },
+      { en: 'trees', zh: '樹木', star: false },
+      { en: 'along', zh: '沿著', star: false },
+      { en: 'at the top of', zh: '在……頂端', star: false },
+      { en: 'between', zh: '在……之間', star: false },
+      { en: 'bus', zh: '公車', star: false },
+      { en: 'dream', zh: '夢；夢想', star: false },
+      { en: 'ferry', zh: '渡輪', star: false },
+      { en: 'green', zh: '綠色的', star: false },
+      { en: 'happy', zh: '快樂的', star: false },
+      { en: 'helicopter', zh: '直升機', star: false },
+      { en: 'ice cream', zh: '冰淇淋', star: false },
+      { en: 'in the middle of', zh: '在……中間', star: false },
+      { en: 'inside', zh: '在裡面', star: false },
+      { en: 'jelly', zh: '果凍', star: false },
+      { en: 'plane', zh: '飛機', star: false },
+      { en: 'queen', zh: '皇后；女王', star: false },
+      { en: 'taxi', zh: '計程車', star: false },
+      { en: 'through', zh: '穿過', star: false },
+      { en: 'tram', zh: '電車', star: false },
+      { en: 'popsicle', zh: '冰棒', star: false },
+      { en: 'cheerful', zh: '開朗的', star: false },
+      { en: 'dry', zh: '乾的', star: false },
+      { en: 'friendly', zh: '友善的', star: false },
+      { en: 'generous', zh: '慷慨的', star: false },
+      { en: 'handsome', zh: '英俊的', star: false },
+      { en: 'light', zh: '輕的；明亮的', star: false },
+      { en: 'mean', zh: '吝嗇的；刻薄的', star: false },
+      { en: 'miserable', zh: '悲慘的；難過的', star: false },
+      { en: 'pretty', zh: '漂亮的', star: false },
+      { en: 'relaxed', zh: '放鬆的', star: false },
+      { en: 'shine', zh: '照耀；發光', star: false },
+      { en: 'shy', zh: '害羞的', star: false },
+      { en: 'smile', zh: '微笑', star: false },
+      { en: 'soft', zh: '柔軟的', star: false },
+      { en: 'worried', zh: '擔心的', star: false },
+      { en: 'young', zh: '年輕的', star: false }
+    ]
+  },
+
+  {
+    id: 'wb-aff3-u13-15',
+    name: 'Family & Friends 3 U13–15',
+    grade: '美語',
+    tag: '進階英文',
+    builtin: true,
+    words: [
+      { en: 'coat', zh: '外套', star: false },
+      { en: 'difficult', zh: '困難的', star: false },
+      { en: 'easy', zh: '容易的', star: false },
+      { en: 'elbow', zh: '手肘', star: false },
+      { en: 'finish', zh: '完成；結束', star: false },
+      { en: 'hard', zh: '堅硬的', star: false },
+      { en: 'hate', zh: '討厭', star: false },
+      { en: 'heavy', zh: '重的', star: false },
+      { en: 'live', zh: '居住', star: false },
+      { en: 'love', zh: '愛；喜愛', star: false },
+      { en: 'nose', zh: '鼻子', star: false },
+      { en: 'snow', zh: '雪', star: false },
+      { en: 'start', zh: '開始', star: false },
+      { en: 'use', zh: '使用', star: false },
+      { en: 'want', zh: '想要', star: false },
+      { en: 'tune', zh: '曲調', star: false },
+      { en: 'apron', zh: '圍裙', star: false },
+      { en: 'backpack', zh: '後背包', star: false },
+      { en: 'blue', zh: '藍色的', star: false },
+      { en: 'boot', zh: '靴子', star: false },
+      { en: 'calculator', zh: '計算機', star: false },
+      { en: 'dictionary', zh: '字典', star: false },
+      { en: 'frying pan', zh: '平底鍋', star: false },
+      { en: 'glue', zh: '膠水', star: false },
+      { en: 'have lessons', zh: '上課', star: false },
+      { en: 'lunch box', zh: '便當盒', star: false },
+      { en: 'matches', zh: '火柴', star: false },
+      { en: 'moon', zh: '月亮', star: false },
+      { en: 'paint (n)', zh: '顏料', star: false },
+      { en: 'paintbrush', zh: '畫筆', star: false },
+      { en: 'gym clothes', zh: '體育服', star: false },
+      { en: 'rope', zh: '繩子', star: false },
+      { en: 'sleeping bag', zh: '睡袋', star: false },
+      { en: 'flashlight', zh: '手電筒', star: false },
+      { en: 'book', zh: '書', star: false },
+      { en: 'cook (n)', zh: '廚師', star: false },
+      { en: 'good', zh: '好的', star: false },
+      { en: 'hairbrush', zh: '髮梳', star: false },
+      { en: 'hat', zh: '帽子', star: false },
+      { en: 'hood', zh: '連帽；風帽', star: false },
+      { en: 'later', zh: '稍後', star: false },
+      { en: 'next week', zh: '下週', star: false },
+      { en: 'shampoo', zh: '洗髮精', star: false },
+      { en: 'soap', zh: '肥皂', star: false },
+      { en: 'soon', zh: '很快；不久', star: false },
+      { en: 'suitcase', zh: '行李箱', star: false },
+      { en: 'sunscreen', zh: '防曬乳', star: false },
+      { en: 'this afternoon', zh: '今天下午', star: false },
+      { en: 'tomorrow', zh: '明天', star: false },
+      { en: 'tonight', zh: '今晚', star: false },
+      { en: 'toothbrush', zh: '牙刷', star: false },
+      { en: 'toothpaste', zh: '牙膏', star: false },
+      { en: 'towel', zh: '毛巾', star: false },
+      { en: 'wood', zh: '木頭', star: false },
+      { en: 'wool', zh: '羊毛', star: false }
+    ]
+  },
+
+
   // ─── 🍎 看圖學英文（50 個大圖示單字）───
   {
     id: 'wb-k-pic',
@@ -894,18 +1190,18 @@ yellow|黃色;yes|是;yesterday|昨天;yet|尚未*;you|你；你們;young|年輕
     ]
   },
 
-  // ─── 🔢 10 以內加減法（動態無限出題，純數字版）───
+  // ─── ➖ 10 以內減法（動態無限出題，純數字版）───
   {
     id: 'wb-math-k',
-    name: '🔢 10 以內加減法',
+    name: '➖ 10 以內減法',
     grade: '大班',
     tag: '幼稚園',
     kind: 'math',
-    mathMode: 'k10',
+    mathMode: 'sub10',
     builtin: true,
     words: [
-      { en: '3 + 4 = ?', zh: '7', star: false },
-      { en: '5 + 2 = ?', zh: '7', star: false },
+      { en: '7 - 4 = ?', zh: '3', star: false },
+      { en: '10 - 2 = ?', zh: '8', star: false },
       { en: '8 - 3 = ?', zh: '5', star: false },
       { en: '9 - 4 = ?', zh: '5', star: false }
     ]
@@ -928,10 +1224,27 @@ yellow|黃色;yes|是;yesterday|昨天;yet|尚未*;you|你；你們;young|年輕
     ]
   },
 
-  // ─── 🔢 20 以內加減法（動態無限出題，幼小銜接）───
+  // ─── ㄅ 注音符號（聽音選注音，動態無限出題）───
+  {
+    id: 'wb-zhuyin-k',
+    name: '🔤 注音符號',
+    grade: '大班',
+    tag: '幼稚園',
+    kind: 'math',
+    mathMode: 'zhuyin',
+    builtin: true,
+    words: [
+      { en: 'ㄅ', zh: '波', star: false },
+      { en: 'ㄇ', zh: '摸', star: false },
+      { en: 'ㄚ', zh: '阿', star: false },
+      { en: 'ㄧ', zh: '衣', star: false }
+    ]
+  },
+
+  // ─── ➕ 20 以內加法（動態無限出題，幼小銜接）───
   {
     id: 'wb-math-20',
-    name: '🔢 20 以內加減法',
+    name: '➕ 20 以內加法',
     grade: '大班',
     tag: '幼稚園',
     kind: 'math',
@@ -940,8 +1253,25 @@ yellow|黃色;yes|是;yesterday|昨天;yet|尚未*;you|你；你們;young|年輕
     words: [
       { en: '8 + 5 = ?', zh: '13', star: false },
       { en: '9 + 6 = ?', zh: '15', star: false },
+      { en: '7 + 9 = ?', zh: '16', star: false },
+      { en: '12 + 5 = ?', zh: '17', star: false }
+    ]
+  },
+
+  // ─── ➖ 20 以內減法（動態無限出題，幼小銜接）───
+  {
+    id: 'wb-math-sub20',
+    name: '➖ 20 以內減法',
+    grade: '大班',
+    tag: '幼稚園',
+    kind: 'math',
+    mathMode: 'sub20',
+    builtin: true,
+    words: [
       { en: '14 - 6 = ?', zh: '8', star: false },
-      { en: '17 - 9 = ?', zh: '8', star: false }
+      { en: '17 - 9 = ?', zh: '8', star: false },
+      { en: '12 - 5 = ?', zh: '7', star: false },
+      { en: '20 - 8 = ?', zh: '12', star: false }
     ]
   }
 ];
@@ -971,7 +1301,69 @@ function buildMathDistractors(ans, minVal, maxVal) {
   return arr;
 }
 
-export function generateMathQuestion(mathMode = 'k10') {
+// 注音符號 37 個＋唸讀示範字（聲母配 ㄛ/ㄜ/ㄧ 等基本韻；TTS 唸整個字，孩子辨認開頭聲音）
+export const ZHUYIN_SYMBOLS = [
+  { sym: 'ㄅ', say: '波', group: 'lip' }, { sym: 'ㄆ', say: '坡', group: 'lip' },
+  { sym: 'ㄇ', say: '摸', group: 'lip' }, { sym: 'ㄈ', say: '佛', group: 'lip' },
+  { sym: 'ㄉ', say: '德', group: 'tip' }, { sym: 'ㄊ', say: '特', group: 'tip' },
+  { sym: 'ㄋ', say: '訥', group: 'tip' }, { sym: 'ㄌ', say: '勒', group: 'tip' },
+  { sym: 'ㄍ', say: '哥', group: 'back' }, { sym: 'ㄎ', say: '科', group: 'back' },
+  { sym: 'ㄏ', say: '喝', group: 'back' },
+  { sym: 'ㄐ', say: '雞', group: 'palate' }, { sym: 'ㄑ', say: '七', group: 'palate' },
+  { sym: 'ㄒ', say: '西', group: 'palate' },
+  { sym: 'ㄓ', say: '知', group: 'curl' }, { sym: 'ㄔ', say: '吃', group: 'curl' },
+  { sym: 'ㄕ', say: '詩', group: 'curl' }, { sym: 'ㄖ', say: '日', group: 'curl' },
+  { sym: 'ㄗ', say: '資', group: 'flat' }, { sym: 'ㄘ', say: '雌', group: 'flat' },
+  { sym: 'ㄙ', say: '思', group: 'flat' },
+  { sym: 'ㄧ', say: '衣', group: 'vowel' }, { sym: 'ㄨ', say: '屋', group: 'vowel' },
+  { sym: 'ㄩ', say: '魚', group: 'vowel' }, { sym: 'ㄚ', say: '阿', group: 'vowel' },
+  { sym: 'ㄛ', say: '喔', group: 'vowel' }, { sym: 'ㄜ', say: '鵝', group: 'vowel' },
+  { sym: 'ㄝ', say: '耶', group: 'vowel' }, { sym: 'ㄞ', say: '哀', group: 'vowel' },
+  { sym: 'ㄟ', say: '欸', group: 'vowel' }, { sym: 'ㄠ', say: '熬', group: 'vowel' },
+  { sym: 'ㄡ', say: '歐', group: 'vowel' }, { sym: 'ㄢ', say: '安', group: 'vowel' },
+  { sym: 'ㄣ', say: '恩', group: 'vowel' }, { sym: 'ㄤ', say: '昂', group: 'vowel' },
+  { sym: 'ㄥ', say: '亨', group: 'vowel' }, { sym: 'ㄦ', say: '兒', group: 'vowel' }
+];
+
+// 示範字音節內另含的同池符號（不可當干擾項）：耶 ＝ ㄧ＋ㄝ
+const ZHUYIN_HIDDEN = { 'ㄝ': ['ㄧ'] };
+
+export function generateZhuyinQuestion(forceSym = null) {
+  const target = ZHUYIN_SYMBOLS.find(z => z.sym === forceSym)
+    || ZHUYIN_SYMBOLS[Math.floor(Math.random() * ZHUYIN_SYMBOLS.length)];
+  // 先挑同組（聲音／形狀相近）的混淆選項，不足再補其他符號
+  // 聲母題只放聲母、韻母題只放韻母，避免示範字音節內含的另一符號也成為「合理答案」
+  const isVowel = (z) => z.group === 'vowel';
+  const hidden = ZHUYIN_HIDDEN[target.sym] || [];
+  const pool = ZHUYIN_SYMBOLS.filter(z => isVowel(z) === isVowel(target) && z.sym !== target.sym && !hidden.includes(z.sym));
+  const same = pool.filter(z => z.group === target.group);
+  const other = pool.filter(z => z.group !== target.group);
+  const shuf = (a) => {
+    const r = a.slice();
+    for (let i = r.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [r[i], r[j]] = [r[j], r[i]];
+    }
+    return r;
+  };
+  const sameShuf = shuf(same);
+  const picks = [...sameShuf.slice(0, 2), ...shuf([...sameShuf.slice(2), ...other])].slice(0, 3);
+  const opts = shuf([target, ...picks]);
+  const prompt = '🔊 聽聲音，選注音';
+  const speechZh = target.say;
+  return {
+    isMath: true,
+    isZhuyin: true,
+    prompt,
+    promptStyle: 'zhuyin',
+    speechZh,
+    choices: opts.map(o => ({ en: o.sym, zh: o.sym })),
+    correctIdx: opts.indexOf(target),
+    word: { en: target.sym, zh: target.say, isMath: true, isZhuyin: true, prompt, promptStyle: 'zhuyin', speechZh, ans: target.sym }
+  };
+}
+
+export function generateMathQuestion(mathMode = 'sub10') {
   let prompt = '';
   const promptStyle = 'math';
   let ans = 0;
@@ -980,6 +1372,7 @@ export function generateMathQuestion(mathMode = 'k10') {
   let minOpt = 0;
   let maxOpt = 10;
 
+  if (mathMode === 'zhuyin') return generateZhuyinQuestion();
   if (mathMode === 'add10') {
     // add10: 幼兒 1–10 純加法（答案 2..10，不含減法）
     minOpt = 1;
@@ -991,42 +1384,32 @@ export function generateMathQuestion(mathMode = 'k10') {
     exprKey = `${a} + ${b}`;
     speechZh = `${a} 加 ${b} 等於多少？`;
   } else if (mathMode === 'add20') {
+    // add20: 20 以內純加法（答案 5..20）
     maxOpt = 20;
-    const isAdd = Math.random() < 0.55;
-    if (isAdd) {
-      const a = 3 + Math.floor(Math.random() * 12); // 3..14
-      const maxB = Math.min(12, 20 - a);
-      const b = 2 + Math.floor(Math.random() * Math.max(1, maxB - 1));
-      ans = a + b;
-      prompt = `${a} + ${b} = ?`;
-      exprKey = `${a} + ${b}`;
-      speechZh = `${a} 加 ${b} 等於多少？`;
-    } else {
-      const a = 8 + Math.floor(Math.random() * 13); // 8..20
-      const b = 2 + Math.floor(Math.random() * (a - 2)); // 2..a-1
-      ans = a - b;
-      prompt = `${a} - ${b} = ?`;
-      exprKey = `${a} - ${b}`;
-      speechZh = `${a} 減 ${b} 等於多少？`;
-    }
+    const a = 3 + Math.floor(Math.random() * 12); // 3..14
+    const maxB = Math.min(12, 20 - a);
+    const b = 2 + Math.floor(Math.random() * Math.max(1, maxB - 1));
+    ans = a + b;
+    prompt = `${a} + ${b} = ?`;
+    exprKey = `${a} + ${b}`;
+    speechZh = `${a} 加 ${b} 等於多少？`;
+  } else if (mathMode === 'sub20') {
+    // sub20: 20 以內純減法（被減數 8..20，答案 ≥ 1）
+    maxOpt = 20;
+    const a = 8 + Math.floor(Math.random() * 13); // 8..20
+    const b = 2 + Math.floor(Math.random() * (a - 2)); // 2..a-1
+    ans = a - b;
+    prompt = `${a} - ${b} = ?`;
+    exprKey = `${a} - ${b}`;
+    speechZh = `${a} 減 ${b} 等於多少？`;
   } else {
-    // k10: 純數字 10 以內加減法（約 60% 加法、40% 減法）
-    const isAdd = Math.random() < 0.60;
-    if (isAdd) {
-      const a = 1 + Math.floor(Math.random() * 9); // 1..9
-      const b = 1 + Math.floor(Math.random() * (10 - a)); // 1..(10-a)
-      ans = a + b;
-      prompt = `${a} + ${b} = ?`;
-      exprKey = `${a} + ${b}`;
-      speechZh = `${a} 加 ${b} 等於多少？`;
-    } else {
-      const a = 2 + Math.floor(Math.random() * 9); // 2..10
-      const b = 1 + Math.floor(Math.random() * (a - 1)); // 1..(a-1)
-      ans = a - b;
-      prompt = `${a} - ${b} = ?`;
-      exprKey = `${a} - ${b}`;
-      speechZh = `${a} 減 ${b} 等於多少？`;
-    }
+    // sub10: 10 以內純減法（被減數 2..10，答案 ≥ 1）
+    const a = 2 + Math.floor(Math.random() * 9); // 2..10
+    const b = 1 + Math.floor(Math.random() * (a - 1)); // 1..(a-1)
+    ans = a - b;
+    prompt = `${a} - ${b} = ?`;
+    exprKey = `${a} - ${b}`;
+    speechZh = `${a} 減 ${b} 等於多少？`;
   }
 
   const nums = buildMathDistractors(ans, minOpt, maxOpt);

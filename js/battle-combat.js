@@ -186,7 +186,7 @@ function applyRevengeReward(pl, q, side) {
   if (revHealCrit) pl.healCrits = (pl.healCrits || 0) + 1;
   const prevWrong = pl.wrongList.find(w => w.en === q.word.en);
   if (prevWrong) prevWrong.fixed = true;
-  else pl.wrongList.push({ en: q.word.en, zh: q.word.zh, fixed: true, isMath: !!q.word.isMath, isClock: !!q.word.isClock, rawWord: q.word });
+  else pl.wrongList.push({ en: q.word.en, zh: q.word.zh, fixed: true, isMath: !!q.word.isMath, isZhuyin: !!q.word.isZhuyin, isClock: !!q.word.isClock, rawWord: q.word });
   if (revHealCrit) SFX.healCrit();
   else SFX.revenge();
   spawnFloatText(
@@ -648,7 +648,7 @@ export function handleAnswer(side, choiceIdx, btnEl = null) {
 }
 
 function renderSoloMemoryCard(memEl, word, wrongReview, q = null) {
-  const noun = word.isClock ? '時間' : (word.isMath ? '答案' : '單字');
+  const noun = word.isClock ? '時間' : (word.isZhuyin ? '注音' : (word.isMath ? '答案' : '單字'));
   const memTag = wrongReview
     ? `📖 記住${noun}！2 題後再考`
     : '📖 正確答案';
@@ -705,7 +705,7 @@ export function onWrongOrTimeout(pl, opp, word, q = null) {
     existingWrong.fixed = false;
     existingWrong.rawWord = word;
   } else {
-    pl.wrongList.push({ en: word.en, zh: word.zh, fixed: false, isMath: !!word.isMath, isClock: !!word.isClock, rawWord: word });
+    pl.wrongList.push({ en: word.en, zh: word.zh, fixed: false, isMath: !!word.isMath, isZhuyin: !!word.isZhuyin, isClock: !!word.isClock, rawWord: word });
   }
   // #6 錯題再考隊列：強制間隔 ≥2 題再以「錯題再考（+2能量/+80血）」回歸！記錄 origDir 讓拼字填空錯題閉環復仇
   const origDir = (q && !q.isMath && !q.isClock && q.dir) ? q.dir : null;
@@ -807,7 +807,7 @@ export function onWrongOrTimeout(pl, opp, word, q = null) {
     pl.lockUntil = performance.now() + 980;
     const memEl = $('memory-card-p' + pl.side);
     if (memEl) {
-      const noun = word.isClock ? '時間' : (word.isMath ? '答案' : '單字');
+      const noun = word.isClock ? '時間' : (word.isZhuyin ? '注音' : (word.isMath ? '答案' : '單字'));
       const memTag = state.policy.wrongReview
         ? `📖 記住${noun}！2 題後再考`
         : '📖 正確答案';

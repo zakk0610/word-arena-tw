@@ -668,9 +668,16 @@ function hideBattleOverlays(battle) {
 }
 
 function getSoloSubjectLabel(wb) {
-  if (wb?.isMathOnly) return '數學';
+  if (wb?.isZhuyinOnly) return '注音';
+  if (wb?.isMathOnly && !wb?.hasZhuyin) return '數學';
   if (wb?.isClockOnly) return '時鐘';
-  if (wb?.isDynamicOnly) return '數學／時鐘';
+  if (wb?.isDynamicOnly) {
+    const parts = [];
+    if (wb.hasMath) parts.push('數學');
+    if (wb.hasZhuyin) parts.push('注音');
+    if (wb.clockModes?.length) parts.push('時鐘');
+    return parts.join('／') || '數學／時鐘';
+  }
   return QTYPE_LABELS[ctx.state.policy.qType] || '英→中';
 }
 
@@ -1383,6 +1390,10 @@ function renderWrongChips(pl, maxCount = 8) {
       const tipAttr = w.fixed
         ? `原本看錯時間，後來在錯題再考答對學會了！點擊唸出時間`
         : `本局看錯時間，點擊唸出正確時間`;
+      return `<button type="button" class="wrong-chip speakable${fixedCls}" data-speech-zh="${escapeHtml(w.zh)}" title="${tipAttr}">${prefix}${escapeHtml(w.en)}（${escapeHtml(w.zh)}）</button>`;
+    }
+    if (w.isZhuyin) {
+      const tipAttr = w.fixed ? `原本聽錯，後來在錯題再考答對學會了！點擊重聽` : `本局聽錯注音，點擊重聽`;
       return `<button type="button" class="wrong-chip speakable${fixedCls}" data-speech-zh="${escapeHtml(w.zh)}" title="${tipAttr}">${prefix}${escapeHtml(w.en)}（${escapeHtml(w.zh)}）</button>`;
     }
     if (w.isMath) {

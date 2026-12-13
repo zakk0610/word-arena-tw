@@ -425,9 +425,16 @@ function renderArena(setup) {
 }
 
 function resolveSubjectLabel(wb, qType) {
-  if (wb?.isMathOnly) return '數學';
+  if (wb?.isZhuyinOnly) return '注音';
+  if (wb?.isMathOnly && !wb?.hasZhuyin) return '數學';
   if (wb?.isClockOnly) return '時鐘';
-  if (wb?.isDynamicOnly) return '數學／時鐘';
+  if (wb?.isDynamicOnly) {
+    const parts = [];
+    if (wb.hasMath) parts.push('數學');
+    if (wb.hasZhuyin) parts.push('注音');
+    if (wb.clockModes?.length) parts.push('時鐘');
+    return parts.join('／') || '數學／時鐘';
+  }
   return QTYPE_LABELS[qType] || '英→中';
 }
 
@@ -596,7 +603,7 @@ export function startSoloWrongDrill() {
     ? (prev.solo.drillRemaining || []).map(w => ({ ...w }))
     : (prev.players[1].wrongList || [])
         .filter(w => !w.fixed)
-        .map(w => w.rawWord || { en: w.en, zh: w.zh, isMath: !!w.isMath, isClock: !!w.isClock });
+        .map(w => w.rawWord || { en: w.en, zh: w.zh, isMath: !!w.isMath, isZhuyin: !!w.isZhuyin, isClock: !!w.isClock });
   if (!unfixed.length) {
     startBattle(targetMode);
     return;
@@ -806,7 +813,9 @@ export function runCountdown() {
     b.players[1].qStartTime = now;
     b.players[2].qStartTime = now;
     if (ctx.state.policy.bgmOn && !b.paused) BGM.start();
-    speakQuestionPrompt(1);
+    if (!speakQuestionPrompt(1) && ctx.state.policy.playMode === 'dual') {
+      speakQuestionPrompt(2);
+    }
     syncSoloQuizHeader();
     battleTick();
     if (ctx.state.policy.playMode === 'ai') scheduleAiMove();

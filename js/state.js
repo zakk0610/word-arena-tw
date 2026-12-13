@@ -813,6 +813,7 @@ export function isAudioQuestion(q, qType = '') {
   if (!q) return false;
   if (isListenQType(q.dir)) return true;
   if (q.isClock && q.clockDir === 'time2clock') return true;
+  if (q.isZhuyin) return true;
   if (q.isMath && q.speechZh && isListenQType(qType)) return true;
   return false;
 }
@@ -1018,12 +1019,14 @@ export function getSelectedWb(ids = null) {
   const wordMap = new Map();
   const mathModes = [];
   const clockModes = [];
+  let zhuyinCount = 0;
   let hasPicture = false;
   let regularCount = 0;
 
   picked.forEach(wb => {
     if (wb.kind === 'math') {
-      mathModes.push(wb.mathMode || 'k10');
+      mathModes.push(wb.mathMode || 'sub10');
+      if (wb.mathMode === 'zhuyin') zhuyinCount++;
       return;
     }
     if (wb.kind === 'clock') {
@@ -1061,6 +1064,8 @@ export function getSelectedWb(ids = null) {
   });
 
   const words = Array.from(wordMap.values());
+  const hasZhuyin = zhuyinCount > 0;
+  const hasMath = mathModes.length > zhuyinCount;
   const isMathOnly = mathModes.length > 0 && clockModes.length === 0 && words.length === 0;
   const isClockOnly = clockModes.length > 0 && mathModes.length === 0 && words.length === 0;
   const isDynamicOnly = (mathModes.length + clockModes.length) > 0 && words.length === 0;
@@ -1070,7 +1075,10 @@ export function getSelectedWb(ids = null) {
     words,
     mathModes,
     clockModes,
+    hasMath,
+    hasZhuyin,
     isMathOnly,
+    isZhuyinOnly: isMathOnly && zhuyinCount === mathModes.length,
     isClockOnly,
     isDynamicOnly,
     hasPicture,

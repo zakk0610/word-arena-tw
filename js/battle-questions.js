@@ -1,5 +1,5 @@
 /* ================= BATTLE SHUFFLE BAG & QUESTION RENDERING ================= */
-import { generateMathQuestion, generateClockQuestion, renderClockSvg } from './wordbanks.js';
+import { generateMathQuestion, generateZhuyinQuestion, generateClockQuestion, renderClockSvg } from './wordbanks.js';
 import { pickSmartDistractors, buildClozeQuestion } from './distractors.js';
 import { ctx, getEffectiveTimeLimit, isAudioQuestion, isListenQType } from './state.js';
 import { SFX, speakWord, speakZh } from './audio.js';
@@ -58,6 +58,7 @@ export function drawWordFromBag(pl, wb, preferStar = false) {
 }
 
 function rebuildMathReviewQuestion(w) {
+  if (w.isZhuyin) return generateZhuyinQuestion(w.en);
   const ans = Number(w.ans ?? w.zh);
   const minOpt = Number.isFinite(w.minOpt) ? w.minOpt : 0;
   const maxOpt = Number.isFinite(w.maxOpt) ? w.maxOpt : Math.max(10, ans + 3);
@@ -176,7 +177,7 @@ export function speakQuestionPrompt(side, opts = {}) {
     speakZh(q.speechZh, speechOpts);
     return true;
   }
-  if (q.isMath && isListenMode && q.speechZh) {
+  if (q.isMath && (isListenMode || q.isZhuyin) && q.speechZh) {
     speakZh(q.speechZh, speechOpts);
     return true;
   }
@@ -496,6 +497,7 @@ export function renderQuestion(side) {
     } else if (q.isMath) {
       pEl.textContent = q.prompt;
       pEl.classList.add(q.promptStyle === 'count' ? 'prompt-count' : 'prompt-math');
+      if (q.isZhuyin) pEl.classList.add('prompt-zhuyin');
       spEl?.classList.toggle('hidden', !q.speechZh);
     } else if (q.dir === 'cloze') {
       const usePicHint = !!q.word.icon && q.word._wbKind === 'picture';

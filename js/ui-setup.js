@@ -70,11 +70,13 @@ export function renderSetupView() {
   const fmtSummary = (m) => {
     if (!m.count) return '⚠️ 請至少選 1 個題庫';
     if (m.isClockOnly) return `已選 ${m.count} 個時鐘題庫 · 隨機出題`;
-    if (m.isMathOnly) return `已選 ${m.count} 個數學題庫 · 隨機出題`;
-    if (m.isDynamicOnly) return `已選 ${m.count} 個數學＋時鐘題庫 · 隨機出題`;
+    if (m.isZhuyinOnly) return `已選 ${m.count} 個注音題庫 · 隨機出題`;
+    if (m.isMathOnly && !m.hasZhuyin) return `已選 ${m.count} 個數學題庫 · 隨機出題`;
     const extras = [];
-    if (m.mathModes.length) extras.push('數學');
+    if (m.hasMath) extras.push('數學');
+    if (m.hasZhuyin) extras.push('注音');
     if (m.clockModes && m.clockModes.length) extras.push('時鐘');
+    if (m.isDynamicOnly) return `已選 ${m.count} 個${extras.join('＋')}題庫 · 隨機出題`;
     const extraNote = extras.length ? ` ＋ ${extras.join('／')}` : '';
     return `已選 ${m.count} 個題庫 · 共 ${m.words.length} 字${extraNote}`;
   };

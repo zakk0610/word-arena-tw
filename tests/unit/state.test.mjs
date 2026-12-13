@@ -344,3 +344,53 @@ test('solo challenge: playMode solo, soloTimeLimit, soloRecord sanitization, and
     ctx.state.weakWords = prevWeak;
   }
 });
+
+test('getSelectedWb: zhuyin, split math & mixed dynamic bank flags (hasMath/hasZhuyin/isZhuyinOnly)', () => {
+  const zOnly = getSelectedWb(['wb-zhuyin-k']);
+  assert.equal(zOnly.isZhuyinOnly, true);
+  assert.equal(zOnly.hasZhuyin, true);
+  assert.equal(zOnly.hasMath, false);
+  assert.equal(zOnly.isDynamicOnly, true);
+  assert.deepEqual(zOnly.mathModes, ['zhuyin']);
+
+  const sub10Only = getSelectedWb(['wb-math-k']);
+  assert.equal(sub10Only.isZhuyinOnly, false);
+  assert.equal(sub10Only.hasZhuyin, false);
+  assert.equal(sub10Only.hasMath, true);
+  assert.equal(sub10Only.isMathOnly, true);
+  assert.deepEqual(sub10Only.mathModes, ['sub10']);
+
+  const mixedMathZhuyin = getSelectedWb(['wb-zhuyin-k', 'wb-math-sub20']);
+  assert.equal(mixedMathZhuyin.isZhuyinOnly, false);
+  assert.equal(mixedMathZhuyin.hasZhuyin, true);
+  assert.equal(mixedMathZhuyin.hasMath, true);
+  assert.equal(mixedMathZhuyin.isDynamicOnly, true);
+  assert.deepEqual(mixedMathZhuyin.mathModes, ['zhuyin', 'sub20']);
+
+  const mixedZhuyinClock = getSelectedWb(['wb-zhuyin-k', 'wb-clock-k']);
+  assert.equal(mixedZhuyinClock.isZhuyinOnly, false);
+  assert.equal(mixedZhuyinClock.hasZhuyin, true);
+  assert.equal(mixedZhuyinClock.hasMath, false);
+  assert.equal(mixedZhuyinClock.isDynamicOnly, true);
+  assert.deepEqual(mixedZhuyinClock.clockModes, ['k30']);
+
+  // Fallback mathMode when a custom math bank omits mathMode
+  const prevWbs = ctx.state.wordbanks;
+  ctx.state.wordbanks = [...prevWbs, { id: 'wb-math-legacy-no-mode', name: 'Legacy', kind: 'math', words: [] }];
+  try {
+    const legacy = getSelectedWb(['wb-math-legacy-no-mode']);
+    assert.deepEqual(legacy.mathModes, ['sub10']);
+    assert.equal(legacy.hasMath, true);
+    assert.equal(legacy.hasZhuyin, false);
+  } finally {
+    ctx.state.wordbanks = prevWbs;
+  }
+});
+
+test('isAudioQuestion: zhuyin questions always count as audio questions regardless of qType', () => {
+  assert.equal(isAudioQuestion({ isZhuyin: true, isMath: true }, 'en2zh'), true);
+  assert.equal(isAudioQuestion({ isZhuyin: true, isMath: true }, 'zh2en'), true);
+  assert.equal(isAudioQuestion({ isMath: true, speechZh: '3 加 4 等於多少？' }, 'en2zh'), false);
+  assert.equal(isAudioQuestion({ isMath: true, speechZh: '3 加 4 等於多少？' }, 'listen'), true);
+});
+
