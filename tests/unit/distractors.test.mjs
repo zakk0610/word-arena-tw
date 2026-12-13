@@ -965,3 +965,136 @@ test('8. performance budget: 1,644-word index build < 15ms and 1,000 questions a
   assert.ok(buildMs < 15, `index build ${buildMs.toFixed(2)}ms exceeded 15ms budget`);
   assert.ok(avgMs < 0.6, `average question time ${avgMs.toFixed(3)}ms exceeded 0.6ms budget`);
 });
+
+// ---------------------------------------------------------------------------
+// 9. Phonetic confusability in BOTH listen & listen2en: minimal pairs, phrase frames, G2P
+// ---------------------------------------------------------------------------
+test('9. phonetic confusability in listen & listen2en: both modes prioritize English sound-alikes over surface decoys', () => {
+  const moeWb = getSelectedWb(['wb-moe-1200']);
+  const naijiWb = getSelectedWb(['wb-naiji']);
+  const aff3Wb = getSelectedWb(['wb-aff3-u1-3']);
+  const rng = createRng(20261213);
+
+  // 9a. Quantitative phonetic gain in BOTH listen (聽音選中) and listen2en (聽音選英) across large & medium banks
+  for (const [label, wb, minRatio] of [
+    ['moe-1200', moeWb, 3.5],
+    ['naiji-60', naijiWb, 1.8],
+    ['aff3-u1-3', aff3Wb, 1.8]
+  ]) {
+    const sampleCnt = Math.min(200, wb.words.length * 2);
+    for (const dir of ['listen', 'listen2en']) {
+      let smartSum = 0;
+      let randSum = 0;
+      let total = 0;
+      for (let i = 0; i < sampleCnt; i++) {
+        const w = wb.words[(i * 3) % wb.words.length];
+        const res = pickSmartDistractors(wb, w, dir);
+        assertValidChoices(res, w, 4, `${label}/${w.en}/${dir}`);
+        const dists = res.choices.filter((_, idx) => idx !== res.correctIdx);
+        const rands = pickRandomDistractors(wb.words, w, rng);
+        for (let k = 0; k < 3; k++) {
+          smartSum += testPhonSim(w.en, dists[k].en);
+          randSum += testPhonSim(w.en, rands[k].en);
+          total++;
+        }
+      }
+      const smartAvg = smartSum / total;
+      const randAvg = randSum / total;
+      assert.ok(
+        smartAvg >= randAvg * minRatio,
+        `${label} ${dir}: phonetic similarity ${smartAvg.toFixed(3)} < ${minRatio}x random ${randAvg.toFixed(3)}`
+      );
+    }
+  }
+
+  // 9b. Controlled decoy test: "listen" (聽音選中) must pick sound-alike English words over unrelated same-format XX的 decoys
+  const lovelyTarget = { en: 'lovely', zh: '可愛的', star: false };
+  const soundAlikes = new Set(['lonely', 'lucky', 'ugly', 'love', 'lively']);
+  const adjDecoyWb = {
+    id: 'test-listen-phon-vs-zhbucket',
+    words: [
+      lovelyTarget,
+      { en: 'lonely', zh: '寂寞的', star: false },
+      { en: 'lucky', zh: '幸運的', star: false },
+      { en: 'ugly', zh: '醜的', star: false },
+      { en: 'love', zh: '喜愛', star: false },
+      { en: 'lively', zh: '活潑的', star: false },
+      { en: 'shy', zh: '害羞的', star: false },
+      { en: 'healthy', zh: '健康的', star: false },
+      { en: 'angry', zh: '生氣的', star: false },
+      { en: 'heavy', zh: '重的', star: false },
+      { en: 'quiet', zh: '安靜的', star: false },
+      { en: 'famous', zh: '著名的', star: false },
+      { en: 'thirsty', zh: '口渴的', star: false },
+      { en: 'tired', zh: '疲倦的', star: false },
+      { en: 'afraid', zh: '害怕的', star: false },
+      { en: 'polite', zh: '有禮貌的', star: false },
+      { en: 'honest', zh: '誠實的', star: false },
+      { en: 'careful', zh: '仔細的', star: false }
+    ]
+  };
+  for (const dir of ['listen', 'listen2en']) {
+    let phonHits = 0;
+    let totalPicks = 0;
+    for (let i = 0; i < 30; i++) {
+      const res = pickSmartDistractors(adjDecoyWb, lovelyTarget, dir);
+      assertValidChoices(res, lovelyTarget, 4, `lovelyDecoy/${dir}`);
+      for (let idx = 0; idx < res.choices.length; idx++) {
+        if (idx === res.correctIdx) continue;
+        totalPicks++;
+        if (soundAlikes.has(normEn(res.choices[idx].en))) phonHits++;
+      }
+    }
+    assert.ok(
+      phonHits / totalPicks >= 0.72,
+      `lovely ${dir} picked only ${phonHits}/${totalPicks} sound-alikes against XX的 decoys`
+    );
+  }
+
+  // 9c. "fruit" (/frUt/) must draw /uː/ & fr- neighbors (foot/root/food/front/from) and never false "ui" spelling "guitar"
+  const fruitW = findByEn(moeWb, 'fruit');
+  for (const dir of ['listen', 'listen2en']) {
+    let guitarLeaks = 0;
+    let closeHits = 0;
+    const closeSet = new Set(['foot', 'root', 'food', 'cute', 'front', 'from', 'frog', 'free', 'fresh', 'flute']);
+    for (let i = 0; i < 30; i++) {
+      const res = pickSmartDistractors(moeWb, fruitW, dir);
+      for (let idx = 0; idx < res.choices.length; idx++) {
+        if (idx === res.correctIdx) continue;
+        const en = normEn(res.choices[idx].en);
+        if (en === 'guitar') guitarLeaks++;
+        if (closeSet.has(en)) closeHits++;
+      }
+    }
+    assert.equal(guitarLeaks, 0, `fruit ${dir} leaked unrelated "guitar" via raw "ui" letters`);
+    assert.ok(closeHits >= 50, `fruit ${dir} expected >= 50/90 close phonetic neighbors, got ${closeHits}`);
+  }
+
+  // 9d. Multi-word phrase frame confusability: "play the piano" prefers "play ..." phrases in both listen & listen2en
+  const pianoW = findByEn(aff3Wb, 'play the piano');
+  for (const dir of ['listen', 'listen2en']) {
+    let playFrameHits = 0;
+    for (let i = 0; i < 30; i++) {
+      const res = pickSmartDistractors(aff3Wb, pianoW, dir);
+      for (let idx = 0; idx < res.choices.length; idx++) {
+        if (idx !== res.correctIdx && normEn(res.choices[idx].en).startsWith('play ')) playFrameHits++;
+      }
+    }
+    assert.ok(playFrameHits >= 50, `play the piano (${dir}) expected >= 50/90 "play ..." phrase distractors, got ${playFrameHits}`);
+  }
+
+  // 9e. G2P phonetic key invariants: vowel-team + silent-e, hard gu-, silent -mb, irregulars, and acronyms
+  assert.equal(extractWordFeatures({ en: 'sauce', zh: '醬' }).phonKey, 'sos');
+  assert.equal(extractWordFeatures({ en: 'thought', zh: '想法' }).phonKey, 'Tot');
+  assert.equal(extractWordFeatures({ en: 'enough', zh: '足夠的' }).phonKey, 'enuf');
+  assert.equal(extractWordFeatures({ en: 'climb', zh: '爬' }).phonKey, 'klIm');
+  assert.ok(extractWordFeatures({ en: 'guitar', zh: '吉他' }).phonKey.startsWith('g'), 'guitar must keep hard g');
+  assert.ok(extractWordFeatures({ en: 'guide', zh: '領隊' }).phonKey.startsWith('g'), 'guide must keep hard g');
+  assert.equal(
+    extractWordFeatures({ en: 'height', zh: '高度' }).rimeFullH,
+    extractWordFeatures({ en: 'night', zh: '夜晚' }).rimeFullH,
+    'height and night must share /It/ rime'
+  );
+  assert.equal(extractWordFeatures({ en: 'MRT', zh: '捷運' }).sylCount, 3, 'MRT acronym should expand to 3 spoken syllables');
+});
+
