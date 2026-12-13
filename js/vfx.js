@@ -1,5 +1,5 @@
 /* ================= CANVAS VFX ENGINE (SHONEN MANGA EDITION) ================= */
-import { ctx as appCtx } from './state.js';
+import { ctx as appCtx, MAX_CLONE_SLOTS, CLONE_GHOST_IDS } from './state.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -37,6 +37,8 @@ export function clearVfx() {
   vfxParticles.length = 0;
   vfxBeams.length = 0;
   vfxFloats.length = 0;
+  cloneSlotAnchors = {};
+  cloneSlotAnchorsCount = 0;
   const canvas = $('vfx-canvas');
   if (canvas && canvas.getContext) {
     const ctx2d = canvas.getContext('2d');
@@ -59,33 +61,65 @@ export function isVfxRunning() {
 /* ================= CANVAS VFX ENGINE (SHONEN MANGA EDITION) ================= */
 export const MAX_VFX_CANVAS_W = 960;
 
-let cloneSlotAnchors = {
-  0: { xFrac: 0.72, yFrac: 0.64 },
-  1: { xFrac: 0.83, yFrac: 0.64 }
+const CLONE_FALLBACK_X = {
+  2: [0.72, 0.83],
+  3: [0.62, 0.73, 0.84],
+  4: [0.57, 0.66, 0.75, 0.84],
+  5: [0.53, 0.61, 0.69, 0.77, 0.85]
 };
 
+let cloneSlotAnchors = {};
+let cloneSlotAnchorsCount = 0;
+
+function getFallbackCloneAnchor(slot, count = 2) {
+  const n = Math.max(2, Math.min(MAX_CLONE_SLOTS, Math.floor(Number(count) || 2)));
+  const row = CLONE_FALLBACK_X[n] || CLONE_FALLBACK_X[2];
+  const idx = Math.max(0, Math.min(row.length - 1, Math.floor(Number(slot) || 0)));
+  return { xFrac: row[idx], yFrac: 0.64 };
+}
+
+function resolveElementCloneSlot(el) {
+  const ds = Number.parseInt(el?.dataset?.cloneSlot, 10);
+  if (Number.isInteger(ds) && ds >= 0 && ds < MAX_CLONE_SLOTS) return ds;
+  if (!el?.classList) return -1;
+  for (let s = 0; s < MAX_CLONE_SLOTS; s++) {
+    if (el.classList.contains(`clone-slot-${s}`)) return s;
+  }
+  if (el.classList.contains('clone-slot-left')) return 0;
+  if (el.classList.contains('clone-slot-right')) return 1;
+  return -1;
+}
+
 export function updateCloneSlotAnchors() {
+  cloneSlotAnchors = {};
+  cloneSlotAnchorsCount = 0;
   const stage = $('arena-stage');
-  const f2 = $('fighter-p2');
-  const ghost = $('fighter-p2-ghost');
   if (!stage || typeof stage.getBoundingClientRect !== 'function') return;
   const sRect = stage.getBoundingClientRect();
-  if (!sRect || sRect.width <= 0 || sRect.height <= 0) return;
+  if (!sRect || sRect.width <= 0 || sRect.height <= 0 || !Number.isFinite(sRect.left) || !Number.isFinite(sRect.top)) return;
   const measureEl = (el) => {
     if (!el || el.classList?.contains?.('hidden') || typeof el.getBoundingClientRect !== 'function') return null;
     const r = el.getBoundingClientRect();
-    if (!r || r.width <= 0 || r.height <= 0) return null;
+    if (!r || r.width <= 0 || r.height <= 0 || !Number.isFinite(r.left) || !Number.isFinite(r.top)) return null;
     return {
       xFrac: Math.max(0.1, Math.min(0.95, (r.left + r.width * 0.5 - sRect.left) / sRect.width)),
       yFrac: Math.max(0.15, Math.min(0.92, (r.top + r.height * 0.54 - sRect.top) / sRect.height))
     };
   };
-  for (const el of [f2, ghost]) {
+  let measured = 0;
+  for (const id of ['fighter-p2', ...CLONE_GHOST_IDS]) {
+    const el = $(id);
     if (!el || !el.classList) continue;
+    const slot = resolveElementCloneSlot(el);
+    if (slot < 0) continue;
     const pt = measureEl(el);
-    if (!pt) continue;
-    if (el.classList.contains('clone-slot-left')) cloneSlotAnchors[0] = pt;
-    else if (el.classList.contains('clone-slot-right')) cloneSlotAnchors[1] = pt;
+    if (pt) {
+      cloneSlotAnchors[slot] = pt;
+      measured++;
+    }
+  }
+  if (measured > 0) {
+    cloneSlotAnchorsCount = measured;
   }
 }
 
@@ -115,7 +149,10 @@ export function getCloneSlotAnchor(slot) {
   const canvas = $('vfx-canvas');
   const w = canvas && canvas.width ? canvas.width : 900;
   const h = canvas && canvas.height ? canvas.height : 320;
-  const frac = cloneSlotAnchors[slot === 0 ? 0 : 1] || { xFrac: slot === 0 ? 0.72 : 0.83, yFrac: 0.64 };
+  const activeCount = Math.max(2, Math.min(MAX_CLONE_SLOTS, Math.floor(Number(appCtx.battle?.solo?.clone?.count) || 2)));
+  const safeSlot = Math.max(0, Math.min(MAX_CLONE_SLOTS - 1, Math.floor(Number(slot) || 0)));
+  const cached = cloneSlotAnchorsCount === activeCount ? cloneSlotAnchors[safeSlot] : null;
+  const frac = cached || getFallbackCloneAnchor(safeSlot, activeCount);
   return { x: w * frac.xFrac, y: h * frac.yFrac };
 }
 
@@ -146,6 +183,7 @@ export function spawnClonePopVfx(slot) {
       life: 0.82
     });
   }
+  enforceVfxCaps();
 }
 
 export function spawnHurtVfx(targetSide, isSuper = false, combo = 1) {
@@ -222,11 +260,19 @@ export function spawnHurtVfx(targetSide, isSuper = false, combo = 1) {
 }
 
 export function spawnAttackVfx(fromSide, color, accent, isSuper, heroVfxType = null, combo = 1, superTier = 0) {
-  const start = getFighterAnchor(fromSide);
-  const targetSide = fromSide === 1 ? 2 : 1;
-  const end = getFighterAnchor(targetSide);
-  const dir = end.x >= start.x ? 1 : -1;
   const b = appCtx.battle;
+  const activeClone = (
+    !isSuper && b && !b.ended && b.solo?.isEndless && !b.solo.isDrill
+    && b.solo.clone?.active && !b.solo.clone.decoyCleared
+  ) ? b.solo.clone : null;
+  const start = (fromSide === 2 && activeClone)
+    ? getCloneSlotAnchor(activeClone.realSlot)
+    : getFighterAnchor(fromSide);
+  const targetSide = fromSide === 1 ? 2 : 1;
+  const end = (targetSide === 2 && activeClone)
+    ? getCloneSlotAnchor(activeClone.targetSlot)
+    : getFighterAnchor(targetSide);
+  const dir = end.x >= start.x ? 1 : -1;
   const vfxType = heroVfxType || (b && b.players && b.players[fromSide] && b.players[fromSide].hero ? b.players[fromSide].hero.vfx : 'fire');
   const tier = isSuper ? Math.max(0, Math.min(3, Math.floor(superTier || 0))) : 0;
 
@@ -1408,9 +1454,11 @@ export function startVfxLoop() {
 
     // 0.41 Persistent Shadow-Clone Target Reticle (zero shadowBlur, high contrast in Dark & Daylight)
     if (hasCloneReticle) {
+      const cCount = Math.max(2, Math.min(MAX_CLONE_SLOTS, Math.floor(Number(activeClone.count) || 2)));
+      const countScale = cCount >= 5 ? 0.82 : (cCount === 4 ? 0.88 : (cCount === 3 ? 0.94 : 1));
       const targetPt = getCloneSlotAnchor(activeClone.targetSlot);
       const pulse = 0.5 + 0.5 * Math.sin(ts * 0.008);
-      const r = 34 + pulse * 4;
+      const r = (34 + pulse * 4) * countScale;
       const cx = targetPt.x;
       const cy = targetPt.y - 12;
       const rot = ts * 0.0022;

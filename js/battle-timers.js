@@ -1,5 +1,5 @@
 /* ================= BATTLE TIMERS, ANIMATION RESET & CLEANUP ================= */
-import { ctx, saveState } from './state.js';
+import { ctx, CLONE_GHOST_IDS, CLONE_GHOST_SVG_IDS, saveState } from './state.js';
 import { BGM, cancelSpeech } from './audio.js';
 import { stopVfxLoop } from './vfx.js';
 import { $ } from './ui.js';
@@ -216,10 +216,21 @@ export function cleanupBattleResources() {
   if (stage) {
     stage.classList.remove('hit-stop', 'super-active', 'shonen-awakened', 'endless-deep-1', 'endless-deep-2', ...SHAKE_CLASSES);
   }
+  const layerEl = $('fighters-layer');
+  if (layerEl) {
+    layerEl.classList.remove('clone-count-2', 'clone-count-3', 'clone-count-4', 'clone-count-5');
+  }
+  const cloneSlotCleanup = [
+    'clone-active', 'clone-targeted',
+    'clone-slot-0', 'clone-slot-1', 'clone-slot-2', 'clone-slot-3', 'clone-slot-4',
+    'clone-slot-left', 'clone-slot-right'
+  ];
   [1, 2].forEach(side => {
     const fEl = $('fighter-p' + side);
     if (fEl) {
-      fEl.classList.remove('hurt', 'healing', 'invuln', 'ko', 'winner-dance', 'super-ready', 'awakened', 'boss-aura', 'evading', 'clone-active', 'clone-slot-left', 'clone-slot-right');
+      fEl.classList.remove('hurt', 'healing', 'invuln', 'ko', 'winner-dance', 'super-ready', 'awakened', 'boss-aura', 'evading', ...cloneSlotCleanup);
+      fEl._spritesHydrated = false;
+      if (fEl.dataset) delete fEl.dataset.cloneSlot;
       for (const cls of [...fEl.classList]) {
         if (cls.startsWith('mut-')) fEl.classList.remove(cls);
       }
@@ -234,11 +245,15 @@ export function cleanupBattleResources() {
       mem.classList.remove('solo-interactive');
     }
   });
-  const ghostEl = $('fighter-p2-ghost');
-  if (ghostEl) {
-    ghostEl.classList.add('hidden');
-    ghostEl.classList.remove('clone-active', 'clone-slot-left', 'clone-slot-right', 'hp-full', 'hp-mid', 'hp-low', 'awakened');
-    const ghostSvg = $('fighter-svg-p2-ghost');
+  for (let i = 0; i < CLONE_GHOST_IDS.length; i++) {
+    const ghostEl = $(CLONE_GHOST_IDS[i]);
+    if (ghostEl) {
+      ghostEl.classList.add('hidden');
+      ghostEl.classList.remove(...cloneSlotCleanup, 'hp-full', 'hp-mid', 'hp-low', 'awakened');
+      ghostEl._spritesHydrated = false;
+      if (ghostEl.dataset) delete ghostEl.dataset.cloneSlot;
+    }
+    const ghostSvg = $(CLONE_GHOST_SVG_IDS[i]);
     if (ghostSvg) ghostSvg.innerHTML = '';
   }
   const banner = $('cutin-banner');

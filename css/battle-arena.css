@@ -534,6 +534,7 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
 
 .fighter-wrap {
   position: relative;
+  flex-shrink: 0;
   width: clamp(118px, 17.5vw, 184px);
   height: clamp(118px, 17.5vw, 184px);
   display: flex;
@@ -779,7 +780,7 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
   100% { transform: translateX(-50%) scale(1.08, 1.12); opacity: 0.92; }
 }
 
-/* ===== 影分身對決（純 GPU opacity / translate，零 CSS filter） ===== */
+/* ===== 影分身對決（純 GPU opacity / translate / scale，最多 5 體列陣） ===== */
 .fighter-wrap.clone-ghost {
   position: absolute;
   right: 10%;
@@ -793,20 +794,90 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
 .fighter-wrap.clone-active {
   pointer-events: auto;
   cursor: pointer;
+  transform-origin: bottom center;
 }
 
-.fighter-wrap.clone-slot-left {
+.fighter-wrap.clone-slot-0 { z-index: 8; }
+.fighter-wrap.clone-slot-1 { z-index: 9; }
+.fighter-wrap.clone-slot-2 { z-index: 10; }
+.fighter-wrap.clone-slot-3 { z-index: 11; }
+.fighter-wrap.clone-slot-4 { z-index: 12; }
+.fighter-wrap.clone-targeted { z-index: 14; }
+
+/* 2 體列陣 */
+.fighter-wrap.clone-slot-left,
+.fighters-layer.clone-count-2 .fighter-wrap.clone-slot-0 {
   translate: -78% 0;
 }
 
-.fighter-wrap.clone-slot-right {
+.fighter-wrap.clone-slot-right,
+.fighters-layer.clone-count-2 .fighter-wrap.clone-slot-1 {
   translate: 8% 0;
 }
 
+/* 3 體列陣 */
+.fighters-layer.clone-count-3 .fighter-wrap.clone-active {
+  scale: 0.94;
+}
+.fighters-layer.clone-count-3 .fighter-wrap.clone-slot-0 { translate: -132% 0; }
+.fighters-layer.clone-count-3 .fighter-wrap.clone-slot-1 { translate: -54% 0; }
+.fighters-layer.clone-count-3 .fighter-wrap.clone-slot-2 { translate: 24% 0; }
+
+/* 4 體列陣 */
+.fighters-layer.clone-count-4 .fighter-wrap.clone-active {
+  scale: 0.88;
+}
+.fighters-layer.clone-count-4 .fighter-wrap.clone-slot-0 { translate: -164% 0; }
+.fighters-layer.clone-count-4 .fighter-wrap.clone-slot-1 { translate: -98% 0; }
+.fighters-layer.clone-count-4 .fighter-wrap.clone-slot-2 { translate: -32% 0; }
+.fighters-layer.clone-count-4 .fighter-wrap.clone-slot-3 { translate: 34% 0; }
+
+/* 5 體列陣 */
+.fighters-layer.clone-count-5 .fighter-wrap.clone-active {
+  scale: 0.82;
+}
+.fighters-layer.clone-count-5 .fighter-wrap.clone-slot-0 { translate: -186% 0; }
+.fighters-layer.clone-count-5 .fighter-wrap.clone-slot-1 { translate: -131% 0; }
+.fighters-layer.clone-count-5 .fighter-wrap.clone-slot-2 { translate: -76% 0; }
+.fighters-layer.clone-count-5 .fighter-wrap.clone-slot-3 { translate: -21% 0; }
+.fighters-layer.clone-count-5 .fighter-wrap.clone-slot-4 { translate: 34% 0; }
+
 @media (max-width: 640px) {
-  .fighter-wrap.clone-slot-left {
-    translate: -64% 0;
+  .fighter-wrap.clone-slot-left,
+  .fighters-layer.clone-count-2 .fighter-wrap.clone-slot-0 {
+    translate: -72% 0;
   }
+  .fighters-layer.clone-count-2 .fighter-wrap.clone-active {
+    scale: 0.92;
+  }
+  .fighter-wrap.clone-slot-right,
+  .fighters-layer.clone-count-2 .fighter-wrap.clone-slot-1 {
+    translate: 14% 0;
+  }
+
+  .fighters-layer.clone-count-3 .fighter-wrap.clone-active {
+    scale: 0.86;
+  }
+  .fighters-layer.clone-count-3 .fighter-wrap.clone-slot-0 { translate: -112% 0; }
+  .fighters-layer.clone-count-3 .fighter-wrap.clone-slot-1 { translate: -48% 0; }
+  .fighters-layer.clone-count-3 .fighter-wrap.clone-slot-2 { translate: 16% 0; }
+
+  .fighters-layer.clone-count-4 .fighter-wrap.clone-active {
+    scale: 0.80;
+  }
+  .fighters-layer.clone-count-4 .fighter-wrap.clone-slot-0 { translate: -138% 0; }
+  .fighters-layer.clone-count-4 .fighter-wrap.clone-slot-1 { translate: -86% 0; }
+  .fighters-layer.clone-count-4 .fighter-wrap.clone-slot-2 { translate: -34% 0; }
+  .fighters-layer.clone-count-4 .fighter-wrap.clone-slot-3 { translate: 18% 0; }
+
+  .fighters-layer.clone-count-5 .fighter-wrap.clone-active {
+    scale: 0.76;
+  }
+  .fighters-layer.clone-count-5 .fighter-wrap.clone-slot-0 { translate: -156% 0; }
+  .fighters-layer.clone-count-5 .fighter-wrap.clone-slot-1 { translate: -112% 0; }
+  .fighters-layer.clone-count-5 .fighter-wrap.clone-slot-2 { translate: -68% 0; }
+  .fighters-layer.clone-count-5 .fighter-wrap.clone-slot-3 { translate: -24% 0; }
+  .fighters-layer.clone-count-5 .fighter-wrap.clone-slot-4 { translate: 20% 0; }
 }
 
 @keyframes cloneGhostShimmer {

@@ -4,6 +4,7 @@ import { parseWordLines } from './wordbanks.js';
 import {
   ctx,
   WEAK_WB_ID,
+  CLONE_GHOST_IDS,
   sanitizePolicy,
   isZakkName,
   saveState,
@@ -263,9 +264,9 @@ function wireKeyboardControls() {
       e.preventDefault(); useSoloHint();
     } else if (isSoloLike && battle.solo?.clone?.active && !battle.solo.clone.decoyCleared && (code === 'Tab' || code === 'ArrowLeft' || code === 'ArrowRight')) {
       e.preventDefault();
-      if (code === 'ArrowLeft') switchCloneTarget(0);
-      else if (code === 'ArrowRight') switchCloneTarget(1);
-      else switchCloneTarget();
+      if (code === 'ArrowLeft') switchCloneTarget(null, -1);
+      else if (code === 'ArrowRight') switchCloneTarget(null, 1);
+      else switchCloneTarget(null, e.shiftKey ? -1 : 1);
     } else if (isSingle && code in numCodes) {
       e.preventDefault(); handleAnswer(1, numCodes[code]);
     } else if (isSingle && code === 'Space') {
@@ -443,21 +444,18 @@ function wireBattleControls() {
       switchCloneTarget();
     };
   }
-  if ($('fighter-p2')) {
-    $('fighter-p2').onclick = () => {
-      const clone = ctx.battle?.solo?.clone;
-      if (!clone || !clone.active || clone.decoyCleared) return;
-      unlockAudio();
-      switchCloneTarget(clone.realSlot);
-    };
-  }
-  if ($('fighter-p2-ghost')) {
-    $('fighter-p2-ghost').onclick = () => {
-      const clone = ctx.battle?.solo?.clone;
-      if (!clone || !clone.active || clone.decoyCleared) return;
-      unlockAudio();
-      switchCloneTarget(1 - clone.realSlot);
-    };
+  for (const id of ['fighter-p2', ...CLONE_GHOST_IDS]) {
+    const fEl = $(id);
+    if (fEl) {
+      fEl.onclick = () => {
+        const clone = ctx.battle?.solo?.clone;
+        if (!clone || !clone.active || clone.decoyCleared) return;
+        const slot = Number.parseInt(fEl.dataset?.cloneSlot, 10);
+        if (!Number.isInteger(slot) || slot < 0) return;
+        unlockAudio();
+        switchCloneTarget(slot);
+      };
+    }
   }
 
   $('btn-battle-pause').onclick = () => togglePause(true);

@@ -16,6 +16,8 @@ import {
   calcBloodPactRecoil,
   calcHealMirrorShieldGain,
   absorbMirrorBarrierDmg,
+  MAX_CLONE_SLOTS,
+  multiplyCloneOnDecoyHit,
   reshuffleCloneSlots,
   getTurnOverdriveDmgMult,
   isListenQType
@@ -431,13 +433,13 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl, onImpactDo
   const runImpact = () => {
     if (!ctx.battle || ctx.battle.ended) return;
     if (cloneHitDecoy) {
-      clone.decoyCleared = true;
-      clone.revealedHits = 2;
-      clone.targetSlot = clone.realSlot;
-      spawnClonePopVfx(cloneHitSlot);
-      SFX.shield();
-      spawnFloatText(opp.side, '💨 破影！', '#38bdf8', -20);
-      syncCloneDom(ctx.battle);
+      if (!clone.decoyCleared) {
+        spawnClonePopVfx(cloneHitSlot);
+        const splitRes = multiplyCloneOnDecoyHit(clone);
+        SFX.shield();
+        spawnFloatText(opp.side, splitRes.multiplied ? '💨 分身 +1！' : '💨 幻影換位！', '#38bdf8', -20);
+        syncCloneDom(ctx.battle);
+      }
       updateAllHud();
       syncSoloQuizHeader();
       if (onImpactDone) onImpactDone();
@@ -512,12 +514,15 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl, onImpactDo
     if (clone && !ctx.battle.ended) {
       if (opp.hp <= 0 || solo.stageAdvancing) {
         syncCloneDom(ctx.battle);
-      } else if (cloneHitReal) {
-        const decoySlot = 1 - clone.realSlot;
+      } else if (cloneHitReal && !clone.decoyCleared) {
+        const activeCount = Math.max(2, Math.min(MAX_CLONE_SLOTS, Math.floor(Number(clone.count) || 2)));
+        for (let s = 0; s < activeCount; s++) {
+          if (s !== clone.realSlot) spawnClonePopVfx(s);
+        }
         clone.decoyCleared = true;
         clone.revealedHits = 2;
+        clone.count = 1;
         clone.targetSlot = clone.realSlot;
-        spawnClonePopVfx(decoySlot);
         syncCloneDom(ctx.battle);
         syncSoloQuizHeader();
       } else if (clone.decoyCleared) {
@@ -1157,11 +1162,14 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
       return;
     }
     if (side === 1 && solo?.isEndless && !solo.isDrill && solo.clone?.active && !solo.clone.decoyCleared) {
-      const decoySlot = 1 - solo.clone.realSlot;
+      const activeCount = Math.max(2, Math.min(MAX_CLONE_SLOTS, Math.floor(Number(solo.clone.count) || 2)));
+      for (let s = 0; s < activeCount; s++) {
+        if (s !== solo.clone.realSlot) spawnClonePopVfx(s);
+      }
       solo.clone.decoyCleared = true;
       solo.clone.revealedHits = 2;
+      solo.clone.count = 1;
       solo.clone.targetSlot = solo.clone.realSlot;
-      spawnClonePopVfx(decoySlot);
       spawnFloatText(opp.side, '💨 影散！', '#38bdf8', -36);
       syncCloneDom(battle);
       syncSoloQuizHeader();

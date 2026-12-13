@@ -25,6 +25,9 @@ import {
   getEffectiveBossArchetype,
   calcBloodPactX,
   calcBloodPactCost,
+  MAX_CLONE_SLOTS,
+  CLONE_GHOST_IDS,
+  CLONE_GHOST_SVG_IDS,
   initCloneState,
   toggleCloneTarget,
   saveState,
@@ -41,10 +44,37 @@ import { scheduleBattleTimer, cancelTimerEntry, resetAttackAnims, clearGameplayT
 import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt, syncPlayerTimerDom, revealClozeBlank, clearMistVeil } from './battle-questions.js';
 import { getComboMeta, getSuperReq, handleAnswer, triggerSuperMove, onWrongOrTimeout } from './battle-combat.js';
 
+const CLONE_SLOT_CLASSES = [
+  'clone-slot-0',
+  'clone-slot-1',
+  'clone-slot-2',
+  'clone-slot-3',
+  'clone-slot-4',
+  'clone-slot-left',
+  'clone-slot-right'
+];
+const CLONE_COUNT_CLASSES = ['clone-count-2', 'clone-count-3', 'clone-count-4', 'clone-count-5'];
+
 function ensureSpritesHydrated(el) {
   if (!el || el._spritesHydrated) return;
   hydrateBattleSprites(el);
   el._spritesHydrated = true;
+}
+
+function applyCloneSlotDom(el, active, slot, count, targetSlot) {
+  if (!el) return;
+  el.classList.remove(...CLONE_SLOT_CLASSES);
+  el.classList.toggle('clone-active', active);
+  el.classList.toggle('clone-targeted', active && slot === targetSlot);
+  if (active && slot >= 0 && slot < count) {
+    el.classList.add(`clone-slot-${slot}`);
+    if (count === 2) {
+      el.classList.add(slot === 0 ? 'clone-slot-left' : 'clone-slot-right');
+    }
+    if (el.dataset) el.dataset.cloneSlot = String(slot);
+  } else if (el.dataset) {
+    delete el.dataset.cloneSlot;
+  }
 }
 
 export function syncCloneDom(battle = ctx.battle) {
@@ -52,26 +82,47 @@ export function syncCloneDom(battle = ctx.battle) {
   const p2 = battle?.players?.[2];
   const alive = !!battle && !battle.ended && !battle.solo?.stageAdvancing && (p2?.hp || 0) > 0;
   const showPair = !!(clone && clone.active && !clone.decoyCleared && alive);
+  const count = showPair
+    ? Math.max(2, Math.min(MAX_CLONE_SLOTS, Math.floor(Number(clone.count) || 2)))
+    : 1;
+  const realSlot = showPair
+    ? Math.max(0, Math.min(count - 1, Math.floor(Number(clone.realSlot) || 0)))
+    : -1;
+  const targetSlot = showPair
+    ? Math.max(0, Math.min(count - 1, Math.floor(Number(clone.targetSlot) || 0)))
+    : -1;
+
+  const layerEl = $('fighters-layer');
+  if (layerEl) {
+    layerEl.classList.remove(...CLONE_COUNT_CLASSES);
+    if (showPair) layerEl.classList.add(`clone-count-${count}`);
+  }
 
   const f2El = $('fighter-p2');
-  if (f2El) {
-    f2El.classList.toggle('clone-active', showPair);
-    f2El.classList.toggle('clone-slot-left', showPair && clone.realSlot === 0);
-    f2El.classList.toggle('clone-slot-right', showPair && clone.realSlot === 1);
+  applyCloneSlotDom(f2El, showPair, realSlot, count, targetSlot);
+
+  const decoySlots = [];
+  if (showPair) {
+    for (let s = 0; s < count; s++) {
+      if (s !== realSlot) decoySlots.push(s);
+    }
   }
-  const ghostEl = $('fighter-p2-ghost');
-  if (ghostEl) {
-    ghostEl.classList.toggle('hidden', !showPair);
-    ghostEl.classList.toggle('clone-active', showPair);
-    ghostEl.classList.toggle('clone-slot-left', showPair && clone.realSlot === 1);
-    ghostEl.classList.toggle('clone-slot-right', showPair && clone.realSlot === 0);
-    if (showPair && p2) {
+  for (let i = 0; i < CLONE_GHOST_IDS.length; i++) {
+    const ghostEl = $(CLONE_GHOST_IDS[i]);
+    if (!ghostEl) continue;
+    const showGhost = showPair && i < decoySlots.length;
+    const gSlot = showGhost ? decoySlots[i] : -1;
+    ghostEl.classList.toggle('hidden', !showGhost);
+    applyCloneSlotDom(ghostEl, showGhost, gSlot, count, targetSlot);
+    if (showGhost && p2) {
       const stg = p2.hpStage || 1;
       if (stg >= 2) ensureSpritesHydrated(ghostEl);
       ghostEl.classList.toggle('awakened', !!(p2.awakened && !battle.ended));
       ghostEl.classList.toggle('hp-full', stg === 1);
       ghostEl.classList.toggle('hp-mid', stg === 2);
       ghostEl.classList.toggle('hp-low', stg === 3);
+    } else {
+      ghostEl.classList.remove('awakened', 'hp-full', 'hp-mid', 'hp-low');
     }
   }
   if (showPair) {
@@ -89,14 +140,21 @@ export function syncCloneDom(battle = ctx.battle) {
   }
 }
 
-export function switchCloneTarget(explicitSlot = null) {
+export function switchCloneTarget(explicitSlot = null, step = 1) {
   const battle = ctx.battle;
   if (!battle || !battle.active || battle.paused || battle.ended || battle.superFreeze) return false;
   const solo = battle.solo;
   if (!solo || !solo.isEndless || solo.isDrill || solo.awaitingContinue || solo.stageAdvancing || solo.awaitingBlessing) return false;
   if ((battle.players?.[2]?.hp || 0) <= 0) return false;
   const clone = solo.clone;
-  if (!toggleCloneTarget(clone, explicitSlot)) return false;
+  if (!toggleCloneTarget(clone, explicitSlot, step)) return false;
+  const tSlot = String(clone.targetSlot);
+  for (const id of ['fighter-p2', ...CLONE_GHOST_IDS]) {
+    const el = $(id);
+    if (el && el.classList.contains('clone-active')) {
+      el.classList.toggle('clone-targeted', el.dataset?.cloneSlot === tSlot);
+    }
+  }
   SFX.uiPop();
   if (!isVfxRunning()) startVfxLoop();
   return true;
@@ -288,13 +346,15 @@ export function updateAllHud() {
       fighterEl.classList.toggle('hp-low', nextStage === 3);
     }
     if (side === 2) {
-      const ghostEl = $('fighter-p2-ghost');
-      if (ghostEl && !ghostEl.classList.contains('hidden')) {
-        if (nextStage >= 2) ensureSpritesHydrated(ghostEl);
-        ghostEl.classList.toggle('awakened', pl.awakened && !battle.ended);
-        ghostEl.classList.toggle('hp-full', nextStage === 1);
-        ghostEl.classList.toggle('hp-mid', nextStage === 2);
-        ghostEl.classList.toggle('hp-low', nextStage === 3);
+      for (const ghostId of CLONE_GHOST_IDS) {
+        const ghostEl = $(ghostId);
+        if (ghostEl && !ghostEl.classList.contains('hidden')) {
+          if (nextStage >= 2) ensureSpritesHydrated(ghostEl);
+          ghostEl.classList.toggle('awakened', pl.awakened && !battle.ended);
+          ghostEl.classList.toggle('hp-full', nextStage === 1);
+          ghostEl.classList.toggle('hp-mid', nextStage === 2);
+          ghostEl.classList.toggle('hp-low', nextStage === 3);
+        }
       }
     }
   });
@@ -824,17 +884,18 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
     const svg2 = $('fighter-svg-p2');
     if (svg2) svg2.innerHTML = renderBattleHeroSvg(h2, p2.gender, visualMutId);
     f2El._spritesHydrated = false;
-    ensureSpritesHydrated(f2El);
     preloadHeroSprites(h2, p2.gender);
   }
-  const ghostEl = $('fighter-p2-ghost');
-  const ghostSvg = $('fighter-svg-p2-ghost');
-  if (ghostSvg) {
-    ghostSvg.innerHTML = hasClone ? renderBattleHeroSvg(h2, p2.gender, null) : '';
+  const ghostMarkup = hasClone ? renderBattleHeroSvg(h2, p2.gender, null) : '';
+  for (const svgId of CLONE_GHOST_SVG_IDS) {
+    const ghostSvg = $(svgId);
+    if (ghostSvg) ghostSvg.innerHTML = ghostMarkup;
   }
-  if (ghostEl) {
-    ghostEl._spritesHydrated = false;
-    if (hasClone) ensureSpritesHydrated(ghostEl);
+  for (const ghostId of CLONE_GHOST_IDS) {
+    const ghostEl = $(ghostId);
+    if (ghostEl) {
+      ghostEl._spritesHydrated = false;
+    }
   }
 
   updateP2StagePlate(h2, artStyle);

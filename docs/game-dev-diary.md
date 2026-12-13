@@ -172,3 +172,7 @@
 - **新增 *Family & Friends 3*（第 2 版）5 組題庫**：依官方字彙表整理為 U1–3、U4–6、U7–9、U10–12、U13–15 共 244 字，一律改為美式用字（如 `fall`、`movie theater`、`pants`、`flashlight`、`sunscreen`），歸入「進階英文」標籤。
 - **回歸測試**：`tests/unit/wordbanks.test.mjs` 新增拆分後各模式只出單一運算子、答案範圍、注音 37 符號全覆蓋、F&F3 美式用字與中文釋義不重複等斷言；`distractors.test.mjs` 與 `cloze.test.mjs` 的題庫數量與效能預算隨字庫（1,631 個不重複字）同步調整。
 - **擴充「耐吉」題庫（`wb-naiji`，38 → 60 字）**：新增 22 個登山探險主題單字（`thought`、`expeditions`、`record`、`location`、`height`、`top of`、`explorer`、`large`、`include`、`porter`、`guide`、`part of`、`equipment`、`enough`、`oxygen`、`continue`、`climbers`、`give up`、`summit`、`tent`、`near`、`slept`），並同步更新教案字數統計（2,043 筆條目／1,644 不重複字）與 `wordbanks.test.mjs`、`distractors.test.mjs` 回歸測試。
+
+### 影分身對決升級：誤擊分身增殖（最多 5 體列陣）
+- **誤擊分身增殖至最多 5 體（`MAX_CLONE_SLOTS = 5`）**：升級 `js/state.js`（`multiplyCloneOnDecoyHit()`、多槽位 `toggleCloneTarget()` 與 `reshuffleCloneSlots()`）與 `js/battle-combat.js`；答對但打中分身時不再自動消散，而是保留玩家連擊與 `+1` 能量並分裂增殖多 1 個分身（由初始 2 體遞增至最多 5 體：1 本尊＋4 分身，滿 5 體再打中分身則重新洗牌換位），鼓勵玩家觀察腳底光環與不閃爍本尊；識破直擊本尊（`1.25×` 暴擊）或發動攻擊必殺可一次掃空全部分身並露出 2 次必中空檔，空檔結束重分身時回到初始 2 體。
+- **零濾鏡 5 體 GPU 列陣與多槽位瞄準**：於 `index.html` 預置 `#fighter-p2-ghost`～`#fighter-p2-ghost-4`，搭配 `css/battle-arena.css` 純 GPU `translate`／`scale` 響應式 2～5 體列陣（維持零 CSS `filter`、零 `box-shadow` 與雙風格地板基準線對齊），支援點擊任一身影直接鎖定、`🎯 換目標`、`Tab`／`Shift+Tab` 與 `←`／`→` 方向鍵循環切換，並同步擴充 `js/vfx.js` 5 槽位動態錨點量測與準星縮放，補齊 `endless-regressions.test.mjs` 與 `css-invariants.test.mjs` 回歸測試。

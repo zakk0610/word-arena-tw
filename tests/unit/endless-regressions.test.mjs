@@ -39,9 +39,13 @@ import {
   calcHealMirrorShieldGain,
   absorbMirrorBarrierDmg,
   ENDLESS_CLONE_CHANCE,
+  MAX_CLONE_SLOTS,
+  CLONE_GHOST_IDS,
+  CLONE_GHOST_SVG_IDS,
   rollEndlessCloneFloor,
   initCloneState,
   toggleCloneTarget,
+  multiplyCloneOnDecoyHit,
   reshuffleCloneSlots,
   getHeroStats,
   allocateMatchId
@@ -49,7 +53,7 @@ import {
 import { HEROES, getHero } from '../../js/heroes.js';
 import { STAGE_THEMES, getStageTheme } from '../../js/stages.js';
 import { SFX, cancelSpeech } from '../../js/audio.js';
-import { vfxEffects, vfxFloats, spawnAttackVfx } from '../../js/vfx.js';
+import { MAX_VFX_EFFECTS, vfxEffects, vfxFloats, spawnAttackVfx, spawnClonePopVfx, getCloneSlotAnchor, updateCloneSlotAnchors } from '../../js/vfx.js';
 import { DEFAULT_WORDBANKS } from '../../js/wordbanks.js';
 import {
   createPlayerState,
@@ -323,8 +327,11 @@ function withBattleHarness(opts, fn) {
   reg('boss-charge-p1', 'span', ['hidden']);
   reg('btn-clone-toggle', 'button', ['hidden']);
   reg('btn-solo-hint', 'button', ['hidden']);
-  reg('fighter-p2-ghost', 'div', ['hidden']);
-  reg('fighter-svg-p2-ghost');
+  reg('fighters-layer');
+  for (let i = 0; i < CLONE_GHOST_IDS.length; i++) {
+    reg(CLONE_GHOST_IDS[i], 'div', ['hidden']);
+    reg(CLONE_GHOST_SVG_IDS[i]);
+  }
   reg('countdown-overlay', 'div', ['hidden']);
 
   for (const s of [1, 2]) {
@@ -1554,9 +1561,11 @@ test('CL3 #7 & #8: evade_reflect, combo_armor, undying_core, energy_siphon, wind
   });
 });
 
-test('CL4 #5 shadow-clone encounter: 15% F6+ non-boss spawn, decoy preserves combo/+1 energy, 1.25x real crit, 2-hit reveal re-split, Super sweep & cleanup', () => {
-  // 1) Pure spawn & state helpers
+test('CL4 #5 shadow-clone encounter: 15% F6+ non-boss spawn, decoy hit multiplies 2->3->4->5 (max 5), directional/slot targeting, 1.25x real crit & Super sweep all decoys, 2-hit reveal re-splits back to 2', () => {
+  // 1) Pure spawn & multi-clone state helpers
   assert.equal(ENDLESS_CLONE_CHANCE, 0.15);
+  assert.equal(MAX_CLONE_SLOTS, 5);
+  assert.equal(CLONE_GHOST_IDS.length, 4);
   assert.equal(rollEndlessCloneFloor({ floor: 5, boss: true, specialtyId: null }, 0.01), false);
   assert.equal(rollEndlessCloneFloor({ floor: 4, boss: false, specialtyId: null }, 0.01), false);
   assert.equal(rollEndlessCloneFloor({ floor: 8, boss: false, specialtyId: 'blood_pact' }, 0.01), false);
@@ -1569,28 +1578,51 @@ test('CL4 #5 shadow-clone encounter: 15% F6+ non-boss spawn, decoy preserves com
   assert.notEqual(f8Clone.mutationId, 'phantom', 'Shadow-clone floor must never stack phantom first-hit block');
   assert.equal(generateEndlessFloor(10, { forceClone: true }).hasClone, false, 'Boss floors must never spawn shadow clone');
 
-  const st = initCloneState(true, () => 0.8); // realSlot = 1, targetSlot = 0 (decoy)
-  assert.deepEqual(st, { active: true, realSlot: 1, targetSlot: 0, revealedHits: 0, decoyCleared: false });
+  const st = initCloneState(true, () => 0.8); // count = 2, realSlot = 1, targetSlot = 0 (decoy)
+  assert.deepEqual(st, { active: true, count: 2, realSlot: 1, targetSlot: 0, revealedHits: 0, decoyCleared: false });
   assert.equal(toggleCloneTarget(st), true);
   assert.equal(st.targetSlot, 1);
   assert.equal(toggleCloneTarget(st, 1), false, 'Selecting already-active slot is a no-op');
+  assert.equal(toggleCloneTarget(st, 2), false, 'Out-of-range explicit slot (>= count) must be rejected');
   assert.equal(toggleCloneTarget(st, 0), true);
   assert.equal(st.targetSlot, 0);
+
+  // Multiply 2 -> 3 -> 4 -> 5 -> capped at 5
+  const m3 = multiplyCloneOnDecoyHit(st, () => 0.9); // realSlot = 2 in 3-slot formation
+  assert.deepEqual(m3, { multiplied: true, prevCount: 2, count: 3, realSlot: 2 });
+  assert.equal(toggleCloneTarget(st, null, -1), true, 'Step -1 from slot 0 wraps to rightmost slot 2');
+  assert.equal(st.targetSlot, 2);
+  assert.equal(toggleCloneTarget(st, null, 1), true, 'Step +1 from slot 2 wraps to slot 0');
+  assert.equal(st.targetSlot, 0);
+  const m4 = multiplyCloneOnDecoyHit(st, () => 0.9); // realSlot = 3 in 4-slot formation
+  assert.deepEqual(m4, { multiplied: true, prevCount: 3, count: 4, realSlot: 3 });
+  const m5 = multiplyCloneOnDecoyHit(st, () => 0.95); // realSlot = 4 in 5-slot formation
+  assert.deepEqual(m5, { multiplied: true, prevCount: 4, count: 5, realSlot: 4 });
+  const mCap = multiplyCloneOnDecoyHit(st, () => 0.42); // already at max 5 -> count stays 5, reshuffles realSlot = 2
+  assert.deepEqual(mCap, { multiplied: false, prevCount: 5, count: 5, realSlot: 2 });
+
+  assert.equal(toggleCloneTarget(st, 4), true);
+  assert.equal(st.targetSlot, 4);
   st.decoyCleared = true;
-  assert.equal(toggleCloneTarget(st), false, 'Toggle disabled once decoy is cleared');
+  assert.equal(toggleCloneTarget(st), false, 'Toggle disabled once decoys are cleared');
   assert.equal(reshuffleCloneSlots(st, () => 0.2), true);
+  assert.equal(st.count, 2, 'Re-split after reveal window must reset count back to 2');
   assert.equal(st.realSlot, 0);
+  assert.equal(st.targetSlot, 0, 'Re-split back to 2 slots must clamp targetSlot >= 2 back to 0');
   assert.equal(st.decoyCleared, false);
 
-  // 2) Hitting decoy preserves combo & +1 energy, pops decoy for 2 revealed hits, then re-splits on hit #2
-  withBattleHarness({ playMode: 'endless', floor: 8, forceClone: true, cloneRng: () => 0.8, p2Hp: 2200 }, ({ battle, p1, p2, el, advance }) => {
+  // 2) Hitting decoy in live battle multiplies 2 -> 3 -> 4 -> 5 (max 5), preserves combo/+1 energy; hitting real body sweeps all 4 decoys for 2 revealed hits, then re-splits back to 2
+  withBattleHarness({ playMode: 'endless', floor: 8, forceClone: true, cloneRng: () => 0.8, p2Hp: 2600 }, ({ battle, p1, p2, el, advance }) => {
     syncCloneDom(battle);
     syncSoloQuizHeader();
     assert.equal(battle.solo.clone.active, true);
+    assert.equal(battle.solo.clone.count, 2);
     assert.equal(battle.solo.clone.realSlot, 1);
     assert.equal(battle.solo.clone.targetSlot, 0);
-    assert.equal(el('fighter-p2-ghost').classList.contains('hidden'), false, 'Ghost fighter must be visible on clone floor');
-    assert.equal(el('btn-clone-toggle').classList.contains('hidden'), false, 'Toggle button must be visible while decoy is active');
+    assert.equal(el('fighters-layer').classList.contains('clone-count-2'), true);
+    assert.equal(el('fighter-p2-ghost').classList.contains('hidden'), false, 'Ghost #1 must be visible on 2-clone entry');
+    assert.equal(el('fighter-p2-ghost-2').classList.contains('hidden'), true, 'Ghost #2 must be hidden on 2-clone entry');
+    assert.equal(el('btn-clone-toggle').classList.contains('hidden'), false, 'Toggle button must be visible while decoys are active');
 
     // Switch blocked when paused or superFreeze
     battle.paused = true;
@@ -1600,44 +1632,104 @@ test('CL4 #5 shadow-clone encounter: 15% F6+ non-boss spawn, decoy preserves com
     assert.equal(switchCloneTarget(), false, 'switchCloneTarget must reject during superFreeze');
     battle.superFreeze = false;
 
-    // Hit decoy (slot 0 != realSlot 1): 0 HP dmg, combo = 1, energy = 1, decoy pops with revealedHits = 2
-    const hpBeforeDecoy = p2.hp;
-    vfxEffects.length = 0;
-    p1.qStartTime = performance.now() - 5000;
-    p1.currentQ = { word: TEST_WORDS[0], choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
-    handleAnswer(1, 0, null);
-    advance(400);
-    assert.equal(p2.hp, hpBeforeDecoy, 'Hitting decoy must deal 0 HP damage');
-    assert.equal(p1.combo, 1, 'Hitting decoy must preserve player combo');
-    assert.equal(p1.energy, 1, 'Hitting decoy must still grant +1 energy');
-    assert.equal(battle.solo.clone.decoyCleared, true);
-    assert.equal(battle.solo.clone.revealedHits, 2);
-    assert.equal(battle.solo.clone.targetSlot, battle.solo.clone.realSlot);
-    assert.equal(el('fighter-p2-ghost').classList.contains('hidden'), true, 'Ghost fighter must hide after decoy pops');
-    assert.equal(el('btn-clone-toggle').classList.contains('hidden'), true, 'Toggle button must hide once decoy is cleared');
-    assert.ok(vfxEffects.some(e => e.type === 'shockring' && e.color === '#e0f2fe'), 'Decoy pop must emit shockring smoke VFX');
+    const origRandom = Math.random;
+    Math.random = () => 0.92; // Ensures realSlot always lands on highest slot (count - 1) while targetSlot = 0 stays on a decoy
+    try {
+      const hpBeforeDecoys = p2.hp;
+      // Hit decoy 4 times in a row: 2 -> 3 -> 4 -> 5 -> capped at 5
+      const expectedCounts = [3, 4, 5, 5];
+      const expectedTexts = ['💨 分身 +1！', '💨 分身 +1！', '💨 分身 +1！', '💨 幻影換位！'];
+      for (let step = 0; step < expectedCounts.length; step++) {
+        const expCount = expectedCounts[step];
+        vfxEffects.length = 0;
+        vfxFloats.length = 0;
+        battle.solo.clone.targetSlot = 0; // slot 0 is always a decoy when realSlot = expCount - 1
+        p1.qStartTime = performance.now() - 5000;
+        p1.currentQ = { word: TEST_WORDS[step], choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
+        handleAnswer(1, 0, null);
+        advance(400);
 
-    // Revealed hit #1 deals damage & leaves revealedHits = 1
-    p1.currentQ = { word: TEST_WORDS[1], choices: ['香蕉', '蘋果', '貓', '狗'], correctIdx: 0, answered: false };
-    handleAnswer(1, 0, null);
-    advance(400);
-    assert.ok(p2.hp < hpBeforeDecoy, 'First revealed hit must damage real body');
-    assert.equal(battle.solo.clone.revealedHits, 1);
-    assert.equal(battle.solo.clone.decoyCleared, true);
+        assert.equal(p2.hp, hpBeforeDecoys, `Decoy hit #${step + 1} must deal 0 HP damage`);
+        assert.equal(p1.combo, step + 1, `Decoy hit #${step + 1} must preserve combo`);
+        assert.equal(battle.solo.clone.decoyCleared, false, 'Hitting decoy must keep clones active instead of clearing');
+        assert.equal(battle.solo.clone.count, expCount, `Decoy hit #${step + 1} must reach ${expCount} total figures`);
+        assert.equal(battle.solo.clone.realSlot, expCount - 1);
+        assert.equal(el('fighters-layer').classList.contains(`clone-count-${expCount}`), true);
+        assert.equal(el('btn-clone-toggle').classList.contains('hidden'), false);
+        assert.ok(vfxEffects.some(e => e.type === 'shockring' && e.color === '#e0f2fe'), 'Decoy hit must emit smoke pop VFX');
+        assert.ok(vfxFloats.some(f => f.text === expectedTexts[step]), `Decoy hit #${step + 1} must display ${expectedTexts[step]}`);
 
-    // Drop enemy below 60% HP before revealed hit #2 so re-split must mirror hp-mid onto ghost
-    p2.hp = Math.round(p2.maxHp * 0.50);
-    updateAllHud();
-    assert.equal(p2.hpStage, 2);
+        // Verify exact visible ghost count (expCount - 1) and unique slot assignments 0..expCount-1
+        const occupiedSlots = [Number(el('fighter-p2').dataset.cloneSlot)];
+        for (let g = 0; g < CLONE_GHOST_IDS.length; g++) {
+          const gEl = el(CLONE_GHOST_IDS[g]);
+          const shouldShow = g < expCount - 1;
+          assert.equal(gEl.classList.contains('hidden'), !shouldShow, `${CLONE_GHOST_IDS[g]} visibility mismatch at count=${expCount}`);
+          if (shouldShow) occupiedSlots.push(Number(gEl.dataset.cloneSlot));
+        }
+        occupiedSlots.sort((a, b) => a - b);
+        assert.deepEqual(
+          occupiedSlots,
+          Array.from({ length: expCount }, (_, idx) => idx),
+          `Active figures must cover every slot 0..${expCount - 1} exactly once`
+        );
+      }
 
-    // Revealed hit #2 depletes reveal window and re-splits clone while enemy is alive
-    p1.currentQ = { word: TEST_WORDS[2], choices: ['貓', '蘋果', '香蕉', '狗'], correctIdx: 0, answered: false };
-    handleAnswer(1, 0, null);
-    advance(400);
-    assert.equal(battle.solo.clone.decoyCleared, false, 'Enemy must re-split after 2 revealed hits');
-    assert.equal(el('fighter-p2-ghost').classList.contains('hidden'), false, 'Ghost fighter must reappear on re-split');
-    assert.equal(el('fighter-p2-ghost').classList.contains('hp-mid'), true, 'Re-split ghost must mirror hp-mid damage state so it never spoils real body');
-    assert.equal(el('btn-clone-toggle').classList.contains('hidden'), false, 'Toggle button must reappear on re-split');
+      // At 5 figures, verify VFX anchors for slots 0..4 are strictly ordered left-to-right and directional stepping works
+      updateCloneSlotAnchors();
+      const xs = [0, 1, 2, 3, 4].map(s => getCloneSlotAnchor(s).x);
+      for (let i = 1; i < xs.length; i++) {
+        assert.ok(xs[i] > xs[i - 1], `5-clone slot anchor x[${i}] (${xs[i]}) must be > x[${i - 1}] (${xs[i - 1]})`);
+      }
+      assert.equal(switchCloneTarget(null, -1), true, 'ArrowLeft (-1) from slot 0 wraps directly to slot 4 in 5-clone formation');
+      assert.equal(battle.solo.clone.targetSlot, 4);
+      assert.equal(el('fighter-p2').classList.contains('clone-targeted'), true, 'Targeted real body at slot 4 must gain clone-targeted');
+
+      // Now hit the real body at slot 4: 1.25x crit damage + all 4 decoys swept at once!
+      vfxEffects.length = 0;
+      p1.qStartTime = performance.now() - 5000;
+      p1.currentQ = { word: TEST_WORDS[4], choices: ['蛋', '蘋果', '香蕉', '貓'], correctIdx: 0, answered: false };
+      handleAnswer(1, 0, null);
+      advance(400);
+      assert.ok(p2.hp < hpBeforeDecoys, 'Hitting real body in 5-clone formation must deal HP damage');
+      assert.equal(battle.solo.clone.decoyCleared, true, 'Direct real-body hit must sweep all 4 decoys');
+      assert.equal(battle.solo.clone.revealedHits, 2);
+      for (const gid of CLONE_GHOST_IDS) {
+        assert.equal(el(gid).classList.contains('hidden'), true, `${gid} must hide when real body is struck`);
+      }
+      assert.equal(el('fighters-layer').classList.contains('clone-count-5'), false);
+      assert.equal(el('btn-clone-toggle').classList.contains('hidden'), true);
+      const smokeRings = vfxEffects.filter(e => e.type === 'shockring' && e.color === '#e0f2fe');
+      assert.equal(smokeRings.length, 4, 'Sweeping 4 decoys must emit 4 smoke shockrings');
+
+      // Revealed hit #1 leaves revealedHits = 1
+      const hpAfterCrit = p2.hp;
+      p1.currentQ = { word: TEST_WORDS[5], choices: ['魚', '蘋果', '香蕉', '貓'], correctIdx: 0, answered: false };
+      handleAnswer(1, 0, null);
+      advance(400);
+      assert.ok(p2.hp < hpAfterCrit, 'First revealed hit must damage real body');
+      assert.equal(battle.solo.clone.revealedHits, 1);
+      assert.equal(battle.solo.clone.decoyCleared, true);
+
+      // Drop enemy below 60% HP before revealed hit #2 so re-split mirrors hp-mid onto ghost
+      p2.hp = Math.round(p2.maxHp * 0.50);
+      updateAllHud();
+      assert.equal(p2.hpStage, 2);
+
+      // Revealed hit #2 depletes reveal window and re-splits back to initial 2 figures (NOT 5)
+      p1.currentQ = { word: TEST_WORDS[0], choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
+      handleAnswer(1, 0, null);
+      advance(400);
+      assert.equal(battle.solo.clone.decoyCleared, false, 'Enemy must re-split after 2 revealed hits');
+      assert.equal(battle.solo.clone.count, 2, 'Re-split must reset formation count back to 2');
+      assert.equal(el('fighters-layer').classList.contains('clone-count-2'), true);
+      assert.equal(el('fighter-p2-ghost').classList.contains('hidden'), false, 'Ghost #1 must reappear on 2-clone re-split');
+      assert.equal(el('fighter-p2-ghost-2').classList.contains('hidden'), true, 'Extra ghosts must stay hidden on 2-clone re-split');
+      assert.equal(el('fighter-p2-ghost').classList.contains('hp-mid'), true, 'Re-split ghost must mirror hp-mid damage state');
+      assert.equal(el('btn-clone-toggle').classList.contains('hidden'), false);
+    } finally {
+      Math.random = origRandom;
+    }
 
     // Regression: casting Heal Super on clone floor freezes then unfreezes cleanly and re-enables #btn-clone-toggle
     p1.hp = 1000;
@@ -1650,46 +1742,82 @@ test('CL4 #5 shadow-clone encounter: 15% F6+ non-boss spawn, decoy preserves com
     assert.equal(switchCloneTarget(), true, 'Player must be able to switch clone target immediately after Heal Super unfreezes');
   });
 
-  // 3) Hitting real body directly gives 1.25x crit & pops unused decoy; Attack Super sweeps decoy cleanly
+  // 3) Attack Super sweeps all 4 decoys in a 5-clone formation & deals full damage; updateAllHud syncs all 4 ghosts; spawnClonePopVfx enforces MAX_VFX_EFFECTS; cleanup resets all 4 ghosts
   withBattleHarness({ playMode: 'endless', floor: 8, forceClone: true, cloneRng: () => 0.8, p2Hp: 2200 }, ({ battle, p1, p2, el, advance }) => {
+    multiplyCloneOnDecoyHit(battle.solo.clone, () => 0.9); // 3
+    multiplyCloneOnDecoyHit(battle.solo.clone, () => 0.9); // 4
+    multiplyCloneOnDecoyHit(battle.solo.clone, () => 0.95); // 5 (realSlot = 4)
+    battle.solo.clone.targetSlot = 0; // pointing at leftmost decoy
     syncCloneDom(battle);
-    // Toggle target from decoy (0) -> real body (1)
-    assert.equal(switchCloneTarget(1), true);
-    assert.equal(battle.solo.clone.targetSlot, 1);
+    // Regression: updateAllHud() alone (without re-calling syncCloneDom) must sync hp-mid/awakened & hydrate all 4 visible ghosts
+    p2.hp = Math.round(p2.maxHp * 0.25);
+    p2.awakened = true;
+    updateAllHud();
+    for (const gid of CLONE_GHOST_IDS) {
+      assert.equal(el(gid).classList.contains('hidden'), false, `${gid} must be visible in 5-clone formation`);
+      assert.equal(el(gid).classList.contains('hp-low'), true, `updateAllHud must sync hp-low onto ${gid}`);
+      assert.equal(el(gid).classList.contains('awakened'), true, `updateAllHud must sync awakened onto ${gid}`);
+      assert.equal(el(gid)._spritesHydrated, true, `updateAllHud must hydrate damaged sprites on ${gid}`);
+    }
 
-    p1.qStartTime = performance.now() - 5000;
-    const hp0 = p2.hp;
-    p1.currentQ = { word: TEST_WORDS[0], choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
-    handleAnswer(1, 0, null);
-    advance(400);
-    const realCritDmg = hp0 - p2.hp;
-    assert.ok(realCritDmg > 0, 'Hitting real body directly must deal damage');
-    assert.equal(battle.solo.clone.decoyCleared, true, 'Direct real-body hit must shatter unused decoy');
-    assert.equal(battle.solo.clone.revealedHits, 2);
+    // Regression: measured 5-clone DOM anchor cache must invalidate immediately when count drops back to 2
+    el('arena-stage').getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 300 });
+    for (const id of ['fighter-p2', ...CLONE_GHOST_IDS]) {
+      const s = Number(el(id).dataset.cloneSlot);
+      el(id).getBoundingClientRect = () => ({ left: 450 + s * 90, top: 100, width: 100, height: 150 });
+    }
+    updateCloneSlotAnchors();
+    const x5Slot0 = getCloneSlotAnchor(0).x; // measured at xFrac = 0.50 -> 450 on 900w canvas
+    assert.equal(Math.round(x5Slot0), 450);
+    reshuffleCloneSlots(battle.solo.clone, () => 0.8); // count resets to 2 before next rAF
+    const x2Slot0 = getCloneSlotAnchor(0).x; // must NOT return stale 450; falls back to 2-clone 0.72 * 900 = 648
+    assert.equal(Math.round(x2Slot0), 648, 'getCloneSlotAnchor must immediately invalidate stale 5-clone anchors when count resets to 2');
 
-    // Re-split and fire Attack Super while targeting decoy (0): Super sweeps decoy AND deals full damage
-    reshuffleCloneSlots(battle.solo.clone, () => 0.8);
-    battle.solo.clone.targetSlot = 0; // pointing at decoy
+    // Re-expand to 5 clones & pre-fill vfxEffects to MAX_VFX_EFFECTS so 4-decoy Super sweep verifies enforceVfxCaps()
+    multiplyCloneOnDecoyHit(battle.solo.clone, () => 0.9);
+    multiplyCloneOnDecoyHit(battle.solo.clone, () => 0.9);
+    multiplyCloneOnDecoyHit(battle.solo.clone, () => 0.95);
+    battle.solo.clone.targetSlot = 0;
     syncCloneDom(battle);
+    vfxEffects.length = 0;
+    for (let i = 0; i < MAX_VFX_EFFECTS; i++) {
+      vfxEffects.push({ type: 'shockring', x: 100, y: 100, maxR: 20, lineW: 2, color: '#fff', life: 0.9, decay: 0.05 });
+    }
+    for (let s = 0; s < 4; s++) spawnClonePopVfx(s);
+    assert.ok(vfxEffects.length <= MAX_VFX_EFFECTS, `spawnClonePopVfx must cap vfxEffects at MAX_VFX_EFFECTS (${vfxEffects.length} <= ${MAX_VFX_EFFECTS})`);
+
     const hpBeforeSuper = p2.hp;
+    vfxEffects.length = 0;
     p1.energy = 3;
     assert.equal(triggerSuperMove(1, 'attack'), true);
     advance(1650);
-    assert.equal(battle.solo.clone.decoyCleared, true, 'Attack Super must sweep active decoy');
-    assert.ok(p2.hp < hpBeforeSuper, 'Attack Super must deal full damage to real body even when reticle was on decoy');
-    assert.equal(el('fighter-p2-ghost').classList.contains('hidden'), true);
+    assert.equal(battle.solo.clone.decoyCleared, true, 'Attack Super must sweep all 4 active decoys');
+    assert.ok(p2.hp < hpBeforeSuper, 'Attack Super must deal full damage to real body even when reticle was on a decoy');
+    for (const gid of CLONE_GHOST_IDS) {
+      assert.equal(el(gid).classList.contains('hidden'), true, `${gid} must hide after Attack Super sweep`);
+    }
 
-    // Cleanup resets all clone DOM classes cleanly
+    // Cleanup resets all 4 clone ghost DOM classes, SVGs & _spritesHydrated flags cleanly
     reshuffleCloneSlots(battle.solo.clone, () => 0.8);
+    multiplyCloneOnDecoyHit(battle.solo.clone, () => 0.9);
+    multiplyCloneOnDecoyHit(battle.solo.clone, () => 0.9);
+    multiplyCloneOnDecoyHit(battle.solo.clone, () => 0.9);
     syncCloneDom(battle);
     cleanupBattleResources();
-    assert.equal(el('fighter-p2-ghost').classList.contains('hidden'), true);
-    assert.equal(el('fighter-p2-ghost').classList.contains('hp-mid'), false);
+    assert.equal(el('fighters-layer').classList.contains('clone-count-5'), false);
+    for (const gid of CLONE_GHOST_IDS) {
+      assert.equal(el(gid).classList.contains('hidden'), true);
+      assert.equal(el(gid).classList.contains('hp-low'), false);
+      assert.equal(el(gid).classList.contains('clone-active'), false);
+      assert.equal(el(gid).dataset.cloneSlot, undefined);
+      assert.equal(el(gid)._spritesHydrated, false, `cleanupBattleResources must reset _spritesHydrated on ${gid}`);
+    }
     assert.equal(el('fighter-p2').classList.contains('clone-active'), false);
+    assert.equal(el('fighter-p2')._spritesHydrated, false);
     assert.equal(el('btn-clone-toggle').classList.contains('hidden'), true);
   });
 
-  // 4) Regression: advancing from F6 into a shadow-clone F7 must call syncCloneDom AFTER stageAdvancing = false
+  // 4) Regression: advancing from F6 into a shadow-clone F7 must call syncCloneDom AFTER stageAdvancing = false and keep _dmg sprites unhydrated at full HP
   withBattleHarness({ playMode: 'endless', floor: 6, p2Hp: 50 }, ({ battle, p2, el, advance }) => {
     const origRandom = Math.random;
     Math.random = () => 0.05; // < 0.15 guarantees F7 spawns with hasClone = true
@@ -1700,7 +1828,12 @@ test('CL4 #5 shadow-clone encounter: 15% F6+ non-boss spawn, decoy preserves com
       assert.equal(battle.solo.floor, 7);
       assert.equal(battle.solo.currentFloorCfg.hasClone, true);
       assert.equal(battle.solo.stageAdvancing, false);
+      assert.equal(battle.solo.clone.count, 2);
       assert.equal(el('fighter-p2-ghost').classList.contains('hidden'), false, 'Ghost fighter must be immediately visible on shadow-clone floor entry');
+      assert.equal(el('fighter-p2-ghost-2').classList.contains('hidden'), true, 'Extra ghost fighters must start hidden on floor entry');
+      for (const gid of CLONE_GHOST_IDS) {
+        assert.equal(el(gid)._spritesHydrated, false, `${gid} must defer _dmg/_ko hydration on full-HP floor entry`);
+      }
       assert.equal(el('fighter-p2').classList.contains('clone-active'), true, '#fighter-p2 must immediately gain clone-active on floor entry');
       assert.ok(
         el('fighter-p2').classList.contains('clone-slot-left') || el('fighter-p2').classList.contains('clone-slot-right'),

@@ -1,7 +1,7 @@
 /* ================= BATTLE ENGINE MODULE (LIFECYCLE & FACADE) ================= */
 import { HEROES, getHero, renderBattleHeroSvg, preloadHeroSprites, hydrateBattleSprites } from './heroes.js';
 import { STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
-import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, generateEndlessFloor, applyEndlessFloorStats, rollBossHiddenDragon, getEndlessSuperTier, initBossPhaseState, initCloneState, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
+import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, CLONE_GHOST_IDS, CLONE_GHOST_SVG_IDS, generateEndlessFloor, applyEndlessFloorStats, rollBossHiddenDragon, getEndlessSuperTier, initBossPhaseState, initCloneState, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
 import { unlockAudio, SFX, BGM, cancelSpeech } from './audio.js';
 import { clearVfx, resizeVfxCanvas, startVfxLoop, vfxEffects, vfxParticles } from './vfx.js';
 import { $, escapeHtml, shuffle, showToast, showView } from './ui.js';
@@ -396,16 +396,19 @@ function renderArena(setup) {
   const visualMutId = hasClone ? null : mutId;
   $('fighter-svg-p1').innerHTML = renderBattleHeroSvg(h1, g1);
   $('fighter-svg-p2').innerHTML = renderBattleHeroSvg(h2, g2, visualMutId);
-  const ghostSvg = $('fighter-svg-p2-ghost');
-  if (ghostSvg) {
-    ghostSvg.innerHTML = hasClone ? renderBattleHeroSvg(h2, g2, null) : '';
+  const ghostMarkup = hasClone ? renderBattleHeroSvg(h2, g2, null) : '';
+  for (const svgId of CLONE_GHOST_SVG_IDS) {
+    const ghostSvg = $(svgId);
+    if (ghostSvg) ghostSvg.innerHTML = ghostMarkup;
   }
   const f1El = $('fighter-p1');
   const f2El = $('fighter-p2');
-  const ghostEl = $('fighter-p2-ghost');
   if (f1El) f1El._spritesHydrated = false;
   if (f2El) f2El._spritesHydrated = false;
-  if (ghostEl) ghostEl._spritesHydrated = false;
+  for (const ghostId of CLONE_GHOST_IDS) {
+    const ghostEl = $(ghostId);
+    if (ghostEl) ghostEl._spritesHydrated = false;
+  }
   f1El.className = 'fighter-wrap p1 hp-full' + (s1.zakkBuff ? ' zakk-giant zakk-aura' : '');
   const isBoss = isSolo ? !!activeStage?.boss : stageTheme === 'ai-hard';
   const mutCls = visualMutId ? ` mut-${visualMutId}` : '';

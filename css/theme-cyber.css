@@ -788,6 +788,20 @@ body.style-cyber .fighter-wrap:not(.zakk-giant) {
   height: clamp(176px, 31.5dvh, 294px);
 }
 
+@media (max-width: 640px) {
+  body.style-cyber .fighters-layer[class*="clone-count-"] {
+    padding-left: 3%;
+    padding-right: 3%;
+  }
+  body.style-cyber .fighters-layer[class*="clone-count-"] .fighter-wrap.clone-ghost {
+    right: 3%;
+  }
+  body.style-cyber .fighters-layer[class*="clone-count-"] .fighter-wrap:not(.zakk-giant) {
+    width: clamp(92px, 26vw, 128px);
+    height: clamp(122px, 34.5vw, 170px);
+  }
+}
+
 body.style-cyber .fighter-wrap.zakk-giant {
   width: clamp(174px, 31dvh, 292px);
   height: clamp(230px, 41dvh, 384px);
