@@ -10,8 +10,8 @@ node scripts/presubmit-gate.mjs --ci
 echo "[pre-push] Running cumulative doc-sync guard (node scripts/presubmit-gate.mjs --check-docs)..."
 node scripts/presubmit-gate.mjs --check-docs
 
-echo "[pre-push] Running unit tests (npm run test:unit)..."
-npm run test:unit
+echo "[pre-push] Running unit tests (npm run test:unit:dot)..."
+npm run test:unit:dot
 
 if [ -x "$ROOT/node_modules/.bin/eslint" ]; then
   echo "[pre-push] Running lint (npm run lint)..."

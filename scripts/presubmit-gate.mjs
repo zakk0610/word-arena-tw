@@ -140,15 +140,11 @@ export const SPECIALIST_RULES = [
       /^artbook(-shonen)?\.html$/,
       /^assets\/cyber\/GALLERY\.md$/,
       /^docs\/word_arena_teaching_proposal\.md$/,
-      /^docs\/game-dev-diary\.md$/,
-      /^docs\/ai-agent-skill-dev-diary\.md$/,
-      /^docs\/skills\/README\.md$/,
       /^README\.md$/,
       /^index\.html$/,
       /^js\/ui-(home|setup|teacher)\.js$/,
       /^js\/battle-hud\.js$/,
-      /^js\/heroes\.js$/,
-      /^js\/wordbanks\.js$/
+      /^js\/heroes\.js$/
     ]
   },
   {
@@ -167,7 +163,6 @@ export const SPECIALIST_RULES = [
     patterns: [
       /^js\/vfx\.js$/,
       /^js\/battle-timers\.js$/,
-      /^js\/state\.js$/,
       /^css\/battle-arena\.css$/,
       /^scripts\/bundle-singlefile\.mjs$/
     ]

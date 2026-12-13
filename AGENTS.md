@@ -18,11 +18,11 @@
    ```bash
    npm run presubmit && npm run docs:guard && npm run test:guard
    ```
-   - 凡命中專員範圍的檔案，須實際召喚對應 subagent 審核通過後，於 commit message 附上 `Sign-off: <role> (PASS)`（未實際跑過嚴禁偽造）。
+   - 凡命中專員範圍的檔案，須實際召喚對應 subagent 審核通過後，於 commit message 附上 `Sign-off: <role> (PASS)`（未實際跑過嚴禁偽造）；例行唯讀審核（如 `professional-copy-reader`、`research`）可使用 `flash` 模型節省 token。
    - **抓到 Bug 必補 Unit Test（Gate 5）**：凡修改任一執行期領域（`state`、`distractors`、`wordbanks`、`battle`、`css`、`ui-app`、`presubmit`）或修復任何 Bug（含自測、subagent 審核與使用者回報），須於同一個 commit 補齊對應且具實質斷言的 `tests/unit/*.test.mjs`；`Tests-Checked: <scope> (<至少6字具體理由>)` 僅限純視覺／註解微調等無行為變更之例外，Bug 修復嚴禁跳過。
-2. **單元測試（零依賴，約 1 秒，絕不跳過）**：
+2. **單元測試（零依賴，約 1 秒，絕不跳過；日常可用 `npm run test:unit:dot` 精簡輸出）**：
    ```bash
-   npm run test:unit
+   npm run test:unit:dot
    ```
 3. **ESLint（抓 ES Module 漏 import/export，須 0 errors）**：
    ```bash
@@ -42,10 +42,10 @@
 ## 4. Rebase 後必重測 & 推後必盯 CI
 - **禁止 rebase 後未重測就 push**。取得推送同意後，一律執行：
   ```bash
-  git fetch && git rebase origin/main && npm run test:unit && ([ ! -d node_modules ] || npm run lint) && git push origin main
+  git fetch && git rebase origin/main && npm run test:unit:dot && ([ ! -d node_modules ] || npm run lint) && git push origin main
   ```
   若 rebase 拉入新 commit 且涉及 UI／對戰邏輯，須一併重跑 E2E。
-- **推上後必確認 CI 綠燈**：執行 `gh run list --limit 3` / `gh run watch <run-id> --exit-status`，確認 `ci` 與 `pages-build-deployment` 皆為 `success` 才算完成；若失敗須立即修復。
+- **推上後必確認 CI 綠燈**：執行 `gh run list --limit 3` 並將 `gh run watch <run-id> --exit-status` 導向暫存檔避免洗版（失敗時再印出尾段），確認 `ci` 與 `pages-build-deployment` 皆為 `success` 才算完成；若失敗須立即修復。
 
 ## 5. 專案詳細規範（`docs/skills/`）
 - 開發流程與效能不變量：[word-arena-dev-workflow](./docs/skills/word-arena-dev-workflow/SKILL.md)

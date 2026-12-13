@@ -112,9 +112,9 @@ test('Gate 2 (specialist sign-off): blocks missing sign-off and accepts PASS or 
   assert.equal(hasRoleSignOff('Skip-Sign-off: professional-copy-reader (   )', 'professional-copy-reader'), false);
 });
 
-test('Gate 2 (specialist routing): audio, perf, gameplay, art, and diary files map to correct roles', () => {
+test('Gate 2 (specialist routing): audio, perf, gameplay, art, and public copy files map to correct roles', () => {
   const res = evaluatePresubmit({
-    files: ['js/audio.js', 'js/vfx.js', 'js/battle-combat.js', 'assets/cyber/mecha_stand.webp', 'docs/game-dev-diary.md'],
+    files: ['js/audio.js', 'js/vfx.js', 'js/battle-combat.js', 'assets/cyber/mecha_stand.webp', 'README.md'],
     commitMessage: 'feat: big update'
   });
   const roles = res.missingSignOffs.map((m) => m.role).sort();
@@ -125,6 +125,14 @@ test('Gate 2 (specialist routing): audio, perf, gameplay, art, and diary files m
     'web-perf-expert',
     'word-arena-audio-design'
   ]);
+});
+
+test('Gate 2 (token-saving scope): internal diaries, raw wordbanks data, and state.js do not trigger heavy subagents', () => {
+  const res = evaluatePresubmit({
+    files: ['js/wordbanks.js', 'js/state.js', 'docs/game-dev-diary.md', 'docs/ai-agent-skill-dev-diary.md'],
+    commitMessage: 'feat: add words and state flag'
+  });
+  assert.deepEqual(res.missingSignOffs.map((m) => m.role), []);
 });
 
 test('Gate 3 (co-change docs): feature JS requires BOTH proposal & README + dev-diary (or Docs-Checked)', () => {

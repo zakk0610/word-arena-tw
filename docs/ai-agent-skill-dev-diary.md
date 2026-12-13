@@ -129,3 +129,13 @@ After pushing, verify CI reaches `success` (`gh run watch <id> --exit-status`).
 - Copy guidelines: `docs/skills/<project>-copy-guidelines/SKILL.md`
 - Domain / art / audio specs: `docs/skills/...`
 ```
+
+---
+
+## 2026-12-13｜Token 消耗排查與 Presubmit／Hook 輕量化
+
+- **根因盤點**：在單一超長對話中累計召喚 17 個獨立 Subagent 與 73 次背景任務（log 總計 918 KB），主要浪費來自三處：① Gate 3 強制每筆 commit 更新開發日記、Gate 2 又將開發日記與 `js/wordbanks.js` 列入 `professional-copy-reader`，導致 100% 的 commit 都被迫啟動滿血唯讀審核員整檔重讀；② `js/state.js` 任何布林旗標改動都觸發完整 Chrome CDP 效能實測（`web-perf-expert`）；③ `.githooks/pre-push` 印出 45 KB 完整 TAP 報告與 `gh run watch` 數百行刷新洗版。
+- **落地修正**：
+  - [scripts/presubmit-gate.mjs](../scripts/presubmit-gate.mjs)：將 `professional-copy-reader` 收斂至面向使用者的公開文案與 UI 模組（移除內部開發日記與已有單元測試把關的 `js/wordbanks.js`），將 `web-perf-expert` 收斂至渲染／計時／打包熱路徑（移除 `js/state.js`），並於 `tests/unit/presubmit-gate.test.mjs` 補齊回歸鎖定。
+  - [package.json](../package.json) & [.githooks/pre-push](../.githooks/pre-push)：新增 `npm run test:unit:dot`（Node 內建 `dot` reporter，正常輸出由 45 KB 降至 <1 KB、失敗仍完整印出錯誤）並切換至 `pre-push` hook。
+  - [AGENTS.md](../AGENTS.md)：明確授權例行唯讀審核 Subagent 使用 `flash` 模型，並規範 `gh run watch` 導向暫存檔避免洗版。
