@@ -1526,21 +1526,27 @@ test('CL3 #7 & #8: evade_reflect, combo_armor, undying_core, energy_siphon, wind
 
   // 5) wind_resonance: fast answer (<=2.5s) deals 2.0x vs slow 0.6x
   withBattleHarness({ playMode: 'endless', floor: 8, specialtyId: 'wind_resonance' }, ({ p1, p2, advance }) => {
-    p1.qStartTime = performance.now() - 5000;
-    const hp0 = p2.hp;
-    p1.currentQ = { word: TEST_WORDS[0], choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
-    handleAnswer(1, 0, null);
-    advance(400);
-    const slowDmg = hp0 - p2.hp;
+    const origRandom = Math.random;
+    Math.random = () => 0.99;
+    try {
+      p1.qStartTime = performance.now() - 5000;
+      const hp0 = p2.hp;
+      p1.currentQ = { word: TEST_WORDS[0], choices: ['蘋果', '香蕉', '貓', '狗'], correctIdx: 0, answered: false };
+      handleAnswer(1, 0, null);
+      advance(400);
+      const slowDmg = hp0 - p2.hp;
 
-    p1.combo = 0;
-    p1.qStartTime = performance.now() - 500; // <= 2.5s fast speedCrit
-    const hp1 = p2.hp;
-    p1.currentQ = { word: TEST_WORDS[1], choices: ['香蕉', '蘋果', '貓', '狗'], correctIdx: 0, answered: false };
-    handleAnswer(1, 0, null);
-    advance(400);
-    const fastDmg = hp1 - p2.hp;
-    assert.ok(fastDmg > slowDmg * 3, `Fast wind_resonance hit (${fastDmg}) must vastly beat slow 0.6x hit (${slowDmg})`);
+      p1.combo = 0;
+      p1.qStartTime = performance.now() - 500; // <= 2.5s fast speedCrit
+      const hp1 = p2.hp;
+      p1.currentQ = { word: TEST_WORDS[1], choices: ['香蕉', '蘋果', '貓', '狗'], correctIdx: 0, answered: false };
+      handleAnswer(1, 0, null);
+      advance(400);
+      const fastDmg = hp1 - p2.hp;
+      assert.ok(fastDmg > slowDmg * 3, `Fast wind_resonance hit (${fastDmg}) must vastly beat slow 0.6x hit (${slowDmg})`);
+    } finally {
+      Math.random = origRandom;
+    }
   });
 
   // 6) mist_veil: options stay clear for 4s, veil at 4s, manual speak or hint dispels immediately

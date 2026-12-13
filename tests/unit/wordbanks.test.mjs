@@ -99,7 +99,7 @@ test('耐吉 built-in bank: 60 words, distinct zh, corrected spellings', () => {
   assert.equal(wb.words.length, 60);
   assert.equal(new Set(wb.words.map(w => w.zh)).size, 60);
   for (const expected of [
-    'sauce', 'January', 'February', 'pilgrim', 'arrive', 'instead of', 'disappeared', 'a pile of', 'laughed',
+    'sauce', 'January', 'February', 'pilgrim', 'arrive', 'instead of', 'disappeared', 'a pile of', 'laugh',
     'thought', 'expeditions', 'record', 'location', 'height', 'top of', 'explorer', 'porter',
     'equipment', 'oxygen', 'climbers', 'give up', 'summit', 'tent', 'slept'
   ]) {

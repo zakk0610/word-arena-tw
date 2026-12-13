@@ -327,31 +327,34 @@ function calcListenPhonScore(t, c) {
   const la = tp.length, lb = cp.length;
   if (!la || !lb) return 0;
   const sylDiff = Math.abs(t.sylCount - c.sylCount);
+  const sharedFrame = (t.firstTokH !== 0 && t.firstTokH === c.firstTokH)
+    || (t.lastTokH !== 0 && t.lastTokH === c.lastTokH);
+  if (sylDiff >= 3 && !sharedFrame) return 0;
   const bgSim = bigramDice(t.phonBigrams, c.phonBigrams);
   const sameRimeFull = t.rimeFullH !== 0 && t.rimeFullH === c.rimeFullH;
   const sameRimeBase = !sameRimeFull && t.rimeBaseH !== 0 && t.rimeBaseH === c.rimeBaseH;
   const sameRimeCoarse = !sameRimeFull && !sameRimeBase && t.rimeCoarse !== 0 && t.rimeCoarse === c.rimeCoarse;
   const sameOnset = t.onsetH !== 0 && t.onsetH === c.onsetH;
-  const sharedFrame = (t.firstTokH !== 0 && t.firstTokH === c.firstTokH)
-    || (t.lastTokH !== 0 && t.lastTokH === c.lastTokH);
   const maxL = la >= lb ? la : lb;
 
-  // Fast integer cue gate: avoids O(m*n) DP on pairs with zero shared bigrams, zero rime/onset, and weak boundary match
+  // Exact DP on close-length (+/-2 phonemes, +/-1 syllable) neighbors; fast bigram estimate on distant lengths
+  const lenDiff = la >= lb ? la - lb : lb - la;
   let editFull = 0, editHead = 0;
-  if (la === lb && t.phonH === c.phonH) {
+  if (lenDiff === 0 && t.phonH === c.phonH) {
     editFull = 1; editHead = 1;
-  } else {
+  } else if (sylDiff <= 1 && lenDiff <= 2) {
     const cueCnt = (t.coarse0 === c.coarse0 ? 1 : 0) + (t.lastVowel === c.lastVowel ? 1 : 0) + (t.endClass === c.endClass ? 1 : 0);
-    if (
-      bgSim > 0 || sameRimeFull || sameRimeBase || sameRimeCoarse || sameOnset
-      || (sylDiff <= 1 && Math.abs(la - lb) <= 2 && cueCnt >= (maxL >= 6 ? 2 : 1))
-    ) {
+    if (bgSim > 0 || sameRimeFull || sameRimeBase || sameRimeCoarse || sameOnset || cueCnt >= (maxL >= 6 ? 2 : 1)) {
       editFull = acousticEditSimPacked(tp, cp);
-      editHead = (t.headPacked !== tp || c.headPacked !== cp)
+      editHead = (sharedFrame && (t.headPacked !== tp || c.headPacked !== cp))
         ? acousticEditSimPacked(t.headPacked, c.headPacked) : editFull;
-    } else if (sharedFrame && (t.headPacked !== tp || c.headPacked !== cp)) {
-      editHead = acousticEditSimPacked(t.headPacked, c.headPacked);
     }
+  } else if (sharedFrame && (t.headPacked !== tp || c.headPacked !== cp)) {
+    editFull = bgSim * 0.8;
+    editHead = acousticEditSimPacked(t.headPacked, c.headPacked);
+  } else if (bgSim > 0 && lenDiff <= 3) {
+    editFull = bgSim * 0.75;
+    editHead = editFull;
   }
 
   let s = editFull * 36 + editHead * 14 + bgSim * 6;
@@ -573,8 +576,9 @@ function scoreCandidate(t, c, dirCode, isPicLowAge) {
 
   // dirCode 3: listen2en (audio English -> English choices; prioritize English phonetic + orthographic confusability)
   const sc = isPicLowAge ? 0.35 : 1;
-  s = Math.round(calcListenPhonScore(t, c) * 0.78 * sc);
-  s += Math.round(bigramDice(t.bigrams, c.bigrams) * 10 * sc);
+  const phon = calcListenPhonScore(t, c);
+  s = Math.round(phon * 0.78 * sc);
+  if (phon >= 24 || isPicLowAge) s += Math.round(bigramDice(t.bigrams, c.bigrams) * 10 * sc);
   s += Math.max(0, 5 - Math.abs(t.enLen - c.enLen));
   if (c.caseType === t.caseType) s += 4;
   if (c.hasSpecial === t.hasSpecial) s += 2;

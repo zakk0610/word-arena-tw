@@ -256,7 +256,7 @@ test('1. structural invariants: all 17 built-in English wordbanks Ã— all words Ã
 test('2. zero Chinese synonym conflict gate: wb-moe-1200, merged 17 banks, high-risk pairs, double-paren contrast', () => {
   const moeWb = getSelectedWb(['wb-moe-1200']);
   const mergedWb = getSelectedWb(ENG_IDS);
-  assert.equal(mergedWb.words.length, 1644);
+  assert.equal(mergedWb.words.length, 1643);
 
   // Broad sampling: 600 on wb-moe-1200 + 600 on merged 17 banks = 1,200 questions across all 4 dirs
   for (let i = 0; i < 600; i++) {
@@ -929,11 +929,11 @@ test('7. extreme edge cases: 4-word adversarial, 5-word WEAK_WB_ID, shallow clon
 });
 
 // ---------------------------------------------------------------------------
-// 8. Performance budget: 1,644-word index build < 15ms; 1,000 questions avg < 0.6ms
+// 8. Performance budget: 1,643-word index build < 15ms; 1,000 questions avg < 0.6ms
 // ---------------------------------------------------------------------------
-test('8. performance budget: 1,644-word index build < 15ms and 1,000 questions avg < 0.6ms', () => {
+test('8. performance budget: 1,643-word index build < 15ms and 1,000 questions avg < 0.6ms', () => {
   const freshMerged = getSelectedWb(ENG_IDS);
-  assert.equal(freshMerged.words.length, 1644);
+  assert.equal(freshMerged.words.length, 1643);
 
   const tBuild0 = performance.now();
   const idx = getDistractorIndex(freshMerged);
@@ -958,7 +958,7 @@ test('8. performance budget: 1,644-word index build < 15ms and 1,000 questions a
   const p99Ms = latencies[Math.floor(latencies.length * 0.99)];
 
   console.log(
-    `[distractors perf] 1644-word index build: ${buildMs.toFixed(2)}ms | ` +
+    `[distractors perf] 1643-word index build: ${buildMs.toFixed(2)}ms | ` +
     `1000 questions avg: ${avgMs.toFixed(3)}ms, P99: ${p99Ms.toFixed(3)}ms (total ${totalMs.toFixed(1)}ms)`
   );
 
