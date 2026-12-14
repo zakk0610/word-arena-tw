@@ -705,3 +705,43 @@ test('canSideUseSuper: preserves AI super eligibility with allowAi while blockin
     assert.equal(triggerSuperMove(2, 'attack', { fromAi: true }), true);
   });
 });
+
+test('speakQuestionPrompt: en2zh auto-speaks non-picture English prompts when autoTts is on; zh2en/cloze stay silent', () => {
+  withTurnHarness({ qType: 'en2zh', autoTts: true }, ({ p1, spoken, advance }) => {
+    spoken.length = 0;
+    nextQuestion(1);
+    advance(20);
+    assert.equal(p1.currentQ.dir, 'en2zh');
+    assert.equal(p1.currentQ.isPicture, false);
+    assert.deepEqual(spoken.map(s => s.text), [p1.currentQ.word.en], 'en2zh text wordbank must auto-speak when autoTts is enabled');
+  });
+
+  withTurnHarness({ qType: 'en2zh', autoTts: false }, ({ spoken, advance }) => {
+    spoken.length = 0;
+    nextQuestion(1);
+    advance(20);
+    assert.equal(spoken.length, 0, 'en2zh must respect autoTts: false');
+  });
+
+  withTurnHarness({ qType: 'zh2en', autoTts: true }, ({ spoken, advance }) => {
+    spoken.length = 0;
+    nextQuestion(1);
+    advance(20);
+    assert.equal(spoken.length, 0, 'zh2en must not spoil answer via auto-TTS on prompt display');
+  });
+
+  withTurnHarness({ qType: 'cloze', autoTts: true }, ({ spoken, advance }) => {
+    spoken.length = 0;
+    nextQuestion(1);
+    advance(20);
+    assert.equal(spoken.length, 0, 'cloze must not spoil missing letters via auto-TTS on prompt display');
+  });
+
+  withTurnHarness({ qType: 'listen2en', autoTts: false }, ({ p1, spoken, advance }) => {
+    spoken.length = 0;
+    nextQuestion(1);
+    advance(20);
+    assert.deepEqual(spoken.map(s => s.text), [p1.currentQ.word.en], 'listen2en must always auto-speak even when autoTts is off');
+  });
+});
+

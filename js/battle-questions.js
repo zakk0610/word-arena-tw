@@ -181,7 +181,7 @@ export function speakQuestionPrompt(side, opts = {}) {
     speakZh(q.speechZh, speechOpts);
     return true;
   }
-  if (!q.isMath && !q.isClock && (isListenQType(q.dir) || (q.isPicture && q.dir !== 'zh2en' && q.dir !== 'cloze' && policy.autoTts)) && q.word?.en) {
+  if (!q.isMath && !q.isClock && (isListenQType(q.dir) || (q.dir === 'en2zh' && policy.autoTts)) && q.word?.en) {
     speakWord(q.word.en, speechOpts);
     return true;
   }

@@ -176,3 +176,10 @@
 - **誤擊分身增殖至最多 5 體（`MAX_CLONE_SLOTS = 5`）**：升級 `js/state.js`（`multiplyCloneOnDecoyHit()`、多槽位 `toggleCloneTarget()` 與 `reshuffleCloneSlots()`）與 `js/battle-combat.js`；答對但打中分身時不再自動消散，而是保留玩家連擊與 `+1` 能量並分裂增殖多 1 個分身（由初始 2 體遞增至最多 5 體：1 本尊＋4 分身，滿 5 體再打中分身則重新洗牌換位），鼓勵玩家觀察腳底光環與不閃爍本尊；識破直擊本尊（`1.25×` 暴擊）或發動攻擊必殺可一次掃空全部分身並露出 2 次必中空檔，空檔結束重分身時回到初始 2 體。
 - **零濾鏡 5 體 GPU 列陣與多槽位瞄準**：於 `index.html` 預置 `#fighter-p2-ghost`～`#fighter-p2-ghost-4`，搭配 `css/battle-arena.css` 純 GPU `translate`／`scale` 響應式 2～5 體列陣（維持零 CSS `filter`、零 `box-shadow` 與雙風格地板基準線對齊），支援點擊任一身影直接鎖定、`🎯 換目標`、`Tab`／`Shift+Tab` 與 `←`／`→` 方向鍵循環切換，並同步擴充 `js/vfx.js` 5 槽位動態錨點量測與準星縮放，補齊 `endless-regressions.test.mjs` 與 `css-invariants.test.mjs` 回歸測試。
 - **強化英文聽音題（`聽音選英`／`聽音選中`）發音相近混淆選項**：升級 `js/distractors.js` 音韻特徵與抽樣權重，以長短母音／雙母音／r-控制母音、不發音字母、常見不規則字與大寫縮寫（如 `MRT`、`USA`）建立 `buildTokenPhoneticKey()`，結合零配置整數成本聲學編輯距離（`acousticEditSimPacked()`，對同發音部位有聲／無聲子音與相近母音賦予低替換成本）、韻尾與近似韻尾（`rimeFull`／`rimeCoarse`）、首音群、音節數對齊及多字片語框架加權（如 `play the piano` 優先配對 `play ...` 片語）；同時將 `聽音選中`（`listen`）由原本中文詞類／字數主導改為英語發音相似度主導（>80% 權重），並將兩類聽音題抽樣收斂至前段高相似候選池（兼顧防僵化多樣性、零同音字與零中文同義碰撞，1,000 題平均耗時維持 `< 0.5ms`），於 `tests/unit/distractors.test.mjs` 補齊最小音對、片語框架與 G2P 不變量測試。
+
+---
+
+## 2026-12-14｜英翻中英文題目出題自動發音
+
+- **一般文字題庫 `en2zh` 補齊出題自動發音**：修正 `js/battle-questions.js` 的 `speakQuestionPrompt()` 條件（移除 `q.isPicture` 門檻），使所有英文題面的「英翻中（`en2zh`）」在開啟「自動英語發音（`autoTts`）」時皆於出題當下自動朗讀一次，與圖卡題庫體驗一致；「中翻英（`zh2en`）」與「拼字填空（`cloze`）」維持不出題劇透，而「聽音選中／聽音選英」持續必唸，並於 `tests/unit/turn-mode.test.mjs` 補齊回歸單元測試。
+
