@@ -188,6 +188,16 @@ export function resetAttackAnims() {
       el.style.setProperty('--dash-x', '0px');
       el.style.setProperty('--dash-y', '0px');
     }
+    if (side === 2) {
+      for (const gid of CLONE_GHOST_IDS) {
+        const gEl = $(gid);
+        if (gEl) {
+          gEl.classList.remove(...ATK_ANIM_CLASSES);
+          gEl.style.setProperty('--dash-x', '0px');
+          gEl.style.setProperty('--dash-y', '0px');
+        }
+      }
+    }
   });
 }
 

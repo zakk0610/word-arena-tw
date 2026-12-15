@@ -265,8 +265,11 @@ export function spawnAttackVfx(fromSide, color, accent, isSuper, heroVfxType = n
     !isSuper && b && !b.ended && b.solo?.isEndless && !b.solo.isDrill
     && b.solo.clone?.active && !b.solo.clone.decoyCleared
   ) ? b.solo.clone : null;
+  const cloneCount = activeClone
+    ? Math.max(2, Math.min(MAX_CLONE_SLOTS, Math.floor(Number(activeClone.count) || 2)))
+    : 1;
   const start = (fromSide === 2 && activeClone)
-    ? getCloneSlotAnchor(activeClone.realSlot)
+    ? getCloneSlotAnchor(Math.floor(Math.random() * cloneCount))
     : getFighterAnchor(fromSide);
   const targetSide = fromSide === 1 ? 2 : 1;
   const end = (targetSide === 2 && activeClone)

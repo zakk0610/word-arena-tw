@@ -188,5 +188,6 @@
 ## 2026-12-15｜影分身各體獨立特效與實心／透明輪替
 
 - **5 種獨立影分身特效與本尊實心／半透輪替**：於 `js/state.js` 新增 `CLONE_FX_COUNT = 5` 與 `slotFx` 隨機洗牌機制，每次分身出現、增殖（2→5 體）或重新洗牌時，為本尊與每位分身分配互不重複的 `clone-fx-0`～`clone-fx-4`（涵蓋青環實心、紫影半透、金閃相位、翠霧漂浮與赤湧實心）；本尊有時實心、有時半透明，不再能單靠固定實心外觀直接識破。
+- **全體同步出招與隨機彈道起點**：修正 `js/battle-combat.js` 的 `triggerAttackAnimation(2)` 與 `js/vfx.js` 的 `spawnAttackVfx(2)`，敵方發動反擊時全體分身與本尊同步執行動畫與衝刺殘影，且彈道起點自所有存活槽位隨機抽選（不再固定從本尊 `realSlot` 射出），搭配 `resetAttackAnims()` 統一清理。
 - **零濾鏡 CSS 動畫與 Canvas 腳環同步**：於 `js/battle-hud.js`、`js/battle-timers.js`、`css/battle-arena.css` 與 `css/theme-cyber.css` 實作純 GPU `opacity`／`transform` 分身動畫與賽博專屬色環（維持零 CSS `filter` 與零 `box-shadow`），並於 `js/vfx.js` 繪製零 `shadowBlur` 各槽位專屬地面／環繞特效，同步於 `tests/unit/endless-regressions.test.mjs` 與 `tests/unit/css-invariants.test.mjs` 補齊回歸斷言。
 

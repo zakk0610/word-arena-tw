@@ -17,6 +17,7 @@ import {
   calcHealMirrorShieldGain,
   absorbMirrorBarrierDmg,
   MAX_CLONE_SLOTS,
+  CLONE_GHOST_IDS,
   multiplyCloneOnDecoyHit,
   reshuffleCloneSlots,
   getTurnOverdriveDmgMult,
@@ -27,6 +28,7 @@ import {
   vfxEffects,
   vfxFloats,
   getFighterAnchor,
+  getCloneSlotAnchor,
   spawnHurtVfx,
   spawnAttackVfx,
   spawnHealVfx,
@@ -1636,45 +1638,64 @@ export function triggerAttackAnimation(attackerSide, dmg, isSuper, combo = 1, is
     isClash = true;
   }
 
-  // 清除該側舊動作 class，徹底杜絕高速連打抽搐（使用 rAF 重啟避免強制同步回流）
-  if (el) {
-    el.style.setProperty('--dash-x', `${Math.round(dist * dir)}px`);
-    el.style.setProperty('--dash-y', `${Math.round(spec.y)}px`);
-    el.style.setProperty('--dash-dir', String(dir));
-    el.style.setProperty('--dash-scale', String(spec.scale));
-    el.style.setProperty('--dash-dur', `${spec.dur}ms`);
+  const activeClone = (
+    attackerSide === 2 && !battle.ended && battle.solo?.isEndless && !battle.solo.isDrill
+    && battle.solo.clone?.active && !battle.solo.clone.decoyCleared
+  ) ? battle.solo.clone : null;
+  const atkEls = [];
+  if (el) atkEls.push(el);
+  if (activeClone) {
+    for (const gid of CLONE_GHOST_IDS) {
+      const gEl = $(gid);
+      if (gEl && !gEl.classList.contains('hidden')) atkEls.push(gEl);
+    }
+  }
 
-    const baseCls = isSuper ? 'super-attacking' : 'attacking';
-    restartAnimClass(el, ATK_ANIM_CLASSES, [baseCls, spec.anim]);
+  // 清除該側舊動作 class，徹底杜絕高速連打抽搐（使用 rAF 重啟避免強制同步回流）
+  const baseCls = isSuper ? 'super-attacking' : 'attacking';
+  for (const aEl of atkEls) {
+    aEl.style.setProperty('--dash-x', `${Math.round(dist * dir)}px`);
+    aEl.style.setProperty('--dash-y', `${Math.round(spec.y)}px`);
+    aEl.style.setProperty('--dash-dir', String(dir));
+    aEl.style.setProperty('--dash-scale', String(spec.scale));
+    aEl.style.setProperty('--dash-dur', `${spec.dur}ms`);
+    restartAnimClass(aEl, ATK_ANIM_CLASSES, [baseCls, spec.anim]);
   }
 
   atkIsDashing[attackerSide] = spec.dash && dist > stageW * 0.18;
   atkActiveUntil[attackerSide] = now + spec.dur;
   scheduleBattleTimer(() => {
-    if (el) el.classList.remove(...ATK_ANIM_CLASSES);
+    for (const aEl of atkEls) aEl.classList.remove(...ATK_ANIM_CLASSES);
     atkIsDashing[attackerSide] = false;
     atkActiveUntil[attackerSide] = 0;
   }, spec.dur + 20, { key: `atk-${attackerSide}` });
 
-  // 飛衝殘影 Canvas dashTrail（零 DOM 複製，60fps 流暢）
+  // 飛衝殘影 Canvas dashTrail（零 DOM 複製，60fps 流暢；影分身時全體同步出招）
   if (dist >= 36) {
-    const start = getFighterAnchor(attackerSide);
     const canvas = $('vfx-canvas');
     const ratio = canvas && stageW ? (canvas.width / stageW) : 1;
     const trailDx = dist * ratio * dir;
-    vfxEffects.push({
-      type: 'dashTrail',
-      x1: start.x,
-      y1: start.y,
-      x2: start.x + trailDx * 0.92,
-      y2: start.y + spec.y * ratio * 0.45,
-      color: hero.color,
-      accent: hero.accent,
-      count: (isHeavy || isSuper) ? 4 : 3,
-      isMecha: hero.id === 'zakk_mecha',
-      life: 1.0,
-      decay: isSuper ? 0.055 : 0.085
-    });
+    const trailStarts = activeClone
+      ? Array.from(
+          { length: Math.max(2, Math.min(MAX_CLONE_SLOTS, Math.floor(Number(activeClone.count) || 2))) },
+          (_, s) => getCloneSlotAnchor(s)
+        )
+      : [getFighterAnchor(attackerSide)];
+    for (const start of trailStarts) {
+      vfxEffects.push({
+        type: 'dashTrail',
+        x1: start.x,
+        y1: start.y,
+        x2: start.x + trailDx * 0.92,
+        y2: start.y + spec.y * ratio * 0.45,
+        color: hero.color,
+        accent: hero.accent,
+        count: (isHeavy || isSuper) ? 4 : 3,
+        isMecha: hero.id === 'zakk_mecha',
+        life: 1.0,
+        decay: isSuper ? 0.055 : 0.085
+      });
+    }
   }
 
   // 空中交鋒中央炸裂特效！

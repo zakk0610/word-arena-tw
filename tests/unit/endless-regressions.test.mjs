@@ -58,11 +58,13 @@ import { DEFAULT_WORDBANKS } from '../../js/wordbanks.js';
 import {
   createPlayerState,
   clearAllBattleTimers,
+  resetAttackAnims,
   flushPendingSaveState,
   cleanupBattleResources,
   advanceSoloStage,
   continueFromSoloMemoryCard,
   canSideUseSuper,
+  triggerAttackAnimation,
   triggerSuperMove,
   beginSuperFreeze,
   applyDamage,
@@ -1933,6 +1935,40 @@ test('CL4 #5 shadow-clone encounter: 15% F6+ non-boss spawn, decoy hit multiplie
       for (let k = 0; k < 5; k++) {
         assert.equal(el(id).classList.contains(`clone-fx-${k}`), false, `${id} must clear clone-fx-${k} on cleanup`);
       }
+    }
+  });
+
+  // 6) Enemy attack during clone encounter animates all active clones + real body in unison and randomizes attack VFX origin
+  withBattleHarness({ playMode: 'endless', floor: 8, forceClone: true, cloneRng: () => 0.8, p2Hp: 2200 }, ({ battle, el, flushRafs }) => {
+    multiplyCloneOnDecoyHit(battle.solo.clone, () => 0.9); // 3 clones (realSlot = 2)
+    syncCloneDom(battle);
+
+    triggerAttackAnimation(2, 120, false, 1, false);
+    flushRafs();
+    assert.equal(el('fighter-p2').classList.contains('attacking'), true, 'Real body must animate attacking');
+    assert.equal(el('fighter-p2-ghost').classList.contains('attacking'), true, 'Visible ghost #1 must animate attacking in unison');
+    assert.equal(el('fighter-p2-ghost-2').classList.contains('attacking'), true, 'Visible ghost #2 must animate attacking in unison');
+    assert.equal(el('fighter-p2-ghost-3').classList.contains('attacking'), false, 'Hidden ghost #3 must not animate');
+
+    resetAttackAnims();
+    for (const id of ['fighter-p2', ...CLONE_GHOST_IDS]) {
+      assert.equal(el(id).classList.contains('attacking'), false, `resetAttackAnims must clear attacking from ${id}`);
+    }
+
+    // Verify spawnAttackVfx(2) does not always originate from realSlot (2)
+    const origRandom = Math.random;
+    try {
+      vfxEffects.length = 0;
+      Math.random = () => 0.01; // slot 0 (decoy)
+      spawnAttackVfx(2, '#38bdf8', '#ffffff', false, 'fire', 1);
+      const fromSlot0 = vfxEffects[0]?.x1 ?? vfxEffects[0]?.x;
+      vfxEffects.length = 0;
+      Math.random = () => 0.99; // slot 2 (real)
+      spawnAttackVfx(2, '#38bdf8', '#ffffff', false, 'fire', 1);
+      const fromSlot2 = vfxEffects[0]?.x1 ?? vfxEffects[0]?.x;
+      assert.notEqual(fromSlot0, fromSlot2, 'Enemy attack VFX origin must vary across clone slots rather than locking onto realSlot');
+    } finally {
+      Math.random = origRandom;
     }
   });
 });
