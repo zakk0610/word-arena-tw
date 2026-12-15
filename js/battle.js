@@ -397,7 +397,7 @@ function renderArena(setup) {
   const visualMutId = hasClone ? null : mutId;
   $('fighter-svg-p1').innerHTML = renderBattleHeroSvg(h1, g1);
   $('fighter-svg-p2').innerHTML = renderBattleHeroSvg(h2, g2, visualMutId);
-  const ghostMarkup = hasClone ? renderBattleHeroSvg(h2, g2, null) : '';
+  const ghostMarkup = hasClone ? renderBattleHeroSvg(h2, g2, visualMutId) : '';
   for (const svgId of CLONE_GHOST_SVG_IDS) {
     const ghostSvg = $(svgId);
     if (ghostSvg) ghostSvg.innerHTML = ghostMarkup;

@@ -223,6 +223,7 @@ export function cleanupBattleResources() {
   const cloneSlotCleanup = [
     'clone-active', 'clone-targeted',
     'clone-slot-0', 'clone-slot-1', 'clone-slot-2', 'clone-slot-3', 'clone-slot-4',
+    'clone-fx-0', 'clone-fx-1', 'clone-fx-2', 'clone-fx-3', 'clone-fx-4',
     'clone-slot-left', 'clone-slot-right'
   ];
   [1, 2].forEach(side => {
@@ -230,7 +231,10 @@ export function cleanupBattleResources() {
     if (fEl) {
       fEl.classList.remove('hurt', 'healing', 'invuln', 'ko', 'winner-dance', 'super-ready', 'awakened', 'boss-aura', 'evading', ...cloneSlotCleanup);
       fEl._spritesHydrated = false;
-      if (fEl.dataset) delete fEl.dataset.cloneSlot;
+      if (fEl.dataset) {
+        delete fEl.dataset.cloneSlot;
+        delete fEl.dataset.cloneFx;
+      }
       for (const cls of [...fEl.classList]) {
         if (cls.startsWith('mut-')) fEl.classList.remove(cls);
       }
@@ -251,7 +255,10 @@ export function cleanupBattleResources() {
       ghostEl.classList.add('hidden');
       ghostEl.classList.remove(...cloneSlotCleanup, 'hp-full', 'hp-mid', 'hp-low', 'awakened');
       ghostEl._spritesHydrated = false;
-      if (ghostEl.dataset) delete ghostEl.dataset.cloneSlot;
+      if (ghostEl.dataset) {
+        delete ghostEl.dataset.cloneSlot;
+        delete ghostEl.dataset.cloneFx;
+      }
     }
     const ghostSvg = $(CLONE_GHOST_SVG_IDS[i]);
     if (ghostSvg) ghostSvg.innerHTML = '';

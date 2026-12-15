@@ -26,6 +26,7 @@ import {
   calcBloodPactX,
   calcBloodPactCost,
   MAX_CLONE_SLOTS,
+  CLONE_FX_COUNT,
   CLONE_GHOST_IDS,
   CLONE_GHOST_SVG_IDS,
   initCloneState,
@@ -54,6 +55,13 @@ const CLONE_SLOT_CLASSES = [
   'clone-slot-right'
 ];
 const CLONE_COUNT_CLASSES = ['clone-count-2', 'clone-count-3', 'clone-count-4', 'clone-count-5'];
+const CLONE_FX_CLASSES = ['clone-fx-0', 'clone-fx-1', 'clone-fx-2', 'clone-fx-3', 'clone-fx-4'];
+
+function normalizeCloneFxId(rawFx, fallbackSlot) {
+  const n = Number(rawFx);
+  if (Number.isInteger(n) && n >= 0 && n < CLONE_FX_COUNT) return n;
+  return Math.max(0, fallbackSlot) % CLONE_FX_COUNT;
+}
 
 function ensureSpritesHydrated(el) {
   if (!el || el._spritesHydrated) return;
@@ -61,19 +69,24 @@ function ensureSpritesHydrated(el) {
   el._spritesHydrated = true;
 }
 
-function applyCloneSlotDom(el, active, slot, count, targetSlot) {
+function applyCloneSlotDom(el, active, slot, count, targetSlot, fxId = 0) {
   if (!el) return;
-  el.classList.remove(...CLONE_SLOT_CLASSES);
+  el.classList.remove(...CLONE_SLOT_CLASSES, ...CLONE_FX_CLASSES);
   el.classList.toggle('clone-active', active);
   el.classList.toggle('clone-targeted', active && slot === targetSlot);
   if (active && slot >= 0 && slot < count) {
-    el.classList.add(`clone-slot-${slot}`);
+    const safeFx = normalizeCloneFxId(fxId, slot);
+    el.classList.add(`clone-slot-${slot}`, `clone-fx-${safeFx}`);
     if (count === 2) {
       el.classList.add(slot === 0 ? 'clone-slot-left' : 'clone-slot-right');
     }
-    if (el.dataset) el.dataset.cloneSlot = String(slot);
+    if (el.dataset) {
+      el.dataset.cloneSlot = String(slot);
+      el.dataset.cloneFx = String(safeFx);
+    }
   } else if (el.dataset) {
     delete el.dataset.cloneSlot;
+    delete el.dataset.cloneFx;
   }
 }
 
@@ -91,6 +104,7 @@ export function syncCloneDom(battle = ctx.battle) {
   const targetSlot = showPair
     ? Math.max(0, Math.min(count - 1, Math.floor(Number(clone.targetSlot) || 0)))
     : -1;
+  const slotFx = Array.isArray(clone?.slotFx) ? clone.slotFx : [];
 
   const layerEl = $('fighters-layer');
   if (layerEl) {
@@ -99,7 +113,8 @@ export function syncCloneDom(battle = ctx.battle) {
   }
 
   const f2El = $('fighter-p2');
-  applyCloneSlotDom(f2El, showPair, realSlot, count, targetSlot);
+  const realFx = showPair ? normalizeCloneFxId(slotFx[realSlot], realSlot) : 0;
+  applyCloneSlotDom(f2El, showPair, realSlot, count, targetSlot, realFx);
 
   const decoySlots = [];
   if (showPair) {
@@ -112,8 +127,9 @@ export function syncCloneDom(battle = ctx.battle) {
     if (!ghostEl) continue;
     const showGhost = showPair && i < decoySlots.length;
     const gSlot = showGhost ? decoySlots[i] : -1;
+    const gFx = showGhost ? normalizeCloneFxId(slotFx[gSlot], gSlot) : 0;
     ghostEl.classList.toggle('hidden', !showGhost);
-    applyCloneSlotDom(ghostEl, showGhost, gSlot, count, targetSlot);
+    applyCloneSlotDom(ghostEl, showGhost, gSlot, count, targetSlot, gFx);
     if (showGhost && p2) {
       const stg = p2.hpStage || 1;
       if (stg >= 2) ensureSpritesHydrated(ghostEl);
@@ -887,7 +903,7 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
     f2El._spritesHydrated = false;
     preloadHeroSprites(h2, p2.gender);
   }
-  const ghostMarkup = hasClone ? renderBattleHeroSvg(h2, p2.gender, null) : '';
+  const ghostMarkup = hasClone ? renderBattleHeroSvg(h2, p2.gender, visualMutId) : '';
   for (const svgId of CLONE_GHOST_SVG_IDS) {
     const ghostSvg = $(svgId);
     if (ghostSvg) ghostSvg.innerHTML = ghostMarkup;

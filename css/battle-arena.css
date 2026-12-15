@@ -884,3 +884,48 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
   0%, 100% { opacity: 0.68; }
   50% { opacity: 0.90; }
 }
+
+/* 5 種獨立影分身特效（純 GPU opacity / transform，零 filter / box-shadow）：本尊與分身隨機輪替實心與半透明 */
+.fighter-wrap.clone-active.clone-fx-0 {
+  opacity: 1;
+  animation: cloneFxSolidPulse 2.2s ease-in-out infinite;
+}
+.fighter-wrap.clone-active.clone-fx-1 {
+  animation: cloneFxTranslucent 2.0s ease-in-out infinite;
+}
+.fighter-wrap.clone-active.clone-fx-2 {
+  animation: cloneFxPhase 1.5s ease-in-out infinite;
+}
+.fighter-wrap.clone-active.clone-fx-3 {
+  animation: cloneFxMist 2.6s ease-in-out infinite;
+}
+.fighter-wrap.clone-active.clone-fx-4 {
+  opacity: 1;
+  animation: cloneFxSurge 1.8s ease-in-out infinite;
+}
+
+@keyframes cloneFxSolidPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.02, 0.99); }
+}
+
+@keyframes cloneFxTranslucent {
+  0%, 100% { opacity: 0.42; }
+  50% { opacity: 0.68; }
+}
+
+@keyframes cloneFxPhase {
+  0%, 100% { opacity: 0.36; }
+  45% { opacity: 0.94; }
+  55% { opacity: 0.94; }
+}
+
+@keyframes cloneFxMist {
+  0%, 100% { opacity: 0.56; transform: translateY(0); }
+  50% { opacity: 0.74; transform: translateY(-3px); }
+}
+
+@keyframes cloneFxSurge {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.03, 0.97); }
+}

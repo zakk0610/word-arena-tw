@@ -620,6 +620,7 @@ test('CL4 shadow-clone invariants: filter-free #fighter-p2-ghost, wrapper shimme
   }
   for (let s = 0; s < 5; s++) {
     assert.match(cloneBlock, new RegExp(`\\.fighter-wrap\\.clone-slot-${s}\\b`), `battle-arena.css must define .clone-slot-${s}`);
+    assert.match(cloneBlock, new RegExp(`\\.fighter-wrap\\.clone-active\\.clone-fx-${s}\\b`), `battle-arena.css must define .clone-active.clone-fx-${s}`);
   }
   assert.match(
     cloneBlock,

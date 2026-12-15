@@ -1,5 +1,5 @@
 /* ================= CANVAS VFX ENGINE (SHONEN MANGA EDITION) ================= */
-import { ctx as appCtx, MAX_CLONE_SLOTS, CLONE_GHOST_IDS } from './state.js';
+import { ctx as appCtx, MAX_CLONE_SLOTS, CLONE_FX_COUNT, CLONE_GHOST_IDS } from './state.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -1452,10 +1452,99 @@ export function startVfxLoop() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     canvasDirty = true;
 
-    // 0.41 Persistent Shadow-Clone Target Reticle (zero shadowBlur, high contrast in Dark & Daylight)
+    // 0.41 Persistent Shadow-Clone Per-Slot Distinct FX & Target Reticle (zero shadowBlur, high contrast in Dark & Daylight)
     if (hasCloneReticle) {
       const cCount = Math.max(2, Math.min(MAX_CLONE_SLOTS, Math.floor(Number(activeClone.count) || 2)));
       const countScale = cCount >= 5 ? 0.82 : (cCount === 4 ? 0.88 : (cCount === 3 ? 0.94 : 1));
+      const slotFxArr = Array.isArray(activeClone.slotFx) ? activeClone.slotFx : [];
+      ctx.save();
+      for (let s = 0; s < cCount; s++) {
+        const pt = getCloneSlotAnchor(s);
+        const rawFx = Number(slotFxArr[s]);
+        const fx = (Number.isInteger(rawFx) && rawFx >= 0 && rawFx < CLONE_FX_COUNT) ? rawFx : (s % CLONE_FX_COUNT);
+        const sx = pt.x;
+        const sy = pt.y + 38 * countScale;
+        const rx = 38 * countScale;
+        const ry = 11 * countScale;
+        if (fx === 0) {
+          // Cyan solid-core orbital ring
+          const ang = ts * 0.0032;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2);
+          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
+          ctx.stroke();
+          for (let k = 0; k < 2; k++) {
+            const a = ang + k * Math.PI;
+            ctx.beginPath();
+            ctx.arc(sx + Math.cos(a) * rx, sy + Math.sin(a) * ry, 3.2 * countScale, 0, Math.PI * 2);
+            ctx.fillStyle = '#e0f2fe';
+            ctx.fill();
+          }
+        } else if (fx === 1) {
+          // Violet translucent twin ghost wisps
+          const drift = Math.sin(ts * 0.0045) * 6 * countScale;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, rx * 0.92, ry * 0.9, 0, Math.PI * 0.1, Math.PI * 0.9);
+          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = 'rgba(168, 85, 247, 0.82)';
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(sx - rx * 0.72, pt.y - 10 * countScale + drift, 3.6 * countScale, 0, Math.PI * 2);
+          ctx.arc(sx + rx * 0.72, pt.y - 14 * countScale - drift, 3.6 * countScale, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(192, 132, 252, 0.78)';
+          ctx.fill();
+        } else if (fx === 2) {
+          // Amber phase-flicker diamond ticks
+          const rot2 = ts * 0.0038;
+          ctx.beginPath();
+          for (let k = 0; k < 4; k++) {
+            const a = rot2 + (k * Math.PI) / 2;
+            const px = sx + Math.cos(a) * rx;
+            const py = sy + Math.sin(a) * ry;
+            ctx.moveTo(px, py - 4 * countScale);
+            ctx.lineTo(px + 4 * countScale, py);
+            ctx.lineTo(px, py + 4 * countScale);
+            ctx.lineTo(px - 4 * countScale, py);
+            ctx.closePath();
+          }
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.86)';
+          ctx.fill();
+        } else if (fx === 3) {
+          // Emerald mist-veil dual wave rings
+          const wave = 0.82 + 0.18 * Math.sin(ts * 0.005);
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, rx * wave, ry * wave, 0, 0, Math.PI * 2);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(sx, sy - 6 * countScale, rx * 0.72, ry * 0.68, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(110, 231, 183, 0.55)';
+          ctx.stroke();
+        } else {
+          // Crimson solid-surge upward chevrons
+          const lift = (ts * 0.025) % (14 * countScale);
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2);
+          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.82)';
+          ctx.stroke();
+          ctx.beginPath();
+          for (let k = -1; k <= 1; k++) {
+            const cx2 = sx + k * 18 * countScale;
+            const cy2 = sy - 8 * countScale - lift;
+            ctx.moveTo(cx2 - 5 * countScale, cy2 + 4 * countScale);
+            ctx.lineTo(cx2, cy2);
+            ctx.lineTo(cx2 + 5 * countScale, cy2 + 4 * countScale);
+          }
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = 'rgba(251, 113, 133, 0.85)';
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
       const targetPt = getCloneSlotAnchor(activeClone.targetSlot);
       const pulse = 0.5 + 0.5 * Math.sin(ts * 0.008);
       const r = (34 + pulse * 4) * countScale;

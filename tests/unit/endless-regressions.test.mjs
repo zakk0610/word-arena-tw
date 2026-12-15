@@ -1615,7 +1615,7 @@ test('CL4 #5 shadow-clone encounter: 15% F6+ non-boss spawn, decoy hit multiplie
   assert.equal(generateEndlessFloor(10, { forceClone: true }).hasClone, false, 'Boss floors must never spawn shadow clone');
 
   const st = initCloneState(true, () => 0.8); // count = 2, realSlot = 1, targetSlot = 0 (decoy)
-  assert.deepEqual(st, { active: true, count: 2, realSlot: 1, targetSlot: 0, revealedHits: 0, decoyCleared: false });
+  assert.deepEqual(st, { active: true, count: 2, realSlot: 1, targetSlot: 0, revealedHits: 0, decoyCleared: false, slotFx: [0, 1] });
   assert.equal(toggleCloneTarget(st), true);
   assert.equal(st.targetSlot, 1);
   assert.equal(toggleCloneTarget(st, 1), false, 'Selecting already-active slot is a no-op');
@@ -1878,6 +1878,61 @@ test('CL4 #5 shadow-clone encounter: 15% F6+ non-boss spawn, decoy hit multiplie
       assert.equal(el('btn-clone-toggle').classList.contains('hidden'), false);
     } finally {
       Math.random = origRandom;
+    }
+  });
+
+  // 5) Every active clone (including real body) gets a distinct clone-fx-* class, real body alternates solid & translucent across rolls, and cleanup strips clone-fx-*
+  withBattleHarness({ playMode: 'endless', floor: 8, forceClone: true, cloneRng: () => 0.1, p2Hp: 2200 }, ({ battle, el }) => {
+    const collectActiveFx = () => {
+      const fxList = [el('fighter-p2').dataset.cloneFx];
+      for (const gid of CLONE_GHOST_IDS) {
+        if (!el(gid).classList.contains('hidden')) {
+          fxList.push(el(gid).dataset.cloneFx);
+        }
+      }
+      return fxList;
+    };
+
+    // Expand to 5 clones and verify all 5 active bodies have 5 distinct clone-fx-* classes
+    multiplyCloneOnDecoyHit(battle.solo.clone, () => 0.3);
+    multiplyCloneOnDecoyHit(battle.solo.clone, () => 0.6);
+    multiplyCloneOnDecoyHit(battle.solo.clone, () => 0.9);
+    syncCloneDom(battle);
+    const fiveFx = collectActiveFx();
+    assert.equal(fiveFx.length, 5);
+    assert.equal(new Set(fiveFx).size, 5, 'All 5 active bodies (real + 4 ghosts) must have distinct clone-fx-* effects');
+    for (const fx of fiveFx) {
+      assert.ok(['0', '1', '2', '3', '4'].includes(fx), `Unexpected cloneFx value: ${fx}`);
+    }
+
+    // Across different RNG seeds, real body (#fighter-p2) receives both solid (0 or 4) and translucent (1, 2, or 3) FX
+    const solidIds = new Set(['0', '4']);
+    const translucentIds = new Set(['1', '2', '3']);
+    let sawSolidReal = false;
+    let sawTranslucentReal = false;
+    for (const seed of [0.05, 0.25, 0.45, 0.65, 0.85, 0.95]) {
+      let step = 0;
+      const seededRng = () => ((seed + (step++) * 0.17) % 1);
+      reshuffleCloneSlots(battle.solo.clone, seededRng);
+      syncCloneDom(battle);
+      const pairFx = collectActiveFx();
+      assert.equal(pairFx.length, 2);
+      assert.equal(new Set(pairFx).size, 2, 'Real body and decoy must have distinct clone-fx-* in 2-clone formation');
+      const realFx = el('fighter-p2').dataset.cloneFx;
+      assert.equal(el('fighter-p2').classList.contains(`clone-fx-${realFx}`), true);
+      if (solidIds.has(realFx)) sawSolidReal = true;
+      if (translucentIds.has(realFx)) sawTranslucentReal = true;
+    }
+    assert.equal(sawSolidReal, true, 'Real body must sometimes use a solid clone-fx (0 or 4)');
+    assert.equal(sawTranslucentReal, true, 'Real body must sometimes use a translucent clone-fx (1, 2, or 3)');
+
+    // Cleanup strips clone-fx-* and dataset.cloneFx from real body and all ghosts
+    cleanupBattleResources();
+    for (const id of ['fighter-p2', ...CLONE_GHOST_IDS]) {
+      assert.equal(el(id).dataset.cloneFx, undefined, `${id} must clear dataset.cloneFx on cleanup`);
+      for (let k = 0; k < 5; k++) {
+        assert.equal(el(id).classList.contains(`clone-fx-${k}`), false, `${id} must clear clone-fx-${k} on cleanup`);
+      }
     }
   });
 });

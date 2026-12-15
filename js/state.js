@@ -310,6 +310,7 @@ export function calcBloodPactRecoil(curHp, cost) {
 
 export const ENDLESS_CLONE_CHANCE = 0.15;
 export const MAX_CLONE_SLOTS = 5;
+export const CLONE_FX_COUNT = 5;
 export const CLONE_GHOST_IDS = Object.freeze([
   'fighter-p2-ghost',
   'fighter-p2-ghost-2',
@@ -329,6 +330,20 @@ function pickCloneSlot(count, roll) {
   return Math.min(n - 1, Math.floor(r * n));
 }
 
+function rollCloneSlotFx(count, rng = Math.random) {
+  const n = Math.max(2, Math.min(MAX_CLONE_SLOTS, Math.floor(Number(count) || 2)));
+  const pool = [0, 1, 2, 3, 4];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const raw = typeof rng === 'function' ? rng() : Math.random();
+    const r = (typeof raw === 'number' && Number.isFinite(raw)) ? Math.max(0, Math.min(0.999999, raw)) : 0;
+    const j = Math.floor(r * (i + 1));
+    const tmp = pool[i];
+    pool[i] = pool[j];
+    pool[j] = tmp;
+  }
+  return pool.slice(0, n);
+}
+
 export function rollEndlessCloneFloor(floorCfg, roll = Math.random()) {
   if (!floorCfg || floorCfg.boss || (Number(floorCfg.floor) || 1) < 6 || floorCfg.specialtyId) return false;
   return typeof roll === 'number' && Number.isFinite(roll) && roll >= 0 && roll < ENDLESS_CLONE_CHANCE;
@@ -336,7 +351,7 @@ export function rollEndlessCloneFloor(floorCfg, roll = Math.random()) {
 
 export function initCloneState(active = false, rng = Math.random) {
   if (!active) {
-    return { active: false, count: 1, realSlot: 1, targetSlot: 1, revealedHits: 0, decoyCleared: true };
+    return { active: false, count: 1, realSlot: 1, targetSlot: 1, revealedHits: 0, decoyCleared: true, slotFx: [] };
   }
   const r = typeof rng === 'function' ? rng() : Math.random();
   const count = 2;
@@ -347,7 +362,8 @@ export function initCloneState(active = false, rng = Math.random) {
     realSlot,
     targetSlot: 0,
     revealedHits: 0,
-    decoyCleared: false
+    decoyCleared: false,
+    slotFx: rollCloneSlotFx(count, rng)
   };
 }
 
@@ -380,6 +396,7 @@ export function multiplyCloneOnDecoyHit(clone, rng = Math.random) {
   clone.realSlot = pickCloneSlot(nextCount, r);
   clone.decoyCleared = false;
   clone.revealedHits = 0;
+  clone.slotFx = rollCloneSlotFx(nextCount, rng);
   if (!Number.isInteger(clone.targetSlot) || clone.targetSlot < 0 || clone.targetSlot >= nextCount) {
     clone.targetSlot = 0;
   }
@@ -398,6 +415,7 @@ export function reshuffleCloneSlots(clone, rng = Math.random) {
   clone.realSlot = pickCloneSlot(2, r);
   clone.decoyCleared = false;
   clone.revealedHits = 0;
+  clone.slotFx = rollCloneSlotFx(2, rng);
   if (!Number.isInteger(clone.targetSlot) || clone.targetSlot < 0 || clone.targetSlot >= 2) {
     clone.targetSlot = 0;
   }
