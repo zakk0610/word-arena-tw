@@ -1,5 +1,5 @@
 /* ================= BATTLE ENGINE MODULE (LIFECYCLE & FACADE) ================= */
-import { HEROES, getHero, renderBattleHeroSvg, preloadHeroSprites, hydrateBattleSprites } from './heroes.js';
+import { HEROES, getHero, resolveBossHeroId, renderBattleHeroSvg, preloadHeroSprites, hydrateBattleSprites } from './heroes.js';
 import { STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
 import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, CLONE_GHOST_IDS, CLONE_GHOST_SVG_IDS, generateEndlessFloor, applyEndlessFloorStats, rollBossHiddenDragon, getEndlessSuperTier, initBossPhaseState, initCloneState, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
 import { unlockAudio, SFX, BGM, cancelSpeech } from './audio.js';
@@ -156,8 +156,8 @@ function resolveMatchSetup(state, soloOpts = null) {
       recentMutations: [],
       heroIds: HEROES.map(h => h.id)
     });
-    const h2 = getHero(floor1.heroId, artStyle);
-    const g2 = floor1.gender || h2.defaultGender || 'f';
+    const h2 = getHero(resolveBossHeroId(floor1, artStyle), artStyle);
+    const g2 = h2.id === 'oni_boss' ? 'm' : (floor1.gender || h2.defaultGender || 'f');
     const s2 = applyEndlessFloorStats(getHeroStats(h2.id, ''), floor1);
     const mut = floor1.mutation;
     const prefix = mut ? (artStyle === 'style2' ? mut.prefix2 : mut.prefix1) : '';
@@ -186,8 +186,8 @@ function resolveMatchSetup(state, soloOpts = null) {
     const soloLineup = buildSoloLineup(baseH1.id, hpScale, soloOpts);
     const startIdx = soloOpts?.retryFrom ? Math.min(soloLineup.length - 1, Math.max(0, soloOpts.retryFrom.stageIdx || 0)) : 0;
     const activeStage = soloLineup[startIdx];
-    const h2 = getHero(activeStage.heroId, artStyle);
-    const g2 = activeStage.gender || h2.defaultGender || 'f';
+    const h2 = getHero(resolveBossHeroId(activeStage, artStyle), artStyle);
+    const g2 = h2.id === 'oni_boss' ? 'm' : (activeStage.gender || h2.defaultGender || 'f');
     const s2 = getHeroStats(h2.id, '');
     const stageTheme = activeStage.theme;
     const bossDragonName = artStyle === 'style2' ? '機神' : '機甲龍王';
@@ -207,7 +207,7 @@ function resolveMatchSetup(state, soloOpts = null) {
       rawName1,
       rawName2: '',
       name1: rawName1 || h1.short,
-      name2: (!isDrill && activeStage.boss) ? (h2.id === 'zakk_mecha' ? bossDragonName : '魔王') : h2.short
+      name2: (!isDrill && activeStage.boss) ? (h2.id === 'zakk_mecha' ? bossDragonName : (h2.id === 'oni_boss' ? '獄炎修羅' : '魔王')) : h2.short
     };
   }
 
@@ -413,7 +413,7 @@ function renderArena(setup) {
   f1El.className = 'fighter-wrap p1 hp-full' + (s1.zakkBuff ? ' zakk-giant zakk-aura' : '');
   const isBoss = isSolo ? !!activeStage?.boss : stageTheme === 'ai-hard';
   const mutCls = visualMutId ? ` mut-${visualMutId}` : '';
-  const isP2Giant = s2.zakkBuff || h2.id === 'zakk_mecha';
+  const isP2Giant = s2.zakkBuff || h2.id === 'zakk_mecha' || h2.id === 'oni_boss';
   f2El.className = 'fighter-wrap p2 hp-full' + (isBoss ? ' boss-aura' : '') + mutCls + (isP2Giant ? ' zakk-giant' : '') + (s2.zakkBuff ? ' zakk-aura' : '');
   syncCloneDom(ctx.battle);
 

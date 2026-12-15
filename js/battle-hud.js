@@ -2,6 +2,7 @@
 import {
   HEROES,
   getHero,
+  resolveBossHeroId,
   renderBattleHeroSvg,
   preloadHeroSprites,
   HERO_WIN_QUOTES,
@@ -776,7 +777,7 @@ function updateP2StagePlate(h2, artStyle) {
 }
 
 function formatEndlessEnemyBannerInfo(floorCfg, artStyle) {
-  const h2 = getHero(floorCfg.heroId, artStyle);
+  const h2 = getHero(resolveBossHeroId(floorCfg, artStyle), artStyle);
   const mut = floorCfg.mutation;
   const isDragon = floorCfg.heroId === 'zakk_mecha' || !!floorCfg.isHiddenDragon;
   const enemyShort = isDragon ? (artStyle === 'style2' ? '機神' : '機甲龍王') : h2.short;
@@ -801,7 +802,7 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   const solo = curBattle.solo;
   const artStyle = curBattle.artStyle === 'style2' ? 'style2' : 'style1';
   const themeCfg = getStageTheme(nextFloorCfg.theme, artStyle);
-  const h2 = getHero(nextFloorCfg.heroId, artStyle);
+  const h2 = getHero(resolveBossHeroId(nextFloorCfg, artStyle), artStyle);
   const s2 = applyEndlessFloorStats(getHeroStats(h2.id, ''), nextFloorCfg);
   const p1 = curBattle.players[1];
   const p2 = curBattle.players[2];
@@ -869,7 +870,7 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   curBattle._stageMetrics = null;
   curBattle._hudCache = null;
   p2.hero = h2;
-  p2.gender = nextFloorCfg.gender || h2.defaultGender || 'f';
+  p2.gender = h2.id === 'oni_boss' ? 'm' : (nextFloorCfg.gender || h2.defaultGender || 'f');
   p2.stats = s2;
   p2.name = mut ? `${prefix}・${enemyShort}` : enemyShort;
   p2.maxHp = nextFloorCfg.hp;
@@ -897,7 +898,7 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   const f2El = $('fighter-p2');
   if (f2El) {
     const mutCls = visualMutId ? ` mut-${visualMutId}` : '';
-    f2El.className = 'fighter-wrap p2 hp-full' + (nextFloorCfg.boss ? ' boss-aura' : '') + mutCls + (isDragon ? ' zakk-giant' : '');
+    f2El.className = 'fighter-wrap p2 hp-full' + (nextFloorCfg.boss ? ' boss-aura' : '') + mutCls + ((isDragon || h2.id === 'oni_boss') ? ' zakk-giant' : '');
     const svg2 = $('fighter-svg-p2');
     if (svg2) svg2.innerHTML = renderBattleHeroSvg(h2, p2.gender, visualMutId);
     f2El._spritesHydrated = false;
@@ -1221,7 +1222,7 @@ export function advanceSoloStage() {
     solo.stageIdx = nextIdx;
     const artStyle = curBattle.artStyle === 'style2' ? 'style2' : 'style1';
     const themeCfg = getStageTheme(nextCfg.theme, artStyle);
-    const h2 = getHero(nextCfg.heroId, artStyle);
+    const h2 = getHero(resolveBossHeroId(nextCfg, artStyle), artStyle);
     const s2 = getHeroStats(h2.id, '');
     const p2 = curBattle.players[2];
     const isDragon = h2.id === 'zakk_mecha';
@@ -1236,9 +1237,9 @@ export function advanceSoloStage() {
     curBattle._stageMetrics = null;
     curBattle._hudCache = null;
     p2.hero = h2;
-    p2.gender = nextCfg.gender || h2.defaultGender || 'f';
+    p2.gender = h2.id === 'oni_boss' ? 'm' : (nextCfg.gender || h2.defaultGender || 'f');
     p2.stats = s2;
-    p2.name = nextCfg.boss ? (isDragon ? dragonLabel : '魔王') : h2.short;
+    p2.name = nextCfg.boss ? (isDragon ? dragonLabel : (h2.id === 'oni_boss' ? '獄炎修羅' : '魔王')) : h2.short;
     p2.maxHp = nextCfg.hp;
     p2.hp = nextCfg.hp;
     p2.hpStage = 1;
@@ -1258,7 +1259,7 @@ export function advanceSoloStage() {
     if (f1El) f1El.classList.remove('winner-dance', 'hurt');
     const f2El = $('fighter-p2');
     if (f2El) {
-      f2El.className = 'fighter-wrap p2 hp-full' + (nextCfg.boss ? ' boss-aura' : '') + (isDragon ? ' zakk-giant' : '');
+      f2El.className = 'fighter-wrap p2 hp-full' + (nextCfg.boss ? ' boss-aura' : '') + ((isDragon || h2.id === 'oni_boss') ? ' zakk-giant' : '');
       const svg2 = $('fighter-svg-p2');
       if (svg2) svg2.innerHTML = renderBattleHeroSvg(h2, p2.gender);
       f2El._spritesHydrated = false;

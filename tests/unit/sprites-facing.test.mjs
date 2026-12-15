@@ -342,6 +342,9 @@ test('sprite pixels: Stand -> DMG continuity (zero vertical feet jump & Shonen r
         ? ['assets/shonen/omega_m.webp', 'assets/shonen/omega_dmg_m.webp', false]
         : ['assets/cyber/mecha_stand.webp', 'assets/cyber/mecha_dmg.webp', false]
     );
+    if (style === 'shonen') {
+      pairs.push(['assets/shonen/oni_boss_m.webp', 'assets/shonen/oni_boss_dmg_m.webp', false]);
+    }
 
     for (const [standRel, dmgRel, isHumanoid] of pairs) {
       const standDec = getDecodedAlpha(standRel);

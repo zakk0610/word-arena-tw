@@ -194,3 +194,8 @@
 ### 新增「🕒 進階時鐘（5分刻度）」題庫
 
 - **新增 5 分刻度時鐘題庫（`wb-clock-5m`、`clockMode: 'k5'`）**：保留入門「🕐 認識時鐘（整點／半點）」（`wb-clock-k`），於 `js/wordbanks.js` 擴充 `makeClockEntry()` 支援 `00`～`59` 分鐘與標準台灣中文讀法（如 `2點05分`、`5點35分`），並在 `generateClockQuestion()` 實作 `k5` 模式（涵蓋 `00`、`05`、`10`…`55` 全 12 個 5 分刻度），干擾項優先配對 `±5 分`、`±10 分`、`±1 小時`（模擬接近整點時的時針誤判）與鏡像分鐘；同步於 `js/battle-questions.js` 傳遞 `clockModes` 與錯題再考模式，並補齊 `tests/unit/wordbanks.test.mjs` 與 `tests/unit/state.test.mjs` 回歸測試。
+
+### 新增 Style 1 魔王關專屬頭目「獄炎修羅」
+
+- **Style 1（熱血王道 Q 版）專屬魔王四態精靈圖**：依 2.75 頭身「萌帥」比例與亮橘金火山舞台高對比規範，設計並去背規格化原創敵人頭目 **`oni_boss`（獄炎修羅・黑曜鬼武神）**，包含站立（`oni_boss_m.webp` `450×600`）、冒蒸氣貼繃帶戰損（`oni_boss_dmg_m.webp` `450×600`）、頭頂大包螺旋眼坐地 KO（`oni_boss_ko_m.webp` `540×420`）與無字 16:9 破邪重擊特寫（`oni_boss_cutin.webp` `768×432`），並更新 `sprite-facing-manifest.json` 與 Stand→DMG 接地連續性測試。
+- **單人／無盡魔王戰接線**：於 `js/heroes.js` 新增 `ONI_BOSS_HERO` 與 `resolveBossHeroId()`，並在 `js/battle.js`、`js/battle-hud.js` 讓 Style 1 單人第 3 關與無盡模式每 5 層（非隱藏機甲龍王）魔王戰自動改由「獄炎修羅」巨型頭目登場，搭配專屬勝負台詞與 `tests/unit/solo-challenge.test.mjs` 回歸測試。

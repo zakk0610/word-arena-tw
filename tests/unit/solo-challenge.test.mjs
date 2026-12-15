@@ -2,6 +2,7 @@
 // Run: npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { getHero, resolveBossHeroId } from '../../js/heroes.js';
 import {
   ctx,
   DEFAULT_POLICY,
@@ -161,4 +162,22 @@ test('buildSoloLineup: Stage 3 Boss supports 30% hidden dragon spawn, non-boss s
   assert.equal(retried[2].heroId, 'zakk_mecha');
   assert.equal(retried[2].isHiddenDragon, true);
 });
+
+test('Style 1 Boss resolution: non-dragon bosses resolve to oni_boss with 4-state WebP assets', () => {
+  assert.equal(resolveBossHeroId({ boss: true, isHiddenDragon: false, heroId: 'frost' }, 'style1'), 'oni_boss');
+  assert.equal(resolveBossHeroId({ boss: true, isHiddenDragon: true, heroId: 'zakk_mecha' }, 'style1'), 'zakk_mecha');
+  assert.equal(resolveBossHeroId({ boss: false, isHiddenDragon: false, heroId: 'frost' }, 'style1'), 'frost');
+  assert.equal(resolveBossHeroId({ boss: true, isHiddenDragon: false, heroId: 'frost' }, 'style2'), 'frost');
+
+  const oni = getHero('oni_boss', 'style1');
+  assert.equal(oni.id, 'oni_boss');
+  assert.equal(oni.short, '獄炎修羅');
+  assert.equal(oni.isShonen, true);
+  assert.equal(oni.hasHiResArt, true);
+  const battleSvg = oni.svg('m', { includeStates: true });
+  assert.match(battleSvg, /oni_boss_m\.webp/);
+  assert.match(battleSvg, /oni_boss_dmg_m\.webp/);
+  assert.match(battleSvg, /oni_boss_ko_m\.webp/);
+});
+
 

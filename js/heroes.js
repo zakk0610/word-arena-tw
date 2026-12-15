@@ -1058,6 +1058,20 @@ export const ZAKK_MECHA_HERO = {
   }
 };
 
+export const ONI_BOSS_HERO = {
+  id: 'oni_boss',
+  name: '獄炎修羅',
+  short: '獄炎修羅',
+  title: '黑曜鬼武神',
+  element: '鬼火・破邪金棒',
+  color: '#f59e0b',
+  sub: '#dc2626',
+  glow: 'rgba(245, 158, 11, 0.48)',
+  defaultGender: 'm',
+  isBoss: true,
+  svg: () => ZAKK_MECHA_HERO.svg('m')
+};
+
 
 export const DEFAULT_HERO_STATS = {
   blaze:  { role: '爆裂猛攻型', hp: 1950, atk: 120, def: 5,  mag: 280, ult: 350, aiSpeed: 0.92, aiHealHp: 0.32, aiStyle: '偏快強攻 · 愛用必殺技壓制（血量低於 32% 才補血）' },
@@ -1103,6 +1117,11 @@ export const HERO_WIN_QUOTES = {
     '「黃金魂出力 1000%！傳說武神機甲制霸言靈擂台！」',
     '「三門黃金巨砲齊發——堂堂正正轟碎所有難題！」',
     '「機神覺醒！沒有任何題目擋得住這道熱血光芒！」'
+  ],
+  oni_boss: [
+    '「哈哈哈哈！這就是鬼武神狼牙棒的真正威力！」',
+    '「在修羅面前，沒有半調子的言靈能過關！」',
+    '「還不夠熱血啊！多練幾個言靈再來挑戰本魔王！」'
   ]
 };
 
@@ -1113,7 +1132,8 @@ export const HERO_LOSE_QUOTES = {
   sylvia: '「好厲害的對手！記住這幾個字，下次換我贏！」',
   titan: '「哈哈哈，打得真痛快！再戰一場，看我守到最後！」',
   nova: '「這一局學到不少呢，星光會指引我下一場逆轉！」',
-  zakk_mecha: '「黃金核心重新充能中！這場很精彩，下一戰全力以赴！」'
+  zakk_mecha: '「黃金核心重新充能中！這場很精彩，下一戰全力以赴！」',
+  oni_boss: '「唔喔……竟能接下本大爺的破邪金棒！算你厲害！」'
 };
 
 export const HERO_WIN_QUOTES_CYBER = {
@@ -1398,6 +1418,18 @@ export const SHONEN_SPRITE_ASSETS = {
     cutinF: 'assets/shonen/omega_cutin.webp',
     portraitVbM: '30 12 120 84',
     portraitVbF: '30 12 120 84'
+  },
+  oni_boss: {
+    m: 'assets/shonen/oni_boss_m.webp',
+    f: 'assets/shonen/oni_boss_m.webp',
+    dmgM: 'assets/shonen/oni_boss_dmg_m.webp',
+    dmgF: 'assets/shonen/oni_boss_dmg_m.webp',
+    koM: 'assets/shonen/oni_boss_ko_m.webp',
+    koF: 'assets/shonen/oni_boss_ko_m.webp',
+    cutinM: 'assets/shonen/oni_boss_cutin.webp',
+    cutinF: 'assets/shonen/oni_boss_cutin.webp',
+    portraitVbM: '30 12 120 84',
+    portraitVbF: '30 12 120 84'
   }
 };
 
@@ -1406,7 +1438,7 @@ export function renderShonenHeroSvg(heroId, gender = 'm', opts = {}) {
   const hiRes = SHONEN_SPRITE_ASSETS[heroId];
   const base = heroId === 'zakk_mecha'
     ? ZAKK_MECHA_HERO
-    : (HEROES.find(h => h.id === heroId) || HEROES[0]);
+    : (heroId === 'oni_boss' ? ONI_BOSS_HERO : (HEROES.find(h => h.id === heroId) || HEROES[0]));
   if (!hiRes) return base.svg(gender);
   const src = isF ? hiRes.f : hiRes.m;
   const includeStates = Boolean(opts && opts.includeStates);
@@ -2025,10 +2057,18 @@ export function renderCyberHeroSvg(heroId, gender = 'm', opts = {}) {
   </svg>`;
 }
 
+export function resolveBossHeroId(stageCfg, artStyle = 'style1') {
+  if (!stageCfg) return 'frost';
+  if (artStyle === 'style1' && stageCfg.boss && !stageCfg.isHiddenDragon && stageCfg.heroId !== 'zakk_mecha') {
+    return 'oni_boss';
+  }
+  return stageCfg.heroId || 'frost';
+}
+
 export function getHero(id, artStyle = 'style1') {
   const base = id === 'zakk_mecha'
     ? ZAKK_MECHA_HERO
-    : (HEROES.find(h => h.id === id) || HEROES[0]);
+    : (id === 'oni_boss' ? ONI_BOSS_HERO : (HEROES.find(h => h.id === id) || HEROES[0]));
   if (artStyle === 'style2') {
     const meta = CYBER_HERO_META[base.id] || {};
     return {

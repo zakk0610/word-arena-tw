@@ -437,6 +437,22 @@
     "facing": "right",
     "sha256": "14392ffd1ce7d5c3"
   },
+  "assets/shonen/oni_boss_cutin.webp": {
+    "facing": "right",
+    "sha256": "4df2f09c72abc578"
+  },
+  "assets/shonen/oni_boss_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "dd0353d699121052"
+  },
+  "assets/shonen/oni_boss_ko_m.webp": {
+    "facing": "right",
+    "sha256": "2afe552357d33804"
+  },
+  "assets/shonen/oni_boss_m.webp": {
+    "facing": "right",
+    "sha256": "6fc0920ce4a4f74f"
+  },
   "assets/shonen/sylvia_cutin.webp": {
     "facing": "right",
     "sha256": "45c452323d791b10"
