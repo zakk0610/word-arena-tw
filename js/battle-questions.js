@@ -325,7 +325,7 @@ export function nextQuestion(side) {
       return;
     }
     if (word.isClock) {
-      const cq = generateClockQuestion(word.clockDir || resolveClockDir(pl), word);
+      const cq = generateClockQuestion(word.clockDir || resolveClockDir(pl), word, word.clockMode || (word.minute % 30 !== 0 ? 'k5' : 'k30'));
       pl.currentQ = { ...cq, dir: cq.clockDir, isReview: true, isGolden: false };
       resetQuestionTimer(battle, pl);
       renderQuestion(side);
@@ -350,7 +350,7 @@ export function nextQuestion(side) {
       return;
     }
     if (item.word && item.word.isClock) {
-      const cq = generateClockQuestion(item.word.clockDir || resolveClockDir(pl), item.word);
+      const cq = generateClockQuestion(item.word.clockDir || resolveClockDir(pl), item.word, item.word.clockMode || (item.word.minute % 30 !== 0 ? 'k5' : 'k30'));
       pl.currentQ = { ...cq, dir: cq.clockDir, isReview: true, isGolden: false };
       resetQuestionTimer(battle, pl);
       renderQuestion(side);
@@ -385,7 +385,8 @@ export function nextQuestion(side) {
   roll -= mathW;
 
   if (clockW > 0 && (roll < clockW || !canWord)) {
-    const cq = generateClockQuestion(resolveClockDir(pl));
+    const mode = wb.clockModes[Math.floor(Math.random() * wb.clockModes.length)];
+    const cq = generateClockQuestion(resolveClockDir(pl), null, mode);
     pl.currentQ = { ...cq, dir: cq.clockDir, isReview: false, isGolden };
     resetQuestionTimer(battle, pl);
     renderQuestion(side);

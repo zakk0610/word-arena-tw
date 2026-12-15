@@ -191,3 +191,6 @@
 - **全體同步出招與隨機彈道起點**：修正 `js/battle-combat.js` 的 `triggerAttackAnimation(2)` 與 `js/vfx.js` 的 `spawnAttackVfx(2)`，敵方發動反擊時全體分身與本尊同步執行動畫與衝刺殘影，且彈道起點自所有存活槽位隨機抽選（不再固定從本尊 `realSlot` 射出），搭配 `resetAttackAnims()` 統一清理。
 - **零濾鏡 CSS 動畫與 Canvas 腳環同步**：於 `js/battle-hud.js`、`js/battle-timers.js`、`css/battle-arena.css` 與 `css/theme-cyber.css` 實作純 GPU `opacity`／`transform` 分身動畫與賽博專屬色環（維持零 CSS `filter` 與零 `box-shadow`），並於 `js/vfx.js` 繪製零 `shadowBlur` 各槽位專屬地面／環繞特效，同步於 `tests/unit/endless-regressions.test.mjs` 與 `tests/unit/css-invariants.test.mjs` 補齊回歸斷言。
 
+### 新增「🕒 進階時鐘（5分刻度）」題庫
+
+- **新增 5 分刻度時鐘題庫（`wb-clock-5m`、`clockMode: 'k5'`）**：保留入門「🕐 認識時鐘（整點／半點）」（`wb-clock-k`），於 `js/wordbanks.js` 擴充 `makeClockEntry()` 支援 `00`～`59` 分鐘與標準台灣中文讀法（如 `2點05分`、`5點35分`），並在 `generateClockQuestion()` 實作 `k5` 模式（涵蓋 `00`、`05`、`10`…`55` 全 12 個 5 分刻度），干擾項優先配對 `±5 分`、`±10 分`、`±1 小時`（模擬接近整點時的時針誤判）與鏡像分鐘；同步於 `js/battle-questions.js` 傳遞 `clockModes` 與錯題再考模式，並補齊 `tests/unit/wordbanks.test.mjs` 與 `tests/unit/state.test.mjs` 回歸測試。

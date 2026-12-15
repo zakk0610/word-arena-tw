@@ -745,3 +745,38 @@ test('speakQuestionPrompt: en2zh auto-speaks non-picture English prompts when au
   });
 });
 
+test('nextQuestion: wb.clockModes k5 generates 5-minute clock questions and preserves k5 on review', () => {
+  withTurnHarness({}, ({ battle, p1, advance }) => {
+    const clockWb = {
+      count: 1,
+      name: '🕒 進階時鐘',
+      words: [],
+      mathModes: [],
+      clockModes: ['k5'],
+      isClockOnly: true,
+      isDynamicOnly: true
+    };
+    battle.wb = clockWb;
+    battle.wbs[1] = clockWb;
+    nextQuestion(1);
+    advance(20);
+    assert.equal(p1.currentQ.isClock, true);
+    assert.equal(p1.currentQ.clockMode, 'k5');
+    assert.equal(p1.currentQ.word.clockMode, 'k5');
+    assert.equal(p1.currentQ.word.minute % 5, 0);
+    assert.ok(p1.currentQ.choices.every(c => c.minute % 5 === 0));
+
+    // Simulate review queue item for a k5 clock question (e.g. 5:35)
+    p1.qCount = 5;
+    p1.reviewQueue = [{
+      readyAtQ: 5,
+      word: { isClock: true, hour: 5, minute: 35, clockDir: 'clock2time', clockMode: 'k5' }
+    }];
+    nextQuestion(1);
+    advance(20);
+    assert.equal(p1.currentQ.isReview, true);
+    assert.equal(p1.currentQ.clockMode, 'k5');
+    assert.equal(p1.currentQ.word.timeStr, '5:35');
+    assert.ok(p1.currentQ.choices.every(c => c.minute % 5 === 0));
+  });
+});

@@ -1246,6 +1246,23 @@ yellow|黃色;yes|是;yesterday|昨天;yet|尚未*;you|你；你們;young|年輕
     ]
   },
 
+  // ─── 🕒 進階時鐘（5分刻度・雙向出題）───
+  {
+    id: 'wb-clock-5m',
+    name: '🕒 進階時鐘',
+    grade: '大班',
+    tag: '幼稚園',
+    kind: 'clock',
+    clockMode: 'k5',
+    builtin: true,
+    words: [
+      { en: '2:10', zh: '2點10分', star: false },
+      { en: '5:35', zh: '5點35分', star: false },
+      { en: '8:20', zh: '8點20分', star: false },
+      { en: '11:45', zh: '11點45分', star: false }
+    ]
+  },
+
   // ─── ㄅ 注音符號（聽音選注音，動態無限出題）───
   {
     id: 'wb-zhuyin-k',
@@ -1500,10 +1517,11 @@ export function renderClockSvg(hour, minute) {
 
 function makeClockEntry(hour, minute) {
   const h = ((Number(hour) % 12) + 12) % 12 || 12;
-  const m = Number(minute) === 30 ? 30 : 0;
-  const timeStr = `${h}:${m === 0 ? '00' : '30'}`;
-  const zhShort = m === 0 ? `${h}點` : `${h}點半`;
-  const zhFull = m === 0 ? `${h}點整` : `${h}點半`;
+  const m = ((Math.round(Number(minute) || 0) % 60) + 60) % 60;
+  const mm = String(m).padStart(2, '0');
+  const timeStr = `${h}:${mm}`;
+  const zhShort = m === 0 ? `${h}點` : (m === 30 ? `${h}點半` : `${h}點${mm}分`);
+  const zhFull = m === 0 ? `${h}點整` : (m === 30 ? `${h}點半` : `${h}點${mm}分`);
   return {
     hour: h,
     minute: m,
@@ -1515,26 +1533,46 @@ function makeClockEntry(hour, minute) {
   };
 }
 
-export function generateClockQuestion(dir = 'clock2time', fixedTime = null) {
+export function generateClockQuestion(dir = 'clock2time', fixedTime = null, clockMode = 'k30') {
   const target = fixedTime
     ? makeClockEntry(fixedTime.hour, fixedTime.minute)
-    : makeClockEntry(1 + Math.floor(Math.random() * 12), Math.random() < 0.5 ? 0 : 30);
+    : clockMode === 'k5'
+      ? makeClockEntry(1 + Math.floor(Math.random() * 12), Math.floor(Math.random() * 12) * 5)
+      : makeClockEntry(1 + Math.floor(Math.random() * 12), Math.random() < 0.5 ? 0 : 30);
 
+  const resolvedMode = (clockMode === 'k5' || target.minute % 30 !== 0) ? 'k5' : 'k30';
   const chosen = new Map([[target.key, target]]);
-  const totalHalfHours = (target.hour % 12) * 2 + (target.minute === 30 ? 1 : 0);
-  // Plausible nearby distractors: same hour other half, ±1h, ±30m, ±2h, ±3h
-  const candidateList = [
-    makeClockEntry(target.hour, target.minute === 0 ? 30 : 0),
-    makeClockEntry(target.hour + 1, target.minute),
-    makeClockEntry(target.hour - 1, target.minute),
-    makeClockEntry(Math.floor(((totalHalfHours + 1) % 24) / 2) || 12, ((totalHalfHours + 1) % 2) * 30),
-    makeClockEntry(Math.floor(((totalHalfHours + 23) % 24) / 2) || 12, ((totalHalfHours + 23) % 2) * 30),
-    makeClockEntry(target.hour + 2, target.minute),
-    makeClockEntry(target.hour - 2, target.minute),
-    makeClockEntry(target.hour + 1, target.minute === 0 ? 30 : 0),
-    makeClockEntry(target.hour - 1, target.minute === 0 ? 30 : 0),
-    makeClockEntry(target.hour + 3, target.minute)
-  ];
+  let candidateList;
+  if (resolvedMode === 'k5') {
+    // Plausible 5-minute distractors: ±5m, ±1h (hour-hand confusion), ±10m, ±1h±5m, mirror minute, ±2h
+    candidateList = [
+      makeClockEntry(target.hour, target.minute + 5),
+      makeClockEntry(target.hour, target.minute - 5),
+      makeClockEntry(target.hour + 1, target.minute),
+      makeClockEntry(target.hour - 1, target.minute),
+      makeClockEntry(target.hour, target.minute + 10),
+      makeClockEntry(target.hour, target.minute - 10),
+      makeClockEntry(target.hour + 1, target.minute + 5),
+      makeClockEntry(target.hour - 1, target.minute - 5),
+      makeClockEntry(target.hour, (60 - target.minute) % 60),
+      makeClockEntry(target.hour + 2, target.minute)
+    ];
+  } else {
+    const totalHalfHours = (target.hour % 12) * 2 + (target.minute === 30 ? 1 : 0);
+    // Plausible nearby distractors: same hour other half, ±1h, ±30m, ±2h, ±3h
+    candidateList = [
+      makeClockEntry(target.hour, target.minute === 0 ? 30 : 0),
+      makeClockEntry(target.hour + 1, target.minute),
+      makeClockEntry(target.hour - 1, target.minute),
+      makeClockEntry(Math.floor(((totalHalfHours + 1) % 24) / 2) || 12, ((totalHalfHours + 1) % 2) * 30),
+      makeClockEntry(Math.floor(((totalHalfHours + 23) % 24) / 2) || 12, ((totalHalfHours + 23) % 2) * 30),
+      makeClockEntry(target.hour + 2, target.minute),
+      makeClockEntry(target.hour - 2, target.minute),
+      makeClockEntry(target.hour + 1, target.minute === 0 ? 30 : 0),
+      makeClockEntry(target.hour - 1, target.minute === 0 ? 30 : 0),
+      makeClockEntry(target.hour + 3, target.minute)
+    ];
+  }
   for (let i = candidateList.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [candidateList[i], candidateList[j]] = [candidateList[j], candidateList[i]];
@@ -1556,6 +1594,7 @@ export function generateClockQuestion(dir = 'clock2time', fixedTime = null) {
     isClock: true,
     isMath: false,
     clockDir,
+    clockMode: resolvedMode,
     speechZh,
     choices: choices.map(c => ({
       en: c.timeStr,
@@ -1575,7 +1614,8 @@ export function generateClockQuestion(dir = 'clock2time', fixedTime = null) {
       timeStr: target.timeStr,
       zhShort: target.zhShort,
       zhFull: target.zhFull,
-      clockDir
+      clockDir,
+      clockMode: resolvedMode
     }
   };
 }
@@ -1615,7 +1655,7 @@ export function formatWordbankBadge(wb, visibleWbs = null, activeFilter = '全�
 export function formatWordbankMeta(wb, { showBadge = true, activeFilter = '全部' } = {}) {
   if (!wb) return '';
   if (wb.isWeakVirtual) return `${wb.words.length} 字 · 自動彙整`;
-  if (wb.kind === 'clock') return '隨機出題 · 整點／半點';
+  if (wb.kind === 'clock') return wb.clockMode === 'k5' ? '隨機出題 · 5分刻度' : '隨機出題 · 整點／半點';
   if (wb.kind === 'math') return '隨機出題';
   if (wb.kind === 'picture') return `${wb.words.length} 字 · 圖示配對`;
   const words = Array.isArray(wb.words) ? wb.words : [];

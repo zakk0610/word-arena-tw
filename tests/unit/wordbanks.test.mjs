@@ -116,7 +116,7 @@ test('wordbank tags: 小學, 進階英文 (耐吉 + 美語 + 1200字), 幼稚園
     'wb-aff3-u1-3', 'wb-aff3-u4-6', 'wb-aff3-u7-9', 'wb-aff3-u10-12', 'wb-aff3-u13-15'
   ]);
   assert.deepEqual(byTag('幼稚園'), [
-    'wb-k-pic', 'wb-math-add10', 'wb-math-k', 'wb-clock-k', 'wb-zhuyin-k', 'wb-math-20', 'wb-math-sub20'
+    'wb-k-pic', 'wb-math-add10', 'wb-math-k', 'wb-clock-k', 'wb-clock-5m', 'wb-zhuyin-k', 'wb-math-20', 'wb-math-sub20'
   ]);
   const pic = DEFAULT_WORDBANKS.find(w => w.id === 'wb-k-pic');
   assert.equal(pic.name, '🍎 看圖學英文');
@@ -368,16 +368,47 @@ for (const mode of mathModes) {
 }
 
 for (const dir of ['clock2time', 'time2clock']) {
-  test(`generateClockQuestion(${dir}): 4 unique choices with a valid answer`, () => {
+  test(`generateClockQuestion(${dir}, k30): 4 unique choices with a valid answer`, () => {
     for (let i = 0; i < 1000; i++) {
       const q = generateClockQuestion(dir);
       assert.equal(q.clockDir, dir);
+      assert.equal(q.clockMode, 'k30');
       assert.equal(q.choices.length, 4);
       assert.equal(new Set(q.choices.map(c => c.en)).size, 4);
       assert.ok(q.correctIdx >= 0 && q.correctIdx < 4);
+      assert.ok(q.word.minute === 0 || q.word.minute === 30);
     }
   });
+
+  test(`generateClockQuestion(${dir}, k5): 4 unique 5-minute choices and non-half-hour coverage`, () => {
+    const seenMinutes = new Set();
+    for (let i = 0; i < 1500; i++) {
+      const q = generateClockQuestion(dir, null, 'k5');
+      assert.equal(q.clockDir, dir);
+      assert.equal(q.clockMode, 'k5');
+      assert.equal(q.choices.length, 4);
+      assert.equal(new Set(q.choices.map(c => c.en)).size, 4);
+      assert.ok(q.correctIdx >= 0 && q.correctIdx < 4);
+      assert.equal(q.word.minute % 5, 0);
+      assert.ok(q.choices.every(c => c.minute % 5 === 0));
+      seenMinutes.add(q.word.minute);
+    }
+    assert.equal(seenMinutes.size, 12, 'k5 should cover all 12 five-minute marks (0..55)');
+  });
 }
+
+test('generateClockQuestion k5 formats 05分/10分/35分 and wb-clock-5m meta', () => {
+  const q05 = generateClockQuestion('clock2time', { hour: 2, minute: 5 }, 'k5');
+  assert.equal(q05.word.timeStr, '2:05');
+  assert.equal(q05.word.zhFull, '2點05分');
+  const q35 = generateClockQuestion('time2clock', { hour: 5, minute: 35 }, 'k5');
+  assert.equal(q35.word.timeStr, '5:35');
+  assert.equal(q35.word.zhFull, '5點35分');
+  assert.equal(q35.speechZh, '5點35分');
+  const clock5m = DEFAULT_WORDBANKS.find(w => w.id === 'wb-clock-5m');
+  assert.ok(clock5m);
+  assert.equal(formatWordbankMeta(clock5m), '隨機出題 · 5分刻度');
+});
 
 function parseExpr(en) {
   const m = /^(\d+) ([+-]) (\d+)(?: = \?)?$/.exec(en);

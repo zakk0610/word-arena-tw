@@ -374,6 +374,11 @@ test('getSelectedWb: zhuyin, split math & mixed dynamic bank flags (hasMath/hasZ
   assert.equal(mixedZhuyinClock.isDynamicOnly, true);
   assert.deepEqual(mixedZhuyinClock.clockModes, ['k30']);
 
+  const clock5mOnly = getSelectedWb(['wb-clock-5m']);
+  assert.equal(clock5mOnly.isClockOnly, true);
+  assert.equal(clock5mOnly.isDynamicOnly, true);
+  assert.deepEqual(clock5mOnly.clockModes, ['k5']);
+
   // Fallback mathMode when a custom math bank omits mathMode
   const prevWbs = ctx.state.wordbanks;
   ctx.state.wordbanks = [...prevWbs, { id: 'wb-math-legacy-no-mode', name: 'Legacy', kind: 'math', words: [] }];
