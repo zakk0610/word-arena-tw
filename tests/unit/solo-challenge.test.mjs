@@ -2,7 +2,7 @@
 // Run: npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getHero, resolveBossHeroId } from '../../js/heroes.js';
+import { getHero, resolveBossHeroId, resolveSoloEnemyHeroId } from '../../js/heroes.js';
 import {
   ctx,
   DEFAULT_POLICY,
@@ -178,6 +178,29 @@ test('Style 1 Boss resolution: non-dragon bosses resolve to oni_boss with 4-stat
   assert.match(battleSvg, /oni_boss_m\.webp/);
   assert.match(battleSvg, /oni_boss_dmg_m\.webp/);
   assert.match(battleSvg, /oni_boss_ko_m\.webp/);
+});
+
+test('Style 1 Solo/Endless mob resolution: non-boss stages map to 6 standing-only mob sprites', () => {
+  const expectedMap = {
+    blaze: 'mob_imp_lancer',
+    frost: 'mob_slime_knight',
+    volt: 'mob_goblin_rogue',
+    sylvia: 'mob_clockwork_gunner',
+    titan: 'mob_stone_golem',
+    nova: 'mob_phantom_mage'
+  };
+  for (const [heroId, mobId] of Object.entries(expectedMap)) {
+    assert.equal(resolveSoloEnemyHeroId({ boss: false, isHiddenDragon: false, heroId }, 'style1'), mobId);
+    assert.equal(resolveSoloEnemyHeroId({ boss: false, isHiddenDragon: false, heroId }, 'style2'), heroId);
+    const mob = getHero(mobId, 'style1');
+    assert.equal(mob.isMob, true);
+    assert.equal(mob.isShonen, true);
+    const svg = mob.svg('m', { includeStates: true });
+    assert.match(svg, new RegExp(`${mobId}\\.webp`));
+    assert.equal(/has-dmg-art|has-ko-art/.test(svg), false, `${mobId} should use standing-only CSS hurt/KO fallback`);
+  }
+  assert.equal(resolveSoloEnemyHeroId({ boss: true, isHiddenDragon: false, heroId: 'frost' }, 'style1'), 'oni_boss');
+  assert.equal(resolveSoloEnemyHeroId({ boss: true, isHiddenDragon: true, heroId: 'zakk_mecha' }, 'style1'), 'zakk_mecha');
 });
 
 

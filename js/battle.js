@@ -1,5 +1,5 @@
 /* ================= BATTLE ENGINE MODULE (LIFECYCLE & FACADE) ================= */
-import { HEROES, getHero, resolveBossHeroId, renderBattleHeroSvg, preloadHeroSprites, hydrateBattleSprites } from './heroes.js';
+import { HEROES, getHero, resolveSoloEnemyHeroId, renderBattleHeroSvg, preloadHeroSprites, hydrateBattleSprites } from './heroes.js';
 import { STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
 import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, CLONE_GHOST_IDS, CLONE_GHOST_SVG_IDS, generateEndlessFloor, applyEndlessFloorStats, rollBossHiddenDragon, getEndlessSuperTier, initBossPhaseState, initCloneState, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
 import { unlockAudio, SFX, BGM, cancelSpeech } from './audio.js';
@@ -156,9 +156,9 @@ function resolveMatchSetup(state, soloOpts = null) {
       recentMutations: [],
       heroIds: HEROES.map(h => h.id)
     });
-    const h2 = getHero(resolveBossHeroId(floor1, artStyle), artStyle);
-    const g2 = h2.id === 'oni_boss' ? 'm' : (floor1.gender || h2.defaultGender || 'f');
-    const s2 = applyEndlessFloorStats(getHeroStats(h2.id, ''), floor1);
+    const h2 = getHero(resolveSoloEnemyHeroId(floor1, artStyle), artStyle);
+    const g2 = (h2.id === 'oni_boss' || h2.isMob) ? 'm' : (floor1.gender || h2.defaultGender || 'f');
+    const s2 = applyEndlessFloorStats(getHeroStats(floor1.heroId, ''), floor1);
     const mut = floor1.mutation;
     const prefix = mut ? (artStyle === 'style2' ? mut.prefix2 : mut.prefix1) : '';
     const enemyShort = h2.id === 'zakk_mecha' ? (artStyle === 'style2' ? '機神' : '機甲龍王') : h2.short;
@@ -186,9 +186,9 @@ function resolveMatchSetup(state, soloOpts = null) {
     const soloLineup = buildSoloLineup(baseH1.id, hpScale, soloOpts);
     const startIdx = soloOpts?.retryFrom ? Math.min(soloLineup.length - 1, Math.max(0, soloOpts.retryFrom.stageIdx || 0)) : 0;
     const activeStage = soloLineup[startIdx];
-    const h2 = getHero(resolveBossHeroId(activeStage, artStyle), artStyle);
-    const g2 = h2.id === 'oni_boss' ? 'm' : (activeStage.gender || h2.defaultGender || 'f');
-    const s2 = getHeroStats(h2.id, '');
+    const h2 = getHero(isDrill ? activeStage.heroId : resolveSoloEnemyHeroId(activeStage, artStyle), artStyle);
+    const g2 = (h2.id === 'oni_boss' || h2.isMob) ? 'm' : (activeStage.gender || h2.defaultGender || 'f');
+    const s2 = getHeroStats(activeStage.heroId, '');
     const stageTheme = activeStage.theme;
     const bossDragonName = artStyle === 'style2' ? '機神' : '機甲龍王';
     return {

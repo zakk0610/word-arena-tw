@@ -401,6 +401,30 @@
     "sha256": "e0e089a3efa4a852",
     "pairSymmetry": "aligned"
   },
+  "assets/shonen/mob_clockwork_gunner.webp": {
+    "facing": "right",
+    "sha256": "29c49b70daf6b161"
+  },
+  "assets/shonen/mob_goblin_rogue.webp": {
+    "facing": "right",
+    "sha256": "665227756ab6a4b3"
+  },
+  "assets/shonen/mob_imp_lancer.webp": {
+    "facing": "right",
+    "sha256": "5bb8907abc950817"
+  },
+  "assets/shonen/mob_phantom_mage.webp": {
+    "facing": "right",
+    "sha256": "c5255efc0307bfbb"
+  },
+  "assets/shonen/mob_slime_knight.webp": {
+    "facing": "right",
+    "sha256": "b8048e1e0613ea82"
+  },
+  "assets/shonen/mob_stone_golem.webp": {
+    "facing": "right",
+    "sha256": "838005176be69d8f"
+  },
   "assets/shonen/nova_f.webp": {
     "facing": "right",
     "sha256": "f351bfe90a709ee4",

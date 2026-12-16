@@ -199,3 +199,8 @@
 
 - **Style 1（熱血王道 Q 版）專屬魔王四態精靈圖**：依 2.75 頭身「萌帥」比例與亮橘金火山舞台高對比規範，設計並去背規格化原創敵人頭目 **`oni_boss`（獄炎修羅・黑曜鬼武神）**，包含站立（`oni_boss_m.webp` `450×600`）、冒蒸氣貼繃帶戰損（`oni_boss_dmg_m.webp` `450×600`）、頭頂大包螺旋眼坐地 KO（`oni_boss_ko_m.webp` `540×420`）與無字 16:9 破邪重擊特寫（`oni_boss_cutin.webp` `768×432`），並更新 `sprite-facing-manifest.json` 與 Stand→DMG 接地連續性測試。
 - **單人／無盡魔王戰接線**：於 `js/heroes.js` 新增 `ONI_BOSS_HERO` 與 `resolveBossHeroId()`，並在 `js/battle.js`、`js/battle-hud.js` 讓 Style 1 單人第 3 關與無盡模式每 5 層（非隱藏機甲龍王）魔王戰自動改由「獄炎修羅」巨型頭目登場，搭配專屬勝負台詞與 `tests/unit/solo-challenge.test.mjs` 回歸測試。
+
+### 新增熱血王道單人／無盡專屬 6 隻原創小怪（單張站姿省圖架構）
+
+- **6 隻獨立原創 2.75 頭身小怪 WebP（`450×600` 站姿）**：取代單人／無盡非魔王層借用玩家英雄立繪，新增 **`mob_slime_knight`（史萊姆騎士）**、**`mob_goblin_rogue`（哥布林雙刀兵）**、**`mob_phantom_mage`（幽靈提燈法師）**、**`mob_clockwork_gunner`（發條砲手）**、**`mob_stone_golem`（石像守衛）** 與 **`mob_imp_lancer`（小惡魔槍兵）**；全部採單張站姿搭配引擎內建 CSS 震動閃白與傾斜淡出（省下 75% 圖量），並於無盡模式疊加 7 種異變光環／粒子變化出數十種強敵組合。
+- **接線與測試**：於 `js/heroes.js` 新增 `SHONEN_MOB_HEROES`、`SHONEN_MOB_MAP` 與 `resolveSoloEnemyHeroId()`，並於 `js/battle.js`、`js/battle-hud.js` 讓熱血王道畫風的單人／無盡非魔王關自動對應登場（保留原有 6 種數值原型與賽博畫風隔離），同步更新 `sprite-facing-manifest.json` 與 `tests/unit/solo-challenge.test.mjs`。

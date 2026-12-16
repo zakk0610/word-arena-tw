@@ -1072,6 +1072,48 @@ export const ONI_BOSS_HERO = {
   svg: () => ZAKK_MECHA_HERO.svg('m')
 };
 
+export const SHONEN_MOB_HEROES = {
+  mob_slime_knight: {
+    id: 'mob_slime_knight', name: '史萊姆騎士', short: '史萊姆騎士', title: '水藍見習騎士',
+    element: '水刃・圓盾', color: '#38bdf8', sub: '#2563eb', glow: 'rgba(56, 189, 248, 0.45)',
+    defaultGender: 'm', isMob: true, svg: () => ZAKK_MECHA_HERO.svg('m')
+  },
+  mob_goblin_rogue: {
+    id: 'mob_goblin_rogue', name: '哥布林雙刀兵', short: '哥布林雙刀兵', title: '疾風斥候',
+    element: '雙刃・疾風', color: '#84cc16', sub: '#ca8a04', glow: 'rgba(132, 204, 22, 0.45)',
+    defaultGender: 'm', isMob: true, svg: () => ZAKK_MECHA_HERO.svg('m')
+  },
+  mob_phantom_mage: {
+    id: 'mob_phantom_mage', name: '幽靈提燈法師', short: '幽靈提燈法師', title: '星夜提燈使',
+    element: '紫焰・提燈', color: '#a855f7', sub: '#6366f1', glow: 'rgba(168, 85, 247, 0.45)',
+    defaultGender: 'm', isMob: true, svg: () => ZAKK_MECHA_HERO.svg('m')
+  },
+  mob_clockwork_gunner: {
+    id: 'mob_clockwork_gunner', name: '發條砲手', short: '發條砲手', title: '黃銅玩具砲兵',
+    element: '火花・發條砲', color: '#f59e0b', sub: '#0ea5e9', glow: 'rgba(245, 158, 11, 0.45)',
+    defaultGender: 'm', isMob: true, svg: () => ZAKK_MECHA_HERO.svg('m')
+  },
+  mob_stone_golem: {
+    id: 'mob_stone_golem', name: '石像守衛', short: '石像守衛', title: '古碑符文衛士',
+    element: '符文・石錘', color: '#2dd4bf', sub: '#64748b', glow: 'rgba(45, 212, 191, 0.45)',
+    defaultGender: 'm', isMob: true, svg: () => ZAKK_MECHA_HERO.svg('m')
+  },
+  mob_imp_lancer: {
+    id: 'mob_imp_lancer', name: '小惡魔槍兵', short: '小惡魔槍兵', title: '緋翼突擊兵',
+    element: '三叉戟・緋閃', color: '#f43f5e', sub: '#7c3aed', glow: 'rgba(244, 63, 94, 0.45)',
+    defaultGender: 'm', isMob: true, svg: () => ZAKK_MECHA_HERO.svg('m')
+  }
+};
+
+export const SHONEN_MOB_MAP = {
+  blaze: 'mob_imp_lancer',
+  frost: 'mob_slime_knight',
+  volt: 'mob_goblin_rogue',
+  sylvia: 'mob_clockwork_gunner',
+  titan: 'mob_stone_golem',
+  nova: 'mob_phantom_mage'
+};
+
 
 export const DEFAULT_HERO_STATS = {
   blaze:  { role: '爆裂猛攻型', hp: 1950, atk: 120, def: 5,  mag: 280, ult: 350, aiSpeed: 0.92, aiHealHp: 0.32, aiStyle: '偏快強攻 · 愛用必殺技壓制（血量低於 32% 才補血）' },
@@ -1122,7 +1164,13 @@ export const HERO_WIN_QUOTES = {
     '「哈哈哈哈！這就是鬼武神狼牙棒的真正威力！」',
     '「在修羅面前，沒有半調子的言靈能過關！」',
     '「還不夠熱血啊！多練幾個言靈再來挑戰本魔王！」'
-  ]
+  ],
+  mob_slime_knight: ['「咕嚕咕嚕！別小看史萊姆騎士的劍術喔！」'],
+  mob_goblin_rogue: ['「嘿嘿！動作太慢的話，雙刀可不等人！」'],
+  mob_phantom_mage: ['「呼呼～被提燈的紫火照到囉，再來一局吧！」'],
+  mob_clockwork_gunner: ['「喀噠喀噠！發條上滿、火力全開！」'],
+  mob_stone_golem: ['「穩如磐石，這道古碑防線可沒這麼好過！」'],
+  mob_imp_lancer: ['「嘻嘻！接住我的緋紅三叉戟了嗎？」']
 };
 
 export const HERO_LOSE_QUOTES = {
@@ -1133,7 +1181,13 @@ export const HERO_LOSE_QUOTES = {
   titan: '「哈哈哈，打得真痛快！再戰一場，看我守到最後！」',
   nova: '「這一局學到不少呢，星光會指引我下一場逆轉！」',
   zakk_mecha: '「黃金核心重新充能中！這場很精彩，下一戰全力以赴！」',
-  oni_boss: '「唔喔……竟能接下本大爺的破邪金棒！算你厲害！」'
+  oni_boss: '「唔喔……竟能接下本大爺的破邪金棒！算你厲害！」',
+  mob_slime_knight: '「咕嚕……鎧甲差點散掉了，算你厲害！」',
+  mob_goblin_rogue: '「哎呀被追上了！下次我會跑得更快！」',
+  mob_phantom_mage: '「噗哇～提燈的火苗被吹熄啦！」',
+  mob_clockwork_gunner: '「喀噠……發條轉不動了，繼續向前挑戰吧！」',
+  mob_stone_golem: '「轟隆……守衛認證通過，你可以繼續前進！」',
+  mob_imp_lancer: '「唔！好強的言靈，這關算你贏！」'
 };
 
 export const HERO_WIN_QUOTES_CYBER = {
@@ -1430,7 +1484,13 @@ export const SHONEN_SPRITE_ASSETS = {
     cutinF: 'assets/shonen/oni_boss_cutin.webp',
     portraitVbM: '30 12 120 84',
     portraitVbF: '30 12 120 84'
-  }
+  },
+  mob_slime_knight:     { m: 'assets/shonen/mob_slime_knight.webp',     f: 'assets/shonen/mob_slime_knight.webp',     portraitVbM: '30 14 120 84', portraitVbF: '30 14 120 84' },
+  mob_goblin_rogue:     { m: 'assets/shonen/mob_goblin_rogue.webp',     f: 'assets/shonen/mob_goblin_rogue.webp',     portraitVbM: '32 18 116 82', portraitVbF: '32 18 116 82' },
+  mob_phantom_mage:     { m: 'assets/shonen/mob_phantom_mage.webp',     f: 'assets/shonen/mob_phantom_mage.webp',     portraitVbM: '32 12 116 84', portraitVbF: '32 12 116 84' },
+  mob_clockwork_gunner: { m: 'assets/shonen/mob_clockwork_gunner.webp', f: 'assets/shonen/mob_clockwork_gunner.webp', portraitVbM: '30 16 120 84', portraitVbF: '30 16 120 84' },
+  mob_stone_golem:      { m: 'assets/shonen/mob_stone_golem.webp',      f: 'assets/shonen/mob_stone_golem.webp',      portraitVbM: '32 18 116 82', portraitVbF: '32 18 116 82' },
+  mob_imp_lancer:       { m: 'assets/shonen/mob_imp_lancer.webp',       f: 'assets/shonen/mob_imp_lancer.webp',       portraitVbM: '30 18 120 84', portraitVbF: '30 18 120 84' }
 };
 
 export function renderShonenHeroSvg(heroId, gender = 'm', opts = {}) {
@@ -1438,7 +1498,7 @@ export function renderShonenHeroSvg(heroId, gender = 'm', opts = {}) {
   const hiRes = SHONEN_SPRITE_ASSETS[heroId];
   const base = heroId === 'zakk_mecha'
     ? ZAKK_MECHA_HERO
-    : (heroId === 'oni_boss' ? ONI_BOSS_HERO : (HEROES.find(h => h.id === heroId) || HEROES[0]));
+    : (heroId === 'oni_boss' ? ONI_BOSS_HERO : (SHONEN_MOB_HEROES[heroId] || HEROES.find(h => h.id === heroId) || HEROES[0]));
   if (!hiRes) return base.svg(gender);
   const src = isF ? hiRes.f : hiRes.m;
   const includeStates = Boolean(opts && opts.includeStates);
@@ -2065,10 +2125,23 @@ export function resolveBossHeroId(stageCfg, artStyle = 'style1') {
   return stageCfg.heroId || 'frost';
 }
 
+export function resolveSoloEnemyHeroId(stageCfg, artStyle = 'style1') {
+  if (!stageCfg) return 'frost';
+  if (artStyle === 'style1') {
+    if (stageCfg.boss && !stageCfg.isHiddenDragon && stageCfg.heroId !== 'zakk_mecha') {
+      return 'oni_boss';
+    }
+    if (!stageCfg.boss && !stageCfg.isHiddenDragon && SHONEN_MOB_MAP[stageCfg.heroId]) {
+      return SHONEN_MOB_MAP[stageCfg.heroId];
+    }
+  }
+  return stageCfg.heroId || 'frost';
+}
+
 export function getHero(id, artStyle = 'style1') {
   const base = id === 'zakk_mecha'
     ? ZAKK_MECHA_HERO
-    : (id === 'oni_boss' ? ONI_BOSS_HERO : (HEROES.find(h => h.id === id) || HEROES[0]));
+    : (id === 'oni_boss' ? ONI_BOSS_HERO : (SHONEN_MOB_HEROES[id] || HEROES.find(h => h.id === id) || HEROES[0]));
   if (artStyle === 'style2') {
     const meta = CYBER_HERO_META[base.id] || {};
     return {
