@@ -33,6 +33,10 @@ import {
   rollPrdEvade,
   rollEnemySuperReflect,
   ENDLESS_SPECIALTIES,
+  ENDLESS_TAP_RUSH_DURATION_MS,
+  ENDLESS_TAP_RUSH_FIXED_DMG,
+  calcTapRushOpeningDmg,
+  calcTapRushTapDmg,
   calcBloodPactX,
   calcBloodPactCost,
   calcBloodPactRecoil,
@@ -66,6 +70,8 @@ import {
   canSideUseSuper,
   triggerAttackAnimation,
   triggerSuperMove,
+  handleTapRushHit,
+  endTapRush,
   beginSuperFreeze,
   applyDamage,
   handleAnswer,
@@ -326,6 +332,11 @@ function withBattleHarness(opts, fn) {
   reg('endless-blessing-overlay', 'div', ['hidden']);
   reg('endless-blessing-title');
   reg('endless-blessing-choices');
+  reg('tap-rush-overlay', 'div', ['hidden']);
+  reg('tap-rush-fixed');
+  reg('tap-rush-hits');
+  reg('tap-rush-dmg');
+  reg('tap-rush-bar-fill');
   reg('boss-charge-p1', 'span', ['hidden']);
   reg('btn-clone-toggle', 'button', ['hidden']);
   reg('btn-solo-hint', 'button', ['hidden']);
@@ -1366,7 +1377,7 @@ test('CL3 #6 blood_pact: dynamic X from floor HP/DEF/ATK, fixed entryHp/X cost, 
   assert.equal(generateEndlessFloor(5, { specialtyRoll: 0 }).specialtyId, null);
   assert.equal(generateEndlessFloor(10, { specialtyRoll: 0 }).specialtyId, null);
   assert.equal(generateEndlessFloor(4, { specialtyRoll: 0 }).specialtyId, null);
-  assert.equal(ENDLESS_SPECIALTIES.length, 8);
+  assert.equal(ENDLESS_SPECIALTIES.length, 9);
 
   withBattleHarness({ playMode: 'endless', floor: 8, specialtyId: 'blood_pact' }, ({ battle, p1, p2, advance }) => {
     assert.equal(battle.solo.specialtyId, 'blood_pact');
@@ -2150,6 +2161,63 @@ test('heal_mirror specialty: Heal Super grants enemy 2x Mirror Barrier (capped a
     } finally {
       Math.random = origRandom;
     }
+  });
+});
+
+test('tap_rush: Attack Super opens 3.5s rapid-tap window dealing fixed damage per tap and clears on expiry or KO', () => {
+  const floor6 = generateEndlessFloor(6, { specialtyId: 'tap_rush' });
+  assert.equal(floor6.specialtyId, 'tap_rush');
+  assert.equal(calcTapRushTapDmg(), ENDLESS_TAP_RUSH_FIXED_DMG);
+  assert.equal(calcTapRushOpeningDmg(500), 200);
+
+  withBattleHarness({ playMode: 'endless', floor: 6, specialtyId: 'tap_rush' }, ({ battle, p1, p2, advance }) => {
+    assert.equal(battle.solo.specialtyId, 'tap_rush');
+    p2.stats.def = 40; // Even with 40% DEF, each tap must deal fixed ENDLESS_TAP_RUSH_FIXED_DMG
+    p2.maxHp = 2000;
+    p2.hp = 2000;
+    p1.energy = 3;
+
+    // 1) Attack Super deals 40% opening hit and opens Tap Rush window
+    assert.equal(triggerSuperMove(1, 'attack'), true);
+    advance(1300);
+    assert.equal(battle.tapRush.active, true, 'Tap Rush must become active after Attack Super hits');
+    assert.equal(battle.superFreeze, true, 'Question timers must stay frozen during Tap Rush');
+    const hpAfterOpening = p2.hp;
+    assert.ok(hpAfterOpening < 2000 && hpAfterOpening > 1200);
+    assert.equal(document.getElementById('tap-rush-overlay').classList.contains('hidden'), false);
+
+    // 2) Each tap deals exact fixed damage ignoring DEF
+    assert.equal(handleTapRushHit(), true);
+    assert.equal(p2.hp, hpAfterOpening - ENDLESS_TAP_RUSH_FIXED_DMG);
+    assert.equal(battle.tapRush.hits, 1);
+    assert.equal(battle.tapRush.totalDmg, ENDLESS_TAP_RUSH_FIXED_DMG);
+    assert.equal(document.getElementById('tap-rush-hits').textContent, '1 連擊');
+    assert.equal(document.getElementById('tap-rush-dmg').textContent, `${ENDLESS_TAP_RUSH_FIXED_DMG} 傷`);
+
+    assert.equal(handleTapRushHit(), true);
+    assert.equal(p2.hp, hpAfterOpening - ENDLESS_TAP_RUSH_FIXED_DMG * 2);
+    assert.equal(battle.tapRush.hits, 2);
+
+    // 3) Window ends cleanly after ENDLESS_TAP_RUSH_DURATION_MS
+    advance(ENDLESS_TAP_RUSH_DURATION_MS + 50);
+    assert.equal(battle.tapRush.active, false);
+    assert.equal(battle.superFreeze, false);
+    assert.equal(document.getElementById('tap-rush-overlay').classList.contains('hidden'), true);
+
+    // 4) Tapping outside active window is a no-op
+    assert.equal(handleTapRushHit(), false);
+
+    // 5) Mid-rush KO ends Tap Rush immediately and advances floor
+    p2.hp = 500;
+    p1.energy = 3;
+    assert.equal(triggerSuperMove(1, 'attack'), true);
+    advance(1300);
+    assert.equal(battle.tapRush.active, true);
+    p2.hp = ENDLESS_TAP_RUSH_FIXED_DMG;
+    assert.equal(handleTapRushHit(), true);
+    assert.equal(battle.tapRush.active, false, 'Killing monster mid-rush must close Tap Rush immediately');
+    assert.equal(document.getElementById('tap-rush-overlay').classList.contains('hidden'), true);
+    endTapRush(battle);
   });
 });
 

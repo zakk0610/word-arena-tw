@@ -1,7 +1,7 @@
 /* ================= BATTLE ENGINE MODULE (LIFECYCLE & FACADE) ================= */
 import { HEROES, getHero, resolveSoloEnemyHeroId, renderBattleHeroSvg, preloadHeroSprites, hydrateBattleSprites } from './heroes.js';
 import { STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
-import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, CLONE_GHOST_IDS, CLONE_GHOST_SVG_IDS, generateEndlessFloor, applyEndlessFloorStats, rollBossHiddenDragon, getEndlessSuperTier, initBossPhaseState, initCloneState, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
+import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, CLONE_GHOST_IDS, CLONE_GHOST_SVG_IDS, ENDLESS_TAP_RUSH_DURATION_MS, ENDLESS_TAP_RUSH_FIXED_DMG, generateEndlessFloor, applyEndlessFloorStats, rollBossHiddenDragon, getEndlessSuperTier, initBossPhaseState, initCloneState, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
 import { unlockAudio, SFX, BGM, cancelSpeech } from './audio.js';
 import { clearVfx, resizeVfxCanvas, startVfxLoop, vfxEffects, vfxParticles } from './vfx.js';
 import { $, escapeHtml, shuffle, showToast, showView } from './ui.js';
@@ -333,6 +333,14 @@ function createBattleState(setup, wb1, wb2, soloOpts = null) {
     superFreeze: false,
     superFreezeAt: 0,
     superFreezeUntil: 0,
+    tapRush: {
+      active: false,
+      hits: 0,
+      totalDmg: 0,
+      fixedDmg: ENDLESS_TAP_RUSH_FIXED_DMG,
+      endsAt: 0,
+      durationMs: ENDLESS_TAP_RUSH_DURATION_MS
+    },
     ended: false,
     turnSide: 1, // used in single-touch 'turn' mode
     turnTransitioning: false,
@@ -359,6 +367,7 @@ function resetBattleOverlays() {
   $('modal-pause').classList.add('hidden');
   $('btn-endless-finish')?.classList.add('hidden');
   $('endless-blessing-overlay')?.classList.add('hidden');
+  $('tap-rush-overlay')?.classList.add('hidden');
   $('modal-result').classList.add('hidden');
   $('ko-banner').classList.add('hidden');
   $('combo-callout-p1').classList.remove('show');
@@ -684,6 +693,7 @@ export function togglePause(forcePaused) {
     // endSuperFreeze() shifts clocks by (now - superFreezeAt); exclude the pause so it isn't counted twice
     if (battle.superFreeze && battle.superFreezeAt > 0) battle.superFreezeAt += pauseDur;
     if (battle.superFreeze && battle.superFreezeUntil > 0) battle.superFreezeUntil += pauseDur;
+    if (battle.tapRush?.active && battle.tapRush.endsAt > 0) battle.tapRush.endsAt += pauseDur;
 
     $('btn-endless-finish')?.classList.add('hidden');
     $('modal-pause')?.classList.add('hidden');

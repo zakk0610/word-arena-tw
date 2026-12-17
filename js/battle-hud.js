@@ -44,7 +44,7 @@ import { getFighterAnchor, vfxParticles, spawnSuperTierUpVfx, spawnFloatText, st
 import { $, escapeHtml, shuffle, showToast } from './ui.js';
 import { scheduleBattleTimer, cancelTimerEntry, resetAttackAnims, clearGameplayTimers, restartAnimClass, flushPendingSaveState } from './battle-timers.js';
 import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt, syncPlayerTimerDom, revealClozeBlank, clearMistVeil } from './battle-questions.js';
-import { getComboMeta, getSuperReq, handleAnswer, triggerSuperMove, onWrongOrTimeout } from './battle-combat.js';
+import { getComboMeta, getSuperReq, handleAnswer, triggerSuperMove, onWrongOrTimeout, clearTapRushState } from './battle-combat.js';
 
 const CLONE_SLOT_CLASSES = [
   'clone-slot-0',
@@ -488,6 +488,14 @@ export function battleTick() {
     };
   }
 
+  if (battle.active && !battle.paused && battle.tapRush?.active) {
+    const barEl = battle._tapRushBarEl || (battle._tapRushBarEl = $('tap-rush-bar-fill'));
+    if (barEl && battle.tapRush.durationMs > 0) {
+      const ratio = Math.max(0, Math.min(1, (battle.tapRush.endsAt - now) / battle.tapRush.durationMs));
+      barEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    }
+  }
+
   if (battle.active && !battle.paused && !battle.superFreeze && !battle.solo?.stageAdvancing && !battle.solo?.awaitingBlessing) {
     for (let side = 1; side <= 2; side++) {
       if (battle.ended) break;
@@ -719,6 +727,7 @@ function hideBattleOverlays(battle) {
   clearMistVeil(battle, false);
   syncCloneDom(battle);
   $('btn-clone-toggle')?.classList.add('hidden');
+  clearTapRushState(battle);
   battle.superFreeze = false;
   battle.superFreezeAt = 0;
   battle.superFreezeUntil = 0;
@@ -1079,6 +1088,7 @@ export function advanceSoloStage() {
     cancelAnimationFrame(battle.cutinRafId);
     battle.cutinRafId = null;
   }
+  clearTapRushState(battle);
   battle.superFreeze = false;
   battle.superFreezeAt = 0;
   battle.superFreezeUntil = 0;

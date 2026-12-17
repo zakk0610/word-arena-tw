@@ -204,3 +204,10 @@
 
 - **6 隻獨立原創 2.75 頭身小怪 WebP（`450×600` 站姿）**：取代單人／無盡非魔王層借用玩家英雄立繪，新增 **`mob_slime_knight`（史萊姆騎士）**、**`mob_goblin_rogue`（哥布林雙刀兵）**、**`mob_phantom_mage`（幽靈提燈法師）**、**`mob_clockwork_gunner`（發條砲手）**、**`mob_stone_golem`（石像守衛）** 與 **`mob_imp_lancer`（小惡魔槍兵）**；全部採單張站姿搭配引擎內建 CSS 震動閃白與傾斜淡出（省下 75% 圖量），並於無盡模式疊加 7 種異變光環／粒子變化出數十種強敵組合。
 - **接線與測試**：於 `js/heroes.js` 新增 `SHONEN_MOB_HEROES`、`SHONEN_MOB_MAP` 與 `resolveSoloEnemyHeroId()`，並於 `js/battle.js`、`js/battle-hud.js` 讓熱血王道畫風的單人／無盡非魔王關自動對應登場（保留原有 6 種數值原型與賽博畫風隔離），同步更新 `sprite-facing-manifest.json` 與 `tests/unit/solo-challenge.test.mjs`。
+
+---
+
+## 2026-12-17｜無限爬塔新增「連點追擊（`tap_rush`）」怪物玩法
+
+- **大招後 3.5 秒連點固定傷害視窗**：於 `js/state.js` 的 `ENDLESS_SPECIALTIES`（第 6 層起）新增第 9 種怪物特性 `tap_rush`（`ENDLESS_TAP_RUSH_DURATION_MS = 3500`、`ENDLESS_TAP_RUSH_FIXED_DMG = 60`、`ENDLESS_TAP_RUSH_OPEN_RATIO = 0.40`）。玩家對具該特性的怪物施放攻擊必殺技時，首擊造成 40% 破防開場傷害後（若怪物仍存活），立即開啟 3.5 秒「連點追擊」視窗並凍結答題與敵方計時。
+- **全螢幕連點／鍵盤連打與零重排進度條**：於 `index.html`、`css/battle-ui.css` 與 `js/app.js` 新增 `#tap-rush-overlay`（支援滑鼠／觸控狂點畫面或按空白鍵／`Enter` 連打），每下無視敵方防禦固定造成 `60` 傷並於 `js/vfx.js` 繪製金藍準星光環與輕量衝擊波；進度條於 `js/battle-hud.js` 的 `battleTick()` 採 `transform: scaleX()` 更新維持零重排，且在暫停、時間結束或擊殺清層時自動收合清理，並於 `tests/unit/endless-regressions.test.mjs` 補齊完整回歸測試。

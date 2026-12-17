@@ -695,3 +695,20 @@ test('Retina & F30/shadow-clone performance regression invariants: zero battle-s
   }
 });
 
+test('Tap Rush overlay keeps touch-action manipulation, pointer-events pass-through card, and GPU scaleX bar', () => {
+  const uiCss = fs.readFileSync(path.join(ROOT, 'css/battle-ui.css'), 'utf8');
+  const overlayMatch = uiCss.match(/\.tap-rush-overlay\s*\{([\s\S]*?)\n\}/);
+  assert.ok(overlayMatch, 'battle-ui.css must define .tap-rush-overlay');
+  assert.match(overlayMatch[1], /touch-action:\s*manipulation/);
+  assert.match(overlayMatch[1], /user-select:\s*none/);
+
+  const cardMatch = uiCss.match(/\.tap-rush-card\s*\{([\s\S]*?)\n\}/);
+  assert.ok(cardMatch, 'battle-ui.css must define .tap-rush-card');
+  assert.match(cardMatch[1], /pointer-events:\s*none/);
+
+  const barMatch = uiCss.match(/\.tap-rush-bar-fill\s*\{([\s\S]*?)\n\}/);
+  assert.ok(barMatch, 'battle-ui.css must define .tap-rush-bar-fill');
+  assert.match(barMatch[1], /transform:\s*scaleX\(1\)/);
+  assert.match(barMatch[1], /will-change:\s*transform/);
+});
+

@@ -4,9 +4,12 @@ import { renderClockSvg } from './wordbanks.js';
 import { STYLE_COPY } from './stages.js';
 import {
   ctx,
+  ENDLESS_TAP_RUSH_DURATION_MS,
   calcEndlessOverloadReq,
   calcReverseHealPurifyDmg,
   calcSuperNullRecoilDmg,
+  calcTapRushOpeningDmg,
+  calcTapRushTapDmg,
   getEndlessSuperTierMeta,
   getEffectiveBossArchetype,
   stepBossMechanicRotation,
@@ -899,6 +902,15 @@ export function beginSuperFreeze(battle, durationMs, labelText) {
 function endSuperFreeze() {
   const battle = ctx.battle;
   if (!battle) return;
+  if (!battle.superFreeze && !battle.tapRush?.active) return;
+  if (battle.timers) {
+    for (const entry of [...battle.timers]) {
+      if (entry.key === 'super-freeze') cancelTimerEntry(battle, entry);
+    }
+  }
+  if (battle.tapRush?.active) {
+    clearTapRushState(battle);
+  }
   const now = performance.now();
   const wasFrozen = battle.superFreeze;
   const freezeStart = battle.superFreezeAt || 0;
@@ -1120,6 +1132,7 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
   if (solo) solo.fullEnergyStall = 0;
   const hitMirrorShield = (isSuperOnlyBoss || bossArchetype === 'mirror_stance') && (solo.mirrorShieldHp || 0) > 0;
   const hitSpecialtyReflect = !isReverseHealBoss && !hitMirrorShield && solo?.specialtyId === 'evade_reflect' && rollEnemySuperReflect();
+  const isTapRush = side === 1 && !!(solo?.isEndless && !solo.isDrill && solo.specialtyId === 'tap_rush') && !isReverseHealBoss && !hitMirrorShield && !hitSpecialtyReflect;
   const displaySuperName = `${tierMeta.prefix}${pl.hero.superName}`;
 
   if (isSuperOnlyBoss && !hitMirrorShield) {
@@ -1129,6 +1142,8 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
       const partial = Math.max(baseUltDmg, Math.round(opp.maxHp * (Math.max(1, curOverload) / overloadReq) * 0.85));
       dmg = opp.hp > 1 ? Math.min(opp.hp - 1, partial) : partial;
     }
+  } else if (isTapRush) {
+    dmg = calcTapRushOpeningDmg(dmg);
   }
 
   const freezeMs = isCyberCutin ? 1580 : 1520;
@@ -1207,6 +1222,10 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
       syncCloneDom(battle);
     }
     updateAllHud();
+    if (isTapRush && !battle.ended && !solo?.stageAdvancing && opp.hp > 0) {
+      startTapRush(battle);
+      return;
+    }
     if (side === 1 && solo && !battle.ended && !solo.stageAdvancing && opp.hp > 0) {
       // Read live phase after hitMs so mid-delay phase rotations never attach a ghost Mirror Shield to another phase
       const liveArchetype = solo.isEndless ? getEffectiveBossArchetype(solo) : null;
@@ -1230,6 +1249,120 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
     }
   }, hitMs, { key: `super-hit-${side}` });
   updateAllHud();
+  return true;
+}
+
+export function clearTapRushState(battle = ctx.battle) {
+  if (!battle) return;
+  if (battle.timers) {
+    for (const entry of [...battle.timers]) {
+      if (entry.key === 'tap-rush-end') cancelTimerEntry(battle, entry);
+    }
+  }
+  if (battle.tapRush) {
+    battle.tapRush.active = false;
+    battle.tapRush.hits = 0;
+    battle.tapRush.totalDmg = 0;
+    battle.tapRush.endsAt = 0;
+  }
+  $('tap-rush-overlay')?.classList.add('hidden');
+}
+
+export function startTapRush(battle = ctx.battle) {
+  if (!battle || battle.ended || battle.solo?.stageAdvancing) return false;
+  const opp = battle.players?.[2];
+  if (!opp || opp.hp <= 0) return false;
+  const now = performance.now();
+  const fixedDmg = calcTapRushTapDmg();
+  if (!battle.tapRush) {
+    battle.tapRush = {
+      active: false,
+      hits: 0,
+      totalDmg: 0,
+      fixedDmg,
+      endsAt: 0,
+      durationMs: ENDLESS_TAP_RUSH_DURATION_MS
+    };
+  }
+  const tr = battle.tapRush;
+  tr.active = true;
+  tr.hits = 0;
+  tr.totalDmg = 0;
+  tr.fixedDmg = fixedDmg;
+  tr.durationMs = ENDLESS_TAP_RUSH_DURATION_MS;
+  tr.endsAt = now + ENDLESS_TAP_RUSH_DURATION_MS;
+
+  beginSuperFreeze(battle, ENDLESS_TAP_RUSH_DURATION_MS, '⏸️ 計時暫停');
+
+  const ov = $('tap-rush-overlay');
+  const fixedEl = $('tap-rush-fixed');
+  const hitsEl = $('tap-rush-hits');
+  const dmgEl = $('tap-rush-dmg');
+  const barEl = $('tap-rush-bar-fill');
+  if (fixedEl) fixedEl.textContent = `狂點畫面或空白鍵 · 每下 ${fixedDmg} 傷`;
+  if (hitsEl) hitsEl.textContent = '0 連擊';
+  if (dmgEl) dmgEl.textContent = '0 傷';
+  if (barEl) barEl.style.transform = 'scaleX(1)';
+  if (ov) ov.classList.remove('hidden');
+
+  scheduleBattleTimer(() => {
+    endTapRush(ctx.battle);
+  }, ENDLESS_TAP_RUSH_DURATION_MS, { key: 'tap-rush-end' });
+  return true;
+}
+
+export function handleTapRushHit() {
+  const battle = ctx.battle;
+  if (!battle || !battle.active || battle.paused || battle.ended || !battle.tapRush?.active) return false;
+  if (battle.solo?.stageAdvancing || battle.solo?.awaitingBlessing) return false;
+  const opp = battle.players?.[2];
+  if (!opp || opp.hp <= 0) return false;
+
+  const tr = battle.tapRush;
+  const tapDmg = calcTapRushTapDmg();
+  tr.hits += 1;
+  tr.totalDmg += tapDmg;
+
+  const hitsEl = $('tap-rush-hits');
+  const dmgEl = $('tap-rush-dmg');
+  if (hitsEl) hitsEl.textContent = `${tr.hits} 連擊`;
+  if (dmgEl) dmgEl.textContent = `${tr.totalDmg} 傷`;
+
+  const pt = getFighterAnchor(2);
+  const jx = (Math.random() - 0.5) * 44;
+  const jy = (Math.random() - 0.5) * 34;
+  vfxEffects.push({
+    type: 'shockring',
+    x: pt.x + jx,
+    y: pt.y - 8 + jy,
+    maxR: 46,
+    lineW: 4,
+    color: tr.hits % 2 === 0 ? '#fde047' : '#38bdf8',
+    life: 1.0,
+    decay: 0.09
+  });
+
+  applyDamage(opp, tapDmg, false, tr.hits, '', false, {
+    bypassDef: true,
+    lightHit: true,
+    floatOffsetY: -6 - (tr.hits % 3) * 14
+  });
+  if (opp.hp <= 0 && battle.tapRush?.active) {
+    endTapRush(battle, { killed: true });
+  }
+  updateAllHud();
+  return true;
+}
+
+export function endTapRush(battle = ctx.battle, opts = {}) {
+  if (!battle || !battle.tapRush?.active) return false;
+  const hits = battle.tapRush.hits || 0;
+  const totalDmg = battle.tapRush.totalDmg || 0;
+  clearTapRushState(battle);
+  if (!opts.killed && !battle.ended && !battle.solo?.stageAdvancing) {
+    spawnFloatText(2, hits > 0 ? `⚡ ${hits}連擊 ${totalDmg}傷！` : '⚡ 追擊結束', '#38bdf8', -24);
+    endSuperFreeze();
+  }
   return true;
 }
 
@@ -1374,7 +1507,7 @@ export function applyBossMirrorReflect(caster, boss, stageCfg, rawAttackDmg) {
   return actual;
 }
 
-export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfInflicted = false) {
+export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfInflicted = false, opts = {}) {
   const battle = ctx.battle;
   if (!battle || battle.ended) return;
   const now = performance.now();
@@ -1392,7 +1525,7 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfI
   }
 
   const c = Math.max(1, combo || 1);
-  const defPct = (!isSuper && target.stats && target.stats.def > 0) ? target.stats.def : 0;
+  const defPct = (!isSuper && !opts?.bypassDef && target.stats && target.stats.def > 0) ? target.stats.def : 0;
   let preDefDmg = dmg;
 
   // 無限「幽影／幻影」開場薄盾：首下一般攻擊減半並破盾；必殺技直接全額破盾
@@ -1487,7 +1620,7 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfI
               : (c >= 3 ? `⚔️ -${actual}!`
                 : (defPct >= 10 ? `-${actual} 減傷` : `-${actual}`))))));
     const dmgColor = (isSuper || critTag || c >= 10 || defPct >= 100) ? '#fde047' : (c >= 6 ? '#fb923c' : '#f87171');
-    spawnFloatText(target.side, dmgText, dmgColor);
+    spawnFloatText(target.side, dmgText, dmgColor, Number.isFinite(opts?.floatOffsetY) ? opts.floatOffsetY : 0);
   }
 
   // #2 血量跌破 30% 自動進入「殘血覺醒」（傷害+25%、2題滿能量、身上燃火！）
@@ -1512,7 +1645,9 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfI
   }
 
   // Recoil, Combo-Scaled Manga Hurt VFX & Progressive Stage Shake
-  spawnHurtVfx(target.side, isSuper || !!critTag, c);
+  if (!opts?.lightHit) {
+    spawnHurtVfx(target.side, isSuper || !!critTag, c);
+  }
 
   const fEl = $('fighter-p' + target.side);
   if (fEl) {

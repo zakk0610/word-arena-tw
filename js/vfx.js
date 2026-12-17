@@ -1427,6 +1427,7 @@ export function startVfxLoop() {
     const hasSpecialtyAura = !!(
       activeSpec && (
         activeSpec === 'blood_pact'
+        || activeSpec === 'tap_rush'
         || activeSpec === 'evade_reflect'
         || activeSpec === 'wind_resonance'
         || activeSpec === 'heal_mirror'
@@ -1770,6 +1771,31 @@ export function startVfxLoop() {
         ctx.beginPath();
         ctx.ellipse(p2Pt.x - drift * 0.7, p2Pt.y + 24, 38, 8, 0, 0, Math.PI * 2);
         ctx.fill();
+      } else if (activeSpec === 'tap_rush') {
+        // Electric-amber rapid-strike reticle ring & 4 rotating chevrons around P2 (zero shadowBlur)
+        const rot = ts * 0.0042;
+        const r = 46 + pulse * 5;
+        ctx.beginPath();
+        ctx.arc(p2Pt.x, p2Pt.y - 10, r, 0, Math.PI * 2);
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+        ctx.stroke();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = `rgba(250, 204, 21, ${(0.55 + pulse * 0.30).toFixed(2)})`;
+        ctx.stroke();
+        for (let ti = 0; ti < 4; ti++) {
+          const a = rot + (ti * Math.PI) / 2;
+          const ox = p2Pt.x + Math.cos(a) * (r + 8);
+          const oy = p2Pt.y - 10 + Math.sin(a) * (r + 8);
+          const ix = p2Pt.x + Math.cos(a) * (r - 6);
+          const iy = p2Pt.y - 10 + Math.sin(a) * (r - 6);
+          ctx.beginPath();
+          ctx.moveTo(ox, oy);
+          ctx.lineTo(ix, iy);
+          ctx.lineWidth = 3.0;
+          ctx.strokeStyle = '#38bdf8';
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }

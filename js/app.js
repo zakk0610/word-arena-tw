@@ -40,6 +40,7 @@ import {
   continueFromSoloMemoryCard,
   finishEndlessEarly,
   handleAnswer,
+  handleTapRushHit,
   triggerSuperMove,
   togglePause,
   cleanupBattleResources,
@@ -248,6 +249,15 @@ function wireKeyboardControls() {
       return;
     }
 
+    // 單人無限「連點突破」視窗期間，按空白鍵或 Enter 皆可連打追擊
+    if (battle.tapRush?.active) {
+      if (code === 'Space' || code === 'Enter' || code === 'NumpadEnter') {
+        e.preventDefault();
+        handleTapRushHit();
+      }
+      return;
+    }
+
     const p1Codes = { KeyA: 0, KeyS: 1, KeyD: 2, KeyF: 3 };
     const p2Codes = { KeyJ: 0, KeyK: 1, KeyL: 2, Semicolon: 3 };
     const p1Keys  = { a: 0, s: 1, d: 2, f: 3, 'ㄇ': 0, 'ㄋ': 1, 'ㄎ': 2, 'ㄑ': 3 };
@@ -443,6 +453,14 @@ function wireBattleControls() {
       unlockAudio();
       switchCloneTarget();
     };
+  }
+  const tapRushOv = $('tap-rush-overlay');
+  if (tapRushOv) {
+    tapRushOv.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      unlockAudio();
+      handleTapRushHit();
+    });
   }
   for (const id of ['fighter-p2', ...CLONE_GHOST_IDS]) {
     const fEl = $(id);

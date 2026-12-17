@@ -241,8 +241,12 @@ export function rollBossMirrorShield(floorCfg, justBroke = false, roll = Math.ra
 
 export const ENDLESS_SPECIALTY_CHANCE = 0.38;
 export const ENDLESS_HEAL_MIRROR_MULT = 2;
+export const ENDLESS_TAP_RUSH_DURATION_MS = 3500;
+export const ENDLESS_TAP_RUSH_FIXED_DMG = 60;
+export const ENDLESS_TAP_RUSH_OPEN_RATIO = 0.40;
 export const ENDLESS_SPECIALTIES = Object.freeze([
   Object.freeze({ id: 'combo_armor', minFloor: 6 }),
+  Object.freeze({ id: 'tap_rush', minFloor: 6 }),
   Object.freeze({ id: 'blood_pact', minFloor: 7 }),
   Object.freeze({ id: 'evade_reflect', minFloor: 7 }),
   Object.freeze({ id: 'wind_resonance', minFloor: 7 }),
@@ -251,6 +255,14 @@ export const ENDLESS_SPECIALTIES = Object.freeze([
   Object.freeze({ id: 'energy_siphon', minFloor: 9 }),
   Object.freeze({ id: 'mist_veil', minFloor: 12 })
 ]);
+
+export function calcTapRushOpeningDmg(ultDmg) {
+  return Math.max(50, Math.round((Number(ultDmg) || 0) * ENDLESS_TAP_RUSH_OPEN_RATIO));
+}
+
+export function calcTapRushTapDmg() {
+  return ENDLESS_TAP_RUSH_FIXED_DMG;
+}
 
 export function getEndlessSpecialty(id) {
   return ENDLESS_SPECIALTIES.find(s => s.id === id) || null;
