@@ -56,6 +56,51 @@ export const ENDLESS_BLESSINGS = [
   { id: 'ult_up',    icon: '⚡', title: '必殺技 +25%',  desc: '整場生效' }
 ];
 
+export const ENDLESS_MILESTONE_BLESSINGS = [
+  { id: 'aura_atk', icon: '🔥', title: '鬥氣覺醒', desc: '一般攻擊 +20% · 鬥氣升級' },
+  { id: 'aura_ult', icon: '⚡', title: '絕招進化', desc: '必殺技 +35% · 招式與鬥氣升級' }
+];
+
+const HERO_EVOLVED_SUPER_NAMES = Object.freeze({
+  style1: Object.freeze({
+    blaze: ['蒼炎爆裂拳', '紅蓮・天翔拳'],
+    frost: ['極冰千槍陣', '永凍・萬槍破'],
+    volt: ['天翔雷神斬', '蒼穹・瞬雷斬'],
+    sylvia: ['流星破星箭', '翠星・萬箭陣'],
+    titan: ['泰坦震天崩', '金剛・裂地砲'],
+    nova: ['超新星爆裂砲', '銀河・星隕擊'],
+    zakk_mecha: ['極限機神砲', '神威・機神破界砲']
+  }),
+  style2: Object.freeze({
+    blaze: ['超頻爆炎拳', '赤核・極限炎砲'],
+    frost: ['極寒光束刺', '零度・全區冰封'],
+    volt: ['電漿神速斬', '超導・極速雷斬'],
+    sylvia: ['全像流星雨', '光束・星穹箭雨'],
+    titan: ['超重裝震爆', '鋼鐵・震地星崩'],
+    nova: ['超新星光束砲', '星雲・重力流星砲'],
+    zakk_mecha: ['超頻機神砲', '終極・機神破界砲']
+  })
+});
+
+export function getHeroEvolvedSuperName(hero, artStyle = 'style1', evoTier = 0) {
+  const base = hero?.superName || '必殺技';
+  const tier = Math.max(0, Math.floor(Number(evoTier) || 0));
+  if (tier <= 0 || !hero?.id) return base;
+  const styleDict = HERO_EVOLVED_SUPER_NAMES[artStyle === 'style2' ? 'style2' : 'style1'];
+  const forms = styleDict?.[hero.id];
+  if (!forms || forms.length === 0) return base;
+  return forms[Math.min(forms.length - 1, tier - 1)];
+}
+
+export function getEffectiveEndlessAuraTier(blessings = null) {
+  if (!blessings) return 0;
+  const explicit = Math.max(0, Math.min(3, Math.floor(Number(blessings.auraTier) || 0)));
+  const atkB = Number(blessings.atkBonus) || 0;
+  const ultB = Number(blessings.ultBonus) || 0;
+  const passive = (atkB >= 0.30 || ultB >= 0.50) ? 1 : 0;
+  return Math.max(explicit, passive);
+}
+
 export function getEndlessMutation(id) {
   if (!id) return null;
   return ENDLESS_MUTATIONS.find(m => m.id === id) || null;

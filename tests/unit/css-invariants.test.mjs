@@ -712,3 +712,32 @@ test('Tap Rush overlay keeps touch-action manipulation, pointer-events pass-thro
   assert.match(barMatch[1], /will-change:\s*transform/);
 });
 
+test('P1 player-aura CSS stays zero-filter/zero-box-shadow and combined Tier 3 + Evolved Super stays under MAX_VFX_EFFECTS', async () => {
+  const arena = stripComments(readCss('battle-arena.css'));
+  const auraRule = arena.match(/\.fighter-wrap\.p1\[class\*="player-aura-"\]\s+\.fighter-aura\s*\{([^}]+)\}/);
+  assert.ok(auraRule, 'battle-arena.css must define .fighter-wrap.p1[class*="player-aura-"] .fighter-aura');
+  assert.match(auraRule[1], /box-shadow\s*:\s*none/, 'P1 player-aura .fighter-aura must keep box-shadow: none');
+  assert.match(auraRule[1], /filter\s*:\s*none/, 'P1 player-aura .fighter-aura must keep filter: none');
+
+  for (const kf of ['playerRingPulse', 'playerAuraFlame']) {
+    const m = arena.match(new RegExp(`@keyframes\\s+${kf}\\s*\\{([\\s\\S]*?)\\n\\}`));
+    assert.ok(m, `battle-arena.css must define @keyframes ${kf}`);
+    assert.equal(/\b(?:box-shadow|filter)\s*:/i.test(m[1]), false, `@keyframes ${kf} must only animate transform/opacity`);
+  }
+
+  const vfxMod = await import('../../js/vfx.js');
+  const prevDoc = globalThis.document;
+  globalThis.document = { getElementById: () => null };
+  try {
+    vfxMod.clearVfx();
+    vfxMod.spawnAttackVfx(1, '#22c55e', '#facc15', true, 'leaf', 12, 3, 2);
+    assert.ok(
+      vfxMod.vfxEffects.length < vfxMod.MAX_VFX_EFFECTS,
+      `Tier 3 + Evo 2 leaf Super emitted ${vfxMod.vfxEffects.length} effects, must stay below MAX_VFX_EFFECTS (${vfxMod.MAX_VFX_EFFECTS})`
+    );
+    vfxMod.clearVfx();
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});
+

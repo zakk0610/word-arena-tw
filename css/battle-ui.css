@@ -1382,6 +1382,11 @@ body.style-shonen .solo-record-pill {
   transform: scale(0.97);
 }
 
+.blessing-choice-btn.milestone-awaken {
+  border-color: rgba(250, 204, 21, 0.72);
+  background: linear-gradient(160deg, rgba(250, 204, 21, 0.14), rgba(56, 189, 248, 0.12));
+}
+
 .blessing-choice-btn .blessing-icon {
   font-size: 32px;
   line-height: 1.1;

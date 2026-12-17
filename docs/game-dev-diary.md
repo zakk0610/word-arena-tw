@@ -211,3 +211,9 @@
 
 - **大招後 3.5 秒連點固定傷害視窗**：於 `js/state.js` 的 `ENDLESS_SPECIALTIES`（第 6 層起）新增第 9 種怪物特性 `tap_rush`（`ENDLESS_TAP_RUSH_DURATION_MS = 3500`、`ENDLESS_TAP_RUSH_FIXED_DMG = 60`、`ENDLESS_TAP_RUSH_OPEN_RATIO = 0.40`）。玩家對具該特性的怪物施放攻擊必殺技時，首擊造成 40% 破防開場傷害後（若怪物仍存活），立即開啟 3.5 秒「連點追擊」視窗並凍結答題與敵方計時。
 - **全螢幕連點／鍵盤連打與零重排進度條**：於 `index.html`、`css/battle-ui.css` 與 `js/app.js` 新增 `#tap-rush-overlay`（支援滑鼠／觸控狂點畫面或按空白鍵／`Enter` 連打），每下無視敵方防禦固定造成 `60` 傷並於 `js/vfx.js` 繪製金藍準星光環與輕量衝擊波；進度條於 `js/battle-hud.js` 的 `battleTick()` 採 `transform: scaleX()` 更新維持零重排，且在暫停、時間結束或擊殺清層時自動收合清理，並於 `tests/unit/endless-regressions.test.mjs` 補齊完整回歸測試。
+
+### 無盡模式每 10 層覺醒能力、玩家常駐鬥氣與絕招進化
+
+- **每 10 層魔王突破專屬覺醒二選一**：於 `js/state.js` 新增 `ENDLESS_MILESTONE_BLESSINGS`（`aura_atk`「🔥 鬥氣覺醒」、`aura_ult`「⚡ 絕招進化」），並於 `js/battle-hud.js` 的 `showEndlessBlessingOverlay()` 在第 10、20、30… 層提供覺醒選擇（其餘每 5 層維持既有 4 選 2 強化，且疊滿攻／必殺祝福亦可觸發初階鬥氣）。
+- **三階常駐玩家鬥氣（P1 Aura Lv.1～3）**：於 `css/battle-arena.css` 實作零 `filter`、零 `box-shadow` 動畫的 `.fighter-wrap.p1.player-aura-1/2/3` 地面光環與周身氣焰（青藍→金橙→神域三色），並於 `js/vfx.js` `startVfxLoop()` 依 `getEffectiveEndlessAuraTier()` 噴發對應色系上升氣焰與高階雷弧粒子。
+- **絕招名稱與特效雙進化**：於 `js/state.js` 建立 `HERO_EVOLVED_SUPER_NAMES` 與 `getHeroEvolvedSuperName()`（涵蓋熱血王道與賽博漫畫雙畫風進階招式名），同步更新 `js/battle-hud.js` 必殺技按鈕與 `js/battle-combat.js` Cut-In 標題，並於 `js/vfx.js` `spawnAttackVfx()` 為 `ultEvoTier >= 1` 追加英雄專屬二段終結特效；補齊 `tests/unit/endless-regressions.test.mjs` 回歸測試。

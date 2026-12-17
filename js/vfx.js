@@ -1,5 +1,5 @@
 /* ================= CANVAS VFX ENGINE (SHONEN MANGA EDITION) ================= */
-import { ctx as appCtx, MAX_CLONE_SLOTS, CLONE_FX_COUNT, CLONE_GHOST_IDS } from './state.js';
+import { ctx as appCtx, MAX_CLONE_SLOTS, CLONE_FX_COUNT, CLONE_GHOST_IDS, getEffectiveEndlessAuraTier } from './state.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -259,7 +259,7 @@ export function spawnHurtVfx(targetSide, isSuper = false, combo = 1) {
   enforceVfxCaps();
 }
 
-export function spawnAttackVfx(fromSide, color, accent, isSuper, heroVfxType = null, combo = 1, superTier = 0) {
+export function spawnAttackVfx(fromSide, color, accent, isSuper, heroVfxType = null, combo = 1, superTier = 0, ultEvoTier = 0) {
   const b = appCtx.battle;
   const activeClone = (
     !isSuper && b && !b.ended && b.solo?.isEndless && !b.solo.isDrill
@@ -278,6 +278,7 @@ export function spawnAttackVfx(fromSide, color, accent, isSuper, heroVfxType = n
   const dir = end.x >= start.x ? 1 : -1;
   const vfxType = heroVfxType || (b && b.players && b.players[fromSide] && b.players[fromSide].hero ? b.players[fromSide].hero.vfx : 'fire');
   const tier = isSuper ? Math.max(0, Math.min(3, Math.floor(superTier || 0))) : 0;
+  const evoTier = isSuper ? Math.max(0, Math.min(3, Math.floor(ultEvoTier || 0))) : 0;
 
   // ===== 一般普攻：6 英雄專屬超帥元素招式 + 連擊次數不斷升級！ =====
   if (!isSuper) {
@@ -880,6 +881,115 @@ export function spawnAttackVfx(fromSide, color, accent, isSuper, heroVfxType = n
       });
     }
   }
+  if (evoTier >= 1) {
+    // 10 層覺醒絕招進化：英雄專屬超帥二段終結演出
+    if (vfxType === 'fire') {
+      vfxEffects.push({
+        type: 'helixBeam',
+        x1: start.x + dir * 20, y1: start.y - 18,
+        x2: end.x + dir * 8, y2: end.y - 10,
+        width: 28 + evoTier * 4,
+        color: '#38bdf8', accent: '#fef08a',
+        delay: 0.14, life: 1.0, decay: 0.028
+      });
+      vfxEffects.push({
+        type: 'crossSlash',
+        x: end.x, y: end.y - 12,
+        size: 138 + evoTier * 12,
+        color: '#fef08a', edge: '#f97316',
+        delay: 0.18, life: 1.0, decay: 0.032
+      });
+    } else if (vfxType === 'ice') {
+      vfxEffects.push({
+        type: 'impactPillar',
+        x: end.x, y: end.y + 8,
+        width: 108 + evoTier * 12,
+        color: '#38bdf8', accent: '#ffffff',
+        delay: 0.15, life: 1.0, decay: 0.028
+      });
+      vfxEffects.push({
+        type: 'starburst',
+        x: end.x, y: end.y - 10,
+        maxR: 156 + evoTier * 14, spikes: 12,
+        color: '#e0f2fe', edge: '#0284c7',
+        rot: Math.PI / 6,
+        delay: 0.2, life: 1.0, decay: 0.034
+      });
+    } else if (vfxType === 'lightning') {
+      vfxEffects.push({
+        type: 'lightningBolt',
+        x1: end.x, y1: 0,
+        x2: end.x, y2: end.y + 6,
+        color: '#ffffff', glow: '#38bdf8',
+        delay: 0.15, life: 1.0, decay: 0.028
+      });
+      vfxEffects.push({
+        type: 'starburst',
+        x: end.x, y: end.y - 12,
+        maxR: 164 + evoTier * 14, spikes: 16,
+        color: '#fef08a', edge: '#38bdf8',
+        rot: 0,
+        delay: 0.18, life: 1.0, decay: 0.032
+      });
+    } else if (vfxType === 'leaf') {
+      vfxEffects.push({
+        type: 'starburst',
+        x: end.x, y: end.y - 12,
+        maxR: 152 + evoTier * 14, spikes: 14,
+        color: '#bbf7d0', edge: '#facc15',
+        rot: Math.PI / 8,
+        delay: 0.16, life: 1.0, decay: 0.032
+      });
+      vfxEffects.push({
+        type: 'crescentSlash',
+        x1: start.x + dir * 24, y1: start.y - 22,
+        x2: end.x + dir * 16, y2: end.y - 12,
+        size: 98, color: '#fef08a',
+        delay: 0.18, speed: 0.17, progress: 0, life: 1.0, decay: 0.032
+      });
+    } else if (vfxType === 'steel') {
+      vfxEffects.push({
+        type: 'impactPillar',
+        x: end.x, y: end.y + 8,
+        width: 124 + evoTier * 14,
+        color: '#facc15', accent: '#ffffff',
+        delay: 0.16, life: 1.0, decay: 0.026
+      });
+      vfxEffects.push({
+        type: 'crossSlash',
+        x: end.x, y: end.y - 10,
+        size: 146 + evoTier * 12,
+        color: '#fef08a', edge: '#f59e0b',
+        delay: 0.18, life: 1.0, decay: 0.03
+      });
+    } else {
+      vfxEffects.push({
+        type: 'starburst',
+        x: end.x, y: end.y - 10,
+        maxR: 172 + evoTier * 16, spikes: 18,
+        color: '#fef08a', edge: '#38bdf8',
+        rot: Math.PI / 10,
+        delay: 0.18, life: 1.0, decay: 0.032
+      });
+      vfxEffects.push({
+        type: 'helixBeam',
+        x1: start.x + dir * 20, y1: start.y - 16,
+        x2: end.x, y2: end.y - 10,
+        width: 28 + evoTier * 4,
+        color: '#38bdf8', accent: '#fef08a',
+        delay: 0.15, life: 1.0, decay: 0.03
+      });
+    }
+    if (evoTier >= 2) {
+      vfxEffects.push({
+        type: 'shockring',
+        x: end.x, y: end.y - 6,
+        maxR: 235, lineW: 7,
+        color: '#38bdf8',
+        delay: 0.24, life: 1.0, decay: 0.034
+      });
+    }
+  }
   enforceVfxCaps();
 }
 
@@ -1312,6 +1422,49 @@ export function startVfxLoop() {
     // 0. Ambient Stage Particles & Demon King Fighting Spirit (魔王鬥氣)
     if (b && !b.paused) {
       const theme = b.stageTheme || 'pvp';
+      const p1AuraTier = (b.solo?.isEndless && !b.solo.isDrill && !b.ended)
+        ? getEffectiveEndlessAuraTier(b.solo.blessings)
+        : 0;
+      if (p1AuraTier >= 1) {
+        const p1Pt = getFighterAnchor(1);
+        const flameInterval = p1AuraTier >= 3 ? 6 : (p1AuraTier === 2 ? 9 : 13);
+        if (crossed(flameInterval) && vfxParticles.length < 80) {
+          const p1Hero = b.players?.[1]?.hero;
+          const baseCol = p1Hero?.color || '#38bdf8';
+          const p1Colors = p1AuraTier >= 3
+            ? ['#fef08a', '#38bdf8', '#ec4899', '#ffffff', baseCol]
+            : (p1AuraTier === 2 ? ['#fef08a', '#facc15', '#fb923c', baseCol] : ['#38bdf8', '#e0f2fe', '#fef08a', baseCol]);
+          const spread = (Math.random() - 0.5) * (64 + p1AuraTier * 14);
+          vfxParticles.push({
+            x: p1Pt.x + spread,
+            y: p1Pt.y + 30 + (Math.random() - 0.5) * 14,
+            vx: -spread * 0.01 + (Math.random() - 0.5) * 0.5,
+            vy: -(2.2 + Math.random() * (2.4 + p1AuraTier * 0.7)),
+            r: 3.4 + Math.random() * (2.8 + p1AuraTier * 0.8),
+            color: p1Colors[Math.floor(Math.random() * p1Colors.length)],
+            shape: Math.random() < 0.65 ? 'streak' : 'circle',
+            gravity: -0.04,
+            life: 0.85
+          });
+        }
+        if (p1AuraTier >= 2 && crossed(p1AuraTier >= 3 ? 32 : 46)) {
+          const a1 = Math.random() * Math.PI * 2;
+          const a2 = a1 + (Math.random() * 1.2 + 0.5) * (Math.random() < 0.5 ? 1 : -1);
+          const rad1 = 30 + Math.random() * 24;
+          const rad2 = 36 + Math.random() * 28;
+          vfxEffects.push({
+            type: 'lightningBolt',
+            x1: p1Pt.x + Math.cos(a1) * rad1,
+            y1: p1Pt.y - 10 + Math.sin(a1) * rad1 * 1.1,
+            x2: p1Pt.x + Math.cos(a2) * rad2,
+            y2: p1Pt.y - 10 + Math.sin(a2) * rad2 * 1.1,
+            color: Math.random() < 0.5 ? '#fef08a' : '#e0f2fe',
+            glow: p1AuraTier >= 3 ? '#ec4899' : '#38bdf8',
+            life: 0.62,
+            decay: 0.13
+          });
+        }
+      }
       if (theme === 'ai-hard' && !b.ended) {
         const p2Pt = getFighterAnchor(2);
         // Continuous rising crimson-violet-gold fighting spirit flames around the Demon King

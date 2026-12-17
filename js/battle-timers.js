@@ -239,7 +239,7 @@ export function cleanupBattleResources() {
   [1, 2].forEach(side => {
     const fEl = $('fighter-p' + side);
     if (fEl) {
-      fEl.classList.remove('hurt', 'healing', 'invuln', 'ko', 'winner-dance', 'super-ready', 'awakened', 'boss-aura', 'evading', ...cloneSlotCleanup);
+      fEl.classList.remove('hurt', 'healing', 'invuln', 'ko', 'winner-dance', 'super-ready', 'awakened', 'boss-aura', 'evading', 'player-aura-1', 'player-aura-2', 'player-aura-3', ...cloneSlotCleanup);
       fEl._spritesHydrated = false;
       if (fEl.dataset) {
         delete fEl.dataset.cloneSlot;

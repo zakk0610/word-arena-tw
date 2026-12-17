@@ -16,6 +16,9 @@ import {
   AI_TIERS,
   QTYPE_LABELS,
   ENDLESS_BLESSINGS,
+  ENDLESS_MILESTONE_BLESSINGS,
+  getHeroEvolvedSuperName,
+  getEffectiveEndlessAuraTier,
   generateEndlessFloor,
   applyEndlessFloorStats,
   calcEndlessOverloadReq,
@@ -177,6 +180,17 @@ export function switchCloneTarget(explicitSlot = null, step = 1) {
   return true;
 }
 
+export function syncPlayerAuraDom(battle = ctx.battle) {
+  const f1El = $('fighter-p1');
+  if (!f1El) return;
+  const tier = (battle && battle.solo?.isEndless && !battle.solo.isDrill)
+    ? getEffectiveEndlessAuraTier(battle.solo.blessings)
+    : 0;
+  f1El.classList.toggle('player-aura-1', tier === 1);
+  f1El.classList.toggle('player-aura-2', tier === 2);
+  f1El.classList.toggle('player-aura-3', tier >= 3);
+}
+
 export function syncSoloSuperButtons(battle = ctx.battle) {
   if (!battle || !battle.solo?.isEndless || battle.solo.isDrill) return;
   const p1 = battle.players?.[1];
@@ -186,11 +200,14 @@ export function syncSoloSuperButtons(battle = ctx.battle) {
   const archetype = getEffectiveBossArchetype(battle.solo);
   const ultBonus = battle.solo.blessings?.ultBonus || 0;
   const tierMeta = getEndlessSuperTierMeta(battle.solo.superTier || 0);
+  const evoTier = battle.solo.blessings?.ultEvoTier || 0;
+  const artStyle = battle.artStyle === 'style2' ? 'style2' : 'style1';
+  const baseSuperName = getHeroEvolvedSuperName(p1.hero, artStyle, evoTier);
   const boostedUlt = Math.round(p1.stats.ult * p1.dmgMult * (1 + ultBonus + tierMeta.ultBonus));
   const boostedHeal = Math.round(p1.stats.mag * (1 + tierMeta.healBonus));
 
   if (atkBtn) {
-    const atkTxt = `⚡ ${tierMeta.prefix}${p1.hero.superName} ${boostedUlt}傷 [Q]`;
+    const atkTxt = `⚡ ${tierMeta.prefix}${baseSuperName} ${boostedUlt}傷 [Q]`;
     if (atkBtn.textContent !== atkTxt) atkBtn.textContent = atkTxt;
     const isOverloadReady = archetype === 'super_only'
       && (battle.solo.mirrorShieldHp || 0) <= 0
@@ -902,6 +919,7 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
 
   const f1El = $('fighter-p1');
   if (f1El) f1El.classList.remove('winner-dance', 'hurt');
+  syncPlayerAuraDom(curBattle);
   const hasClone = !!nextFloorCfg.hasClone;
   const visualMutId = hasClone ? null : mutId;
   const f2El = $('fighter-p2');
@@ -972,17 +990,23 @@ function showEndlessBlessingOverlay(battle, clearedFloor, nextFloorCfg) {
 
   solo.awaitingBlessing = true;
   const p1 = battle.players[1];
-  const nearFullHp = p1.hp >= Math.round(p1.maxHp * 0.90);
-  const pool = ENDLESS_BLESSINGS.filter(b => {
-    if (b.id === 'hint_cap' && (solo.blessings?.maxHints || 2) >= 4) return false;
-    if (b.id === 'full_heal' && nearFullHp) return false;
-    return true;
-  });
-  const pickedList = shuffle([...pool]).slice(0, 2);
-
-  if (titleEl) titleEl.textContent = `🏆 第 ${clearedFloor} 層魔王突破！選一項強化`;
+  const isTenFloorMilestone = clearedFloor > 0 && clearedFloor % 10 === 0;
+  let pickedList;
+  if (isTenFloorMilestone) {
+    pickedList = [...ENDLESS_MILESTONE_BLESSINGS];
+    if (titleEl) titleEl.textContent = `🌟 第 ${clearedFloor} 層魔王突破！選擇覺醒能力`;
+  } else {
+    const nearFullHp = p1.hp >= Math.round(p1.maxHp * 0.90);
+    const pool = ENDLESS_BLESSINGS.filter(b => {
+      if (b.id === 'hint_cap' && (solo.blessings?.maxHints || 2) >= 4) return false;
+      if (b.id === 'full_heal' && nearFullHp) return false;
+      return true;
+    });
+    pickedList = shuffle([...pool]).slice(0, 2);
+    if (titleEl) titleEl.textContent = `🏆 第 ${clearedFloor} 層魔王突破！選一項強化`;
+  }
   choicesEl.innerHTML = pickedList.map(b => `
-    <button type="button" class="blessing-choice-btn" data-blessing="${b.id}">
+    <button type="button" class="blessing-choice-btn${isTenFloorMilestone ? ' milestone-awaken' : ''}" data-blessing="${b.id}">
       <span class="blessing-icon">${b.icon}</span>
       <strong class="blessing-name">${escapeHtml(b.title)}</strong>
       <span class="blessing-desc">${escapeHtml(b.desc)}</span>
@@ -1004,6 +1028,7 @@ function showEndlessBlessingOverlay(battle, clearedFloor, nextFloorCfg) {
         showToast('❤️ 血量全滿！');
       } else if (bid === 'atk_up') {
         solo.blessings.atkBonus = +((solo.blessings.atkBonus || 0) + 0.15).toFixed(2);
+        syncPlayerAuraDom(battle);
         const totalAtkPct = Math.round(solo.blessings.atkBonus * 100);
         showToast(totalAtkPct > 15
           ? `⚔️ 整場一般攻擊累計 +${totalAtkPct}%！`
@@ -1014,10 +1039,30 @@ function showEndlessBlessingOverlay(battle, clearedFloor, nextFloorCfg) {
         showToast(`💡 每層提示 ×${solo.blessings.maxHints}！`);
       } else if (bid === 'ult_up') {
         solo.blessings.ultBonus = +((solo.blessings.ultBonus || 0) + 0.25).toFixed(2);
+        syncPlayerAuraDom(battle);
         const totalUltPct = Math.round(solo.blessings.ultBonus * 100);
         showToast(totalUltPct > 25
           ? `⚡ 整場必殺技累計 +${totalUltPct}%！`
           : '⚡ 整場必殺技 +25%！');
+      } else if (bid === 'aura_atk') {
+        solo.blessings.atkBonus = +((solo.blessings.atkBonus || 0) + 0.20).toFixed(2);
+        solo.blessings.auraTier = Math.min(3, (solo.blessings.auraTier || 0) + 1);
+        syncPlayerAuraDom(battle);
+        spawnSuperTierUpVfx(1, solo.blessings.auraTier);
+        spawnFloatText(1, '🔥 鬥氣覺醒！', '#fde047', -28);
+        SFX.zakkBuff();
+        const totalAtkPct = Math.round(solo.blessings.atkBonus * 100);
+        showToast(`🔥 鬥氣覺醒 Lv.${solo.blessings.auraTier} · 一般攻擊累計 +${totalAtkPct}%！`);
+      } else if (bid === 'aura_ult') {
+        solo.blessings.ultBonus = +((solo.blessings.ultBonus || 0) + 0.35).toFixed(2);
+        solo.blessings.auraTier = Math.min(3, (solo.blessings.auraTier || 0) + 1);
+        solo.blessings.ultEvoTier = Math.min(3, (solo.blessings.ultEvoTier || 0) + 1);
+        syncPlayerAuraDom(battle);
+        spawnSuperTierUpVfx(1, Math.max(solo.blessings.auraTier, solo.blessings.ultEvoTier));
+        spawnFloatText(1, '⚡ 絕招進化！', '#38bdf8', -28);
+        SFX.zakkBuff();
+        const totalUltPct = Math.round(solo.blessings.ultBonus * 100);
+        showToast(`⚡ 絕招進化 Lv.${solo.blessings.ultEvoTier} · 必殺技累計 +${totalUltPct}%！`);
       }
       SFX.goldenHit();
       updateAllHud();

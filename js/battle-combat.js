@@ -11,6 +11,7 @@ import {
   calcTapRushOpeningDmg,
   calcTapRushTapDmg,
   getEndlessSuperTierMeta,
+  getHeroEvolvedSuperName,
   getEffectiveBossArchetype,
   stepBossMechanicRotation,
   rollBossMirrorShield,
@@ -1133,7 +1134,10 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
   const hitMirrorShield = (isSuperOnlyBoss || bossArchetype === 'mirror_stance') && (solo.mirrorShieldHp || 0) > 0;
   const hitSpecialtyReflect = !isReverseHealBoss && !hitMirrorShield && solo?.specialtyId === 'evade_reflect' && rollEnemySuperReflect();
   const isTapRush = side === 1 && !!(solo?.isEndless && !solo.isDrill && solo.specialtyId === 'tap_rush') && !isReverseHealBoss && !hitMirrorShield && !hitSpecialtyReflect;
-  const displaySuperName = `${tierMeta.prefix}${pl.hero.superName}`;
+  const evoTier = (battle.solo?.isEndless && side === 1) ? (battle.solo.blessings?.ultEvoTier || 0) : 0;
+  const artStyle = battle.artStyle === 'style2' ? 'style2' : 'style1';
+  const baseSuperName = getHeroEvolvedSuperName(pl.hero, artStyle, evoTier);
+  const displaySuperName = `${tierMeta.prefix}${baseSuperName}`;
 
   if (isSuperOnlyBoss && !hitMirrorShield) {
     if (isFullOverload) {
@@ -1171,7 +1175,7 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
   // Phase 2: Cut-In clears -> unobstructed full-stage Ultimate beam/slash & impact!
   const superCombo = Math.max(1, pl.combo);
   scheduleBattleTimer(() => {
-    triggerAttackAnimation(side, dmg, true, superCombo, false, tierMeta.tier);
+    triggerAttackAnimation(side, dmg, true, superCombo, false, tierMeta.tier, evoTier);
   }, phase2Ms, { key: `super-anim-${side}` });
   scheduleBattleTimer(() => {
     if (isReverseHealBoss) {
@@ -1732,7 +1736,7 @@ export function getAttackChoreography(heroId, maxDash, isSuper, isHeavy) {
   return { anim: 'anim-dash', dist: maxDash * 0.4, y: -4, scale: 1.09, dur: 280, dash: true, impactMs: 60 };
 }
 
-export function triggerAttackAnimation(attackerSide, dmg, isSuper, combo = 1, isCrit = false, superTier = 0) {
+export function triggerAttackAnimation(attackerSide, dmg, isSuper, combo = 1, isCrit = false, superTier = 0, ultEvoTier = 0) {
   const battle = ctx.battle;
   if (!battle) return 0;
   const c = Math.max(1, combo || 1);
@@ -1870,7 +1874,7 @@ export function triggerAttackAnimation(attackerSide, dmg, isSuper, combo = 1, is
     scheduleBattleTimer(() => stage.classList.remove('super-active'), 680, { key: 'super-active' });
   }
 
-  spawnAttackVfx(attackerSide, hero.color, hero.accent, isSuper, hero.vfx, c, superTier);
+  spawnAttackVfx(attackerSide, hero.color, hero.accent, isSuper, hero.vfx, c, superTier, ultEvoTier);
   return spec.impactMs || 0;
 }
 

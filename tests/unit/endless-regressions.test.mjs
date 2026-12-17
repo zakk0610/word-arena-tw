@@ -26,6 +26,9 @@ import {
   calcEndlessOverloadReq,
   getEndlessSuperTier,
   getEndlessSuperTierMeta,
+  ENDLESS_MILESTONE_BLESSINGS,
+  getHeroEvolvedSuperName,
+  getEffectiveEndlessAuraTier,
   getBossRotationInterval,
   initBossPhaseState,
   getEffectiveBossArchetype,
@@ -2221,11 +2224,57 @@ test('tap_rush: Attack Super opens 3.5s rapid-tap window dealing fixed damage pe
   });
 });
 
+test('10-floor Awakening milestone grants P1 persistent battle aura, evolved ultimate name & VFX, and cleans up on exit', () => {
+  // 1) Evolved super name helper across style1/style2 & evoTier 0..2
+  const blazeHero = HEROES.find(h => h.id === 'blaze');
+  assert.equal(getHeroEvolvedSuperName(blazeHero, 'style1', 0), '爆炎連擊拳');
+  assert.equal(getHeroEvolvedSuperName(blazeHero, 'style1', 1), '蒼炎爆裂拳');
+  assert.equal(getHeroEvolvedSuperName(blazeHero, 'style1', 2), '紅蓮・天翔拳');
+  assert.equal(getHeroEvolvedSuperName(blazeHero, 'style2', 1), '超頻爆炎拳');
 
+  // 2) Effective aura tier helper: explicit auraTier or stacked offensive blessings
+  assert.equal(getEffectiveEndlessAuraTier({ atkBonus: 0, ultBonus: 0, auraTier: 0 }), 0);
+  assert.equal(getEffectiveEndlessAuraTier({ atkBonus: 0.30, ultBonus: 0, auraTier: 0 }), 1);
+  assert.equal(getEffectiveEndlessAuraTier({ atkBonus: 0, ultBonus: 0.50, auraTier: 0 }), 1);
+  assert.equal(getEffectiveEndlessAuraTier({ atkBonus: 0, ultBonus: 0, auraTier: 2 }), 2);
 
+  // 3) F10 Boss clear presents ENDLESS_MILESTONE_BLESSINGS; picking aura_ult evolves P1 aura + super button + VFX
+  withBattleHarness({ playMode: 'endless', floor: 10 }, ({ battle, p2, el, advance }) => {
+    battle.solo.blessings = { atkBonus: 0, ultBonus: 0, maxHints: 2, auraTier: 0, ultEvoTier: 0 };
+    p2.hp = 0;
+    advanceSoloStage();
+    advance(1200); // opens blessing overlay at 1150ms
 
+    const btns = el('endless-blessing-choices').querySelectorAll('.blessing-choice-btn');
+    assert.equal(btns.length, ENDLESS_MILESTONE_BLESSINGS.length);
+    assert.deepEqual(
+      btns.map(b => b.dataset.blessing),
+      ['aura_atk', 'aura_ult'],
+      'F10 milestone must present aura_atk and aura_ult awakening choices'
+    );
 
+    const ultBtn = btns.find(b => b.dataset.blessing === 'aura_ult');
+    ultBtn.onclick();
+    assert.equal(battle.solo.blessings.auraTier, 1);
+    assert.equal(battle.solo.blessings.ultEvoTier, 1);
+    assert.equal(el('fighter-p1').classList.contains('player-aura-1'), true, 'P1 must gain .player-aura-1 immediately');
+    assert.match(el('btn-super-atk-p1').textContent, /蒼炎爆裂拳/, 'P1 super button must display evolved ultimate name');
 
+    // Persists across floor transition to F11
+    advance(1000);
+    assert.equal(el('fighter-p1').classList.contains('player-aura-1'), true, 'P1 aura class must persist into F11');
 
+    // Evolved VFX emits extra finisher layers beyond base superTier 0
+    vfxEffects.length = 0;
+    spawnAttackVfx(1, '#f97316', '#facc15', true, 'fire', 1, 0, 0);
+    const baseCount = vfxEffects.length;
+    vfxEffects.length = 0;
+    spawnAttackVfx(1, '#f97316', '#facc15', true, 'fire', 1, 0, 1);
+    const evoCount = vfxEffects.length;
+    assert.ok(evoCount > baseCount, `Evolved Ultimate VFX (${evoCount}) must emit extra layers beyond base (${baseCount})`);
 
-
+    // Cleanup removes player-aura classes
+    cleanupBattleResources();
+    assert.equal(el('fighter-p1').classList.contains('player-aura-1'), false, 'cleanupBattleResources must clear player-aura-1');
+  });
+});

@@ -256,6 +256,88 @@ body.daylight .arena-stage[class*="stage-ai-"] .hud-status-row {
   100% { transform: translateX(-50%) scale(1.1, 1.14); opacity: 1; }
 }
 
+/* ===== 🔥 玩家覺醒常駐鬥氣 (Solo 10 層 / 強化階級 P1 Aura Lv.1~3) ===== */
+.fighter-wrap.p1[class*="player-aura-"] .fighter-aura {
+  box-shadow: none;
+  filter: none;
+  will-change: transform, opacity;
+}
+
+.fighter-wrap.p1.player-aura-1 .fighter-aura {
+  width: 112%;
+  height: 28px;
+  border: 2px solid #38bdf8;
+  background: radial-gradient(ellipse at center, rgba(224, 242, 254, 0.62) 0%, rgba(56, 189, 248, 0.76) 44%, rgba(14, 165, 233, 0.35) 72%, transparent 88%);
+  animation: playerRingPulse 0.85s ease-in-out infinite alternate;
+}
+
+.fighter-wrap.p1.player-aura-2 .fighter-aura {
+  width: 120%;
+  height: 32px;
+  border: 2.5px solid #facc15;
+  background: radial-gradient(ellipse at center, rgba(254, 249, 195, 0.74) 0%, rgba(250, 204, 21, 0.84) 42%, rgba(249, 115, 22, 0.45) 72%, transparent 88%);
+  animation: playerRingPulse 0.7s ease-in-out infinite alternate;
+}
+
+.fighter-wrap.p1.player-aura-3 .fighter-aura {
+  width: 128%;
+  height: 36px;
+  border: 2.5px solid #fef08a;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.8) 0%, rgba(56, 189, 248, 0.82) 38%, rgba(236, 72, 153, 0.52) 68%, transparent 88%);
+  animation: playerRingPulse 0.55s ease-in-out infinite alternate;
+}
+
+.fighter-wrap.p1[class*="player-aura-"]:not(.healing)::before {
+  content: '';
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: 112%;
+  height: 118%;
+  transform: translateX(-50%);
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 50% 50% 30% 30%;
+  will-change: transform, opacity;
+  animation: playerAuraFlame 0.44s ease-in-out infinite alternate;
+}
+
+.fighter-wrap.p1.player-aura-1:not(.healing)::before {
+  background: radial-gradient(ellipse at 50% 78%, rgba(224, 242, 254, 0.28) 0%, rgba(56, 189, 248, 0.44) 38%, rgba(14, 165, 233, 0.24) 66%, transparent 84%);
+}
+
+.fighter-wrap.p1.player-aura-2:not(.healing)::before {
+  width: 120%;
+  height: 124%;
+  background: radial-gradient(ellipse at 50% 78%, rgba(254, 249, 195, 0.34) 0%, rgba(250, 204, 21, 0.5) 38%, rgba(249, 115, 22, 0.34) 66%, transparent 84%);
+  animation-duration: 0.36s;
+}
+
+.fighter-wrap.p1.player-aura-3:not(.healing)::before {
+  width: 128%;
+  height: 130%;
+  background: radial-gradient(ellipse at 50% 78%, rgba(255, 255, 255, 0.38) 0%, rgba(56, 189, 248, 0.5) 36%, rgba(236, 72, 153, 0.38) 66%, transparent 84%);
+  animation-duration: 0.3s;
+}
+
+.fighter-wrap.p1[class*="player-aura-"] .hero-manga-svg .ki-aura {
+  opacity: 0.92;
+  animation: bossKiRoar 0.32s ease-in-out infinite alternate;
+}
+
+.fighter-wrap.p1[class*="player-aura-"].ko::before { display: none; }
+.fighter-wrap.p1[class*="player-aura-"].ko .fighter-aura { animation: none; opacity: 0.25; }
+
+@keyframes playerRingPulse {
+  0% { transform: scale(1.02); opacity: 0.78; }
+  100% { transform: scale(1.18); opacity: 1; }
+}
+
+@keyframes playerAuraFlame {
+  0% { transform: translateX(-50%) scale(0.95, 0.97); opacity: 0.7; }
+  100% { transform: translateX(-50%) scale(1.08, 1.12); opacity: 0.98; }
+}
+
 /* ===== 備戰頁 AI 難度背景預覽條與魔王卡鬥氣 ===== */
 .ai-stage-preview {
   position: relative;

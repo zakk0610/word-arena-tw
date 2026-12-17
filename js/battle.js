@@ -259,7 +259,7 @@ function createBattleState(setup, wb1, wb2, soloOpts = null) {
       recentHeroIds: [floor1.heroId],
       recentMutations: floor1.mutationId && floor1.mutationId !== 'void' ? [floor1.mutationId] : [],
       recentSpecialties: floor1.specialtyId ? [floor1.specialtyId] : [],
-      blessings: { atkBonus: 0, ultBonus: 0, maxHints: 2 },
+      blessings: { atkBonus: 0, ultBonus: 0, maxHints: 2, auraTier: 0, ultEvoTier: 0 },
       awaitingBlessing: false,
       phantomShield: !!floor1.phantomShield,
       mirrorShieldHp: 0,
