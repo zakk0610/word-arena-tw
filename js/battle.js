@@ -1,7 +1,7 @@
 /* ================= BATTLE ENGINE MODULE (LIFECYCLE & FACADE) ================= */
 import { HEROES, getHero, resolveSoloEnemyHeroId, renderBattleHeroSvg, preloadHeroSprites, hydrateBattleSprites } from './heroes.js';
 import { STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
-import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, CLONE_GHOST_IDS, CLONE_GHOST_SVG_IDS, ENDLESS_TAP_RUSH_DURATION_MS, ENDLESS_TAP_RUSH_FIXED_DMG, generateEndlessFloor, applyEndlessFloorStats, rollBossHiddenDragon, getEndlessSuperTier, initBossPhaseState, initCloneState, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
+import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, CLONE_GHOST_IDS, CLONE_GHOST_SVG_IDS, ENDLESS_TAP_RUSH_DURATION_MS, ENDLESS_TAP_RUSH_FIXED_DMG, generateEndlessFloor, applyEndlessFloorStats, rollBossHiddenDragon, rollBossMirrorShield, getEndlessSuperTier, initBossPhaseState, initCloneState, calcBloodPactX, calcBloodPactCost, sanitizeEndlessStartFloor, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
 import { unlockAudio, SFX, BGM, cancelSpeech } from './audio.js';
 import { clearVfx, resizeVfxCanvas, startVfxLoop, vfxEffects, vfxParticles } from './vfx.js';
 import { $, escapeHtml, shuffle, showToast, showView } from './ui.js';
@@ -149,7 +149,8 @@ function resolveMatchSetup(state, soloOpts = null) {
   const h1 = s1.zakkBuff ? mechaHero : baseH1;
 
   if (isEndless) {
-    const floor1 = generateEndlessFloor(1, {
+    const startFloor = sanitizeEndlessStartFloor(p.endlessStartFloor);
+    const floor1 = generateEndlessFloor(startFloor, {
       p1HeroId: baseH1.id,
       hpScale,
       recentHeroIds: [],
@@ -168,7 +169,7 @@ function resolveMatchSetup(state, soloOpts = null) {
       isEndless: true,
       isDrill: false,
       soloLineup: [floor1],
-      soloStartIdx: 0,
+      soloStartIdx: startFloor - 1,
       activeStage: floor1,
       artStyle,
       aiTier,
@@ -245,11 +246,22 @@ function createBattleState(setup, wb1, wb2, soloOpts = null) {
   let solo = null;
   if (isEndless) {
     const floor1 = setup.activeStage;
+    const startFloor = floor1.floor || 1;
+    const bossPhase = initBossPhaseState(floor1, p.superReq);
+    const mirrorShieldHp = (bossPhase.enabled && bossPhase.activePhase === 'mirror_stance')
+      ? 1
+      : (rollBossMirrorShield(floor1, false) ? 1 : 0);
+    const isBloodPact = floor1.specialtyId === 'blood_pact';
+    const bloodPactEntryHp = isBloodPact ? Math.max(1, p1.hp) : 0;
+    const bloodPactX = isBloodPact ? calcBloodPactX(floor1.hp, s2.def, p1.stats.atk, p1.dmgMult, 0) : 0;
+    const bloodPactCost = isBloodPact ? calcBloodPactCost(bloodPactEntryHp, bloodPactX) : 0;
     solo = {
       isEndless: true,
-      floor: floor1.floor || 1,
+      startFloor,
+      floor: startFloor,
       clearedFloors: 0,
-      stageIdx: 0,
+      runClearedCount: 0,
+      stageIdx: startFloor - 1,
       totalStages: Infinity,
       isDrill: false,
       drillTotal: 0,
@@ -262,16 +274,16 @@ function createBattleState(setup, wb1, wb2, soloOpts = null) {
       blessings: { atkBonus: 0, ultBonus: 0, maxHints: 2, auraTier: 0, ultEvoTier: 0 },
       awaitingBlessing: false,
       phantomShield: !!floor1.phantomShield,
-      mirrorShieldHp: 0,
+      mirrorShieldHp,
       mirrorBarrierHp: 0,
       mirrorJustBroke: false,
       superOverload: 0,
-      superTier: getEndlessSuperTier(floor1.floor || 1),
-      bossPhase: initBossPhaseState(floor1, p.superReq),
+      superTier: getEndlessSuperTier(startFloor),
+      bossPhase,
       specialtyId: floor1.specialtyId || null,
-      bloodPactX: 0,
-      bloodPactCost: 0,
-      bloodPactEntryHp: 0,
+      bloodPactX,
+      bloodPactCost,
+      bloodPactEntryHp,
       armorPlates: floor1.specialtyId === 'combo_armor' ? 3 : 0,
       undyingCoreIntact: floor1.specialtyId === 'undying_core',
       siphonCharge: floor1.specialtyId === 'energy_siphon' ? 1 : 0,
@@ -284,7 +296,7 @@ function createBattleState(setup, wb1, wb2, soloOpts = null) {
       voltHits: 0,
       hintsLeft: 2,
       bossHits: 0,
-      bossCharged: false,
+      bossCharged: !!(bossPhase.enabled && bossPhase.activePhase === 'berserk_charge'),
       awaitingContinue: false,
       stageAdvancing: false,
       seenWords: new Set()

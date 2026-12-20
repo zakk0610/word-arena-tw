@@ -17,7 +17,10 @@ import {
   getTurnOverdriveStage,
   getTurnOverdriveDmgMult,
   isAudioQuestion,
-  getEffectiveTimeLimit
+  getEffectiveTimeLimit,
+  ENDLESS_START_FLOORS,
+  sanitizeEndlessStartFloor,
+  computeEndlessRunTally
 } from '../../js/state.js';
 import { pickSmartDistractors } from '../../js/distractors.js';
 
@@ -397,5 +400,42 @@ test('isAudioQuestion: zhuyin questions always count as audio questions regardle
   assert.equal(isAudioQuestion({ isZhuyin: true, isMath: true }, 'zh2en'), true);
   assert.equal(isAudioQuestion({ isMath: true, speechZh: '3 加 4 等於多少？' }, 'en2zh'), false);
   assert.equal(isAudioQuestion({ isMath: true, speechZh: '3 加 4 等於多少？' }, 'listen'), true);
+});
+
+test('sanitizePolicy & sanitizeEndlessStartFloor: validates jump-start floor presets', () => {
+  assert.deepEqual([...ENDLESS_START_FLOORS], [1, 6, 11, 16, 21]);
+  assert.equal(DEFAULT_POLICY.endlessStartFloor, 1);
+  for (const f of ENDLESS_START_FLOORS) {
+    assert.equal(sanitizeEndlessStartFloor(f), f);
+    assert.equal(sanitizePolicy({ endlessStartFloor: f }).endlessStartFloor, f);
+  }
+  assert.equal(sanitizeEndlessStartFloor(7), 1);
+  assert.equal(sanitizeEndlessStartFloor(99), 1);
+  assert.equal(sanitizeEndlessStartFloor('bad'), 1);
+  assert.equal(sanitizePolicy({ endlessStartFloor: 13 }).endlessStartFloor, 1);
+  assert.equal(sanitizePolicy({}).endlessStartFloor, 1);
+});
+
+test('computeEndlessRunTally: jump-start runs never inflate runClearedCount with skipped floors', () => {
+  // Lost on starting floor F16 without clearing any floor
+  assert.deepEqual(
+    computeEndlessRunTally({ startFloor: 16, floor: 16, clearedFloors: 0, runClearedCount: 0 }),
+    { startFloor: 16, clearedFloors: 0, runClearedCount: 0 }
+  );
+  // Started at F16, beat F16 & F17, stopped at F18
+  assert.deepEqual(
+    computeEndlessRunTally({ startFloor: 16, floor: 18, clearedFloors: 17, runClearedCount: 2 }),
+    { startFloor: 16, clearedFloors: 17, runClearedCount: 2 }
+  );
+  // Legacy fallback without explicit runClearedCount
+  assert.deepEqual(
+    computeEndlessRunTally({ startFloor: 11, floor: 13, clearedFloors: 12 }),
+    { startFloor: 11, clearedFloors: 12, runClearedCount: 2 }
+  );
+  // Standard F1 start
+  assert.deepEqual(
+    computeEndlessRunTally({ startFloor: 1, floor: 6, clearedFloors: 5, runClearedCount: 5 }),
+    { startFloor: 1, clearedFloors: 5, runClearedCount: 5 }
+  );
 });
 

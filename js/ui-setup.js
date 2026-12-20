@@ -2,7 +2,7 @@
 import { getHero, getHeroes, renderHeroPortraitSvg } from './heroes.js';
 import { WORDBANK_TAGS, formatWordbankBadge, formatWordbankMeta } from './wordbanks.js';
 import { getStageTheme, getStageSceneSvg } from './stages.js';
-import { ctx, AI_TIERS, SOLO_STAGES, buildWeakWordbank, isZakkName, saveState, getHeroStats, getSelectedWb, filterWordbanks } from './state.js';
+import { ctx, AI_TIERS, SOLO_STAGES, buildWeakWordbank, isZakkName, saveState, getHeroStats, getSelectedWb, filterWordbanks, sanitizeEndlessStartFloor } from './state.js';
 import { SFX, BGM } from './audio.js';
 import { $, escapeHtml, showToast, syncPillGroup } from './ui-core.js';
 import { renderHomeShowcase } from './ui-home.js';
@@ -201,6 +201,13 @@ export function renderSetupView() {
     saveState();
     renderSetupView();
   });
+  const startFloor = sanitizeEndlessStartFloor(state.policy.endlessStartFloor);
+  $('setup-endless-floor-wrap')?.classList.toggle('hidden', !isEndlessMode);
+  syncPillGroup('setup-endless-floor', String(startFloor), (val) => {
+    state.policy.endlessStartFloor = sanitizeEndlessStartFloor(val);
+    saveState();
+    renderSetupView();
+  });
   syncPillGroup('setup-qtype', state.policy.qType, (val) => {
     state.policy.qType = val;
     saveState();
@@ -225,7 +232,7 @@ export function renderSetupView() {
     ai: `單人 · ${aiTier.label} AI`,
     turn: '雙人 · 輪流作答',
     solo: '單人 · 三關闖關',
-    endless: '單人 · 無限闖關'
+    endless: startFloor > 1 ? `單人 · 無限闖關 · 第 ${startFloor} 層起` : '單人 · 無限闖關'
   };
   $('policy-summary-badge').textContent = (modeNames[state.policy.playMode] || modeNames.dual) + (state.policy.wrongReview ? ' · 錯題再考' : '');
 

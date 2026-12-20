@@ -40,7 +40,8 @@ import {
   getTurnOverdriveStage,
   getTurnOverdriveDmgMult,
   getEffectiveTimeLimit,
-  isAudioQuestion
+  isAudioQuestion,
+  computeEndlessRunTally
 } from './state.js';
 import { SFX, BGM } from './audio.js';
 import { getFighterAnchor, vfxParticles, spawnSuperTierUpVfx, spawnFloatText, startVfxLoop, isVfxRunning, updateCloneSlotAnchors } from './vfx.js';
@@ -1158,6 +1159,7 @@ export function advanceSoloStage() {
   if (isEndless) {
     const clearedFloor = solo.floor || 1;
     solo.clearedFloors = clearedFloor;
+    solo.runClearedCount = (solo.runClearedCount || 0) + 1;
     const curCfg = solo.currentFloorCfg;
     const isBossClear = clearedFloor % 5 === 0;
     const isGolden = curCfg?.mutationId === 'golden';
@@ -1366,22 +1368,22 @@ function recordAiTally(winnerSide) {
 }
 
 function recordSoloTally(battle, winnerSide) {
-  if (!battle.solo) return { endlessNewBest: false, clearedFloors: 0 };
+  if (!battle.solo) return { endlessNewBest: false, clearedFloors: 0, runClearedCount: 0, startFloor: 1 };
   const { state } = ctx;
   const reviewed = battle.solo.seenWords ? battle.solo.seenWords.size : 0;
   if (battle.solo.isEndless) {
     if (!state.endlessRecord) state.endlessRecord = { bestFloor: 0, totalFloors: 0, bestRunWords: 0 };
-    const clearedFloors = Math.max(0, battle.solo.clearedFloors ?? ((battle.solo.floor || 1) - 1));
+    const { startFloor, clearedFloors, runClearedCount } = computeEndlessRunTally(battle.solo);
     const prevBest = state.endlessRecord.bestFloor || 0;
     const endlessNewBest = clearedFloors > 0 && clearedFloors > prevBest;
     state.endlessRecord.bestFloor = Math.max(prevBest, clearedFloors);
-    state.endlessRecord.totalFloors = (state.endlessRecord.totalFloors || 0) + clearedFloors;
+    state.endlessRecord.totalFloors = (state.endlessRecord.totalFloors || 0) + runClearedCount;
     state.endlessRecord.bestRunWords = Math.max(state.endlessRecord.bestRunWords || 0, reviewed);
     saveState();
-    return { endlessNewBest, clearedFloors };
+    return { endlessNewBest, clearedFloors, runClearedCount, startFloor };
   }
   if (battle.solo.isDrill && state.policy.playMode === 'endless') {
-    return { endlessNewBest: false, clearedFloors: 0 };
+    return { endlessNewBest: false, clearedFloors: 0, runClearedCount: 0, startFloor: 1 };
   }
   if (!state.soloRecord) state.soloRecord = { clears: 0, bestStage: 0, wordsReviewed: 0 };
   state.soloRecord.wordsReviewed = (state.soloRecord.wordsReviewed || 0) + reviewed;
@@ -1391,7 +1393,7 @@ function recordSoloTally(battle, winnerSide) {
     if (winnerSide === 1) state.soloRecord.clears = (state.soloRecord.clears || 0) + 1;
   }
   saveState();
-  return { endlessNewBest: false, clearedFloors: 0 };
+  return { endlessNewBest: false, clearedFloors: 0, runClearedCount: 0, startFloor: 1 };
 }
 
 // Show dramatic K.O. banner + Hero Victory Declaration Quote on stage
@@ -1595,8 +1597,10 @@ function renderSoloResultBox(battle, winnerSide, records, opts = {}) {
   const solo = battle.solo;
   const earlyCashOut = !!opts.earlyCashOut;
   const clearedFloors = opts.clearedFloors || 0;
+  const runClearedCount = opts.runClearedCount ?? clearedFloors;
+  const startFloor = opts.startFloor || solo.startFloor || 1;
   const endlessNewBest = !!opts.endlessNewBest;
-  const isWin = solo.isEndless ? (earlyCashOut && clearedFloors > 0) : (winnerSide === 1);
+  const isWin = solo.isEndless ? (earlyCashOut && runClearedCount > 0) : (winnerSide === 1);
   const { mainMedal, subMedals } = computeMatchMedals(pl, isWin);
   const bestMeta = pl.maxCombo >= 1 ? getComboMeta(pl.maxCombo) : null;
   const comboBadge = bestMeta
@@ -1620,9 +1624,19 @@ function renderSoloResultBox(battle, winnerSide, records, opts = {}) {
   if (solo.isDrill) {
     stageText = isWin ? `${solo.drillTotal} / ${solo.drillTotal} 題全清` : `剩餘 ${solo.drillRemaining.length} / ${solo.drillTotal} 題`;
   } else if (solo.isEndless) {
-    stageText = earlyCashOut
-      ? `突破 ${clearedFloors} 層（抵達第 ${solo.floor} 層）`
-      : `突破 ${clearedFloors} 層（止步第 ${solo.floor} 層 · 剩 ${opp.hp} 血）`;
+    if (startFloor > 1) {
+      if (earlyCashOut) {
+        stageText = `第 ${startFloor} 層起 · 突破 ${runClearedCount} 層（抵達第 ${solo.floor} 層）`;
+      } else if (runClearedCount > 0) {
+        stageText = `第 ${startFloor} 層起 · 突破 ${runClearedCount} 層（止步第 ${solo.floor} 層 · 剩 ${opp.hp} 血）`;
+      } else {
+        stageText = `第 ${startFloor} 層起 · 止步第 ${solo.floor} 層（剩 ${opp.hp} 血）`;
+      }
+    } else {
+      stageText = earlyCashOut
+        ? `突破 ${clearedFloors} 層（抵達第 ${solo.floor} 層）`
+        : `突破 ${clearedFloors} 層（止步第 ${solo.floor} 層 · 剩 ${opp.hp} 血）`;
+    }
   } else {
     stageText = isWin ? `${solo.totalStages} / ${solo.totalStages} 關` : `第 ${solo.stageIdx + 1} / ${solo.totalStages} 關（剩 ${opp.hp} 血）`;
   }
@@ -1749,7 +1763,9 @@ export function finishBattle(winnerSide, opts = {}) {
   const finishOpts = {
     earlyCashOut,
     endlessNewBest: !!soloTally?.endlessNewBest,
-    clearedFloors: soloTally?.clearedFloors || 0
+    clearedFloors: soloTally?.clearedFloors || 0,
+    runClearedCount: soloTally?.runClearedCount || 0,
+    startFloor: soloTally?.startFloor || 1
   };
 
   if (earlyCashOut) {

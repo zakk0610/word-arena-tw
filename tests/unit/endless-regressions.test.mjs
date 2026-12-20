@@ -63,6 +63,7 @@ import { SFX, cancelSpeech } from '../../js/audio.js';
 import { MAX_VFX_EFFECTS, vfxEffects, vfxFloats, spawnAttackVfx, spawnClonePopVfx, getCloneSlotAnchor, updateCloneSlotAnchors } from '../../js/vfx.js';
 import { DEFAULT_WORDBANKS } from '../../js/wordbanks.js';
 import {
+  startBattle,
   createPlayerState,
   clearAllBattleTimers,
   resetAttackAnims,
@@ -2277,4 +2278,59 @@ test('10-floor Awakening milestone grants P1 persistent battle aura, evolved ult
     cleanupBattleResources();
     assert.equal(el('fighter-p1').classList.contains('player-aura-1'), false, 'cleanupBattleResources must clear player-aura-1');
   });
+});
+
+test('Endless jump-start floor: starts at configured floor, activates superTier, and tallies only cleared floors', () => {
+  withBattleHarness({}, ({ el, advance }) => {
+    ctx.state.endlessRecord = { bestFloor: 0, totalFloors: 0, bestRunWords: 0 };
+    ctx.state.policy.endlessStartFloor = 16;
+
+    // 1) Start at F16 and lose immediately without clearing F16
+    startBattle('endless');
+    const b1 = ctx.battle;
+    assert.equal(b1.solo.startFloor, 16);
+    assert.equal(b1.solo.floor, 16);
+    assert.equal(b1.solo.stageIdx, 15);
+    assert.equal(b1.solo.superTier, 1, 'F16 jump-start must activate superTier 1 immediately');
+    assert.match(el('hud-mode-badge').textContent, /第 16 層/);
+    if (b1.solo.specialtyId === 'blood_pact') {
+      assert.ok(b1.solo.bloodPactX >= 6 && b1.solo.bloodPactCost > 0, 'blood_pact on starting floor must initialize cost');
+    }
+
+    finishBattle(2);
+    assert.equal(ctx.state.endlessRecord.bestFloor, 0, 'Losing on jump-start floor must not grant bestFloor');
+    assert.equal(ctx.state.endlessRecord.totalFloors, 0, 'Losing on jump-start floor must not add skipped floors to totalFloors');
+    assert.match(el('res-grid').innerHTML, /第 16 層起 · 止步第 16 層/);
+
+    // 2) Start at F16, clear F16 -> enter F17, then cash out early
+    startBattle('endless');
+    const b2 = ctx.battle;
+    b2.active = true;
+    advanceSoloStage();
+    assert.equal(b2.solo.clearedFloors, 16);
+    assert.equal(b2.solo.runClearedCount, 1);
+    advance(1500);
+    assert.equal(b2.solo.floor, 17);
+
+    finishBattle(1, { earlyCashOut: true });
+    assert.equal(ctx.state.endlessRecord.bestFloor, 16, 'Clearing F16 updates bestFloor to 16');
+    assert.equal(ctx.state.endlessRecord.totalFloors, 1, 'totalFloors must add only actual cleared count (1), never skipped floors');
+    assert.match(el('res-grid').innerHTML, /第 16 層起 · 突破 1 層（抵達第 17 層）/);
+
+    ctx.state.policy.endlessStartFloor = 1;
+    cleanupBattleResources();
+  });
+});
+
+test('Setup UI: index.html and js/ui-setup.js wire all Endless jump-start floor presets', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const setupJs = fs.readFileSync(path.join(ROOT, 'js/ui-setup.js'), 'utf8');
+  assert.match(html, /id="setup-endless-floor-wrap"/);
+  assert.match(html, /id="setup-endless-floor"/);
+  for (const f of [1, 6, 11, 16, 21]) {
+    assert.match(html, new RegExp(`data-val="${f}">第 ${f} 層</button>`), `index.html must include 第 ${f} 層 pill`);
+  }
+  assert.match(setupJs, /setup-endless-floor-wrap/);
+  assert.match(setupJs, /syncPillGroup\('setup-endless-floor'/);
+  assert.match(setupJs, /sanitizeEndlessStartFloor/);
 });

@@ -217,3 +217,10 @@
 - **每 10 層魔王突破專屬覺醒二選一**：於 `js/state.js` 新增 `ENDLESS_MILESTONE_BLESSINGS`（`aura_atk`「🔥 鬥氣覺醒」、`aura_ult`「⚡ 絕招進化」），並於 `js/battle-hud.js` 的 `showEndlessBlessingOverlay()` 在第 10、20、30… 層提供覺醒選擇（其餘每 5 層維持既有 4 選 2 強化，且疊滿攻／必殺祝福亦可觸發初階鬥氣）。
 - **三階常駐玩家鬥氣（P1 Aura Lv.1～3）**：於 `css/battle-arena.css` 實作零 `filter`、零 `box-shadow` 動畫的 `.fighter-wrap.p1.player-aura-1/2/3` 地面光環與周身氣焰（青藍→金橙→神域三色），並於 `js/vfx.js` `startVfxLoop()` 依 `getEffectiveEndlessAuraTier()` 噴發對應色系上升氣焰與高階雷弧粒子。
 - **絕招名稱與特效雙進化**：於 `js/state.js` 建立 `HERO_EVOLVED_SUPER_NAMES` 與 `getHeroEvolvedSuperName()`（涵蓋熱血王道與賽博漫畫雙畫風進階招式名），同步更新 `js/battle-hud.js` 必殺技按鈕與 `js/battle-combat.js` Cut-In 標題，並於 `js/vfx.js` `spawnAttackVfx()` 為 `ultEvoTier >= 1` 追加英雄專屬二段終結特效；補齊 `tests/unit/endless-regressions.test.mjs` 回歸測試。
+
+---
+
+## 2026-12-20｜無盡爬塔新增「跳層起手」起始樓層選擇
+
+- **直達高難層起手（1 / 6 / 11 / 16 / 21 層）**：回應高熟練度學生覺得前幾層暖身過於簡單、幾乎全對的實戰回饋，於 `js/state.js` 新增 `ENDLESS_START_FLOORS`、`endlessStartFloor` 規則欄位與 `sanitizeEndlessStartFloor()`／`computeEndlessRunTally()`，並在 `index.html` 與 `js/ui-setup.js` 的「♾️ 無限闖關」設定區新增「起始樓層」快選列（第 1／6／11／16／21 層），可免磨前期直接體驗異變、9 種怪物特性、影分身與高階魔王輪替。
+- **高層開場特性初始化與公平計分**：修正 `js/battle.js` 於高層起手時同步初始化 `blood_pact` 扣血係數、`mirrorShieldHp`、`bossCharged`、`stageIdx` 與對應 `superTier`；並於 `js/battle-hud.js` 以 `runClearedCount` 記錄本局實際通關層數，確保跳層起手在未突破起始層時不會誤計最高紀錄，累計突破層數（`totalFloors`）亦僅累加實際擊破層數而不灌水跳過樓層，同步於 `tests/unit/state.test.mjs` 與 `tests/unit/endless-regressions.test.mjs` 補齊回歸測試。

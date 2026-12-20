@@ -7,6 +7,7 @@ export const DEFAULT_POLICY = {
   qType: 'en2zh',        // en2zh | zh2en | listen | listen2en | cloze | mix
   timeLimit: 10,         // seconds, 0 = unlimited
   soloTimeLimit: 0,      // seconds for solo challenge mode, 0 = unlimited (default)
+  endlessStartFloor: 1,  // 1 | 6 | 11 | 16 | 21 (jump-start floor for Endless Tower)
   maxHp: 2000,
   wrongReview: true,
   starWeight: 2,
@@ -919,6 +920,23 @@ const POLICY_ENUMS = {
   bgmTrack: new Set(['auto', 'random', '1A', '1B', '1C', '2A', '2B', '2C'])
 };
 const ALLOWED_TIME_LIMITS = new Set([0, 5, 8, 10, 15]);
+export const ENDLESS_START_FLOORS = Object.freeze([1, 6, 11, 16, 21]);
+const ALLOWED_ENDLESS_START_FLOORS = new Set(ENDLESS_START_FLOORS);
+
+export function sanitizeEndlessStartFloor(val) {
+  const n = Number(val);
+  return ALLOWED_ENDLESS_START_FLOORS.has(n) ? n : 1;
+}
+
+export function computeEndlessRunTally(solo) {
+  const startFloor = Math.max(1, Math.floor(Number(solo?.startFloor) || 1));
+  const clearedFloors = Math.max(0, Math.floor(Number(solo?.clearedFloors) || 0));
+  const runClearedCount = solo?.runClearedCount !== undefined && solo?.runClearedCount !== null
+    ? Math.max(0, Math.floor(Number(solo.runClearedCount) || 0))
+    : (clearedFloors >= startFloor ? (clearedFloors - startFloor + 1) : 0);
+  return { startFloor, clearedFloors, runClearedCount };
+}
+
 const POLICY_BOOLEANS = [
   'wrongReview', 'autoTts', 'shieldEnabled', 'pinEnabled',
   'rosterEnabled', 'splitWb', 'bgmOn', 'soundOn', 'daylight', 'turnSpeedup'
@@ -971,6 +989,9 @@ export function sanitizePolicy(rawPolicy) {
   if (src.soloTimeLimit !== undefined && src.soloTimeLimit !== null && src.soloTimeLimit !== '') {
     const stl = Number(src.soloTimeLimit);
     if (ALLOWED_TIME_LIMITS.has(stl)) out.soloTimeLimit = stl;
+  }
+  if (src.endlessStartFloor !== undefined && src.endlessStartFloor !== null && src.endlessStartFloor !== '') {
+    out.endlessStartFloor = sanitizeEndlessStartFloor(src.endlessStartFloor);
   }
 
   const pickNum = (key, lo, hi, round = false) => {
