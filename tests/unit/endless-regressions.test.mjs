@@ -64,6 +64,7 @@ import { MAX_VFX_EFFECTS, vfxEffects, vfxFloats, spawnAttackVfx, spawnClonePopVf
 import { DEFAULT_WORDBANKS } from '../../js/wordbanks.js';
 import {
   startBattle,
+  battleTick,
   createPlayerState,
   clearAllBattleTimers,
   resetAttackAnims,
@@ -337,6 +338,8 @@ function withBattleHarness(opts, fn) {
   reg('endless-blessing-title');
   reg('endless-blessing-choices');
   reg('tap-rush-overlay', 'div', ['hidden']);
+  reg('enemy-atb-wrap', 'div', ['hidden']);
+  reg('enemy-atb-fill', 'div');
   reg('tap-rush-fixed');
   reg('tap-rush-hits');
   reg('tap-rush-dmg');
@@ -2333,4 +2336,65 @@ test('Setup UI: index.html and js/ui-setup.js wire all Endless jump-start floor 
   assert.match(setupJs, /setup-endless-floor-wrap/);
   assert.match(setupJs, /syncPillGroup\('setup-endless-floor'/);
   assert.match(setupJs, /sanitizeEndlessStartFloor/);
+});
+
+test('Endless Enemy ATB: fills in battleTick, pauses during memory card/superFreeze, strikes P1 at 100%, and resets on cleanup', () => {
+  withBattleHarness({}, ({ el, advance }) => {
+    ctx.state.policy.endlessStartFloor = 1;
+    startBattle('endless');
+    const b = ctx.battle;
+    const p1 = b.players[1];
+    assert.ok(b.solo.atb?.enabled, 'Endless battle must initialize solo.atb');
+    assert.equal(el('enemy-atb-wrap').classList.contains('hidden'), false, '#enemy-atb-wrap must be visible in Endless');
+
+    // Activate battle and ensure P1 has an unanswered question
+    b.active = true;
+    p1.lockUntil = 0;
+    p1.currentQ = { answered: false, word: { en: 'apple', zh: '蘋果' }, choices: [] };
+
+    // Paused during memory card (awaitingContinue)
+    b.solo.awaitingContinue = true;
+    b.lastTick = performance.now() - 100;
+    battleTick();
+    assert.equal(b.solo.atb.progress, 0, 'ATB must not advance while awaitingContinue (memory card)');
+    b.solo.awaitingContinue = false;
+
+    // Paused during superFreeze
+    b.superFreeze = true;
+    b.lastTick = performance.now() - 100;
+    battleTick();
+    assert.equal(b.solo.atb.progress, 0, 'ATB must not advance during superFreeze');
+    b.superFreeze = false;
+
+    // Advances cleanly when active and triggers strike at 100%
+    const hpBefore = p1.hp;
+    b.solo.atb.progress = 0.99;
+    b.lastTick = performance.now() - 100;
+    battleTick();
+    advance(600); // flush impactDelay timer
+    assert.equal(b.solo.atb.strikes, 1, 'ATB must record 1 strike on reaching 100%');
+    assert.ok(p1.hp < hpBefore, `ATB strike must damage P1 (before=${hpBefore}, after=${p1.hp})`);
+
+    // Race-condition regression: pending atb-strike must NOT land if superFreeze or awaitingContinue begins before impact
+    const hpBeforeRace = p1.hp;
+    b.solo.atb.progress = 0.99;
+    b.lastTick = performance.now() - 100;
+    battleTick();
+    b.superFreeze = true;
+    advance(600);
+    assert.equal(p1.hp, hpBeforeRace, 'Pending atb-strike must abort if superFreeze begins before impact');
+    b.superFreeze = false;
+
+    b.solo.atb.progress = 0.99;
+    b.lastTick = performance.now() - 100;
+    battleTick();
+    b.solo.awaitingContinue = true;
+    advance(600);
+    assert.equal(p1.hp, hpBeforeRace, 'Pending atb-strike must abort if awaitingContinue (memory card) begins before impact');
+    b.solo.awaitingContinue = false;
+
+    // Cleanup hides #enemy-atb-wrap
+    cleanupBattleResources();
+    assert.equal(el('enemy-atb-wrap').classList.contains('hidden'), true, 'cleanupBattleResources must hide #enemy-atb-wrap');
+  });
 });

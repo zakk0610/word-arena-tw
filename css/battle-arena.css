@@ -1011,3 +1011,62 @@ body.daylight .combo-badge.tier-6 { color: #b91c1c; text-shadow: 0 0 8px rgba(25
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 1; transform: scale(1.03, 0.97); }
 }
+
+/* ================= ENDLESS ENEMY ATB ATTACK GAUGE ================= */
+.enemy-atb-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 4px;
+  min-width: 0;
+  contain: layout style;
+}
+
+.enemy-atb-wrap.hidden {
+  display: none;
+}
+
+.enemy-atb-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #fde68a;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.enemy-atb-track {
+  flex: 1;
+  min-width: 0;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+}
+
+.enemy-atb-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, #f59e0b 0%, #f97316 55%, #ef4444 100%);
+  will-change: transform;
+}
+
+.enemy-atb-wrap.danger .enemy-atb-label {
+  color: #fecdd3;
+}
+
+.enemy-atb-wrap.danger .enemy-atb-fill {
+  background: linear-gradient(90deg, #ef4444 0%, #f43f5e 65%, #fde047 100%);
+  animation: atbDangerPulse 0.45s ease-in-out infinite;
+}
+
+@keyframes atbDangerPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}

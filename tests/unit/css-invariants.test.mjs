@@ -741,3 +741,20 @@ test('P1 player-aura CSS stays zero-filter/zero-box-shadow and combined Tier 3 +
   }
 });
 
+test('Endless Enemy ATB gauge CSS uses zero-reflow transform scaleX and GPU-only opacity pulse', () => {
+  const arena = stripComments(readCss('battle-arena.css'));
+  const wrapRule = arena.match(/\.enemy-atb-wrap\s*\{([^}]+)\}/);
+  assert.ok(wrapRule, 'battle-arena.css must define .enemy-atb-wrap');
+  assert.match(wrapRule[1], /width\s*:\s*100%/, '.enemy-atb-wrap must set width: 100% inside align-items: flex-end .hud-side.p2');
+  assert.match(wrapRule[1], /contain\s*:\s*layout\s+style/, '.enemy-atb-wrap must isolate layout & style');
+
+  const fillRule = arena.match(/\.enemy-atb-fill\s*\{([^}]+)\}/);
+  assert.ok(fillRule, 'battle-arena.css must define .enemy-atb-fill');
+  assert.match(fillRule[1], /transform-origin\s*:\s*left/, '.enemy-atb-fill must anchor transform-origin on left');
+  assert.match(fillRule[1], /transform\s*:\s*scaleX\(/, '.enemy-atb-fill must use scaleX() instead of width mutations');
+
+  const kf = arena.match(/@keyframes\s+atbDangerPulse\s*\{([\s\S]*?)\n\}/);
+  assert.ok(kf, 'battle-arena.css must define @keyframes atbDangerPulse');
+  assert.equal(/\b(?:box-shadow|filter|width|height)\s*:/i.test(kf[1]), false, '@keyframes atbDangerPulse must only animate opacity/transform');
+});
+

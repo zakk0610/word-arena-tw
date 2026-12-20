@@ -937,6 +937,61 @@ export function computeEndlessRunTally(solo) {
   return { startFloor, clearedFloors, runClearedCount };
 }
 
+export const ENDLESS_ATB_BASE_MS = 6800;
+export const ENDLESS_ATB_FLOOR_STEP_MS = 180;
+export const ENDLESS_ATB_BOSS_BONUS_MS = 500;
+export const ENDLESS_ATB_MIN_MS = 3500;
+export const ENDLESS_ATB_DMG_RATIO = 0.75;
+
+export function calcEndlessAtbIntervalMs(floor = 1, isBoss = false) {
+  const f = Math.max(1, Math.floor(Number(floor) || 1));
+  const raw = ENDLESS_ATB_BASE_MS - (f - 1) * ENDLESS_ATB_FLOOR_STEP_MS - (isBoss ? ENDLESS_ATB_BOSS_BONUS_MS : 0);
+  return Math.max(ENDLESS_ATB_MIN_MS, Math.round(raw));
+}
+
+export function calcEndlessAtbDamage(floorCfg, isBossCharged = false) {
+  const base = Math.max(60, Math.round(Number(floorCfg?.counterDmg) || 150));
+  const scaled = Math.max(40, Math.round(base * ENDLESS_ATB_DMG_RATIO));
+  return isBossCharged ? Math.round(scaled * 1.35) : scaled;
+}
+
+export function initEndlessAtbState(floorCfg) {
+  const intervalMs = calcEndlessAtbIntervalMs(floorCfg?.floor || 1, !!floorCfg?.boss);
+  return {
+    enabled: true,
+    progress: 0,
+    intervalMs,
+    strikes: 0
+  };
+}
+
+export function stepEndlessAtb(atb, dtSec) {
+  if (!atb || !atb.enabled) return { triggered: false, progress: 0 };
+  const dtMs = Math.max(0, Number(dtSec) || 0) * 1000;
+  const interval = Math.max(1000, Number(atb.intervalMs) || ENDLESS_ATB_BASE_MS);
+  const next = Math.max(0, (Number(atb.progress) || 0) + dtMs / interval);
+  if (next >= 1) {
+    atb.progress = 0;
+    atb.strikes = (atb.strikes || 0) + 1;
+    return { triggered: true, progress: 0 };
+  }
+  atb.progress = next;
+  return { triggered: false, progress: next };
+}
+
+export function applyEndlessAtbPushback(atb, kind = 'normal') {
+  if (!atb || !atb.enabled) return { prev: 0, next: 0, suppressed: false };
+  const prev = Math.max(0, Math.min(1, Number(atb.progress) || 0));
+  let drop = 0.35;
+  if (kind === 'super') drop = 1;
+  else if (kind === 'fast') drop = 0.65;
+  else if (kind === 'heal') drop = 0.50;
+  else if (kind === 'reset') drop = 1;
+  const next = Math.max(0, +(prev - drop).toFixed(4));
+  atb.progress = next;
+  return { prev, next, suppressed: (kind === 'fast' || kind === 'super') && prev >= 0.70 };
+}
+
 const POLICY_BOOLEANS = [
   'wrongReview', 'autoTts', 'shieldEnabled', 'pinEnabled',
   'rosterEnabled', 'splitWb', 'bgmOn', 'soundOn', 'daylight', 'turnSpeedup'

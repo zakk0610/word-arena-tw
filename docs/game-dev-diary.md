@@ -224,3 +224,8 @@
 
 - **直達高難層起手（1 / 6 / 11 / 16 / 21 層）**：回應高熟練度學生覺得前幾層暖身過於簡單、幾乎全對的實戰回饋，於 `js/state.js` 新增 `ENDLESS_START_FLOORS`、`endlessStartFloor` 規則欄位與 `sanitizeEndlessStartFloor()`／`computeEndlessRunTally()`，並在 `index.html` 與 `js/ui-setup.js` 的「♾️ 無限闖關」設定區新增「起始樓層」快選列（第 1／6／11／16／21 層），可免磨前期直接體驗異變、9 種怪物特性、影分身與高階魔王輪替。
 - **高層開場特性初始化與公平計分**：修正 `js/battle.js` 於高層起手時同步初始化 `blood_pact` 扣血係數、`mirrorShieldHp`、`bossCharged`、`stageIdx` 與對應 `superTier`；並於 `js/battle-hud.js` 以 `runClearedCount` 記錄本局實際通關層數，確保跳層起手在未突破起始層時不會誤計最高紀錄，累計突破層數（`totalFloors`）亦僅累加實際擊破層數而不灌水跳過樓層，同步於 `tests/unit/state.test.mjs` 與 `tests/unit/endless-regressions.test.mjs` 補齊回歸測試。
+
+### 無盡爬塔新增敵方主動出招條（ATB 即時壓迫與神速擊退）
+
+- **敵方主動攻擊計量條（ATB）**：解決高答對率學生於預設不限時模式下完全不挨打、缺乏緊迫感的問題。於 `js/state.js` 新增 `calcEndlessAtbIntervalMs()`（第 1 層 6.8 秒起隨樓層與魔王加速，最低 3.5 秒）、`calcEndlessAtbDamage()`、`initEndlessAtbState()`、`stepEndlessAtb()` 與 `applyEndlessAtbPushback()`；蓄滿即觸發 `triggerEndlessAtbStrike()` 主動突襲，並於記憶卡、絕招特寫、連點追擊、暫停與題目切換期間自動凍結。
+- **快答壓制與零重排 HUD**：於 `index.html`、`css/battle-arena.css` 與 `js/battle-hud.js` 在敵方血條下方新增純 GPU `transform: scaleX()` 的 `#enemy-atb-wrap`（零 `filter`、零 `box-shadow` 動畫）；玩家普通答對擊退 35%、神速／暴擊答對擊退 65%（高危區顯示「⚡ 壓制！」）、補血必殺擊退 50%、攻擊必殺歸零，答錯反擊後亦重置避免雙連擊，並補齊 `tests/unit/state.test.mjs` 與 `tests/unit/endless-regressions.test.mjs` 回歸測試。

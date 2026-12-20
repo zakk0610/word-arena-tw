@@ -1,7 +1,7 @@
 /* ================= BATTLE ENGINE MODULE (LIFECYCLE & FACADE) ================= */
 import { HEROES, getHero, resolveSoloEnemyHeroId, renderBattleHeroSvg, preloadHeroSprites, hydrateBattleSprites } from './heroes.js';
 import { STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
-import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, CLONE_GHOST_IDS, CLONE_GHOST_SVG_IDS, ENDLESS_TAP_RUSH_DURATION_MS, ENDLESS_TAP_RUSH_FIXED_DMG, generateEndlessFloor, applyEndlessFloorStats, rollBossHiddenDragon, rollBossMirrorShield, getEndlessSuperTier, initBossPhaseState, initCloneState, calcBloodPactX, calcBloodPactCost, sanitizeEndlessStartFloor, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
+import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, CLONE_GHOST_IDS, CLONE_GHOST_SVG_IDS, ENDLESS_TAP_RUSH_DURATION_MS, ENDLESS_TAP_RUSH_FIXED_DMG, generateEndlessFloor, applyEndlessFloorStats, rollBossHiddenDragon, rollBossMirrorShield, getEndlessSuperTier, initBossPhaseState, initCloneState, initEndlessAtbState, calcBloodPactX, calcBloodPactCost, sanitizeEndlessStartFloor, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
 import { unlockAudio, SFX, BGM, cancelSpeech } from './audio.js';
 import { clearVfx, resizeVfxCanvas, startVfxLoop, vfxEffects, vfxParticles } from './vfx.js';
 import { $, escapeHtml, shuffle, showToast, showView } from './ui.js';
@@ -297,6 +297,7 @@ function createBattleState(setup, wb1, wb2, soloOpts = null) {
       hintsLeft: 2,
       bossHits: 0,
       bossCharged: !!(bossPhase.enabled && bossPhase.activePhase === 'berserk_charge'),
+      atb: initEndlessAtbState(floor1),
       awaitingContinue: false,
       stageAdvancing: false,
       seenWords: new Set()
@@ -380,6 +381,7 @@ function resetBattleOverlays() {
   $('btn-endless-finish')?.classList.add('hidden');
   $('endless-blessing-overlay')?.classList.add('hidden');
   $('tap-rush-overlay')?.classList.add('hidden');
+  $('enemy-atb-wrap')?.classList.add('hidden');
   $('modal-result').classList.add('hidden');
   $('ko-banner').classList.add('hidden');
   $('combo-callout-p1').classList.remove('show');

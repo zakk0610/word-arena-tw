@@ -25,7 +25,9 @@ import {
   multiplyCloneOnDecoyHit,
   reshuffleCloneSlots,
   getTurnOverdriveDmgMult,
-  isListenQType
+  isListenQType,
+  calcEndlessAtbDamage,
+  applyEndlessAtbPushback
 } from './state.js';
 import { unlockAudio, SFX, speakWord, speakZh } from './audio.js';
 import {
@@ -577,6 +579,13 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl, onImpactDo
       solo.mirrorJustBroke = false;
       if (rolledMirror) solo.mirrorShieldHp = 1;
     }
+    if (side === 1 && solo?.isEndless && !solo.isDrill && solo.atb?.enabled && opp.hp > 0 && !ctx.battle.ended && !solo.stageAdvancing) {
+      const pushKind = (speedCrit || q.isGolden || bossBroken || cloneHitReal) ? 'fast' : 'normal';
+      const pb = applyEndlessAtbPushback(solo.atb, pushKind);
+      if (pb.suppressed) {
+        spawnFloatText(opp.side, '⚡ 壓制！', '#38bdf8', -42);
+      }
+    }
     maybeRotateBossPhase();
     updateAllHud();
     if (onImpactDone) onImpactDone();
@@ -757,6 +766,10 @@ export function onWrongOrTimeout(pl, opp, word, q = null) {
       solo.bossCharged = false;
       solo.bossHits = 0;
       solo.voltHits = 0;
+    }
+    if (solo.isEndless && !solo.isDrill && solo.atb?.enabled) {
+      applyEndlessAtbPushback(solo.atb, 'reset');
+      cancelPendingAtbStrike(battle);
     }
     const baseCounter = solo.isDrill
       ? 140
@@ -994,6 +1007,10 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
     solo.siphonTick = 0;
     if (solo.specialtyId === 'energy_siphon' && (solo.siphonCharge || 0) > 0) {
       solo.siphonCharge = Math.max(0, solo.siphonCharge - 1);
+    }
+    if (solo.isEndless && solo.atb?.enabled) {
+      applyEndlessAtbPushback(solo.atb, mode === 'heal' ? 'heal' : 'super');
+      cancelPendingAtbStrike(battle);
     }
   }
   const copy = STYLE_COPY[battle.artStyle === 'style2' ? 'style2' : 'style1'] || STYLE_COPY.style1;
@@ -1876,6 +1893,56 @@ export function triggerAttackAnimation(attackerSide, dmg, isSuper, combo = 1, is
 
   spawnAttackVfx(attackerSide, hero.color, hero.accent, isSuper, hero.vfx, c, superTier, ultEvoTier);
   return spec.impactMs || 0;
+}
+
+function cancelPendingAtbStrike(battle) {
+  if (!battle?.timers) return;
+  for (const entry of [...battle.timers]) {
+    if (entry.key === 'atb-strike') cancelTimerEntry(battle, entry);
+  }
+}
+
+export function triggerEndlessAtbStrike() {
+  const battle = ctx.battle;
+  if (!battle || !battle.active || battle.paused || battle.ended || battle.superFreeze || battle.tapRush?.active) {
+    return false;
+  }
+  const solo = battle.solo;
+  if (!solo || !solo.isEndless || solo.isDrill || solo.stageAdvancing || solo.awaitingBlessing || solo.awaitingContinue) {
+    return false;
+  }
+  const pl = battle.players?.[1];
+  const opp = battle.players?.[2];
+  if (!pl || !opp || pl.hp <= 0 || opp.hp <= 0) return false;
+
+  const stageCfg = solo.currentFloorCfg;
+  const wasCharged = !!solo.bossCharged;
+  if (wasCharged) {
+    solo.bossCharged = false;
+    solo.bossHits = 0;
+    solo.voltHits = 0;
+  }
+  const dmg = calcEndlessAtbDamage(stageCfg, wasCharged);
+  const tag = wasCharged ? '🔥 蓄力突襲' : '⚔️ 敵方突襲';
+  const impactDelay = triggerAttackAnimation(2, dmg, false, 1, wasCharged);
+  const runAtbHit = () => {
+    if (
+      !ctx.battle || ctx.battle.matchId !== battle.matchId || ctx.battle.ended
+      || ctx.battle.superFreeze || ctx.battle.tapRush?.active
+      || ctx.battle.solo?.stageAdvancing || ctx.battle.solo?.awaitingContinue || ctx.battle.solo?.awaitingBlessing
+      || (ctx.battle.players?.[2]?.hp ?? 0) <= 0
+    ) {
+      return;
+    }
+    applyDamage(pl, dmg, false, 1, tag);
+    updateAllHud();
+  };
+  if (impactDelay > 0) {
+    scheduleBattleTimer(runAtbHit, impactDelay, { key: 'atb-strike' });
+  } else {
+    runAtbHit();
+  }
+  return true;
 }
 
 /* ================= HUD & GAME LOOP ================= */

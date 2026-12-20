@@ -41,14 +41,16 @@ import {
   getTurnOverdriveDmgMult,
   getEffectiveTimeLimit,
   isAudioQuestion,
-  computeEndlessRunTally
+  computeEndlessRunTally,
+  initEndlessAtbState,
+  stepEndlessAtb
 } from './state.js';
 import { SFX, BGM } from './audio.js';
 import { getFighterAnchor, vfxParticles, spawnSuperTierUpVfx, spawnFloatText, startVfxLoop, isVfxRunning, updateCloneSlotAnchors } from './vfx.js';
 import { $, escapeHtml, shuffle, showToast } from './ui.js';
 import { scheduleBattleTimer, cancelTimerEntry, resetAttackAnims, clearGameplayTimers, restartAnimClass, flushPendingSaveState } from './battle-timers.js';
 import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt, syncPlayerTimerDom, revealClozeBlank, clearMistVeil } from './battle-questions.js';
-import { getComboMeta, getSuperReq, handleAnswer, triggerSuperMove, onWrongOrTimeout, clearTapRushState } from './battle-combat.js';
+import { getComboMeta, getSuperReq, handleAnswer, triggerSuperMove, onWrongOrTimeout, clearTapRushState, triggerEndlessAtbStrike } from './battle-combat.js';
 
 const CLONE_SLOT_CLASSES = [
   'clone-slot-0',
@@ -394,8 +396,33 @@ export function updateAllHud() {
     }
   });
   syncSuperDocks();
+  syncEnemyAtbDom(battle);
   const anyAwakened = !battle.ended && (battle.players[1].awakened || battle.players[2].awakened);
   $('arena-stage')?.classList.toggle('shonen-awakened', anyAwakened);
+}
+
+export function syncEnemyAtbDom(battle) {
+  if (!battle) return;
+  const wrap = battle._atbWrapEl || (battle._atbWrapEl = $('enemy-atb-wrap'));
+  const fill = battle._atbFillEl || (battle._atbFillEl = $('enemy-atb-fill'));
+  if (!wrap) return;
+  const solo = battle.solo;
+  const show = !!(solo?.isEndless && !solo.isDrill && solo.atb?.enabled && !battle.ended);
+  wrap.classList.toggle('hidden', !show);
+  if (!show) {
+    wrap.classList.remove('danger');
+    battle._lastAtbDanger = false;
+    return;
+  }
+  const ratio = Math.max(0, Math.min(1, Number(solo.atb.progress) || 0));
+  if (fill) {
+    fill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+  }
+  const isDanger = ratio >= 0.72;
+  if (battle._lastAtbDanger !== isDanger) {
+    battle._lastAtbDanger = isDanger;
+    wrap.classList.toggle('danger', isDanger);
+  }
 }
 
 export function updateTurnVisual() {
@@ -572,6 +599,24 @@ export function battleTick() {
         }
       }
     }
+
+    if (
+      !battle.ended
+      && !battle.tapRush?.active
+      && battle.solo?.isEndless
+      && !battle.solo.isDrill
+      && !battle.solo.awaitingContinue
+      && battle.solo.atb?.enabled
+    ) {
+      const p1 = battle.players?.[1];
+      if (p1 && !p1.currentQ?.answered && now >= (p1.lockUntil || 0)) {
+        const atbRes = stepEndlessAtb(battle.solo.atb, dt);
+        syncEnemyAtbDom(battle);
+        if (atbRes.triggered) {
+          triggerEndlessAtbStrike();
+        }
+      }
+    }
   }
 
   if (!battle.ended && ctx.battle && ctx.battle.matchId === battle.matchId) {
@@ -745,6 +790,7 @@ function hideBattleOverlays(battle) {
   clearMistVeil(battle, false);
   syncCloneDom(battle);
   $('btn-clone-toggle')?.classList.add('hidden');
+  $('enemy-atb-wrap')?.classList.add('hidden');
   clearTapRushState(battle);
   battle.superFreeze = false;
   battle.superFreezeAt = 0;
@@ -886,6 +932,7 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   solo.voltHits = 0;
   solo.bossHits = 0;
   solo.bossCharged = !!(solo.bossPhase.enabled && solo.bossPhase.activePhase === 'berserk_charge');
+  solo.atb = initEndlessAtbState(nextFloorCfg);
   solo.hintsLeft = solo.blessings?.maxHints || 2;
 
   // Enforce zero super carryover on floor entry
@@ -1121,12 +1168,15 @@ export function advanceSoloStage() {
         entry.key === 'super-hit-1' ||
         entry.key === 'heal-vfx-1' ||
         entry.key === 'boss-charge-float' ||
-        entry.key === 'mist-veil'
+        entry.key === 'mist-veil' ||
+        entry.key === 'atb-strike'
       ) {
         cancelTimerEntry(battle, entry);
       }
     }
   }
+  if (solo.atb) solo.atb.progress = 0;
+  syncEnemyAtbDom(battle);
   clearMistVeil(battle, false);
   syncCloneDom(battle);
   $('btn-clone-toggle')?.classList.add('hidden');

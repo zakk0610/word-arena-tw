@@ -20,7 +20,12 @@ import {
   getEffectiveTimeLimit,
   ENDLESS_START_FLOORS,
   sanitizeEndlessStartFloor,
-  computeEndlessRunTally
+  computeEndlessRunTally,
+  calcEndlessAtbIntervalMs,
+  calcEndlessAtbDamage,
+  initEndlessAtbState,
+  stepEndlessAtb,
+  applyEndlessAtbPushback
 } from '../../js/state.js';
 import { pickSmartDistractors } from '../../js/distractors.js';
 
@@ -437,5 +442,41 @@ test('computeEndlessRunTally: jump-start runs never inflate runClearedCount with
     computeEndlessRunTally({ startFloor: 1, floor: 6, clearedFloors: 5, runClearedCount: 5 }),
     { startFloor: 1, clearedFloors: 5, runClearedCount: 5 }
   );
+});
+
+test('Endless ATB helpers: interval scaling, boss speed bonus, step trigger, and pushback', () => {
+  assert.equal(calcEndlessAtbIntervalMs(1, false), 6800);
+  assert.ok(calcEndlessAtbIntervalMs(10, true) < calcEndlessAtbIntervalMs(10, false), 'Boss ATB must charge faster');
+  assert.equal(calcEndlessAtbIntervalMs(30, true), 3500, 'ATB interval must clamp at 3500ms floor');
+
+  assert.equal(calcEndlessAtbDamage({ counterDmg: 200 }, false), 150);
+  assert.equal(calcEndlessAtbDamage({ counterDmg: 200 }, true), 203);
+
+  const atb = initEndlessAtbState({ floor: 1, boss: false });
+  assert.equal(atb.enabled, true);
+  assert.equal(atb.progress, 0);
+  assert.equal(atb.intervalMs, 6800);
+
+  const s1 = stepEndlessAtb(atb, 3.4);
+  assert.equal(s1.triggered, false);
+  assert.ok(Math.abs(atb.progress - 0.5) < 1e-4);
+
+  const pbNorm = applyEndlessAtbPushback(atb, 'normal');
+  assert.equal(pbNorm.suppressed, false);
+  assert.ok(Math.abs(atb.progress - 0.15) < 1e-4);
+
+  atb.progress = 0.80;
+  const pbFast = applyEndlessAtbPushback(atb, 'fast');
+  assert.equal(pbFast.suppressed, true, 'Fast pushback from >=0.70 must flag suppressed');
+  assert.ok(Math.abs(atb.progress - 0.15) < 1e-4);
+
+  applyEndlessAtbPushback(atb, 'super');
+  assert.equal(atb.progress, 0);
+
+  atb.progress = 0.90;
+  const s2 = stepEndlessAtb(atb, 1.0);
+  assert.equal(s2.triggered, true);
+  assert.equal(atb.progress, 0);
+  assert.equal(atb.strikes, 1);
 });
 
