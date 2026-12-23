@@ -56,7 +56,12 @@
   2. 提醒使用者可在該對話直接輸入 `/learn` 將本輪經驗持久化為專案規則或個人 Skill（遠端對話寫入 repo 後須隨 commit 推送，其他新對話才會載入）。
 - 若該輪僅為純查詢或無新教訓的例行微調，無須硬湊提案。
 
-## 6. 專案詳細規範（`docs/skills/`）
+## 6. Token 節流與單輪收斂
+- **先釐清再切片讀檔**：需求有歧義時，先以單次 `rg -n` 定位關鍵字並立刻詢問釐清，**嚴禁在確認範圍前預讀整份大檔**；讀檔一律帶 `StartLine`／`EndLine` 只讀目標區段（50～120 行）。
+- **單一腳本一次驗完演算法與效能餘裕**：涉及評分權重、隨機抽樣或效能預算（如 `< 0.6ms`）時，先在單次腳本內同時驗完「正確性＋多輪防鎖死＋**≤ 70% 預算餘裕**（預留平行測試 CPU 抖動）」再寫入正式檔案，禁止多輪零碎改檔試跑。
+- **指令與測試精簡輸出**：日常驗證優先合併指令並使用 `npm run test:unit:dot`；未推送 commit 補檔時用 `git reset --soft HEAD~1` 重新提交，避免局部 `--amend` 導致 `commit-msg` hook 漏計已提交的測試／文件。
+
+## 7. 專案詳細規範（`docs/skills/`）
 - 開發流程與效能不變量：[word-arena-dev-workflow](./docs/skills/word-arena-dev-workflow/SKILL.md)
 - UI 文案規範：[word-arena-copy-guidelines](./docs/skills/word-arena-copy-guidelines/SKILL.md)
 - 音效與 BGM 規範：[word-arena-audio-design](./docs/skills/word-arena-audio-design/SKILL.md)

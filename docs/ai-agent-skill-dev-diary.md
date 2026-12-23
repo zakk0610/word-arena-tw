@@ -155,3 +155,8 @@ After pushing, verify CI reaches `success` (`gh run watch <id> --exit-status`).
 ### 影分身對等與防破綻不變量沉澱（`/learn`）
 
 - **沉澱規則**：將實戰中「各體獨立特效與實心／半透輪替」、「敵方同步出招與隨機彈道起點」及「`CLONE_GHOST_IDS` 跨場清理／`flushRafs()` 測試時序」整理為「影分身對等與防破綻不變量（Shadow-Clone Parity）」，寫入 [word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md) §3 並同步更新 [Skills 索引](./skills/README.md)，避免日後修改對戰／VFX 模組時重新引入本尊限定辨識破綻。
+
+### 切片讀檔、單次腳本收斂、效能餘裕與測試防抖規範沉澱（`/learn`）
+
+- **根因盤點**：在開發英文聽音相近音混淆引擎時，因未於釐清「英文聽音 vs 注音」前先控制讀檔粒度，開頭一次載入多份 600～960 行大檔，並將演算法微調拆成多輪試跑，造成累積 Context 重複計費；此外在平行測試與 CI 實戰中抓到三項工程邊界：① 單檔微基準測試 `0.47ms` 在 `node --test` 多檔平行競爭 CPU 時可抖動至 `0.62ms > 0.6ms`；② `handleAnswer()` 內未固定 `Math.random()` 的 10% 隨機暴擊會造成傷害倍率測試約 9% 偶發失敗；③ 對尚未推送的 commit 直接局部 `git commit --amend` 會因 `commit-msg` hook 僅看 `git diff --cached` 而漏計已在 `HEAD` 內的測試與日記。
+- **落地修正**：於 [AGENTS.md](../AGENTS.md) 新增常駐 `## 6. Token 節流與單輪收斂`，並於 [word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)（同步全域 Skill 與 [docs/skills/README.md](./skills/README.md)）補齊「先 `rg -n` 釐清再 `StartLine`/`EndLine` 切片讀檔」、「單次腳本一次驗完正確性＋多輪多樣性＋`≤ 70%` 效能上限餘裕」、「傷害／機率單元測試強制固定 `Math.random`」及「未推送 commit 補檔改用 `git reset --soft HEAD~1`」四項守則。

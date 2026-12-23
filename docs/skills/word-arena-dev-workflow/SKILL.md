@@ -15,6 +15,7 @@ description: Word Arena TW solo-dev Git workflow, push-approval gate, mandatory 
   ```
   只要 `git rebase origin/main` 拉入任何遠端新 commit，**不可沿用 rebase 前的測試結果直接 push**；若新進 commit 或自身改動涉及 UI／對戰流程，亦須重跑 E2E。
 - **本機 `commit-msg` 與 `pre-push` 防呆**：執行 `npm run hooks:install`（或 `npm ci`）啟用 `.githooks/commit-msg`（執行 `scripts/presubmit-gate.mjs --commit-msg`）與 `.githooks/pre-push`（執行 `scripts/presubmit-gate.mjs --ci`、`--check-docs`、`npm run test:unit:dot` 與 `npm run lint`）。
+  - **未推送 commit 補檔技巧**：`.githooks/commit-msg` 係檢查 `git diff --cached`（相對 `HEAD`）；若需將補丁併入上一筆尚未推送的 commit，先執行 `git reset --soft HEAD~1` 讓程式碼、測試與連動文件同時回到暫存區再 `git commit`，勿直接對單一檔案 `git commit --amend` 以免誤觸 Gate 3／Gate 5。
 - **連動文件主動同步（不要反問使用者）**：凡本次修改影響到相關文件（`docs/word_arena_teaching_proposal.md`、`README.md`、`artbook*.html`、`assets/cyber/GALLERY.md`、`docs/skills/README.md`、開發日記、`AGENTS.md` 等），**直接一併更新，不要反問使用者「要不要順便更新」**；`feat:` 嚴禁以 `Docs-Checked:` 跳過 `dev-diary`，且 Gate 3B 禁止同一文件領域連續兩筆 commit 跳過未更新（其餘單次純內部修正須填至少 6 字具體理由）。
 - **CL 越小越獨立越好**：一次只做一個主題或拆分一個大函式，不把無關修改混在同一個 commit。
 - **不進垃圾檔**：絕不提交 `node_modules/`、`dist/`、`test-results/` 或暫存測試檔。
@@ -32,6 +33,8 @@ description: Word Arena TW solo-dev Git workflow, push-approval gate, mandatory 
    - 凡修改執行期領域（`state`、`distractors`、`wordbanks`、`battle`、`css`、`ui-app`、`presubmit`）或修復任何 Bug，皆須於同 commit 補齊對應且具實質斷言的 `tests/unit/*.test.mjs`；`Tests-Checked: <scope> (<至少6字具體理由>)` 僅限純視覺／註解微調等無行為變更之例外，Bug 修復嚴禁跳過。
 2. **Lint（抓 ES Module 缺漏 import/export）**：`npm run lint`（須為 0 errors）
 3. **單元測試**：`npm run test:unit:dot`（或完整 TAP 輸出 `npm run test:unit`，含題庫／數學／時鐘、干擾項／拼字填空、`state.js` 遷移／`sanitizePolicy`、對戰行為回歸、CSS 不變量、零依賴純 JS WebP 像素對稱／Stand→DMG 接地連續性與對戰設定頁朝向測試 `sprites-facing.test.mjs` / `setup-facing.test.mjs`，以及 `presubmit-gate` 測試）
+   - **傷害／機率測試必固定 `Math.random`**：凡測試 `handleAnswer()` 或戰鬥傷害倍率／扣血門檻，必須在測試區段固定 `Math.random`（並於 `finally` 還原），避免 10% 隨機暴擊／閃避造成 CI 偶發紅燈。
+   - **效能門檻預留平行負載餘裕**：`node --test` 會多檔平行競爭 CPU，任何微基準測試（如 `< 0.6ms`/題）單獨試跑時須壓在上限的 **≤ 70%**（如 `≤ 0.42ms`），避免 `pre-push` 或 CI 平行執行時超標。
 4. **E2E 煙霧測試**：`CHROME_PATH=/usr/bin/google-chrome npm run test:e2e`（雲端 VM 下載 Chromium 會被擋，務必帶 `CHROME_PATH` 用系統 Chrome；CI 上由 `.github/workflows/ci.yml` 自動裝 Playwright Chromium）
 5. **單檔離線打包驗證**：只要改到 `index.html` 的 CSS `<link>` 或 `js/*.js` 的 `import`/`export`，必跑：
    ```bash
@@ -54,3 +57,7 @@ description: Word Arena TW solo-dev Git workflow, push-approval gate, mandatory 
   - 透過 `slotFx` 洗牌指派互不重複的純 GPU `clone-fx-0..4`（含實心與半透輪替，維持零 CSS `filter`/`box-shadow`）與 Canvas 地面特效，且本尊與分身立繪須傳入一致的 `visualMutId`。
   - 敵方出招時 `triggerAttackAnimation(2)` 須讓本尊與所有可見分身**同步執行動畫與 `dashTrail`**，`spawnAttackVfx(2)` 須自所有存活槽位**隨機抽選彈道起點**（嚴禁寫死 `realSlot`）。
   - `cleanupBattleResources()` 與 `resetAttackAnims()` 須同步清理本尊與所有 `CLONE_GHOST_IDS` 的 `clone-fx-*`、`dataset.cloneFx`、`ATK_ANIM_CLASSES` 與 `--dash-x`/`--dash-y`；單元測試驗證 `restartAnimClass()` 結果前須呼叫 `flushRafs()`。
+
+## 4. Token 節流紀律（減少 Context 膨脹與來回輪數）
+- **先問再讀、只讀切片**：遇到跨模組歧義（如「發音題」可能指英文聽音、注音或填空），先用一次 `rg -n` 確認候選位置即呼叫 `ask_question`，確認後僅以 `StartLine`／`EndLine` 讀取相關函式，禁止預讀整份數百行檔案。
+- **單次腳本收斂演算法微調**：調整權重、隨機抽樣或熱迴圈效能時，於單次腳本一併跑完代表性樣本、百輪多樣性壓力測試與效能計時，一次收斂後再編輯正式檔案。
