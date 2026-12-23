@@ -18,6 +18,7 @@ description: Word Arena TW solo-dev Git workflow, push-approval gate, mandatory 
 - **連動文件主動同步（不要反問使用者）**：凡本次修改影響到相關文件（`docs/word_arena_teaching_proposal.md`、`README.md`、`artbook*.html`、`assets/cyber/GALLERY.md`、`docs/skills/README.md`、開發日記、`AGENTS.md` 等），**直接一併更新，不要反問使用者「要不要順便更新」**；`feat:` 嚴禁以 `Docs-Checked:` 跳過 `dev-diary`，且 Gate 3B 禁止同一文件領域連續兩筆 commit 跳過未更新（其餘單次純內部修正須填至少 6 字具體理由）。
 - **CL 越小越獨立越好**：一次只做一個主題或拆分一個大函式，不把無關修改混在同一個 commit。
 - **不進垃圾檔**：絕不提交 `node_modules/`、`dist/`、`test-results/` 或暫存測試檔。
+- **對話收尾主動提醒 `/learn`**：凡本輪對話有使用者糾正、修補非明顯雷點或建立可重用新流程，收尾前須主動摘要 1～3 條可寫入 `AGENTS.md`／`docs/skills/` 的規則提案，並提醒使用者可輸入 `/learn` 持久化（遠端對話須推送至 repo 或存成個人 Skill，後續新對話才會生效）。
 
 ## 2. 推送前必跑驗證清單（全專案單一 QA 標準）
 > 注意：

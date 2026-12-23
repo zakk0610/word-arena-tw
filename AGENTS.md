@@ -50,7 +50,13 @@
   若 rebase 拉入新 commit 且涉及 UI／對戰邏輯，須一併重跑 E2E。
 - **推上後必確認 CI 綠燈**：執行 `gh run list --limit 3` 並將 `gh run watch <run-id> --exit-status` 導向暫存檔避免洗版（失敗時再印出尾段），確認 `ci` 與 `pages-build-deployment` 皆為 `success` 才算完成；若失敗須立即修復。
 
-## 5. 專案詳細規範（`docs/skills/`）
+## 5. 對話收尾學習沉澱（主動提醒 `/learn`）
+- 凡該輪對話曾出現**使用者糾正、踩到環境／程式雷點、修補非明顯 Bug 或建立可重用新流程**，於任務收尾前必須主動執行以下兩件事之一：
+  1. 直接列出 1～3 條可沉澱進 `AGENTS.md` 或 `docs/skills/` 的具體規則提案供使用者確認；
+  2. 提醒使用者可在該對話直接輸入 `/learn` 將本輪經驗持久化為專案規則或個人 Skill（遠端對話寫入 repo 後須隨 commit 推送，其他新對話才會載入）。
+- 若該輪僅為純查詢或無新教訓的例行微調，無須硬湊提案。
+
+## 6. 專案詳細規範（`docs/skills/`）
 - 開發流程與效能不變量：[word-arena-dev-workflow](./docs/skills/word-arena-dev-workflow/SKILL.md)
 - UI 文案規範：[word-arena-copy-guidelines](./docs/skills/word-arena-copy-guidelines/SKILL.md)
 - 音效與 BGM 規範：[word-arena-audio-design](./docs/skills/word-arena-audio-design/SKILL.md)

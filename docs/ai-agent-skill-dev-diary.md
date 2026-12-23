@@ -139,3 +139,10 @@ After pushing, verify CI reaches `success` (`gh run watch <id> --exit-status`).
   - [scripts/presubmit-gate.mjs](../scripts/presubmit-gate.mjs)：將 `professional-copy-reader` 收斂至面向使用者的公開文案與 UI 模組（移除內部開發日記與已有單元測試把關的 `js/wordbanks.js`），將 `web-perf-expert` 收斂至渲染／計時／打包熱路徑（移除 `js/state.js`），並於 `tests/unit/presubmit-gate.test.mjs` 補齊回歸鎖定。
   - [package.json](../package.json) & [.githooks/pre-push](../.githooks/pre-push)：新增 `npm run test:unit:dot`（Node 內建 `dot` reporter，正常輸出由 45 KB 降至 <1 KB、失敗仍完整印出錯誤）並切換至 `pre-push` hook。
   - [AGENTS.md](../AGENTS.md) & [word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)：確立**依工作性質分級選用 Subagent 模型**——規則核對／檢索型（`professional-copy-reader`、`research`）固定用 `flash`，而跨 CSS 權重／排版流／Canvas 緩衝區與狀態機時序診斷型（`web-perf-expert`、`game-studio-subagents`、`art-specialist`）維持 `inherit` 高階模型（實戰證明高階模型能抓出 `390×844` `flex-shrink` 真身縮窄 23%、`49/48` 特效溢位與跨幀錨點快取失效等深層 Bug）；改由「送審前主代理先自檢上限與窄螢幕座標＋Prompt 聚焦 `git diff` 單輪過關」消除多輪返工耗損，並規範 `gh run watch` 導向暫存檔避免洗版。
+
+---
+
+## 2026-12-23｜對話收尾主動提醒 `/learn` 與知識沉澱規範
+
+- **背景**：遠端對話彼此隔離且 `/learn` 僅能由使用者手動觸發，無法從單一對話批次對其他歷史討論執行 `/learn`。
+- **落地修正**：於 [AGENTS.md](../AGENTS.md)（§5）與 [word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)（§1）新增「對話收尾主動提醒 `/learn`」規則——凡本輪對話出現使用者糾正、非明顯踩坑或可重用新流程，代理程式須於收尾前主動摘要 1～3 條可寫入 `AGENTS.md`／`docs/skills/` 的提案並提醒執行 `/learn`，確保未來所有新討論都能持續沉澱經驗並透過 repo 推送同步。
