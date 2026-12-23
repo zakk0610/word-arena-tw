@@ -160,3 +160,8 @@ After pushing, verify CI reaches `success` (`gh run watch <id> --exit-status`).
 
 - **根因盤點**：在開發英文聽音相近音混淆引擎時，因未於釐清「英文聽音 vs 注音」前先控制讀檔粒度，開頭一次載入多份 600～960 行大檔，並將演算法微調拆成多輪試跑，造成累積 Context 重複計費；此外在平行測試與 CI 實戰中抓到三項工程邊界：① 單檔微基準測試 `0.47ms` 在 `node --test` 多檔平行競爭 CPU 時可抖動至 `0.62ms > 0.6ms`；② `handleAnswer()` 內未固定 `Math.random()` 的 10% 隨機暴擊會造成傷害倍率測試約 9% 偶發失敗；③ 對尚未推送的 commit 直接局部 `git commit --amend` 會因 `commit-msg` hook 僅看 `git diff --cached` 而漏計已在 `HEAD` 內的測試與日記。
 - **落地修正**：於 [AGENTS.md](../AGENTS.md) 新增常駐 `## 6. Token 節流與單輪收斂`，並於 [word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)（同步全域 Skill 與 [docs/skills/README.md](./skills/README.md)）補齊「先 `rg -n` 釐清再 `StartLine`/`EndLine` 切片讀檔」、「單次腳本一次驗完正確性＋多輪多樣性＋`≤ 70%` 效能上限餘裕」、「傷害／機率單元測試強制固定 `Math.random`」及「未推送 commit 補檔改用 `git reset --soft HEAD~1`」四項守則。
+
+### 無盡爬塔跳層起手與敵方 ATB 實戰規則沉澱（`/learn`）
+
+- **[word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)（同步更新專案檔與全域 Skill）**：將本次專員審核與實機量測抓出的三類高價值缺陷沉澱為 §3 工程不變量——① **HUD Flex-End 子項寬度不變量**（`.hud-side.p2` 為 `align-items: flex-end`，子條須明定 `width: 100%` 防 `flex: 1` 軌道坍縮為 `2px`）；② **延遲命中計時器雙重競態防護**（中斷路徑主動取消＋回呼守門防答錯雙連擊與特寫誤傷）；③ **高層起手狀態對齊與公平計分**（`createBattleState()` 對齊 `enterEndlessFloor()`，並以 `runClearedCount` 獨立計數防跳層灌水）。
+- **`tw-kids-game-ux-guardrails`（跨專案全域 Skill）**：依使用者實戰回饋（「孩子幾乎都會答對覺得太簡單」），補上「高答對率玩家的主動壓迫軸（防全對就無敵）」設計準則，規範兒童教育對戰遊戲提供跳層起手與主動時間／反應壓迫（並於記憶卡檢討期間自動凍結）。

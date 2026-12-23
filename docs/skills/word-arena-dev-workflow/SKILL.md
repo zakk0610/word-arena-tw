@@ -57,6 +57,9 @@ description: Word Arena TW solo-dev Git workflow, push-approval gate, mandatory 
   - 透過 `slotFx` 洗牌指派互不重複的純 GPU `clone-fx-0..4`（含實心與半透輪替，維持零 CSS `filter`/`box-shadow`）與 Canvas 地面特效，且本尊與分身立繪須傳入一致的 `visualMutId`。
   - 敵方出招時 `triggerAttackAnimation(2)` 須讓本尊與所有可見分身**同步執行動畫與 `dashTrail`**，`spawnAttackVfx(2)` 須自所有存活槽位**隨機抽選彈道起點**（嚴禁寫死 `realSlot`）。
   - `cleanupBattleResources()` 與 `resetAttackAnims()` 須同步清理本尊與所有 `CLONE_GHOST_IDS` 的 `clone-fx-*`、`dataset.cloneFx`、`ATK_ANIM_CLASSES` 與 `--dash-x`/`--dash-y`；單元測試驗證 `restartAnimClass()` 結果前須呼叫 `flushRafs()`。
+- **HUD Flex-End 子項寬度不變量**：`.hud-side.p1`／`.hud-side.p2` 採垂直 Flex（P2 為 `align-items: flex-end`），任何新增於血條下方的子條／狀態列皆須明定 `width: 100%`（或 `align-self: stretch`），並於送審前自檢 `390×844` 與 `1280×900` 是否與 `.hp-shell` 同寬，避免 `flex: 1; min-width: 0` 軌道坍縮為 `2px`。
+- **延遲命中計時器雙重競態防護**：凡透過 `scheduleBattleTimer(..., impactDelay, { key })` 排程的敵方攻擊／反擊／突襲，皆須實作雙重保護：(1) 於 `onWrongOrTimeout`、`triggerSuperMove`、`advanceSoloStage`、`cleanupBattleResources` 主動取消待決計時器；(2) 於命中回呼內檢查 `ended`、`superFreeze`、`tapRush?.active`、`stageAdvancing`、`awaitingContinue`、`awaitingBlessing` 與攻擊方 `hp <= 0`。
+- **高層起手狀態對齊與公平計分**：新增跳層或中段起手入口時，`createBattleState()` 須與 `enterEndlessFloor()` 完整對齊高層特性初始化（如 `blood_pact`、`mirrorShieldHp`、`bossCharged`、`superTier`、`atb`），且累計層數統計須區分「最高突破層數（`clearedFloors`）」與「本局實質通關數（`runClearedCount`）」，嚴禁將跳過樓層灌水計入累計紀錄。
 
 ## 4. Token 節流紀律（減少 Context 膨脹與來回輪數）
 - **先問再讀、只讀切片**：遇到跨模組歧義（如「發音題」可能指英文聽音、注音或填空），先用一次 `rg -n` 確認候選位置即呼叫 `ask_question`，確認後僅以 `StartLine`／`EndLine` 讀取相關函式，禁止預讀整份數百行檔案。
