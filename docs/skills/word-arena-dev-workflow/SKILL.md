@@ -24,6 +24,8 @@ description: Word Arena TW solo-dev Git workflow, push-approval gate, mandatory 
 > 注意：
 > - **零例外原則**：任何對 `js/`、`css/`、`index.html`、`tests/` 的修改——**包含只改 1 行預設名單（`DEFAULT_ROSTER`）、題庫、文案或常數**——一律禁止跳過單元測試（零依賴、約 1 秒；日常可用 `npm run test:unit:dot` 精簡輸出）。
 > - `node --check` 只能抓單檔語法錯誤，抓不到跨模組漏 import／export 導致的執行期 `ReferenceError`，因此必跑 ESLint 與測試。
+> - **雲端 VM 依賴安裝**：若環境尚無 `node_modules/`，執行 `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci` 可快速安裝 `eslint`／`playwright` 並啟用 `.githooks`（避開 Chromium 下載失敗）。
+> - **測試輔助函式慣例**：`tests/unit/css-invariants.test.mjs` 若需呼叫 `vfx.js`，須於該 `test(..., async () => ...)` 內動態 `await import('../../js/vfx.js')`；`tests/unit/endless-regressions.test.mjs` 的 `cleanupBattleResources()` 為模組頂層匯入，非 `withBattleHarness()` 回呼屬性。
 
 1. **五道 Presubmit 閘門＋文件／測試守門**：`npm run presubmit && npm run docs:guard && npm run test:guard`（靜態文本快篩、Skill 專員背書、連動文件與 **Gate 3B 累計防漏**、全專案文件一致性與**回歸單元測試**）：
    - 命中專員範圍須實際跑過對應 subagent 審核並附上 `Sign-off: <role> (PASS)`，且**依工作性質分流模型**：規則核對／檢索型（`professional-copy-reader`、`research`）一律用 `Model: "flash"`；跨模組狀態推理與實機診斷型（`web-perf-expert`、`game-studio-subagents`、`art-specialist`）維持 `Model: "inherit"`（送審前先自檢特效上限與 `390×844` 窄螢幕排版不重疊，並在 Prompt 聚焦本次 `git diff` 區段以單輪過關、避免多輪重測燒 token）。

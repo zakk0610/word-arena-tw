@@ -146,3 +146,8 @@ After pushing, verify CI reaches `success` (`gh run watch <id> --exit-status`).
 
 - **背景**：遠端對話彼此隔離且 `/learn` 僅能由使用者手動觸發，無法從單一對話批次對其他歷史討論執行 `/learn`。
 - **落地修正**：於 [AGENTS.md](../AGENTS.md)（§5）與 [word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)（§1）新增「對話收尾主動提醒 `/learn`」規則——凡本輪對話出現使用者糾正、非明顯踩坑或可重用新流程，代理程式須於收尾前主動摘要 1～3 條可寫入 `AGENTS.md`／`docs/skills/` 的提案並提醒執行 `/learn`，確保未來所有新討論都能持續沉澱經驗並透過 repo 推送同步。
+
+### 從實戰審閱與雲端 VM 踩雷沉澱 Skill 規範（`/learn`）
+
+- **文案規範補強（[word-arena-copy-guidelines](./skills/word-arena-copy-guidelines/SKILL.md)）**：針對進化絕招名與覺醒卡片文案常見失誤，新增「4–7 字純中文招式名紅線」（禁用大陸用語「代碼」、艱深物理術語「軌域／全頻／奇點」、希臘字母 `Ω` 與跨英雄重複套詞），並規定同卡 `title`/`desc` 勿自我重複、全站統一「一般攻擊」「必殺技」。
+- **開發與測試手冊補強（[word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)）**：記錄雲端 VM 缺 `node_modules/` 時改用 `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci` 快速安裝 `eslint`/`playwright` 並啟用 `.githooks`，以及 `css-invariants.test.mjs` 動態匯入 `vfx.js` 與 `endless-regressions.test.mjs` 模組頂層 `cleanupBattleResources()` 的慣例。
