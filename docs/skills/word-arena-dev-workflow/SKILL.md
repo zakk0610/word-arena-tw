@@ -50,3 +50,7 @@ description: Word Arena TW solo-dev Git workflow, push-approval gate, mandatory 
 - **雙風格 WebP 依需延後載入**：`renderShonenHeroSvg()` 與 `renderCyberHeroSvg()` 預設只輸出 `sprite-main`，僅對戰內的 `renderBattleHeroSvg()` 傳入 `{ includeStates: true }` 並透過 `data-href` ＋ `hydrateBattleSprites()` 延後載入 `_dmg` / `_ko`。
 - **VFX 跨更新率與繪製效能**：`js/vfx.js` 的 `startVfxLoop()` 必須以 `step = dtMs / 16.6667` 與 `ambientStepAccum` 正規化（確保 60Hz / 120Hz 一致）；禁止在熱迴圈使用 Canvas `shadowBlur` 或每顆粒子呼叫 `ctx.save()/restore()`。
 - **名冊版本與快取**：修改 `DEFAULT_ROSTER` 時注意 `ROSTER_VERSION`（若沒升版號，舊瀏覽器的 `localStorage` 會沿用舊名單，只有新訪客或清快取才會看到新名單），且修改後必跑 `npm run test:unit`。
+- **影分身對等與防破綻不變量（Shadow-Clone Parity）**：`solo.clone` 啟用時，本尊（`#fighter-p2`）與所有可見分身（`CLONE_GHOST_IDS`）在靜態與動態皆不得有「本尊限定」辨識破綻：
+  - 透過 `slotFx` 洗牌指派互不重複的純 GPU `clone-fx-0..4`（含實心與半透輪替，維持零 CSS `filter`/`box-shadow`）與 Canvas 地面特效，且本尊與分身立繪須傳入一致的 `visualMutId`。
+  - 敵方出招時 `triggerAttackAnimation(2)` 須讓本尊與所有可見分身**同步執行動畫與 `dashTrail`**，`spawnAttackVfx(2)` 須自所有存活槽位**隨機抽選彈道起點**（嚴禁寫死 `realSlot`）。
+  - `cleanupBattleResources()` 與 `resetAttackAnims()` 須同步清理本尊與所有 `CLONE_GHOST_IDS` 的 `clone-fx-*`、`dataset.cloneFx`、`ATK_ANIM_CLASSES` 與 `--dash-x`/`--dash-y`；單元測試驗證 `restartAnimClass()` 結果前須呼叫 `flushRafs()`。

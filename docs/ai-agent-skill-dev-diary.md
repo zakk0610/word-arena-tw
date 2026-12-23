@@ -151,3 +151,7 @@ After pushing, verify CI reaches `success` (`gh run watch <id> --exit-status`).
 
 - **文案規範補強（[word-arena-copy-guidelines](./skills/word-arena-copy-guidelines/SKILL.md)）**：針對進化絕招名與覺醒卡片文案常見失誤，新增「4–7 字純中文招式名紅線」（禁用大陸用語「代碼」、艱深物理術語「軌域／全頻／奇點」、希臘字母 `Ω` 與跨英雄重複套詞），並規定同卡 `title`/`desc` 勿自我重複、全站統一「一般攻擊」「必殺技」。
 - **開發與測試手冊補強（[word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)）**：記錄雲端 VM 缺 `node_modules/` 時改用 `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci` 快速安裝 `eslint`/`playwright` 並啟用 `.githooks`，以及 `css-invariants.test.mjs` 動態匯入 `vfx.js` 與 `endless-regressions.test.mjs` 模組頂層 `cleanupBattleResources()` 的慣例。
+
+### 影分身對等與防破綻不變量沉澱（`/learn`）
+
+- **沉澱規則**：將實戰中「各體獨立特效與實心／半透輪替」、「敵方同步出招與隨機彈道起點」及「`CLONE_GHOST_IDS` 跨場清理／`flushRafs()` 測試時序」整理為「影分身對等與防破綻不變量（Shadow-Clone Parity）」，寫入 [word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md) §3 並同步更新 [Skills 索引](./skills/README.md)，避免日後修改對戰／VFX 模組時重新引入本尊限定辨識破綻。
