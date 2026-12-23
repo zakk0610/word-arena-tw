@@ -76,3 +76,17 @@ NEVER generate `DMG / KO / Cut-In` until ALL 13 Standing poses pass **Gates 1–
    - **Anti-Style-Drift Redraw Rule**: When redrawing an existing sprite for facing or pose fixes, ALWAYS anchor `ImagePaths` directly to the original production sprite + sibling M/F & cut-in sprites — **NEVER chain off an unapproved or flatter-style intermediate draft** (prevents brushwork, proportion, and costume drift).
    - **Automated Pixel Lock**: After saving WebPs and rebuilding derived `assets/artbook-shonen/` avatars/stage lineups, update `tests/unit/sprite-facing-manifest.json` and pass `npm run test:unit` (`tests/unit/sprites-facing.test.mjs` verifies dimensions, alpha, 34 M/F horizontal silhouette IoU pairs, and 26 Stand→DMG ground-line continuity checks).
 
+
+---
+
+## 3. Enemy & Mob Asset Economy & Visual Sign-Off (`敵人省圖、去背與看圖簽核鐵律`)
+1. **Standing-Only Regular Mobs (`非魔王小怪只畫站姿，省下 75% 圖量`)**:
+   - Regular Solo/Endless mobs (`SHONEN_MOB_HEROES`) MUST use **Standing-only (`450×600` WebP)** with `dmgM` / `koM` / `cutinM` omitted, relying on the engine's built-in CSS hurt-shake, KO tilt-fade, and portrait Cut-In fallback. Reserve 4-state sprites (`Stand / DMG / KO / Cut-In`) strictly for Bosses (`oni_boss`, `zakk_mecha`) and playable heroes.
+2. **Bespoke 1-Sprite > Rigid Paper-Doll Layering (`獨立整圖勝過生硬紙娃娃`)**:
+   - NEVER use rigid 4-layer paper-doll sticker assembly (`body + headgear + weapon-with-generic-fist + back`) for chibi mobs—it forces stiff poses and "slapped-on sticker" seams. Draw **bespoke, expressive single-standing-sprite** mobs (`mob_*.webp`) and multiply variety via the engine's 7 `ENDLESS_MUTATIONS` & 8 `ENDLESS_SPECIALTIES`.
+3. **Strict 3/4 RIGHT Facing, Chroma-Key Choice & Inked Flames (`統一朝右・洋紅底・火焰加粗墨線`)**:
+   - Every raw enemy/mob WebP MUST face **3/4 RIGHT** (2P mirrors to face LEFT in battle via CSS `scaleX(-1)`).
+   - Use `#FF00FF` pure magenta chroma-key for green-skinned or emerald-rune mobs; `#00FF00` for others.
+   - ALL flames, spirit auras, and energy trails MUST have **bold `#1C1917` comic ink outlines and ZERO blurry translucent glow** so chroma-key flood-fill never bleeds green into semi-transparent edges.
+4. **Show Artwork Inline Before Committing (`先給使用者看圖再 commit／push`)**:
+   - ALWAYS let the user visually inspect generated sprites (`generate_image` inline outputs, or a compact `<agent-embed>` inline base64 widget when compositing) and confirm approval **before** committing or requesting a push. Never rely on local `file:///...` links or external `.md`/`.html` artifact URLs for image sign-off, as remote/mobile clients may block them.

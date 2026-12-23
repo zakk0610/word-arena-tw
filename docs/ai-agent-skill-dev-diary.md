@@ -165,3 +165,7 @@ After pushing, verify CI reaches `success` (`gh run watch <id> --exit-status`).
 
 - **[word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)（同步更新專案檔與全域 Skill）**：將本次專員審核與實機量測抓出的三類高價值缺陷沉澱為 §3 工程不變量——① **HUD Flex-End 子項寬度不變量**（`.hud-side.p2` 為 `align-items: flex-end`，子條須明定 `width: 100%` 防 `flex: 1` 軌道坍縮為 `2px`）；② **延遲命中計時器雙重競態防護**（中斷路徑主動取消＋回呼守門防答錯雙連擊與特寫誤傷）；③ **高層起手狀態對齊與公平計分**（`createBattleState()` 對齊 `enterEndlessFloor()`，並以 `runClearedCount` 獨立計數防跳層灌水）。
 - **`tw-kids-game-ux-guardrails`（跨專案全域 Skill）**：依使用者實戰回饋（「孩子幾乎都會答對覺得太簡單」），補上「高答對率玩家的主動壓迫軸（防全對就無敵）」設計準則，規範兒童教育對戰遊戲提供跳層起手與主動時間／反應壓迫（並於記憶卡檢討期間自動凍結）。
+### 敵人精靈圖省圖原則與對話內看圖簽核流程（`/learn`）
+
+- **實戰教訓沉澱**：在設計 Style 1 魔王（獄炎修羅）與單人／無限小怪時，驗證出「4 層紙娃娃貼圖拼裝」會造成動作死板與貼紙接縫（「好醜喔」），而**非魔王小怪僅畫單張站姿（沿用 CSS 震動／淡出與頭像回退）**反而能以更少圖量（6 張取代 11 張）產出高質感原創敵人，再搭配 7 種異變光環變化出 40+ 種強敵；同時確立火焰／光效須加粗墨線防 `#00FF00` 去背溢色，且產圖後須先在對話內讓使用者看圖確認，不依賴遠端檔案連結簽核。
+- **Skill 同步**：於 [word-arena-shonen-style](./skills/word-arena-shonen-style/SKILL.md)（§3）與 [Skills 備份索引](./skills/README.md) 補齊上述四項鐵律。
