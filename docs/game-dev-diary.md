@@ -229,3 +229,11 @@
 
 - **敵方主動攻擊計量條（ATB）**：解決高答對率學生於預設不限時模式下完全不挨打、缺乏緊迫感的問題。於 `js/state.js` 新增 `calcEndlessAtbIntervalMs()`（第 1 層 6.8 秒起隨樓層與魔王加速，最低 3.5 秒）、`calcEndlessAtbDamage()`、`initEndlessAtbState()`、`stepEndlessAtb()` 與 `applyEndlessAtbPushback()`；蓄滿即觸發 `triggerEndlessAtbStrike()` 主動突襲，並於記憶卡、絕招特寫、連點追擊、暫停與題目切換期間自動凍結。
 - **快答壓制與零重排 HUD**：於 `index.html`、`css/battle-arena.css` 與 `js/battle-hud.js` 在敵方血條下方新增純 GPU `transform: scaleX()` 的 `#enemy-atb-wrap`（零 `filter`、零 `box-shadow` 動畫）；玩家普通答對擊退 35%、神速／暴擊答對擊退 65%（高危區顯示「⚡ 壓制！」）、補血必殺擊退 50%、攻擊必殺歸零，答錯反擊後亦重置避免雙連擊，並補齊 `tests/unit/state.test.mjs` 與 `tests/unit/endless-regressions.test.mjs` 回歸測試。
+
+---
+
+## 2026-12-25｜Web Audio 混音總線、動態配樂與戰鬥音效全面升級
+
+- **防破音混音總線與自然短空間（零回音）**：於 `js/audio.js` 串入總線 `DynamicsCompressorNode`（消除必殺多軌疊加於 iPad 小喇叭削波破音），所有發聲補上 3–4ms 淡入防起音喀嗒聲；並以 0.28 秒平滑暗調短空間 `ConvolverNode` 取代長延遲回音（BGM 空間支線正確接回 `bgmGain` 內以套用音量、TTS 壓低與濾波，短促戰鬥／UI 音效與鼓組維持純乾聲零拖尾），同時相容缺少進階節點的環境優雅降級。
+- **6 首動態 BGM 升級（128 步 A/B 段＋走音修復＋動態加層）**：將 6 首純合成配樂從 64 步擴充為 128 步（8 小節 A/B 段和聲變奏與第 8 小節鼓點過門），修復 `2B`（E 小調）主旋律缺升記號改為正確 `Fs5 (739.99 Hz)`；Kick 補 12ms 瞬態、Snare 補鼓體共鳴、賽博曲目（`2A/2B/2C`）加入 Kick 觸發的 Sidechain 抽吸感，並新增高連擊（`combo >= 5`）動態立體聲加層；TTS 語音避讓改監聽 `SpeechSynthesisUtterance.onend`/`onerror` 即時還原音量（附 2.4 秒保底）。
+- **五聲音階連擊、護盾三拆與勝負音補齊**：將 `SFX.correct()` 改為大調五聲音階（`COMBO_PENTATONIC`）爬升並依熱血王道／賽博漫畫調整音色；`SFX.hit()` 補 32ms 撞擊瞬態與微隨機音高；`js/battle-combat.js` 拆分 `SFX.shieldUp()`（開盾）、`SFX.block()`（格擋彈反）與 `SFX.shieldBreak()`（破盾脆裂），雙人同螢幕模式並依 P1／P2 微調左右聲道；`js/battle-hud.js` 補上 `SFX.ko()` 終結重擊、凱旋和弦 `SFX.win()` 與對孩童友善的溫和惜敗音 `SFX.lose()`，同步新增 `tests/unit/audio.test.mjs` 與更新音訊 Skill 及說明文件。

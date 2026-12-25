@@ -1831,7 +1831,12 @@ export function finishBattle(winnerSide, opts = {}) {
     $('fighter-p' + winnerSide)?.classList.add('winner-dance');
     showKoBanner(copy, winP, loseP, winQuote);
     spawnVictoryConfetti(winnerSide, winP);
-    SFX.win();
+    SFX.ko();
+    const isHumanLoss = (ctx.state.policy.playMode === 'ai' || !!battle.solo) && winnerSide === 2;
+    scheduleBattleTimer(() => {
+      if (isHumanLoss) SFX.lose();
+      else SFX.win();
+    }, 340, { key: 'result-sfx', pauseable: false, allowAfterEnd: true });
   }
 
   const newRecords = recordStudentStats(battle, winnerSide, finishOpts);

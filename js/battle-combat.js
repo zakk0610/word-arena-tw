@@ -197,8 +197,8 @@ function applyRevengeReward(pl, q, side) {
   const prevWrong = pl.wrongList.find(w => w.en === q.word.en);
   if (prevWrong) prevWrong.fixed = true;
   else pl.wrongList.push({ en: q.word.en, zh: q.word.zh, fixed: true, isMath: !!q.word.isMath, isZhuyin: !!q.word.isZhuyin, isClock: !!q.word.isClock, rawWord: q.word });
-  if (revHealCrit) SFX.healCrit();
-  else SFX.revenge();
+  if (revHealCrit) SFX.healCrit(side);
+  else SFX.revenge(side);
   spawnFloatText(
     side,
     healed > 0
@@ -313,13 +313,13 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl, onImpactDo
   if (q.isReview) applyRevengeReward(pl, q, side);
 
   if (bossBroken) {
-    SFX.goldenHit();
+    SFX.goldenHit(side);
     spawnFloatText(side, '💥 破招 +2能！', '#fde047', -28);
   } else if (q.isGolden) {
-    SFX.goldenHit();
+    SFX.goldenHit(side);
     spawnFloatText(side, '🌟 黃金 +2能！', '#fde047', -28);
   } else if (speedCrit || luckyCrit) {
-    SFX.crit();
+    SFX.crit(side);
   }
 
   const baseDmg = pl.combo >= 3 ? 220 : (pl.combo === 2 ? 150 : 100);
@@ -398,7 +398,7 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl, onImpactDo
     }
   }
 
-  SFX.correct(pl.combo);
+  SFX.correct(pl.combo, side);
   speakCorrectAnswer(q, side);
 
   const clone = (solo && solo.isEndless && !solo.isDrill && solo.clone?.active) ? solo.clone : null;
@@ -754,7 +754,7 @@ export function onWrongOrTimeout(pl, opp, word, q = null) {
     scheduleSaveState(400);
   }
 
-  SFX.wrong();
+  SFX.wrong(pl.side);
 
   // 單人闖關：敵方趁機發動反擊，並停留互動記憶卡讓孩子看懂再按「下一題 →」
   if (solo) {
@@ -1068,9 +1068,9 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
     beginSuperFreeze(battle, freezeMs, copy.freezeHeal(isHealCrit));
 
     if (isHealCrit) {
-      SFX.healCrit();
+      SFX.healCrit(side);
     } else {
-      SFX.healSuper();
+      SFX.healSuper(side);
     }
 
     // Phase 1 (0~720ms): Full top-half-screen anime Cut-In close-up!
@@ -1122,7 +1122,7 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
         solo.mirrorBarrierHp = Math.min(cap, prevBar + healMirrorGain);
         const added = solo.mirrorBarrierHp - prevBar;
         spawnMirrorBarrierGainVfx(side, opp.side);
-        SFX.shield();
+        SFX.shieldUp(opp.side);
         spawnFloatText(opp.side, added > 0 ? `🪞 鏡盾 +${added}` : '🪞 鏡盾上限', '#38bdf8', -24);
       }
       updateAllHud();
@@ -1169,7 +1169,7 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
 
   const freezeMs = isCyberCutin ? 1580 : 1520;
   beginSuperFreeze(battle, freezeMs, copy.freezeAtk(displaySuperName));
-  SFX.superCast(pl.hero.id, hitMs / 1000);
+  SFX.superCast(pl.hero.id, hitMs / 1000, side);
 
   // Phase 1: Full top-half-screen anime Cut-In close-up!
   if (banner) {
@@ -1397,7 +1397,7 @@ export function applySuperNullRecoil(caster, boss, label = '🌑 反噬', opts =
     ? caster.invulnUntil + Math.max(0, now - battle.superFreezeAt)
     : caster.invulnUntil;
   if (effInvuln && now < effInvuln) {
-    SFX.shield();
+    SFX.block(caster.side);
     if (label.includes('🪞')) {
       if (shattered) spawnMirrorShatterVfx(boss.side);
       else spawnMirrorBarrierChipVfx(boss.side);
@@ -1412,7 +1412,7 @@ export function applySuperNullRecoil(caster, boss, label = '🌑 反噬', opts =
   if (actual > 0) {
     caster.hp -= actual;
   }
-  SFX.hit(5);
+  SFX.hit(5, caster.side);
   spawnMirrorReflectVfx(boss.side, caster.side);
   spawnHurtVfx(caster.side, false, 4);
   spawnFloatText(
@@ -1449,7 +1449,7 @@ export function applyBossSuperRecoil(caster, boss, stageCfg) {
     ? caster.invulnUntil + Math.max(0, now - battle.superFreezeAt)
     : caster.invulnUntil;
   if (effInvuln && now < effInvuln) {
-    SFX.shield();
+    SFX.block(caster.side);
     spawnFloatText(caster.side, '✨ 無敵擋下反震！', '#fde047');
     return 0;
   }
@@ -1463,7 +1463,7 @@ export function applyBossSuperRecoil(caster, boss, stageCfg) {
   const label = boss.hero?.id === 'zakk_mecha'
     ? (isCyber ? '⚡ 機神反震' : '⚡ 龍王反震')
     : '⚡ 魔王反震';
-  SFX.hit(4);
+  SFX.hit(4, caster.side);
   spawnHurtVfx(caster.side, false, 3);
   spawnFloatText(caster.side, actual > 0 ? `${label} -${actual}` : `${label}！`, '#fb923c', -12);
   const fEl = $('fighter-p' + caster.side);
@@ -1494,7 +1494,7 @@ export function applyBossMirrorReflect(caster, boss, stageCfg, rawAttackDmg) {
     ? caster.invulnUntil + Math.max(0, now - battle.superFreezeAt)
     : caster.invulnUntil;
   if (effInvuln && now < effInvuln) {
-    SFX.shield();
+    SFX.block(caster.side);
     spawnMirrorShatterVfx(boss.side);
     spawnFloatText(caster.side, '✨ 無敵擋下反彈！', '#fde047');
     return 0;
@@ -1506,7 +1506,7 @@ export function applyBossMirrorReflect(caster, boss, stageCfg, rawAttackDmg) {
   if (actual > 0) {
     caster.hp -= actual;
   }
-  SFX.hit(4);
+  SFX.hit(4, caster.side);
   spawnMirrorReflectVfx(boss.side, caster.side);
   spawnHurtVfx(caster.side, false, 3);
   spawnFloatText(
@@ -1539,7 +1539,7 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfI
       target.invulnUntil = 0;
       $('fighter-p' + target.side)?.classList.remove('invuln');
     } else {
-      SFX.shield();
+      SFX.block(target.side);
       spawnFloatText(target.side, '✨ 無敵反攻中！', '#fde047');
       return;
     }
@@ -1555,6 +1555,7 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfI
     if (!isSuper) {
       preDefDmg = Math.max(10, Math.round(preDefDmg * 0.5));
     }
+    SFX.shieldBreak(target.side);
     const phPrefix = getMutPrefix(battle, battle.solo.currentFloorCfg?.mutation, '幽影', '幻影');
     spawnFloatText(target.side, `👻 ${phPrefix}破盾！`, '#c084fc', -34);
   }
@@ -1564,14 +1565,14 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfI
     const res = absorbMirrorBarrierDmg(battle.solo.mirrorBarrierHp, preDefDmg);
     battle.solo.mirrorBarrierHp = res.remaining;
     if (!res.shattered) {
-      SFX.shield();
+      SFX.block(target.side);
       spawnFloatText(target.side, `🪞 鏡盾 -${res.absorbed}`, '#38bdf8', -16);
       spawnMirrorBarrierChipVfx(target.side);
       updateAllHud();
       return;
     }
     spawnMirrorShatterVfx(target.side);
-    SFX.goldenHit();
+    SFX.shieldBreak(target.side);
     spawnFloatText(target.side, '🪞 破盾！', '#38bdf8', -34);
     if (res.overflow <= 0) {
       updateAllHud();
@@ -1602,7 +1603,7 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfI
     justClutched = true;
 
     beginSuperFreeze(battle, 280, '🛡️ 1血爆盾反擊！');
-    SFX.shieldClutch();
+    SFX.shieldClutch(target.side);
     const tPt = getFighterAnchor(target.side);
     triggerHitStop('#fde047', tPt.x, tPt.y - 10, 110, true);
     for (let r = 0; r < 3; r++) {
@@ -1627,10 +1628,11 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfI
   } else {
     if (isSuper && target.shield) {
       target.shield = false;
+      SFX.shieldBreak(target.side);
       spawnFloatText(target.side, '💥 破盾！', '#fb923c', -32);
     }
     target.hp = Math.max(0, target.hp - actual);
-    SFX.hit(isSuper ? 10 : c);
+    SFX.hit(isSuper ? 10 : c, target.side);
     const dmgText = isSuper
       ? (critTag ? `${critTag} -${actual}!!!` : `⚡ -${actual}!!!`)
       : (critTag
@@ -1649,7 +1651,7 @@ export function applyDamage(target, dmg, isSuper, combo = 1, critTag = '', selfI
     target.awakened = true;
     target.hadLowHp = true;
     if (!justClutched) {
-      SFX.awakening();
+      SFX.awakening(target.side);
       const aPt = getFighterAnchor(target.side);
       triggerHitStop('#fb923c', aPt.x, aPt.y - 6, 90, false);
       vfxEffects.push({
