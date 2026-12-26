@@ -6,8 +6,10 @@ import { getHero } from '../../js/heroes.js';
 import { applyDamage } from '../../js/battle-combat.js';
 import { finishBattle } from '../../js/battle-hud.js';
 import { clearAllBattleTimers } from '../../js/battle-timers.js';
+import { showView, setLeaveBattleHandler } from '../../js/ui-core.js';
 import {
   ensureAudio,
+  unlockAudio,
   _resetAudioForTest,
   BGM,
   SFX,
@@ -547,3 +549,234 @@ test('battle integration: finishBattle triggers SFX.ko + SFX.lose on AI loss, an
     });
   });
 });
+
+test('Lobby BGM tracks L1 (Style 1) and L2 (Style 2) have valid 64-step patterns and synthesize A/B sections cleanly', () => {
+  assert.equal(BGM.TRACK_BPM['L1'], 112);
+  assert.equal(BGM.TRACK_BPM['L2'], 106);
+
+  for (const id of ['L1', 'L2']) {
+    const p = BGM.PATTERNS[id];
+    assert.ok(p, `Pattern ${id} must exist`);
+    assert.equal(p.lead.length, 64, `${id} lead must have 64 steps`);
+    assert.equal(p.bass.length, 64, `${id} bass must have 64 steps`);
+    assert.ok(p.lead.every(v => typeof v === 'number' && v >= 0), `${id} lead values must be non-negative numbers`);
+    assert.ok(p.bass.every(v => typeof v === 'number' && v >= 0), `${id} bass values must be non-negative numbers`);
+    const extra = p.pad || p.arp;
+    assert.ok(extra && extra.length === 64, `${id} accompaniment layer must have 64 steps`);
+  }
+
+  withFakeAudio({}, ({ nodes }) => {
+    ensureAudio();
+    const beforeL1A = nodes.oscillators.length;
+    BGM._scheduleStepForTest('L1', 0, 1.0, 0.13);
+    assert.ok(nodes.oscillators.length > beforeL1A, 'L1 Section A should schedule oscillators');
+
+    const beforeL1B = nodes.oscillators.length;
+    BGM._scheduleStepForTest('L1', 64, 2.0, 0.13);
+    assert.ok(nodes.oscillators.length > beforeL1B, 'L1 Section B should schedule oscillators');
+
+    const beforeL2A = nodes.oscillators.length;
+    BGM._scheduleStepForTest('L2', 0, 3.0, 0.14);
+    assert.ok(nodes.oscillators.length > beforeL2A, 'L2 Section A should schedule oscillators');
+
+    const beforeL2B = nodes.oscillators.length;
+    BGM._scheduleStepForTest('L2', 64, 4.0, 0.14);
+    assert.ok(nodes.oscillators.length > beforeL2B, 'L2 Section B should schedule oscillators');
+  });
+});
+
+test('BGM.startLobby defers AudioContext creation until user gesture and starts L1/L2 on unlockAudio', () => {
+  withFakeAudio({}, ({ nodes }) => {
+    appCtx.state.policy.artStyle = 'style1';
+    const startedImmediate = BGM.startLobby();
+    assert.equal(startedImmediate, false, 'startLobby before first gesture must defer');
+    assert.equal(nodes.gains.length, 0, 'AudioContext must not be instantiated before user gesture');
+    assert.equal(BGM.isRunning(), false);
+
+    // Suppressed unlock (e.g., clicking mute/teacher/quick-start) must not auto-start lobby BGM
+    unlockAudio({ startPendingBgm: false });
+    assert.equal(BGM.isRunning(), false, 'unlockAudio with startPendingBgm:false keeps lobby armed without playing');
+
+    // Normal user gesture unlock starts lobby BGM immediately
+    unlockAudio();
+    assert.equal(BGM.isRunning(), true, 'unlockAudio must start armed lobby BGM');
+    assert.equal(BGM.getMode(), 'lobby');
+    assert.equal(BGM.getActiveTrackId(), 'L1');
+
+    // Switching artStyle to style2 maps active lobby track to L2
+    appCtx.state.policy.artStyle = 'style2';
+    assert.equal(BGM.getActiveTrackId(), 'L2');
+
+    BGM.stop();
+    assert.equal(BGM.isRunning(), false);
+  });
+});
+
+test('BGM.startLobby starts automatically after async Safari/iPadOS AudioContext.resume resolves', async () => {
+  await withFakeAudio({}, async () => {
+    const OrigCtx = globalThis.window.AudioContext;
+    let resolveResume = null;
+    class SuspendedAudioContext extends OrigCtx {
+      constructor() {
+        super();
+        this.state = 'suspended';
+      }
+      resume() {
+        return new Promise(r => {
+          resolveResume = () => {
+            this.state = 'running';
+            r();
+          };
+        });
+      }
+    }
+    globalThis.window.AudioContext = SuspendedAudioContext;
+
+    appCtx.state.policy.artStyle = 'style2';
+    assert.equal(BGM.startLobby(), false);
+    unlockAudio();
+    assert.equal(BGM.isRunning(), false, 'must wait until suspended AudioContext resolves resume()');
+
+    resolveResume();
+    await new Promise(r => setTimeout(r, 10));
+    assert.equal(BGM.isRunning(), true, 'lobby BGM should start once resume() resolves');
+    assert.equal(BGM.getMode(), 'lobby');
+    assert.equal(BGM.getActiveTrackId(), 'L2');
+    BGM.stop();
+  });
+});
+
+test('BGM.previewTrack auditions chosen battle track and reverts to lobby BGM after timeout or auto selection', async () => {
+  await withFakeAudio({}, async () => {
+    ensureAudio();
+    appCtx.state.policy.artStyle = 'style1';
+    BGM.startLobby({ deferIfLocked: false });
+    assert.equal(BGM.getMode(), 'lobby');
+    assert.equal(BGM.getActiveTrackId(), 'L1');
+
+    BGM.previewTrack('1A', 35);
+    assert.equal(BGM.isRunning(), true);
+    assert.equal(BGM.getMode(), 'preview');
+    assert.equal(BGM.getActiveTrackId(), '1A');
+
+    await new Promise(r => setTimeout(r, 60));
+    assert.equal(BGM.isRunning(), true, 'BGM should keep running after preview reverts');
+    assert.equal(BGM.getMode(), 'lobby', 'previewTrack must revert to lobby mode after duration');
+    assert.equal(BGM.getActiveTrackId(), 'L1');
+
+    // Selecting 'auto' immediately returns to lobby BGM
+    BGM.previewTrack('2B', 5000);
+    assert.equal(BGM.getMode(), 'preview');
+    assert.equal(BGM.getActiveTrackId(), '2B');
+    BGM.previewTrack('auto');
+    assert.equal(BGM.getMode(), 'lobby');
+    assert.equal(BGM.getActiveTrackId(), 'L1');
+
+    // BGM.stop() cancels pending preview timer so music never resurrects
+    BGM.previewTrack('1C', 30);
+    BGM.stop();
+    await new Promise(r => setTimeout(r, 60));
+    assert.equal(BGM.isRunning(), false, 'BGM.stop must cancel preview auto-revert timer');
+  });
+});
+
+test('showView manages lobby BGM across home/setup/teacher/battle without restarting on home <-> setup', () => {
+  withFakeAudio({}, () => {
+    const prevDoc = globalThis.document;
+    const prevLs = globalThis.localStorage;
+    const makeClassList = (initial = []) => {
+      const set = new Set(initial);
+      return {
+        add: (...c) => c.forEach(x => set.add(x)),
+        remove: (...c) => c.forEach(x => set.delete(x)),
+        toggle: (x, force) => {
+          const on = force === undefined ? !set.has(x) : !!force;
+          if (on) set.add(x);
+          else set.delete(x);
+          return on;
+        },
+        contains: (x) => set.has(x)
+      };
+    };
+    const makeEl = (initialClasses = []) => ({
+      classList: makeClassList(initialClasses),
+      style: { setProperty() {} },
+      dataset: {},
+      value: '',
+      textContent: '',
+      innerHTML: '',
+      children: [],
+      appendChild(c) { this.children.push(c); return c; },
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener() {}
+    });
+    const views = {
+      'view-home': makeEl([]),
+      'view-setup': makeEl(['hidden']),
+      'view-teacher': makeEl(['hidden']),
+      'view-battle': makeEl(['hidden'])
+    };
+    const stubCache = new Map();
+    globalThis.document = {
+      body: makeEl([]),
+      createElement: () => makeEl([]),
+      getElementById: (id) => {
+        if (views[id]) return views[id];
+        if (!stubCache.has(id)) stubCache.set(id, makeEl([]));
+        return stubCache.get(id);
+      },
+      querySelector: () => null,
+      querySelectorAll: () => []
+    };
+    globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+
+    let leaveCalls = 0;
+    setLeaveBattleHandler(() => {
+      leaveCalls++;
+      BGM.stop();
+    });
+
+    try {
+      ensureAudio();
+      appCtx.state.policy.bgmOn = true;
+      appCtx.state.policy.artStyle = 'style1';
+
+      showView('home');
+      assert.equal(BGM.isRunning(), true, 'home view starts lobby BGM when unlocked');
+      assert.equal(BGM.getMode(), 'lobby');
+      assert.equal(leaveCalls, 0);
+
+      // Home -> Setup must NOT tear down or restart lobby BGM
+      showView('setup');
+      assert.equal(BGM.isRunning(), true, 'setup view keeps lobby BGM running');
+      assert.equal(BGM.getMode(), 'lobby');
+      assert.equal(leaveCalls, 0, 'home -> setup should not invoke leaveBattleHandler');
+
+      // Setup -> Teacher stays silent
+      showView('teacher');
+      assert.equal(BGM.isRunning(), false, 'teacher view must stop BGM');
+
+      // Teacher -> Setup resumes lobby BGM
+      showView('setup');
+      assert.equal(BGM.isRunning(), true, 'leaving teacher back to setup resumes lobby BGM');
+      assert.equal(BGM.getMode(), 'lobby');
+
+      // Leaving Battle -> Home cleans up battle and starts lobby BGM
+      views['view-battle'].classList.remove('hidden');
+      views['view-setup'].classList.add('hidden');
+      BGM.start('battle');
+      assert.equal(BGM.getMode(), 'battle');
+      showView('home');
+      assert.equal(leaveCalls, 1, 'leaving battle must invoke leaveBattleHandler');
+      assert.equal(BGM.isRunning(), true, 'returning from battle to home starts lobby BGM');
+      assert.equal(BGM.getMode(), 'lobby');
+    } finally {
+      setLeaveBattleHandler(null);
+      BGM.stop();
+      globalThis.document = prevDoc;
+      globalThis.localStorage = prevLs;
+    }
+  });
+});
+

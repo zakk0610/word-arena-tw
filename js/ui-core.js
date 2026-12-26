@@ -125,19 +125,35 @@ export function setLeaveBattleHandler(fn) {
 }
 
 export function showView(name) {
+  const wasInBattle = !$('view-battle')?.classList.contains('hidden');
   ['home', 'setup', 'teacher', 'battle'].forEach(v => {
     const el = $('view-' + v);
     if (el) el.classList.toggle('hidden', v !== name);
   });
   document.body.classList.toggle('battle-lock', name === 'battle');
   if (name !== 'battle') {
-    BGM.stop();
-    if (leaveBattleHandler) {
-      leaveBattleHandler();
+    if (wasInBattle || (ctx.battle && !ctx.battle.ended)) {
+      if (leaveBattleHandler) {
+        leaveBattleHandler();
+      } else {
+        BGM.stop();
+        $('countdown-overlay')?.classList.add('hidden');
+        $('modal-pause')?.classList.add('hidden');
+        $('modal-result')?.classList.add('hidden');
+      }
+    }
+    if (name === 'home' || name === 'setup') {
+      if (ctx.state.policy.bgmOn) {
+        if (name === 'home' && BGM.getMode() === 'preview') {
+          BGM.startLobby({ deferIfLocked: false });
+        } else {
+          BGM.startLobby();
+        }
+      } else {
+        BGM.stop();
+      }
     } else {
-      $('countdown-overlay')?.classList.add('hidden');
-      $('modal-pause')?.classList.add('hidden');
-      $('modal-result')?.classList.add('hidden');
+      BGM.stop();
     }
   }
   if (name === 'setup') renderSetupView();

@@ -202,6 +202,12 @@ function wireWindowGuards() {
       } else {
         BGM.stop();
       }
+    } else if (ctx.state.policy.bgmOn) {
+      const inLobbyView = !$('view-home')?.classList.contains('hidden')
+        || !$('view-setup')?.classList.contains('hidden');
+      if (inLobbyView) {
+        BGM.startLobby();
+      }
     }
   });
   window.addEventListener('pagehide', () => {
@@ -304,24 +310,34 @@ function wireTopbarAndToggles() {
   $('btn-open-teacher').onclick = openTeacherWithPinCheck;
   $('btn-teacher-done').onclick = () => showView('setup');
 
-  // Global tablet/iPad audio unlock on user gestures (also recovers from iOS interrupted state)
+  // Global tablet/iPad audio unlock on user gestures (also recovers from iOS interrupted state & starts armed lobby BGM)
+  const onUserGestureUnlock = (e) => {
+    const target = e?.target;
+    const suppressAutoLobby = !!(target && typeof target.closest === 'function'
+      && target.closest('#btn-bgm-toggle, #btn-battle-bgm, #btn-open-teacher, #btn-quick-ai, #btn-launch-battle, #btn-style-toggle, #setup-bgm-track'));
+    unlockAudio({ startPendingBgm: !suppressAutoLobby });
+  };
   ['touchstart', 'pointerdown', 'click', 'keydown'].forEach(ev => {
-    window.addEventListener(ev, unlockAudio, { capture: true, passive: true });
+    window.addEventListener(ev, onUserGestureUnlock, { capture: true, passive: true });
   });
 
   $('btn-bgm-toggle').onclick = $('btn-battle-bgm').onclick = () => {
-    unlockAudio();
+    unlockAudio({ startPendingBgm: false });
     const { state, battle } = ctx;
     state.policy.bgmOn = !state.policy.bgmOn;
     saveState();
     applyThemeAndSoundUI();
     if (state.policy.bgmOn) {
+      const inLobbyView = !$('view-home')?.classList.contains('hidden')
+        || !$('view-setup')?.classList.contains('hidden');
       if (battle && battle.active && !battle.paused && !battle.ended) {
-        BGM.start();
+        BGM.start('battle');
+      } else if (inLobbyView) {
+        BGM.startLobby({ deferIfLocked: false });
       } else {
         BGM.previewChime();
       }
-      showToast('🎵 背景音樂已開啟（開戰後播放）');
+      showToast('🎵 背景音樂已開啟');
     } else {
       BGM.stop();
       showToast('🔇 背景音樂已關閉');
@@ -343,18 +359,27 @@ function wireTopbarAndToggles() {
   };
 
   const applyArtStyleChoice = (next) => {
-    unlockAudio();
+    unlockAudio({ startPendingBgm: false });
     const target = next === 'style2' ? 'style2' : 'style1';
     if (ctx.state.policy.artStyle === target) return;
     ctx.state.policy.artStyle = target;
+    const curTrack = ctx.state.policy.bgmTrack || 'auto';
+    if (/^[12][ABC]$/.test(curTrack)) {
+      ctx.state.policy.bgmTrack = (target === 'style2' ? '2' : '1') + curTrack[1];
+    }
     saveState();
     applyThemeAndSoundUI();
     renderHomeShowcase();
-    if (!$('view-setup')?.classList.contains('hidden')) {
+    const onSetup = !$('view-setup')?.classList.contains('hidden');
+    const onHome = !$('view-home')?.classList.contains('hidden');
+    if (onSetup) {
       renderSetupView();
     }
     if (!$('view-teacher')?.classList.contains('hidden')) {
       renderTeacherView();
+    }
+    if (ctx.state.policy.bgmOn && (onHome || onSetup)) {
+      BGM.startLobby({ deferIfLocked: false, forceRestart: true });
     }
     SFX.uiPop();
     showToast(target === 'style2'

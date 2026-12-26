@@ -18,6 +18,7 @@ let sfxNoiseBuf = null;
 let bgmMuffled = false;
 
 const BGM_BASE_GAIN = 0.25;
+const BGM_LOBBY_GAIN = 0.21;
 const BGM_ROOM_GAIN = 0.14;
 const SFX_ROOM_GAIN = 0.15;
 
@@ -197,12 +198,24 @@ export function _resetAudioForTest() {
   bgmMuffled = false;
 }
 
-export function unlockAudio() {
-  if (audioCtx && audioUnlocked && audioCtx.state === 'running') return;
+export function unlockAudio(opts = null) {
+  const startPending = !opts || opts.startPendingBgm !== false;
+  if (audioCtx && audioUnlocked && audioCtx.state === 'running') {
+    if (startPending) BGM.onAudioUnlocked();
+    return;
+  }
   const ctx = ensureAudio();
   if (!ctx) return;
   if (isAudioPausedState(ctx)) {
-    ctx.resume().catch(() => {});
+    const resumePromise = ctx.resume();
+    if (resumePromise && typeof resumePromise.then === 'function') {
+      resumePromise.then(() => {
+        if (audioCtx === ctx && ctx.state === 'running') {
+          audioUnlocked = true;
+          if (startPending) BGM.onAudioUnlocked();
+        }
+      }).catch(() => {});
+    }
   }
   if (!audioUnlocked || ctx.state !== 'running') {
     try {
@@ -214,8 +227,11 @@ export function unlockAudio() {
       src.start(0);
       if (ctx.state === 'running') {
         audioUnlocked = true;
+        if (startPending) BGM.onAudioUnlocked();
       }
     } catch (e) {}
+  } else if (startPending) {
+    BGM.onAudioUnlocked();
   }
 }
 
@@ -628,7 +644,7 @@ export const SFX = {
   }
 };
 
-/* ---- Synthesized Battle BGM (6 Tracks: Style 1 [1A/1B/1C] & Style 2 [2A/2B/2C] + 128-Step A/B + Pinch + Combo Layer) ---- */
+/* ---- Synthesized BGM (6 Battle Tracks [1A-1C, 2A-2C] + 2 Lobby Tracks [L1, L2] + 128-Step A/B + Pinch + Combo Layer) ---- */
 export const BGM = (() => {
   let timer = null;
   let running = false;
@@ -636,6 +652,10 @@ export const BGM = (() => {
   let nextNoteTime = 0;
   let noiseBuf = null;
   let activeRandomTrack = null;
+  let mode = 'battle'; // 'battle' | 'lobby' | 'preview'
+  let previewTrackId = null;
+  let previewTimer = null;
+  let pendingStartMode = null;
 
   const N = {
     C2:65.41, D2:73.42, Eb2:77.78, E2:82.41, F2:87.31, G2:98.00, Ab2:103.83, A2:110.00, Bb2:116.54, B2:123.47,
@@ -645,7 +665,7 @@ export const BGM = (() => {
     C6:1046.50, D6:1174.66, E6:1318.51
   };
 
-  const TRACK_BPM = { '1A': 138, '1B': 128, '1C': 134, '2A': 126, '2B': 140, '2C': 130 };
+  const TRACK_BPM = { '1A': 138, '1B': 128, '1C': 134, '2A': 126, '2B': 140, '2C': 130, 'L1': 112, 'L2': 106 };
 
   const PATTERNS = {
     '1A': {
@@ -743,6 +763,48 @@ export const BGM = (() => {
         N.C2,0,0,N.C2, 0,0,N.C3,0, N.Eb2,0,0,N.Eb2, N.F2,0,N.G2,0,
         N.Ab2,0,0,N.Ab2, N.F2,0,0,N.F2, N.G2,0,N.G2,0, N.G2,0,N.B2,0
       ]
+    },
+    // Style 1 Lobby: 晨光武道廣場 (112 BPM, G major, warm sunlit adventure plaza)
+    'L1': {
+      lead: [
+        N.B4,0,N.D5,0, N.G5,0,N.Fs5,N.D5, N.B4,0,N.A4,N.B4, N.D5,0,0,0,
+        N.E5,0,N.D5,0, N.B4,0,N.G4,N.A4, N.B4,0,N.D5,N.B4, N.A4,0,0,0,
+        N.C5,0,N.E5,0, N.G5,0,N.E5,N.D5, N.C5,0,N.B4,N.C5, N.E5,0,N.D5,0,
+        N.D5,0,N.Fs5,0, N.A5,0,N.G5,N.Fs5, N.D5,0,N.B4,N.A4, N.G4,0,0,0
+      ],
+      pad: [
+        N.G3,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,
+        N.E3,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,
+        N.C3,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,
+        N.D3,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0
+      ],
+      bass: [
+        N.G2,0,0,N.G2, N.B2,0,N.D3,0, N.G2,0,0,N.B2, N.D3,0,N.B2,0,
+        N.E2,0,0,N.E2, N.G2,0,N.B2,0, N.E2,0,0,N.G2, N.B2,0,N.A2,0,
+        N.C3,0,0,N.C3, N.E3,0,N.G2,0, N.C3,0,0,N.G2, N.E2,0,N.G2,0,
+        N.D2,0,0,N.D2, N.A2,0,N.D3,0, N.D2,0,N.A2,0, N.D3,0,N.A2,0
+      ]
+    },
+    // Style 2 Lobby: 霓虹待機基地 (106 BPM, A minor / Fmaj7-G-Am9-Em7 chill neon cyber lounge)
+    'L2': {
+      lead: [
+        N.E5,0,0,N.C5, 0,0,N.A4,0, N.C5,0,N.E5,0, N.G5,0,0,0,
+        N.D5,0,0,N.B4, 0,0,N.G4,0, N.B4,0,N.D5,0, N.E5,0,0,0,
+        N.C5,0,0,N.B4, N.A4,0,N.E5,0, N.G5,0,N.E5,0, N.C5,0,0,0,
+        N.B4,0,0,N.D5, 0,0,N.E5,0, N.G5,0,N.E5,N.D5, N.B4,0,0,0
+      ],
+      arp: [
+        N.F3,0,N.A3,N.C4, N.E4,0,N.C4,N.A3, N.F3,0,N.A3,N.C4, N.E4,0,N.C4,0,
+        N.G3,0,N.B3,N.D4, N.G4,0,N.D4,N.B3, N.G3,0,N.B3,N.D4, N.E4,0,N.D4,0,
+        N.A3,0,N.C4,N.E4, N.G4,0,N.E4,N.C4, N.A3,0,N.C4,N.E4, N.B4,0,N.G4,0,
+        N.E3,0,N.G3,N.B3, N.D4,0,N.B3,N.G3, N.E3,0,N.G3,N.B3, N.D4,0,N.B3,0
+      ],
+      bass: [
+        N.F2,0,0,0, 0,0,N.F2,0, N.F2,0,0,N.A2, 0,0,N.C3,0,
+        N.G2,0,0,0, 0,0,N.G2,0, N.G2,0,0,N.B2, 0,0,N.D3,0,
+        N.A2,0,0,0, 0,0,N.A2,0, N.A2,0,0,N.G2, 0,0,N.E2,0,
+        N.E2,0,0,0, 0,0,N.E2,0, N.E2,0,0,N.G2, 0,0,N.B2,0
+      ]
     }
   };
 
@@ -757,26 +819,28 @@ export const BGM = (() => {
   }
 
   function isPinchMode() {
+    if (mode !== 'battle') return false;
     const b = appCtx.battle;
     if (!b || !b.active || b.ended) return false;
     return [b.players?.[1], b.players?.[2]].some(p => p && p.maxHp > 0 && (p.hp / p.maxHp) <= 0.3);
   }
 
   function isHighComboMode() {
+    if (mode !== 'battle') return false;
     const b = appCtx.battle;
     if (!b || !b.active || b.ended) return false;
     return [b.players?.[1], b.players?.[2]].some(p => p && (p.combo || 0) >= 5);
   }
 
-  function resolveTrackId() {
+  function resolveBattleTrackId(prefOverride = null) {
     const policy = appCtx.state?.policy || {};
-    const pref = policy.bgmTrack || 'auto';
-    if (PATTERNS[pref]) return pref;
+    const pref = prefOverride ?? (policy.bgmTrack || 'auto');
+    if (PATTERNS[pref] && pref !== 'L1' && pref !== 'L2') return pref;
 
     const isCyber = policy.artStyle === 'style2';
     if (pref === 'random') {
       const pool = isCyber ? ['2A', '2B', '2C'] : ['1A', '1B', '1C'];
-      if (!activeRandomTrack || !pool.includes(activeRandomTrack)) {
+      if (prefOverride === 'random' || !activeRandomTrack || !pool.includes(activeRandomTrack)) {
         activeRandomTrack = pool[Math.floor(Math.random() * pool.length)];
       }
       return activeRandomTrack;
@@ -793,6 +857,17 @@ export const BGM = (() => {
     if (isAi && diff === 'easy') return '1C';
     if (isAi && diff === 'normal') return '1B';
     return '1A';
+  }
+
+  function resolveTrackId() {
+    const policy = appCtx.state?.policy || {};
+    if (mode === 'lobby') {
+      return policy.artStyle === 'style2' ? 'L2' : 'L1';
+    }
+    if (mode === 'preview' && previewTrackId && PATTERNS[previewTrackId]) {
+      return previewTrackId;
+    }
+    return resolveBattleTrackId();
   }
 
   function playKick(ctx, t, freqStart = 145, freqEnd = 40, gainVal = 0.44, dur = 0.12, sidechain = false) {
@@ -969,13 +1044,46 @@ export const BGM = (() => {
         playOsc(ctx, t, p.lead[s], dur * 1.5, 'square', 0.105, 2300 * brightBoost, 880, -4, 1.2, { pan: -0.25, space: true });
         playOsc(ctx, t, p.lead[s] * (isB ? 2 : 1.5), dur * 0.8, 'triangle', 0.06, 2500, 1150, 4, 1.0, { pan: 0.28, space: true });
       }
+    } else if (trackId === 'L1') {
+      if (s % 8 === 0 || s % 16 === 10) playKick(ctx, t, 120, 48, 0.28, 0.11, false);
+      if (s % 8 === 4 || (isFill && s === 62)) playSnare(ctx, t, 2400, 0.11, 0.06);
+      if (s % 2 === 1) playHat(ctx, t, 7600, s % 4 === 3 ? 0.052 : 0.036, 0.028, s % 4 === 1 ? 0.25 : -0.25);
+      if (p.pad[s]) {
+        [1, 1.5].forEach(m => playOsc(ctx, t, p.pad[s] * m, dur * 15, 'triangle', 0.068, 1300 * brightBoost, 720, m === 1 ? -3 : 3, 0.9, { pan: m === 1 ? -0.32 : 0.32, space: true }));
+      }
+      if (p.bass[s]) playOsc(ctx, t, p.bass[s], dur * 1.5, 'triangle', 0.24, 1350, 820);
+      if (p.lead[s]) {
+        playOsc(ctx, t, p.lead[s], dur * 1.6, 'triangle', 0.16, 2400 * brightBoost, 1200, 0, 1.1, { pan: -0.16, space: true });
+        playOsc(ctx, t, p.lead[s] * 2, dur * 0.9, 'sine', isB ? 0.068 : 0.042, 3600, 1800, 0, 1.0, { pan: 0.22, space: true });
+      }
+    } else if (trackId === 'L2') {
+      if (s % 16 === 0 || s % 16 === 10) playKick(ctx, t, 130, 38, 0.34, 0.13, true);
+      if (s % 8 === 4 || (isFill && s === 62)) playSnare(ctx, t, 2100, 0.13, 0.08);
+      if (s % 2 === 0 || s === 15 || s === 47) playHat(ctx, t, 7200, s % 4 === 2 ? 0.062 : 0.035, 0.032, s % 2 ? -0.35 : 0.35);
+      if (p.bass[s]) playOsc(ctx, t, p.bass[s], dur * 2.2, 'sawtooth', 0.20, 480 * brightBoost, 160, 0, 2.4, { sidechain: true });
+      if (p.arp[s]) playOsc(ctx, t, p.arp[s] * (isB ? 2 : 1), dur * 0.95, 'triangle', isB ? 0.058 : 0.075, 1900 * brightBoost, 520, 0, 1.1, { pan: s % 2 ? -0.4 : 0.4, space: true, sidechain: true });
+      if (p.lead[s]) {
+        playOsc(ctx, t, p.lead[s], dur * 2.4, 'sine', 0.135, 2800 * brightBoost, 1200, -4, 1.0, { pan: -0.24, space: true });
+        playOsc(ctx, t, p.lead[s], dur * 2.1, 'triangle', 0.068, 2200 * brightBoost, 960, 4, 1.1, { pan: 0.24, space: true });
+      }
     }
 
-    // Dynamic High-Combo (>= 5) stereo sparkle layer (2 octaves above bass root — always in-key across all 6 tracks)
+    // Dynamic High-Combo (>= 5) stereo sparkle layer (2 octaves above bass root — always in-key across battle tracks)
     if (comboHot && s % 2 === 0 && p.lead[s] === 0 && p.bass[s]) {
       const arpFreq = p.bass[s] * 4;
       playOsc(ctx, t, arpFreq, dur * 0.7, 'triangle', 0.045, 3200, 900, 0, 1.0, { pan: s % 4 === 0 ? -0.4 : 0.4, space: true });
     }
+  }
+
+  function clearPreviewTimer() {
+    if (previewTimer) {
+      clearTimeout(previewTimer);
+      previewTimer = null;
+    }
+  }
+
+  function targetGainForMode(m) {
+    return m === 'lobby' ? BGM_LOBBY_GAIN : BGM_BASE_GAIN;
   }
 
   function tick() {
@@ -1002,24 +1110,35 @@ export const BGM = (() => {
   return {
     PATTERNS,
     TRACK_BPM,
+    isRunning() { return running; },
+    getMode() { return mode; },
+    getActiveTrackId() { return resolveTrackId(); },
     setMuffled(flag) {
       bgmMuffled = !!flag;
       if (audioCtx && bgmFilter) {
         bgmFilter.frequency.setTargetAtTime(bgmMuffled ? 460 : 20000, audioCtx.currentTime, 0.08);
       }
     },
-    start() {
+    start(nextMode = 'battle', opts = null) {
+      const targetMode = (nextMode === 'lobby' || nextMode === 'preview') ? nextMode : 'battle';
+      const forceRestart = !!opts?.forceRestart;
+      pendingStartMode = null;
+      if (targetMode !== 'preview') {
+        clearPreviewTimer();
+        previewTrackId = null;
+      }
       if (!appCtx.state.policy.bgmOn) return;
       const ctx = ensureAudio();
       if (!ctx) return;
-      if (running) return;
+      if (running && mode === targetMode && !forceRestart && targetMode !== 'preview') return;
+      mode = targetMode;
       activeRandomTrack = null;
       running = true;
       step = 0;
       nextNoteTime = ctx.currentTime + 0.04;
       if (bgmGain) {
         bgmGain.gain.cancelScheduledValues(ctx.currentTime);
-        bgmGain.gain.setTargetAtTime(BGM_BASE_GAIN, ctx.currentTime, 0.05);
+        bgmGain.gain.setTargetAtTime(targetGainForMode(mode), ctx.currentTime, 0.05);
       }
       if (bgmDuckGain && !speechDuckTimer && !superDuckTimer) {
         bgmDuckGain.gain.cancelScheduledValues(ctx.currentTime);
@@ -1028,9 +1147,62 @@ export const BGM = (() => {
       clearInterval(timer);
       timer = setInterval(tick, 45);
     },
+    startLobby(opts = null) {
+      const deferIfLocked = opts?.deferIfLocked !== false;
+      const forceRestart = !!opts?.forceRestart;
+      clearPreviewTimer();
+      previewTrackId = null;
+      if (!appCtx.state.policy.bgmOn) {
+        this.stop();
+        return false;
+      }
+      if (running && mode === 'lobby' && !forceRestart) {
+        pendingStartMode = null;
+        return true;
+      }
+      // Avoid creating/resuming AudioContext before the first user gesture (zero Chrome autoplay warnings)
+      if (deferIfLocked && (!audioCtx || isAudioPausedState(audioCtx))) {
+        if (running) this.stop();
+        mode = 'lobby';
+        pendingStartMode = 'lobby';
+        return false;
+      }
+      this.start('lobby', { forceRestart });
+      return true;
+    },
+    previewTrack(pref = null, durationMs = 8500) {
+      clearPreviewTimer();
+      pendingStartMode = null;
+      if (!appCtx.state.policy.bgmOn) return;
+      if (!pref || pref === 'auto') {
+        previewTrackId = null;
+        this.startLobby({ deferIfLocked: false });
+        return;
+      }
+      previewTrackId = resolveBattleTrackId(pref);
+      this.start('preview', { forceRestart: true });
+      if (durationMs > 0) {
+        previewTimer = setTimeout(() => {
+          previewTimer = null;
+          if (running && mode === 'preview' && appCtx.state.policy.bgmOn) {
+            this.startLobby({ deferIfLocked: false });
+          }
+        }, durationMs);
+      }
+    },
+    onAudioUnlocked() {
+      if (!pendingStartMode || running || !appCtx.state.policy.bgmOn) return;
+      const next = pendingStartMode;
+      pendingStartMode = null;
+      this.start(next);
+    },
     stop() {
       running = false;
+      mode = 'battle';
       activeRandomTrack = null;
+      previewTrackId = null;
+      pendingStartMode = null;
+      clearPreviewTimer();
       clearInterval(timer);
       timer = null;
       clearTimeout(speechDuckTimer);
@@ -1045,8 +1217,9 @@ export const BGM = (() => {
     },
     restart() {
       if (!running) return;
+      const curMode = mode === 'preview' ? 'lobby' : mode;
       this.stop();
-      this.start();
+      this.start(curMode, { forceRestart: true });
     },
     previewChime() {
       const ctx = ensureAudio();

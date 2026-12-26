@@ -35,19 +35,22 @@ Whenever proposing multiple music options:
 
 ---
 
-## 3. Current 6-Track Stage Mapping (`js/audio.js`)
+## 3. Current 8-Track Mapping (`js/audio.js`)
 
 | Style | Stage / Mode | Track ID | Feel & BPM |
 |---|---|---|---|
+| **Style 1** | `lobby` (`home` / `setup`) | `L1` 晨光武道廣場 | 112 BPM, G major, warm triangle/bell melody + walking bass + stereo pad |
 | **Style 1** | `ai-easy` (草原) | `1C` 元氣明快冒險 | 134 BPM, C major, bright triangle + walking bass + B-section sparkle |
 | **Style 1** | `ai-normal` (聖殿) | `1B` 奇幻史詩對決 | 128 BPM, D minor, warm string pad + horn lead + octave B-section |
 | **Style 1** | `ai-hard` / `pvp` | `1A` 王道街機格鬥 | 138 BPM, A minor, dual-osc rock lead + 5th harmony B-section |
+| **Style 2** | `lobby` (`home` / `setup`) | `L2` 霓虹待機基地 | 106 BPM, A minor / Fmaj7–G–Am9–Em7, neon synth bell + stereo pluck arp + soft sidechain |
 | **Style 2** | `ai-easy` (武道館) | `2C` 賽博潮流碎拍 | 130 BPM, C minor, breakbeat drums + acid bass + sidechain |
 | **Style 2** | `ai-normal` (天台) | `2B` 極速霓虹 Synthwave | 140 BPM, E minor (`Fs5`), rolling 16th bass + stereo supersaw + sidechain |
 | **Style 2** | `ai-hard` / `pvp` | `2A` 暗黑戰術電音 | 126 BPM, D minor, sub-kick + stereo 16th pluck arp + sidechain |
 
-- **Pinch Mode**: When either player's HP `<= 30%`, multiply effective BPM by `1.07` and boost filter cutoff by `1.22x`.
-- **High-Combo Layer**: When either active player reaches `combo >= 5`, layer extra 16th hi-hats and stereo sparkle arpeggios.
+- **Lobby & Teacher Silence Rules**: `home` and `setup` play `L1`/`L2` seamlessly via `BGM.startLobby()` (defers `AudioContext` instantiation until the first user gesture via `unlockAudio()` to prevent autoplay warnings); `teacher` stays silent (`BGM.stop()`); selecting a battle track pill on `setup` auditions it via `BGM.previewTrack()` for 8.5s before smoothly returning to lobby BGM.
+- **Pinch Mode**: When in `battle` mode and either player's HP `<= 30%`, multiply effective BPM by `1.07` and boost filter cutoff by `1.22x`.
+- **High-Combo Layer**: When in `battle` mode and either active player reaches `combo >= 5`, layer extra 16th hi-hats and stereo sparkle arpeggios.
 
 ---
 

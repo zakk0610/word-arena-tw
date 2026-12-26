@@ -3,7 +3,7 @@ import { getHero, getHeroes, renderHeroPortraitSvg } from './heroes.js';
 import { WORDBANK_TAGS, formatWordbankBadge, formatWordbankMeta } from './wordbanks.js';
 import { getStageTheme, getStageSceneSvg } from './stages.js';
 import { ctx, AI_TIERS, SOLO_STAGES, buildWeakWordbank, isZakkName, saveState, getHeroStats, getSelectedWb, filterWordbanks, sanitizeEndlessStartFloor } from './state.js';
-import { SFX, BGM } from './audio.js';
+import { unlockAudio, SFX, BGM } from './audio.js';
 import { $, escapeHtml, showToast, syncPillGroup } from './ui-core.js';
 import { renderHomeShowcase } from './ui-home.js';
 
@@ -162,11 +162,26 @@ export function renderSetupView() {
   }
 
   // Pills
+  const bgmTrackGroup = $('setup-bgm-track');
+  if (bgmTrackGroup) {
+    const isCyber = state.policy.artStyle === 'style2';
+    const slotMap = isCyber
+      ? { C: ['2C', '街頭碎拍'], B: ['2B', '霓虹疾走'], A: ['2A', '暗夜電音'] }
+      : { C: ['1C', '元氣冒險'], B: ['1B', '史詩聖殿'], A: ['1A', '熱血格鬥'] };
+    bgmTrackGroup.querySelectorAll('[data-bgm-slot]').forEach(btn => {
+      const cfg = slotMap[btn.dataset.bgmSlot];
+      if (cfg) {
+        btn.dataset.val = cfg[0];
+        btn.textContent = cfg[1];
+      }
+    });
+  }
   syncPillGroup('setup-bgm-track', state.policy.bgmTrack || 'auto', (val) => {
+    unlockAudio({ startPendingBgm: false });
     state.policy.bgmTrack = val || 'auto';
     saveState();
     renderSetupView();
-    if (state.policy.bgmOn) BGM.restart();
+    if (state.policy.bgmOn) BGM.previewTrack(state.policy.bgmTrack);
     SFX.uiPop();
   });
   syncPillGroup('setup-playmode', isSinglePlayer ? 'solo' : 'pvp', (val) => {
