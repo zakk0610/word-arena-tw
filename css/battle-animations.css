@@ -272,7 +272,6 @@
 }
 .fighter-wrap.healing .hero-manga-svg .ki-aura {
   opacity: 0.95;
-  filter: hue-rotate(85deg) saturate(1.55) brightness(1.28);
   animation: kiReadyFlicker 0.24s ease-in-out infinite alternate;
 }
 .fighter-wrap.healing .fighter-svg-box {

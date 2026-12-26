@@ -397,7 +397,6 @@ body.daylight .arena-stage[class*="stage-ai-"] .hud-status-row {
 }
 .player-card.p2.ai-tier-hard .hero-option.selected-p2 .hero-manga-svg .ki-aura {
   opacity: 0.95;
-  filter: hue-rotate(-36deg) saturate(1.9);
   animation: bossKiRoar 0.28s ease-in-out infinite alternate;
 }
 

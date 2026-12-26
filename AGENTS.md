@@ -61,7 +61,8 @@
 - **單一腳本一次驗完演算法與效能餘裕**：涉及評分權重、隨機抽樣或效能預算（如 `< 0.6ms`）時，先在單次腳本內同時驗完「正確性＋多輪防鎖死＋**≤ 70% 預算餘裕**（預留平行測試 CPU 抖動）」再寫入正式檔案，禁止多輪零碎改檔試跑。
 - **指令與測試精簡輸出**：日常驗證優先合併指令並使用 `npm run test:unit:dot`；未推送 commit 補檔時用 `git reset --soft HEAD~1` 重新提交，避免局部 `--amend` 導致 `commit-msg` hook 漏計已提交的測試／文件。
 
-## 7. 零卡頓效能紅線（自動化測試永久把關）
+## 7. 零卡頓效能紅線（腳本＋自動化測試永久把關）
+- **Gate 1B 靜態效能快篩（`scripts/presubmit-gate.mjs`，`commit-msg`／`pre-push`／CI 即時攔截全站 `js/*.js` 與 `css/*.css`）**：禁止 `void *.offsetWidth` 等同步強制回流、Canvas `shadowBlur`、`backdrop-filter`、連續 `infinite` 動畫節點套用 `filter:`，以及旋轉 `conic-gradient`。
 - 嚴禁對 SVG 內部 `<g>` 套用 CSS `transform` 動畫、嚴禁在動畫節點或選角卡片群掛 CSS `filter`／`backdrop-filter`／粒子 `box-shadow` 或旋轉大面積 `conic-gradient`（由 `tests/unit/css-invariants.test.mjs` 自動攔截）。
 - 嚴禁在首次使用者手勢（`ensureAudio()`／`unlockAudio()`）同步建立 `ConvolverNode` 或脈衝響應（一律非同步延後，由 `tests/unit/audio.test.mjs` 鎖定）。
 - 嚴禁在 `js/ui-home.js`／`js/ui-setup.js` 使用 `void el.offsetWidth` 強制回流，或點選英雄時整組清空重建 WebP 卡片；對戰倒數條／ATB 條須維持 `contain` 隔離與 `0.5%` 量化快取，Canvas VFX 無主動攻勢時自動降頻至 ~30fps。

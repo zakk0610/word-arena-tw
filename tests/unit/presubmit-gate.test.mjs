@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import {
   evaluatePresubmit,
   lintCopyContent,
+  lintPerfContent,
+  isPerfLintTarget,
   checkRepoDocIntegrity,
   parsePorcelainPaths,
   hasRoleSignOff,
@@ -591,6 +593,66 @@ test('Gate 4.6 & docs:guard wiring: catches Shonen Cut-In spec drift and enforce
   const prePush = fs.readFileSync(path.join(REPO_ROOT, '.githooks/pre-push'), 'utf8');
   assert.match(prePush, /presubmit-gate\.mjs\s+--check-docs/);
 });
+
+test('Gate 1B (static perf lint): blocks forced reflow, shadowBlur, backdrop-filter, infinite+filter, and spinning conic-gradient', () => {
+  assert.equal(isPerfLintTarget('js/new-widget.js'), true);
+  assert.equal(isPerfLintTarget('css/new-panel.css'), true);
+  assert.equal(isPerfLintTarget('tests/unit/foo.test.mjs'), false);
+
+  const badJs = [
+    '// zero shadowBlur and no void el.offsetWidth in comments',
+    'void btn.offsetWidth;',
+    'ctx.shadowBlur = 14;',
+    'ctx.shadowBlur = 0; // resetting to 0 is allowed',
+    'const w = el.offsetWidth; // reading cached width without void reflow trick is allowed'
+  ].join('\n');
+  const jsViolations = lintPerfContent('js/new-widget.js', badJs);
+  assert.deepEqual(jsViolations.map((v) => v.ruleId), ['js-forced-reflow', 'js-canvas-shadowblur']);
+  assert.deepEqual(jsViolations.map((v) => v.line), [2, 3]);
+
+  const badCss = [
+    '/* backdrop-filter: blur(8px); inside comment must be ignored */',
+    '.glass { backdrop-filter: blur(6px); }',
+    '.ok-flash { filter: brightness(1.2); animation: hitFlash 0.4s ease; }',
+    '.bad-loop { filter: drop-shadow(0 0 8px red); animation: pulse 1.2s ease infinite; }',
+    '.bad-conic { background: conic-gradient(red, blue); animation: spin 7s linear infinite; }',
+    '.ok-none { filter: none; animation: pulse 1.2s ease infinite; }'
+  ].join('\n');
+  const cssViolations = lintPerfContent('css/new-panel.css', badCss);
+  assert.deepEqual(cssViolations.map((v) => v.ruleId), [
+    'css-backdrop-filter',
+    'css-infinite-filter',
+    'css-infinite-conic-spin'
+  ]);
+
+  // evaluatePresubmit must fail when any changed JS/CSS triggers Gate 1B
+  const blocked = evaluatePresubmit({
+    files: ['js/new-widget.js'],
+    commitMessage: 'chore: tweak widget\n\nDocs-Checked: dev-diary (isolated gate 1b test)\nTests-Checked: ui-app (isolated gate 1b test)',
+    readFileFn: () => 'void el.offsetWidth;'
+  });
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.perfViolations.length, 1);
+  assert.equal(blocked.perfViolations[0].ruleId, 'js-forced-reflow');
+});
+
+test('Gate 1B (static perf lint): live repository js/*.js and css/*.css pass with zero violations', () => {
+  for (const dir of ['js', 'css']) {
+    const absDir = path.join(REPO_ROOT, dir);
+    for (const name of fs.readdirSync(absDir)) {
+      const rel = `${dir}/${name}`;
+      if (!isPerfLintTarget(rel)) continue;
+      const content = fs.readFileSync(path.join(absDir, name), 'utf8');
+      const violations = lintPerfContent(rel, content);
+      assert.deepEqual(
+        violations,
+        [],
+        `Expected zero Gate 1B perf violations in ${rel}, got: ${JSON.stringify(violations)}`
+      );
+    }
+  }
+});
+
 
 
 

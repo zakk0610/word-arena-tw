@@ -130,6 +130,130 @@ export function lintCopyContent(filePath, content) {
   return violations;
 }
 
+/* ==================== 1B. STATIC PERFORMANCE LINT ==================== */
+
+const PERF_LINT_JS_RE = /^js\/.+\.js$/;
+const PERF_LINT_CSS_RE = /^css\/.+\.css$/;
+
+export function isPerfLintTarget(filePath) {
+  return PERF_LINT_JS_RE.test(filePath) || PERF_LINT_CSS_RE.test(filePath);
+}
+
+function stripBlockCommentsKeepLines(text) {
+  return text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\r\n]/g, ' '));
+}
+
+function stripJsCommentsKeepLines(text) {
+  // Preserve line numbers while ignoring /* ... */ and full-line or trailing // comments (outside http:// URLs)
+  return stripBlockCommentsKeepLines(text)
+    .split(/\r?\n/)
+    .map((line) => {
+      const trimmed = line.trim();
+      if (trimmed.startsWith('//')) return '';
+      return line.replace(/(^|[^:])\/\/.*$/, '$1');
+    })
+    .join('\n');
+}
+
+function lineNumberAt(text, index) {
+  let line = 1;
+  for (let i = 0; i < index && i < text.length; i++) {
+    if (text.charCodeAt(i) === 10) line++;
+  }
+  return line;
+}
+
+function hasActiveCssDecl(body, propName) {
+  const re = new RegExp(`(?:^|[;\\s])${propName}\\s*:\\s*([^;]+)`, 'gi');
+  for (const m of body.matchAll(re)) {
+    const val = m[1].trim().replace(/\s*!important\s*$/i, '').toLowerCase();
+    if (val && val !== 'none') return val;
+  }
+  return null;
+}
+
+export function lintPerfContent(filePath, content) {
+  if (!isPerfLintTarget(filePath) || typeof content !== 'string') return [];
+  const violations = [];
+
+  if (PERF_LINT_JS_RE.test(filePath)) {
+    const cleaned = stripJsCommentsKeepLines(content);
+    const lines = cleaned.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (/\bvoid\s+[A-Za-z0-9_$.[\]()?]+\.(?:offsetWidth|offsetHeight|clientWidth|clientHeight|scrollTop|scrollLeft|getBoundingClientRect\s*\()/.test(line)) {
+        violations.push({
+          file: filePath,
+          line: i + 1,
+          ruleId: 'js-forced-reflow',
+          message: '禁止以同步強制回流（void el.offsetWidth 等）重啟動畫，請改用 requestAnimationFrame',
+          snippet: line.trim().slice(0, 100)
+        });
+      }
+      const shadowMatch = line.match(/\.shadowBlur\s*=\s*([^;)\n]+)/);
+      if (shadowMatch && !/^0(?:\.0+)?$/.test(shadowMatch[1].trim())) {
+        violations.push({
+          file: filePath,
+          line: i + 1,
+          ruleId: 'js-canvas-shadowblur',
+          message: '禁止在 Canvas 繪製熱迴圈設定 shadowBlur（會導致平板嚴重降幀），請改用分層筆劃或放射漸層',
+          snippet: line.trim().slice(0, 100)
+        });
+      }
+    }
+    return violations;
+  }
+
+  // CSS static perf lint
+  const cleaned = stripBlockCommentsKeepLines(content);
+  const lines = cleaned.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/(?:^|[;\s])(?:-webkit-)?backdrop-filter\s*:\s*(?!none\b)/i.test(line)) {
+      violations.push({
+        file: filePath,
+        line: i + 1,
+        ruleId: 'css-backdrop-filter',
+        message: '禁止使用 backdrop-filter（中低階平板與動畫元素每幀重算模糊成本過高），請改用高不透明度底色',
+        snippet: line.trim().slice(0, 100)
+      });
+    }
+  }
+
+  // Strip @keyframes bodies (keeping line count) before inspecting selector blocks
+  const noKeyframes = cleaned.replace(/@keyframes\s+[A-Za-z0-9_-]+\s*\{[\s\S]*?\n\}/g, (m) => m.replace(/[^\r\n]/g, ' '));
+  const ruleRe = /([^{}@]+)\{([^{}]+)\}/g;
+  for (const m of noKeyframes.matchAll(ruleRe)) {
+    const selector = m[1].trim();
+    const selectorLine = lineNumberAt(noKeyframes, m.index + (m[1].length - m[1].trimStart().length));
+    const body = m[2];
+    const animVal = hasActiveCssDecl(body, 'animation');
+    const isInfinite = Boolean(animVal && /\binfinite\b/i.test(animVal));
+    if (!isInfinite) continue;
+
+    if (hasActiveCssDecl(body, 'filter')) {
+      violations.push({
+        file: filePath,
+        line: selectorLine,
+        ruleId: 'css-infinite-filter',
+        message: '禁止在連續循環動畫（infinite）選擇器上同時套用 CSS filter（每幀觸發離屏濾鏡光柵化），請改用 opacity 或漸層疊層',
+        snippet: selector.replace(/\s+/g, ' ').slice(0, 100)
+      });
+    }
+    if (/conic-gradient\s*\(/i.test(body)) {
+      violations.push({
+        file: filePath,
+        line: selectorLine,
+        ruleId: 'css-infinite-conic-spin',
+        message: '禁止對 conic-gradient 套用連續循環旋轉動畫（大面積重繪耗電卡幀），請改用靜態放射漸層',
+        snippet: selector.replace(/\s+/g, ' ').slice(0, 100)
+      });
+    }
+  }
+
+  return violations;
+}
+
 /* ==================== 2. SKILL SPECIALIST SIGN-OFF ==================== */
 
 export const SPECIALIST_RULES = [
@@ -660,14 +784,18 @@ export function evaluatePresubmit({
   const normalizedFiles = [...new Set(files.map((f) => f.replace(/\\/g, '/')))];
   const fileSet = new Set(normalizedFiles);
 
-  // Gate 1: Static copy lint
+  // Gate 1: Static copy lint & Gate 1B: Static performance lint
   const copyViolations = [];
+  const perfViolations = [];
   if (typeof readFileFn === 'function') {
     for (const file of normalizedFiles) {
-      if (!isCopyLintTarget(file)) continue;
+      const checkCopy = isCopyLintTarget(file);
+      const checkPerf = isPerfLintTarget(file);
+      if (!checkCopy && !checkPerf) continue;
       const content = readFileFn(file);
       if (content !== null && content !== undefined) {
-        copyViolations.push(...lintCopyContent(file, content));
+        if (checkCopy) copyViolations.push(...lintCopyContent(file, content));
+        if (checkPerf) perfViolations.push(...lintPerfContent(file, content));
       }
     }
   }
@@ -787,6 +915,7 @@ export function evaluatePresubmit({
 
   const ok =
     copyViolations.length === 0 &&
+    perfViolations.length === 0 &&
     missingSignOffs.length === 0 &&
     missingDocs.length === 0 &&
     docStreakViolations.length === 0 &&
@@ -797,6 +926,7 @@ export function evaluatePresubmit({
     ok,
     files: normalizedFiles,
     copyViolations,
+    perfViolations,
     triggeredRoles,
     missingSignOffs,
     triggeredDocs,
@@ -1048,6 +1178,14 @@ function printReport(result, { checkOnly = false, testsOnly = false, docsOnly = 
     }
   }
 
+  if ((result.perfViolations || []).length > 0) {
+    console.error('\n❌ [Gate 1B: 靜態效能紅線攔截] 偵測到已知造成卡頓的反模式：');
+    for (const v of result.perfViolations) {
+      console.error(`  - ${v.file}:${v.line} [${v.ruleId}] ${v.message}`);
+      console.error(`    > ${v.snippet}`);
+    }
+  }
+
   if (result.docIntegrityIssues.length > 0) {
     console.error('\n❌ [Gate 4: 全專案文件一致性檢查失敗] 偵測到未同步文件或失效連結（請直接同步更新，勿反問使用者）：');
     for (const issue of result.docIntegrityIssues) {
@@ -1059,6 +1197,9 @@ function printReport(result, { checkOnly = false, testsOnly = false, docsOnly = 
     console.log('\n📋 [Presubmit 預檢清單]');
     if (result.copyViolations.length === 0) {
       console.log('  ✅ Gate 1 靜態文本快篩：通過');
+    }
+    if ((result.perfViolations || []).length === 0) {
+      console.log('  ✅ Gate 1B 靜態效能紅線：通過');
     }
     if (result.triggeredRoles.length === 0) {
       console.log('  ✅ Gate 2 專員背書：本次改動未命中專員範圍');
@@ -1158,7 +1299,7 @@ function main() {
     const recentCommits = getRecentCommits('HEAD', 10);
     const res = evaluatePresubmit({ files, commitMessage: '', readFileFn: readDiskFile, repoRoot, unitTestAddedLines, recentCommits });
     printReport(res, { checkOnly: true });
-    process.exit(res.copyViolations.length > 0 || res.docIntegrityIssues.length > 0 || res.docStreakViolations.length > 0 ? 1 : 0);
+    process.exit(res.copyViolations.length > 0 || res.perfViolations.length > 0 || res.docIntegrityIssues.length > 0 || res.docStreakViolations.length > 0 ? 1 : 0);
   }
 
   if (args.includes('--check-docs')) {

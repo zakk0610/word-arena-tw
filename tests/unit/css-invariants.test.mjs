@@ -838,12 +838,21 @@ test('Perf guardrail: Setup & Battle avoid per-frame filter rasterization, spinn
   const base = stripComments(readCss('base.css'));
   const cyber = stripComments(readCss('theme-cyber.css'));
   const arena = stripComments(readCss('battle-arena.css'));
+  const anims = stripComments(readCss('battle-animations.css'));
   const ui = stripComments(readCss('battle-ui.css'));
 
-  // No animated filter on Boss ki-aura
+  // No animated filter on Boss, AI-hard Setup, or Healing ki-aura infinite loops
   const bossKi = arena.match(/\.fighter-wrap\.boss-aura\s+\.hero-manga-svg\s+\.ki-aura\s*\{([^}]+)\}/);
   assert.ok(bossKi, 'battle-arena.css must define boss-aura ki-aura rule');
   assert.equal(hasActiveCssProp(bossKi[1], 'filter'), false, 'Animated boss ki-aura must NOT apply CSS filter');
+
+  const aiHardKi = arena.match(/\.player-card\.p2\.ai-tier-hard\s+\.hero-option\.selected-p2\s+\.hero-manga-svg\s+\.ki-aura\s*\{([^}]+)\}/);
+  assert.ok(aiHardKi, 'battle-arena.css must define ai-tier-hard ki-aura rule');
+  assert.equal(hasActiveCssProp(aiHardKi[1], 'filter'), false, 'Infinite-animated AI-hard ki-aura must NOT apply CSS filter');
+
+  const healKi = anims.match(/\.fighter-wrap\.healing\s+\.hero-manga-svg\s+\.ki-aura\s*\{([^}]+)\}/);
+  assert.ok(healKi, 'battle-animations.css must define healing ki-aura rule');
+  assert.equal(hasActiveCssProp(healKi[1], 'filter'), false, 'Infinite-animated healing ki-aura must NOT apply CSS filter');
 
   // No spinning conic-gradient on .hero-live-bg and no filter on animated .hero-live-art
   const liveBg = base.match(/\.hero-live-bg\s*\{([^}]+)\}/);
