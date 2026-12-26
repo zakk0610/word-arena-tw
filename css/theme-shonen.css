@@ -120,7 +120,7 @@ body.style-shonen .hero-banner {
 
 body.style-shonen .hero-title {
   color: #1c1917;
-  text-shadow: 2px 2px 0 #fef08a;
+  text-shadow: none;
 }
 
 body.style-shonen .meta-chip {

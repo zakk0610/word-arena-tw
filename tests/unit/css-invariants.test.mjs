@@ -758,3 +758,48 @@ test('Endless Enemy ATB gauge CSS uses zero-reflow transform scaleX and GPU-only
   assert.equal(/\b(?:box-shadow|filter|width|height)\s*:/i.test(kf[1]), false, '@keyframes atbDangerPulse must only animate opacity/transform');
 });
 
+test('base.css allows selecting/copying general page text while keeping #view-battle and buttons touch-safe', () => {
+  const base = stripComments(readCss('base.css'));
+  const universalRule = base.match(/(?:^|\n)\*\s*\{([^}]+)\}/);
+  assert.ok(universalRule, 'base.css must define universal * rule');
+  assert.equal(
+    /user-select\s*:\s*none/i.test(universalRule[1]),
+    false,
+    'Universal * selector must NOT disable user-select (breaks copying page text across Home/Setup/Teacher/Result)'
+  );
+
+  const battleLockRule = base.match(/#view-battle\s*,\s*button\s*\{([^}]+)\}/);
+  assert.ok(battleLockRule, 'base.css must scope user-select: none to #view-battle and button');
+  assert.match(battleLockRule[1], /user-select\s*:\s*none/);
+  assert.match(battleLockRule[1], /-webkit-user-select\s*:\s*none/);
+  assert.match(battleLockRule[1], /-webkit-touch-callout\s*:\s*none/);
+});
+
+test('Hero title typography stays crisp across Shonen and Cyber themes without faux-bold, synthetic CJK italic, or offset ghosting text-shadow', () => {
+  const base = stripComments(readCss('base.css'));
+  const shonen = stripComments(readCss('theme-shonen.css'));
+  const cyber = stripComments(readCss('theme-cyber.css'));
+
+  const baseHero = base.match(/(?:^|\n)\.hero-title\s*\{([^}]+)\}/);
+  assert.ok(baseHero, 'base.css must define .hero-title');
+  assert.match(baseHero[1], /font-synthesis\s*:\s*none/, '.hero-title must set font-synthesis: none to prevent blurry faux-bold on CJK system fonts');
+
+  const shonenHero = shonen.match(/body\.style-shonen\s+\.hero-title\s*\{([^}]+)\}/);
+  assert.ok(shonenHero, 'theme-shonen.css must define body.style-shonen .hero-title');
+  assert.match(shonenHero[1], /text-shadow\s*:\s*none/, 'Shonen .hero-title must not use pale offset text-shadow that blurs dense CJK strokes');
+
+  const cyberHero = cyber.match(/body\.style-cyber\s+\.hero-title\s*\{([^}]+)\}/);
+  assert.ok(cyberHero, 'theme-cyber.css must define body.style-cyber .hero-title');
+  assert.equal(/font-style\s*:\s*italic/i.test(cyberHero[1]), false, 'Cyber .hero-title must not apply synthetic CJK font-style: italic');
+  assert.equal(
+    /text-shadow\s*:[^;]*[1-9]\d*px\s+[1-9]\d*px\s+0/i.test(cyberHero[1]),
+    false,
+    'Cyber .hero-title must not use hard horizontal/vertical offset chromatic ghosting text-shadow'
+  );
+
+  const cyberDayHero = cyber.match(/body\.style-cyber\.daylight\s+\.hero-title\s*\{([^}]+)\}/);
+  assert.ok(cyberDayHero, 'theme-cyber.css must define body.style-cyber.daylight .hero-title');
+  assert.match(cyberDayHero[1], /text-shadow\s*:\s*none/, 'Cyber daylight .hero-title must set text-shadow: none');
+});
+
+

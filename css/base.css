@@ -52,6 +52,11 @@ body.daylight {
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* 僅在實戰畫面與按鈕停用選字，避免雙人觸控搶答誤觸長按選取；首頁、設定頁、詞庫與結算說明皆可正常複製 */
+#view-battle,
+button {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -193,10 +198,13 @@ body.battle-lock .topbar { display: none; }
 
 .hero-title {
   font-size: clamp(28px, 4vw, 44px);
-  font-weight: 900;
-  line-height: 1.15;
-  margin: 0 0 10px;
-  letter-spacing: 0.02em;
+  font-weight: 800;
+  font-synthesis: none;
+  line-height: 1.24;
+  margin: 0 0 12px;
+  letter-spacing: 0.03em;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 .hero-desc {

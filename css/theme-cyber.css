@@ -135,13 +135,14 @@ body.style-cyber.daylight .hero-banner {
 }
 
 body.style-cyber .hero-title {
-  font-style: italic;
+  color: #f8fafc;
+  font-style: normal;
   letter-spacing: 0.03em;
-  text-shadow: 3px 3px 0 #ff2a85, -2px -1px 0 rgba(0, 240, 255, 0.55);
+  text-shadow: 0 2px 12px rgba(0, 240, 255, 0.28);
 }
 body.style-cyber.daylight .hero-title {
   color: #090d16;
-  text-shadow: 3px 3px 0 #00f0ff;
+  text-shadow: none;
 }
 
 body.style-cyber .btn-primary {

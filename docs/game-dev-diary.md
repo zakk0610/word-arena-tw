@@ -237,3 +237,11 @@
 - **防破音混音總線與自然短空間（零回音）**：於 `js/audio.js` 串入總線 `DynamicsCompressorNode`（消除必殺多軌疊加於 iPad 小喇叭削波破音），所有發聲補上 3–4ms 淡入防起音喀嗒聲；並以 0.28 秒平滑暗調短空間 `ConvolverNode` 取代長延遲回音（BGM 空間支線正確接回 `bgmGain` 內以套用音量、TTS 壓低與濾波，短促戰鬥／UI 音效與鼓組維持純乾聲零拖尾），同時相容缺少進階節點的環境優雅降級。
 - **6 首動態 BGM 升級（128 步 A/B 段＋走音修復＋動態加層）**：將 6 首純合成配樂從 64 步擴充為 128 步（8 小節 A/B 段和聲變奏與第 8 小節鼓點過門），修復 `2B`（E 小調）主旋律缺升記號改為正確 `Fs5 (739.99 Hz)`；Kick 補 12ms 瞬態、Snare 補鼓體共鳴、賽博曲目（`2A/2B/2C`）加入 Kick 觸發的 Sidechain 抽吸感，並新增高連擊（`combo >= 5`）動態立體聲加層；TTS 語音避讓改監聽 `SpeechSynthesisUtterance.onend`/`onerror` 即時還原音量（附 2.4 秒保底）。
 - **五聲音階連擊、護盾三拆與勝負音補齊**：將 `SFX.correct()` 改為大調五聲音階（`COMBO_PENTATONIC`）爬升並依熱血王道／賽博漫畫調整音色；`SFX.hit()` 補 32ms 撞擊瞬態與微隨機音高；`js/battle-combat.js` 拆分 `SFX.shieldUp()`（開盾）、`SFX.block()`（格擋彈反）與 `SFX.shieldBreak()`（破盾脆裂），雙人同螢幕模式並依 P1／P2 微調左右聲道；`js/battle-hud.js` 補上 `SFX.ko()` 終結重擊、凱旋和弦 `SFX.win()` 與對孩童友善的溫和惜敗音 `SFX.lose()`，同步新增 `tests/unit/audio.test.mjs` 與更新音訊 Skill 及說明文件。
+
+---
+
+## 2026-12-26｜開放全站頁面文字複製與首頁主標題清晰度優化
+
+- **解除全站 `* { user-select: none }` 限制**：原本為防止雙人觸控對戰誤觸長按選字，誤將 `user-select: none` 寫在 `css/base.css` 的萬用選擇器 `*` 上，導致首頁、設定頁、詞庫列表與結算說明文字皆無法反白複製；現改為僅限定於 `#view-battle` 與 `button`，兼顧實戰觸控防誤觸與其餘頁面正常選取複製。
+- **消除首頁主標題（`.hero-title`）重影與糊邊**：移除熱血王道於亮底上的偏移亮黃陰影（`2px 2px 0 #fef08a`），並一併移除賽博漫畫於繁體中文上的合成斜體（`font-style: italic`）與紅青錯位重影（`3px 3px 0 #ff2a85, -2px -1px 0 ...`），改以 `font-weight: 800; font-synthesis: none;`（避免微軟正黑體／蘋方體因缺乏 900 字重被瀏覽器合成假粗體糊邊）與適當字距／行高呈現銳利筆畫，並於 `tests/unit/css-invariants.test.mjs` 補齊回歸斷言。
+
