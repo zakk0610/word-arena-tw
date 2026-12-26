@@ -193,10 +193,10 @@ body.style-cyber .player-card.p2 {
   box-shadow: 5px 5px 0 #00f0ff;
 }
 
-/* Ink-Manga Hero Crisp Comic Outline Drop-Shadow on static cards; battle stage sprites stay filter-free for 60fps Retina */
+/* Keep Setup portrait tiles & animated live stage filter-free (WebP art already carries crisp black ink outlines) */
 body.style-cyber .hero-live-art .hero-manga-svg,
 body.style-cyber .hero-opt-art .hero-manga-svg {
-  filter: drop-shadow(2px 2px 0 #05070c);
+  filter: none;
 }
 
 body.style-cyber .fighter-svg-box .cyber-hires-svg {
@@ -217,9 +217,8 @@ body.style-cyber .hero-option {
   overflow: hidden;
   border: 2px solid rgba(255, 255, 255, 0.16);
   background: #090d16;
-  opacity: 1;
-  filter: saturate(0.82) brightness(0.9);
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  opacity: 0.82;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 /* 3A Arcade Diagonal Neon Sheen Sweep across Portrait Tiles */
@@ -260,7 +259,7 @@ body.style-cyber .hero-option::after {
 }
 
 body.style-cyber .hero-option:hover {
-  filter: saturate(1.1) brightness(1.04);
+  opacity: 1;
   transform: translateY(-3px) scale(1.02);
   border-color: var(--hero-col, #00f0ff);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.52), 3px 3px 0 var(--hero-col, #00f0ff);
@@ -276,14 +275,14 @@ body.style-cyber .hero-option:active {
 }
 
 body.style-cyber .hero-option.selected-p1 {
-  filter: saturate(1.12) brightness(1.06);
+  opacity: 1;
   border-color: #ffffff;
   box-shadow: 0 0 0 2px #ff5a1f, 3px 3px 0 #ff5a1f;
   transform: none;
 }
 
 body.style-cyber .hero-option.selected-p2 {
-  filter: saturate(1.12) brightness(1.06);
+  opacity: 1;
   border-color: #ffffff;
   box-shadow: 0 0 0 2px #00f0ff, 3px 3px 0 #00f0ff;
   transform: none;
@@ -560,10 +559,8 @@ body.style-cyber .hero-live-art {
   height: 204px;
   margin-bottom: 2px;
   transform-origin: bottom center;
+  will-change: transform;
   z-index: 3;
-  filter:
-    drop-shadow(0 0 8px color-mix(in srgb, var(--hero-col, #00f0ff) 28%, transparent))
-    drop-shadow(0 8px 12px rgba(0, 0, 0, 0.78));
 }
 
 body.style-cyber .hero-live-ring {
@@ -571,8 +568,7 @@ body.style-cyber .hero-live-ring {
   width: 104px;
   height: 14px;
   border: none;
-  background: radial-gradient(ellipse at center, rgba(3, 5, 10, 0.88) 0%, rgba(3, 5, 10, 0.45) 55%, transparent 78%);
-  filter: blur(1.5px);
+  background: radial-gradient(ellipse at center, rgba(3, 5, 10, 0.84) 0%, rgba(3, 5, 10, 0.36) 58%, transparent 82%);
   animation: none;
 }
 

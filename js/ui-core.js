@@ -1,7 +1,8 @@
 /* ================= UI CORE HELPERS & NAVIGATION ================= */
 import { STYLE_COPY } from './stages.js';
-import { ctx, saveState } from './state.js';
+import { ctx } from './state.js';
 import { BGM } from './audio.js';
+import { renderHomeShowcase } from './ui-home.js';
 import { renderSetupView } from './ui-setup.js';
 import { renderTeacherView } from './ui-teacher.js';
 
@@ -155,6 +156,10 @@ export function showView(name) {
     } else {
       BGM.stop();
     }
+  }
+  if (name === 'home' && ctx._homeShowcaseDirty) {
+    ctx._homeShowcaseDirty = false;
+    renderHomeShowcase();
   }
   if (name === 'setup') renderSetupView();
   if (name === 'teacher') renderTeacherView();

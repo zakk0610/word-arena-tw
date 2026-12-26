@@ -252,4 +252,14 @@
 - **零自動播放警告與跨頁無縫銜接**：`BGM.startLobby()` 在首次使用者互動前僅掛起待播狀態、不提前建立 `AudioContext`（避免 Chrome 自動播放警告），於第一次點擊／觸控／按鍵透過 `unlockAudio()`（相容 iPadOS 非同步 `resume()`）即時開播；首頁與對戰設定頁之間往返無縫延續不重頭斷音，切入教師／家長管理頁自動靜音，開戰倒數即無縫切回熱血戰鬥曲。
 - **設定頁戰鬥配樂即時試聽**：於 `index.html` 與 `js/ui-setup.js` 補上依目前畫風動態對應的「戰鬥配樂」快選列（自動／隨機／3 首該畫風專屬戰鬥曲），點選即可透過 `BGM.previewTrack()` 即時試聽約一個完整 4 小節樂句（8.5 秒）後自動切回大廳主題曲，頂部切換畫風與音樂開關亦即時聯動；同步於 `tests/unit/audio.test.mjs` 補齊大廳曲目、手勢解鎖、試聽回復與跨頁狀態回歸測試。
 
+### 全畫面 CDP 實測防卡頓大掃除與自動化效能紅線
+
+回應實機「感覺有點 lag」回饋，以真實 Headless Chrome（Playwright＋CDP＋`4x CPU` 中低階平板節流）進行 2×2 隔離量測並一次修齊 4 大執行期瓶頸，同時寫入自動化單元測試鎖死防回歸：
+
+- **首頁待機 0 Layout（`4x CPU` 主執行緒 `61.0% → 17.2%`、`maxFrame 49.9ms → 16.8ms` 零掉幀）**：移除 `css/base.css` 中 SVG 內部 `<g>` 的 CSS `transform` 動畫（`.home-ring-outer`／`.home-ring-inner`／`.home-crest-float`，原迫使 Blink 每秒 60 次強制 SVG Layout）、`.home-emblem-svg` 的 `drop-shadow` 濾鏡與 `.home-word-chip` 的 `backdrop-filter`，並拔除 `js/ui-home.js` 的同步 `void btn.offsetWidth` 強制回流，首頁由 `60.4 Layouts/s` 降至 `0.0 Layouts/s`。
+- **首擊音訊解鎖減卡（`maxFrame 216.7ms → 150.0ms`）**：將 `js/audio.js` 的 `createShortRoomIR()` 與 2 個 `ConvolverNode` 移出首次 `pointerdown` 同步解鎖路徑，改由非同步計時器延後掛載（`tests/unit/audio.test.mjs` 強制鎖定同步路徑零 Convolver 建立）。
+- **對戰 `4x CPU` 主執行緒減負 19～23 個百分點（無限 15 層 `82.3%–84.6% → 62.0%–65.8%`，回滿 `60.0 FPS`）**：`js/vfx.js` 於無主動攻勢（無光束／彈道／浮動數字）時以 `idleDrawAccumMs >= 32` 將待機 Canvas 重繪降頻至 ~30fps（出招即刻切回 60Hz/120Hz，維持跨更新率等速）；`js/battle-hud.js` 將倒數條／ATB 條／連點條 `scaleX()` 量化為 `0.5%` 步進快取，並於 `css/battle-ui.css` 與 `css/battle-arena.css` 為 `.timer-track`／`.enemy-atb-track` 補上 `contain: layout style paint`、拔除 Boss 動畫節點 `.ki-aura` 的 `filter`。
+- **對戰設定頁減壓與選角零掉幀（`53.5 FPS / 100.0ms → 60.3 FPS / 16.8ms` 零掉幀）**：`js/ui-setup.js` 改以 `gridKey` 原地切換 `.selected-p1/.selected-p2`（不再每點一次英雄就整組重建 6 張 WebP 卡片）、拔除兩處 `void offsetWidth` 同步回流；`css/theme-cyber.css` 與 `css/base.css` 移除 30 個可見 CSS `filter`、旋轉 `conic-gradient` 與粒子 `box-shadow`；`js/app.js` 與 `js/ui-core.js` 改為首頁隱藏時僅標記 `_homeShowcaseDirty` 延後繪製，賽博對戰設定頁 `4x CPU` 待機主執行緒由 `52.8% → 35.8%`、切換畫風最大幀由 `116.6ms → 50.0ms`。
+
+
 

@@ -325,37 +325,13 @@ body.daylight .home-emblem-stage {
   width: 100%;
   max-width: 310px;
   height: auto;
-  filter: drop-shadow(0 8px 22px rgba(245, 158, 11, 0.28));
 }
 
-.home-ring-outer {
-  transform-origin: 160px 122px;
-  animation: homeSpin 18s linear infinite;
-}
-
-.home-ring-inner {
-  transform-origin: 160px 122px;
-  animation: homeSpinRev 13s linear infinite;
-}
-
+.home-ring-outer,
+.home-ring-inner,
 .home-crest-float {
-  transform-origin: 160px 122px;
-  animation: homeCrestFloat 3.4s ease-in-out infinite;
-}
-
-@keyframes homeSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-@keyframes homeSpinRev {
-  from { transform: rotate(360deg); }
-  to { transform: rotate(0deg); }
-}
-
-@keyframes homeCrestFloat {
-  0%, 100% { transform: translateY(0px) scale(1); }
-  50% { transform: translateY(-6px) scale(1.025); }
+  /* Keep SVG <g> static: CSS transform animations on inner SVG <g> force 60 Layouts/s in Blink */
+  animation: none;
 }
 
 .home-word-chip {
@@ -365,15 +341,15 @@ body.daylight .home-emblem-stage {
   gap: 5px;
   padding: 5px 10px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.86);
+  background: rgba(15, 23, 42, 0.94);
   border: 1.5px solid rgba(255, 255, 255, 0.22);
   color: #f8fafc;
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
-  backdrop-filter: blur(6px);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
   transition: transform 0.16s ease, box-shadow 0.16s ease;
+  will-change: transform;
   z-index: 3;
 }
 
@@ -882,10 +858,9 @@ body.daylight .hero-live-stage {
 
 .hero-live-bg {
   position: absolute;
-  inset: -40%;
-  background: conic-gradient(from 0deg, transparent 0deg, color-mix(in srgb, var(--hero-col, #facc15) 36%, transparent) 38deg, transparent 88deg, color-mix(in srgb, var(--hero-acc, #fff) 24%, transparent) 180deg, transparent 240deg);
-  animation: homeSpin 7s linear infinite;
-  opacity: 0.65;
+  inset: 0;
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--hero-col, #facc15) 32%, transparent) 0%, color-mix(in srgb, var(--hero-acc, #fff) 14%, transparent) 42%, transparent 72%);
+  opacity: 0.78;
   pointer-events: none;
 }
 
@@ -898,6 +873,7 @@ body.daylight .hero-live-stage {
   background: radial-gradient(circle, color-mix(in srgb, var(--hero-col, #facc15) 75%, transparent), transparent 72%);
   border: 2px solid color-mix(in srgb, var(--hero-acc, #fef08a) 85%, transparent);
   animation: liveRingPulse 1.5s ease-in-out infinite alternate;
+  will-change: transform, opacity;
   pointer-events: none;
 }
 
@@ -908,7 +884,7 @@ body.daylight .hero-live-stage {
   height: 128px;
   margin-bottom: 10px;
   transform-origin: bottom center;
-  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--hero-col, #facc15) 72%, transparent));
+  will-change: transform;
 }
 
 .hero-live-stage.side-p2 .hero-live-art svg {
@@ -934,15 +910,15 @@ body.daylight .hero-live-stage {
   height: 5px;
   border-radius: 50%;
   background: var(--hero-acc, #fef08a);
-  box-shadow: 0 0 8px var(--hero-col, #facc15);
+  will-change: transform, opacity;
   animation: sparkRise 1.6s ease-out infinite;
 }
 
-.hero-live-sparks i:nth-child(1) { left: 16%; animation-delay: 0s; animation-duration: 1.5s; }
-.hero-live-sparks i:nth-child(2) { left: 32%; animation-delay: 0.45s; animation-duration: 1.8s; width: 4px; height: 4px; }
-.hero-live-sparks i:nth-child(3) { left: 54%; animation-delay: 0.9s; animation-duration: 1.4s; }
-.hero-live-sparks i:nth-child(4) { left: 72%; animation-delay: 0.25s; animation-duration: 1.7s; width: 4px; height: 4px; }
-.hero-live-sparks i:nth-child(5) { left: 84%; animation-delay: 0.7s; animation-duration: 1.6s; }
+.hero-live-sparks i:nth-child(1) { left: 20%; animation-delay: 0s; animation-duration: 1.5s; }
+.hero-live-sparks i:nth-child(2) { left: 50%; animation-delay: 0.55s; animation-duration: 1.7s; width: 4px; height: 4px; }
+.hero-live-sparks i:nth-child(3) { left: 78%; animation-delay: 1.05s; animation-duration: 1.45s; }
+.hero-live-sparks i:nth-child(4),
+.hero-live-sparks i:nth-child(5) { display: none; }
 
 .hero-live-tag {
   position: absolute;
@@ -953,7 +929,7 @@ body.daylight .hero-live-stage {
   font-size: 10px;
   font-weight: 800;
   color: #f8fafc;
-  background: rgba(15, 23, 42, 0.76);
+  background: rgba(15, 23, 42, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.2);
   padding: 1px 7px;
   border-radius: 999px;
@@ -993,7 +969,6 @@ body.daylight .hero-live-stage {
 /* 點擊展示台：爆氣招牌姿勢動畫 */
 .hero-live-stage.is-posing .hero-live-art {
   animation: heroPoseBurst 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
-  filter: brightness(1.18) drop-shadow(0 0 16px var(--hero-col, #facc15)) drop-shadow(0 0 28px var(--hero-acc, #fef08a));
 }
 
 .hero-live-stage.is-posing .hero-manga-svg .face-normal { display: none; }

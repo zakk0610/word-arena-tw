@@ -14,6 +14,8 @@ let sfxRoomSend = null;
 let audioUnlocked = false;
 let speechDuckTimer = null;
 let superDuckTimer = null;
+let roomInitTimer = null;
+let pendingRoomInit = null;
 let sfxNoiseBuf = null;
 let bgmMuffled = false;
 
@@ -135,30 +137,44 @@ export function ensureAudio() {
     sfxGain.gain.value = 0.92;
     sfxGain.connect(busSink);
 
-    // Short smooth stereo room sends routed INSIDE each bus (BGM room respects volume/duck/filter)
+    // Defer short stereo room ConvolverNode + IR creation out of the synchronous first-click unlock
+    // path (avoids a ~120ms FFT initialization Long Task on the very first pointerdown/tap)
     bgmRoomSend = null;
     sfxRoomSend = null;
-    if (typeof audioCtx.createConvolver === 'function') {
-      try {
-        const ir = createShortRoomIR(audioCtx, 0.28);
+    const targetCtx = audioCtx;
+    const targetSink = busSink;
+    const targetBgmGain = bgmGain;
+    clearTimeout(roomInitTimer);
+    roomInitTimer = null;
+    if (typeof targetCtx.createConvolver === 'function') {
+      pendingRoomInit = () => {
+        pendingRoomInit = null;
+        roomInitTimer = null;
+        if (audioCtx !== targetCtx || !targetBgmGain || !targetSink) return;
+        try {
+          const ir = createShortRoomIR(targetCtx, 0.28);
 
-        const bgmConv = audioCtx.createConvolver();
-        bgmConv.buffer = ir;
-        bgmRoomSend = audioCtx.createGain();
-        bgmRoomSend.gain.value = BGM_ROOM_GAIN;
-        bgmRoomSend.connect(bgmConv);
-        bgmConv.connect(bgmGain);
+          const bgmConv = targetCtx.createConvolver();
+          bgmConv.buffer = ir;
+          bgmRoomSend = targetCtx.createGain();
+          bgmRoomSend.gain.value = BGM_ROOM_GAIN;
+          bgmRoomSend.connect(bgmConv);
+          bgmConv.connect(targetBgmGain);
 
-        const sfxConv = audioCtx.createConvolver();
-        sfxConv.buffer = ir;
-        sfxRoomSend = audioCtx.createGain();
-        sfxRoomSend.gain.value = SFX_ROOM_GAIN;
-        sfxRoomSend.connect(sfxConv);
-        sfxConv.connect(busSink);
-      } catch (e) {
-        bgmRoomSend = null;
-        sfxRoomSend = null;
-      }
+          const sfxConv = targetCtx.createConvolver();
+          sfxConv.buffer = ir;
+          sfxRoomSend = targetCtx.createGain();
+          sfxRoomSend.gain.value = SFX_ROOM_GAIN;
+          sfxRoomSend.connect(sfxConv);
+          sfxConv.connect(targetSink);
+        } catch (e) {
+          bgmRoomSend = null;
+          sfxRoomSend = null;
+        }
+      };
+      roomInitTimer = setTimeout(() => {
+        if (pendingRoomInit) pendingRoomInit();
+      }, 60);
     }
 
     // Safari / iPadOS audio interruption recovery
@@ -177,7 +193,16 @@ export function ensureAudio() {
   return audioCtx;
 }
 
+export function _flushRoomInitForTest() {
+  clearTimeout(roomInitTimer);
+  roomInitTimer = null;
+  if (pendingRoomInit) pendingRoomInit();
+}
+
 export function _resetAudioForTest() {
+  clearTimeout(roomInitTimer);
+  roomInitTimer = null;
+  pendingRoomInit = null;
   clearTimeout(speechDuckTimer);
   speechDuckTimer = null;
   clearTimeout(superDuckTimer);

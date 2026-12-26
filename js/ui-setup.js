@@ -5,7 +5,6 @@ import { getStageTheme, getStageSceneSvg } from './stages.js';
 import { ctx, AI_TIERS, SOLO_STAGES, buildWeakWordbank, isZakkName, saveState, getHeroStats, getSelectedWb, filterWordbanks, sanitizeEndlessStartFloor } from './state.js';
 import { unlockAudio, SFX, BGM } from './audio.js';
 import { $, escapeHtml, showToast, syncPillGroup } from './ui-core.js';
-import { renderHomeShowcase } from './ui-home.js';
 
 /* ================= SETUP VIEW ================= */
 export function renderSetupView() {
@@ -375,14 +374,12 @@ export function renderSetupView() {
     state.p1Gender = val;
     saveState();
     renderHeroGrid('hero-grid-p1', 1, { animate: true });
-    renderHomeShowcase();
     SFX.heroSelect(isZakkName(state.p1Name) ? 'zakk_mecha' : state.p1Hero);
   });
   syncPillGroup('setup-gender-p2', state.p2Gender || 'f', (val) => {
     state.p2Gender = val;
     saveState();
     renderHeroGrid('hero-grid-p2', 2, { animate: true });
-    renderHomeShowcase();
     SFX.heroSelect((!isSinglePlayer && isZakkName(state.p2Name)) ? 'zakk_mecha' : state.p2Hero);
   });
 
@@ -422,17 +419,58 @@ export function renderRosterQuick(elId, side) {
   });
 }
 
+function updateHeroGridSelectionInPlace(el, side, selectedId, pickTag, justPicked) {
+  const selCls = side === 1 ? 'selected-p1' : 'selected-p2';
+  const buttons = el.querySelectorAll('.hero-option');
+  buttons.forEach(btn => {
+    const isSel = btn.dataset.hero === selectedId;
+    btn.classList.toggle(selCls, isSel);
+    btn.classList.remove('just-picked');
+    const ring = btn.querySelector('.hero-portrait-ring');
+    let badge = ring ? ring.querySelector('.hero-pick-badge') : null;
+    if (isSel) {
+      if (!badge && ring) {
+        badge = document.createElement('span');
+        badge.className = `hero-pick-badge side-p${side}`;
+        ring.appendChild(badge);
+      }
+      if (badge) badge.textContent = pickTag;
+      if (justPicked) {
+        requestAnimationFrame(() => btn.classList.add('just-picked'));
+      }
+    } else if (badge) {
+      badge.remove();
+    }
+  });
+}
+
 export function renderHeroGrid(elId, side, opts = {}) {
   const { state } = ctx;
   const el = $(elId);
   if (!el) return;
-  el.innerHTML = '';
   const artStyle = state.policy.artStyle === 'style2' ? 'style2' : 'style1';
   const selectedId = side === 1 ? state.p1Hero : state.p2Hero;
   const gender = side === 1 ? (state.p1Gender || 'm') : (state.p2Gender || 'f');
   const pickTag = side === 1 ? '1P' : (state.policy.playMode === 'ai' ? 'AI' : '2P');
   const justPicked = !!opts.justPicked;
-  getHeroes(artStyle).forEach(h => {
+  const heroes = getHeroes(artStyle);
+  const gridKey = `${artStyle}|${gender}|${pickTag}`;
+
+  // Reuse existing hero portrait cards in place when style/gender/tag haven't changed (avoids WebP teardown & 100ms jank)
+  if (
+    el.dataset
+    && el.dataset.gridKey === gridKey
+    && el.children?.length === heroes.length
+    && typeof el.querySelectorAll === 'function'
+  ) {
+    updateHeroGridSelectionInPlace(el, side, selectedId, pickTag, justPicked);
+    renderHeroStatsCard(side, { animate: !!opts.animate });
+    return;
+  }
+
+  el.innerHTML = '';
+  if (el.dataset) el.dataset.gridKey = gridKey;
+  heroes.forEach(h => {
     const st = getHeroStats(h.id);
     const btn = document.createElement('button');
     const isSel = h.id === selectedId;
@@ -451,7 +489,8 @@ export function renderHeroGrid(elId, side, opts = {}) {
       <span class="hero-opt-name">${h.short}</span>
     `;
     btn.addEventListener('pointerenter', (ev) => {
-      if (ev.pointerType !== 'mouse' || isSel) return;
+      const curSelected = side === 1 ? ctx.state.p1Hero : ctx.state.p2Hero;
+      if (ev.pointerType !== 'mouse' || h.id === curSelected) return;
       const now = performance.now();
       if (now - _lastHoverTick > 55) {
         _lastHoverTick = now;
@@ -465,7 +504,6 @@ export function renderHeroGrid(elId, side, opts = {}) {
       const playerName = side === 1 ? state.p1Name : (state.policy.playMode === 'ai' ? '' : state.p2Name);
       SFX.heroSelect(isZakkName(playerName) ? 'zakk_mecha' : h.id);
       renderHeroGrid(elId, side, { animate: true, justPicked: true });
-      renderHomeShowcase();
     });
     el.appendChild(btn);
   });
@@ -555,9 +593,10 @@ export function renderHeroStatsCard(side, opts = {}) {
   `;
 
   if (animate) {
-    void container.offsetWidth;
-    container.classList.add('is-entering');
-    setTimeout(() => container.classList.remove('is-entering'), 540);
+    requestAnimationFrame(() => {
+      container.classList.add('is-entering');
+      setTimeout(() => container.classList.remove('is-entering'), 540);
+    });
   }
 
   const liveStage = container.querySelector('.hero-live-stage');
@@ -568,9 +607,10 @@ export function renderHeroStatsCard(side, opts = {}) {
     liveStage.addEventListener('click', () => {
       SFX.heroSelect(displayHero.id);
       liveStage.classList.remove('is-posing');
-      void liveStage.offsetWidth;
-      liveStage.classList.add('is-posing');
-      setTimeout(() => liveStage.classList.remove('is-posing'), 620);
+      requestAnimationFrame(() => {
+        liveStage.classList.add('is-posing');
+        setTimeout(() => liveStage.classList.remove('is-posing'), 620);
+      });
     });
   }
 }

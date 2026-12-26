@@ -1396,6 +1396,7 @@ export function startVfxLoop() {
   const ctx = canvas.getContext('2d');
   let lastFrameTime = 0;
   let ambientStepAccum = 0;
+  let idleDrawAccumMs = 0;
   let canvasDirty = true;
 
   function draw(now) {
@@ -1407,13 +1408,29 @@ export function startVfxLoop() {
     const b = appCtx.battle;
     if (b && b.paused) {
       lastFrameTime = 0;
+      idleDrawAccumMs = 0;
       vfxRaf = requestAnimationFrame(draw);
       return;
     }
     const ts = typeof now === 'number' ? now : performance.now();
-    const dtMs = lastFrameTime > 0 ? Math.min(50, Math.max(1, ts - lastFrameTime)) : 16.6667;
+    const rawDtMs = lastFrameTime > 0 ? Math.min(50, Math.max(1, ts - lastFrameTime)) : 16.6667;
     lastFrameTime = ts;
-    const step = dtMs / 16.6667; // 1.0 at 60Hz, 0.5 at 120Hz
+
+    // Ambient-only idle throttle (~30fps) cuts full-canvas clear+upload overhead in half on tablets,
+    // while immediately resuming full 60Hz/120Hz rendering whenever beams, attack FX, or floats are active.
+    const hasActionVfx = vfxEffects.length > 0 || vfxBeams.length > 0 || vfxFloats.length > 0;
+    if (!hasActionVfx) {
+      idleDrawAccumMs += rawDtMs;
+      if (idleDrawAccumMs < 32 && canvasDirty) {
+        vfxRaf = requestAnimationFrame(draw);
+        return;
+      }
+    }
+    const dtMs = !hasActionVfx
+      ? Math.min(64, idleDrawAccumMs || rawDtMs)
+      : Math.min(64, rawDtMs + idleDrawAccumMs);
+    idleDrawAccumMs = 0;
+    const step = dtMs / 16.6667; // 1.0 at 60Hz, 0.5 at 120Hz, ~2.0 on 30fps idle frames
     const prevSteps = Math.floor(ambientStepAccum);
     ambientStepAccum += step;
     const curSteps = Math.floor(ambientStepAccum);

@@ -187,8 +187,7 @@ export function renderHomeShowcase() {
       SFX.uiPop();
       speakWord(btn.dataset.word);
       btn.classList.remove('pop');
-      void btn.offsetWidth;
-      btn.classList.add('pop');
+      requestAnimationFrame(() => btn.classList.add('pop'));
     });
   });
 }

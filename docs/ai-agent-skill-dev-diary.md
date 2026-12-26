@@ -176,3 +176,8 @@ After pushing, verify CI reaches `success` (`gh run watch <id> --exit-status`).
 
 - **CSS／UX 工程不變量沉澱**：回應實測發現全域 `* { user-select: none }` 封死全站文字複製、以及 `.hero-title` 亮底偏移黃影／賽博合成斜體／缺 `900` 字重假粗體導致繁中大標糊邊，於 [word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)（§3）與跨專案全域 Skill `tw-kids-game-ux-guardrails` 新增「頁面選字範圍與觸控隔離」與「繁中大標題銳利度（`font-synthesis: none`、禁用合成斜體與硬偏移陰影）」兩項常駐紅線。
 - **去 AI 味、全形標點與 `<meta>` 數字同步雙軌沉澱**：於 [word-arena-copy-guidelines](./skills/word-arena-copy-guidelines/SKILL.md)（v2.1，同步更新專案版與帳號全域版）補入 `speak-human-tw` 兩輪清單盤點流程、中文 UI／戰鬥浮字／CSV 表頭全形標點鐵律（防 `(1000 血)`、`(×0)`、`血!`、`(英文)` 回流）、禁用中國用語（「代碼／落地／同屏」）與 AI 廣宣空詞（「打造／無縫／雙璧／爆棚／極度搶眼」）、短台詞零破折號，以及 HTML `<meta>`（`description`／`og:description`／`twitter:description`）與內文案例／代數強制同步；同步更新 [Skills 備份索引](./skills/README.md) 與鎖定於 `tests/unit/setup-facing.test.mjs`、`tests/unit/copy-localization.test.mjs`。
+
+### 零卡頓效能紅線自動化防線沉澱（防回歸）
+
+- **問題模式**：單靠口頭規範無法阻止後續調整美術或音效時再度引入效能退化（例如首頁 SVG `<g>` CSS 動畫觸發 60 Layouts/s、首次點擊同步建立 `ConvolverNode` 凍結 >120ms、選角卡片群掛載 30 個 CSS `filter`、或點選英雄整組重建 WebP）。
+- **永久防線**：將五項實測確認的反卡頓紅線同時寫入 [AGENTS.md](../AGENTS.md)（§7）、[word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)（§3）、[word-arena-audio-design](./skills/word-arena-audio-design/SKILL.md)（§1）與 [Skills 備份索引](./skills/README.md)，並在 `tests/unit/css-invariants.test.mjs` 與 `tests/unit/audio.test.mjs` 加入對應斷言（任何違規提交將被 `pre-push` 與 CI 自動擋下）。

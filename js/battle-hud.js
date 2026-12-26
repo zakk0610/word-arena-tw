@@ -412,11 +412,16 @@ export function syncEnemyAtbDom(battle) {
   if (!show) {
     wrap.classList.remove('danger');
     battle._lastAtbDanger = false;
+    battle._lastAtbScale = null;
     return;
   }
   const ratio = Math.max(0, Math.min(1, Number(solo.atb.progress) || 0));
   if (fill) {
-    fill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    const q = Math.round(ratio * 200) / 200;
+    if (battle._lastAtbScale !== q) {
+      battle._lastAtbScale = q;
+      fill.style.transform = `scaleX(${q})`;
+    }
   }
   const isDanger = ratio >= 0.72;
   if (battle._lastAtbDanger !== isDanger) {
@@ -537,7 +542,11 @@ export function battleTick() {
     const barEl = battle._tapRushBarEl || (battle._tapRushBarEl = $('tap-rush-bar-fill'));
     if (barEl && battle.tapRush.durationMs > 0) {
       const ratio = Math.max(0, Math.min(1, (battle.tapRush.endsAt - now) / battle.tapRush.durationMs));
-      barEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      const q = Math.round(ratio * 200) / 200;
+      if (battle._lastTapRushScale !== q) {
+        battle._lastTapRushScale = q;
+        barEl.style.transform = `scaleX(${q})`;
+      }
     }
   }
 
@@ -554,7 +563,11 @@ export function battleTick() {
         pl.timeLeft -= dt;
         const ratio = Math.max(0, Math.min(1, pl.timeLeft / pl.timeLimit));
         if (els.bar) {
-          els.bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+          const q = Math.round(ratio * 200) / 200;
+          if (pl._lastTimerScale !== q) {
+            pl._lastTimerScale = q;
+            els.bar.style.transform = `scaleX(${q})`;
+          }
           const cls = 'timer-bar' + (ratio < 0.28 ? ' danger' : (ratio < 0.55 ? ' warn' : ''));
           if (pl._lastTimerCls !== cls) {
             pl._lastTimerCls = cls;

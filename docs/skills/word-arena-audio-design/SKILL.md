@@ -10,6 +10,7 @@ description: Word Arena TW procedural Web Audio API battle BGM design, interacti
 - **Clean Mixing Bus & Zero Slapback Echo**:
   - Route BGM & SFX through a master `DynamicsCompressorNode` (`threshold -10`, `ratio 5`) to prevent clipping on iPad speakers during multi-layer supers or simultaneous PvP hits.
   - Use a short smooth procedural stereo room `ConvolverNode` (`0.28s` dark decay, zero discrete echo) routed **inside** `bgmGain` for BGM (so BGM volume, TTS ducking, and lobby filter always apply) and selectively on resonant SFX (`win`, `ko`, `lose`, `superCast`, `healSuper`, `goldenHit`, `shieldUp`, `shieldBreak`). Keep snappy combat/UI SFX (`hit`, `block`, `wrong`, `uiPop`, low-combo `correct`, snare/kick) crisp and dry.
+  - **Zero First-Click Audio Jank**: Defer `createShortRoomIR()` and `ConvolverNode` creation asynchronously (`setTimeout`) out of synchronous `ensureAudio()` / `unlockAudio()` so the first tap/click never triggers a ~120ms FFT initialization Long Task (locked by `tests/unit/audio.test.mjs`).
   - Apply `3–4ms` linear attack envelopes on all tones/noise bursts to prevent click/pop artifacts.
 - **Style 1 vs Style 2 Must Sound Distinct**:
   - **Style 1（熱血王道）**: Warm/energetic arcade & fantasy instrumentation (filtered square/sawtooth lead, triangle bass, warm string pads, rock/timpani drums).

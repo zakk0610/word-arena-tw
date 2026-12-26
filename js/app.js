@@ -369,9 +369,14 @@ function wireTopbarAndToggles() {
     }
     saveState();
     applyThemeAndSoundUI();
-    renderHomeShowcase();
     const onSetup = !$('view-setup')?.classList.contains('hidden');
     const onHome = !$('view-home')?.classList.contains('hidden');
+    if (onHome) {
+      ctx._homeShowcaseDirty = false;
+      renderHomeShowcase();
+    } else {
+      ctx._homeShowcaseDirty = true;
+    }
     if (onSetup) {
       renderSetupView();
     }
@@ -436,14 +441,12 @@ function wireSetupInputs() {
     ctx.state.p1Gender = Math.random() < 0.5 ? 'm' : 'f';
     saveState();
     renderSetupView();
-    renderHomeShowcase();
   };
   $('btn-rand-p2').onclick = () => {
     ctx.state.p2Hero = HEROES[Math.floor(Math.random() * HEROES.length)].id;
     ctx.state.p2Gender = Math.random() < 0.5 ? 'm' : 'f';
     saveState();
     renderSetupView();
-    renderHomeShowcase();
   };
   $('btn-launch-battle').onclick = () => startBattle(false);
 }

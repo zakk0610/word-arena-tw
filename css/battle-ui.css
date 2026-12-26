@@ -248,6 +248,7 @@ body.daylight .memory-card-pair span { color: #15803d; }
   background: var(--bg-elevated);
   overflow: hidden;
   margin-bottom: 8px;
+  contain: layout style paint;
 }
 
 .timer-bar {

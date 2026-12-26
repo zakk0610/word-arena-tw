@@ -10,6 +10,7 @@ import { showView, setLeaveBattleHandler } from '../../js/ui-core.js';
 import {
   ensureAudio,
   unlockAudio,
+  _flushRoomInitForTest,
   _resetAudioForTest,
   BGM,
   SFX,
@@ -226,12 +227,15 @@ function withFakeAudio(opts, fn) {
   }
 }
 
-test('mixing bus: creates compressor and routes BGM short room inside bgmGain (never bypassing duck/filter)', () => {
+test('mixing bus: defers ConvolverNode init out of sync unlock path and routes BGM short room inside bgmGain', () => {
   withFakeAudio({}, ({ nodes }) => {
     const ctx = ensureAudio();
     assert.ok(ctx, 'AudioContext should initialize');
     assert.equal(nodes.compressors.length, 1, 'master compressor should be created');
-    assert.equal(nodes.convolvers.length, 2, 'BGM and SFX short room convolvers should be created');
+    assert.equal(nodes.convolvers.length, 0, 'ConvolverNode FFT init must be deferred out of sync first-click unlock');
+
+    _flushRoomInitForTest();
+    assert.equal(nodes.convolvers.length, 2, 'BGM and SFX short room convolvers should attach asynchronously');
 
     const [bgmConv, sfxConv] = nodes.convolvers;
     const comp = nodes.compressors[0];

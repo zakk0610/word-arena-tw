@@ -49,9 +49,14 @@ description: Word Arena TW solo-dev Git workflow, push-approval gate, mandatory 
   - 拆分大型 Vanilla JS（如 `ui.js`、`battle.js`）時保留原檔名作 **Facade**（`export * from './sub-module.js'`），維持既有呼叫端零改動。
 - **`localStorage` 瘦身**：`saveState()` 與 `loadState()` 遷移寫入皆透過 `buildPersistableState()` 排除 `builtin` 題庫（維持 `< 3 KB`，避免重複寫入 60 KB 內建題庫）；姓名 `oninput` 採 250ms debounce。
 - **Policy 驗證**：任何來自 `localStorage` 或備份匯入（`app.js`）的 `policy` 都必須經過 `sanitizePolicy()`（`js/state.js`）。
-- **HUD 零待機重排（Reflow）**：`battleTick()`（`js/battle-hud.js`）對倒數條使用 `transform: scaleX()` + DOM 快取與變更檢查，`#timer-text-p1/p2` 維持 `contain: strict` 與固定寬度，能量珠重用既有節點不重建 `innerHTML`。
+- **HUD 零待機重排（Reflow）與量化更新**：`battleTick()`（`js/battle-hud.js`）對倒數條、ATB 條與連點條使用 `transform: scaleX()` 並量化為 `0.5%` 步進（`Math.round(ratio * 200) / 200`）＋ DOM 變更快取（`_lastTimerScale`／`_lastAtbScale`），`#timer-text-p1/p2` 維持 `contain: strict` 與固定寬度，`.timer-track`／`.enemy-atb-track` 維持 `contain: layout style paint`，能量珠重用既有節點不重建 `innerHTML`。
 - **雙風格 WebP 依需延後載入**：`renderShonenHeroSvg()` 與 `renderCyberHeroSvg()` 預設只輸出 `sprite-main`，僅對戰內的 `renderBattleHeroSvg()` 傳入 `{ includeStates: true }` 並透過 `data-href` ＋ `hydrateBattleSprites()` 延後載入 `_dmg` / `_ko`。
-- **VFX 跨更新率與繪製效能**：`js/vfx.js` 的 `startVfxLoop()` 必須以 `step = dtMs / 16.6667` 與 `ambientStepAccum` 正規化（確保 60Hz / 120Hz 一致）；禁止在熱迴圈使用 Canvas `shadowBlur` 或每顆粒子呼叫 `ctx.save()/restore()`。
+- **VFX 跨更新率與待機 30fps 節流**：`js/vfx.js` 的 `startVfxLoop()` 必須以 `step = dtMs / 16.6667` 與 `ambientStepAccum` 正規化（確保 60Hz / 120Hz 一致）；當畫面僅有常駐待機特效（無攻擊彈道／光束／浮動數字）時須以 `idleDrawAccumMs >= 32` 降頻至 ~30fps 重繪，出招瞬間即回復 60Hz/120Hz；禁止在熱迴圈使用 Canvas `shadowBlur` 或每顆粒子呼叫 `ctx.save()/restore()`。
+- **反卡頓紅線（由 `tests/unit/css-invariants.test.mjs` 與 `tests/unit/audio.test.mjs` 自動鎖死）**：
+  - **禁 SVG 內部 `<g>` 跑 CSS transform 動畫／禁 `backdrop-filter` 掛動畫元素**：Blink 無法將 SVG `<g>` 動畫送上 GPU compositor（會導致首頁待機 `60 Layouts/s`）；`.home-emblem-svg` 不得掛 `filter: drop-shadow`，`.home-word-chip` 不得掛 `backdrop-filter`。
+  - **禁動畫節點或選角卡片群掛 CSS `filter`／粒子 `box-shadow`／旋轉大面積 `conic-gradient`**：`.hero-option` 以 `opacity`＋框線區分選取（禁 20+ 個 offscreen filter 層）；`.hero-live-art` 與 `.boss-aura .ki-aura` 禁動態 `filter`；`.hero-live-bg` 禁連續旋轉；`.hero-live-sparks i` 禁 `box-shadow`。
+  - **禁首次手勢同步建構 `ConvolverNode`／IR**：`ensureAudio()`／`unlockAudio()` 同步路徑內不得呼叫 `createConvolver()`（會造成首次點擊 `120–217ms` 凍結），空間混響節點一律以非同步排程延後掛載。
+  - **禁同步強制回流與無謂整組重建**：`js/ui-home.js` 與 `js/ui-setup.js` 嚴禁 `void el.offsetWidth` 強制回流（改用 `requestAnimationFrame`）；`renderHeroGrid()` 須依 `gridKey` 原地更新選取 class 而不清空重建 WebP 卡片；`renderHomeShowcase()` 於首頁隱藏時僅標記 `_homeShowcaseDirty` 延後繪製。
 - **名冊版本與快取**：修改 `DEFAULT_ROSTER` 時注意 `ROSTER_VERSION`（若沒升版號，舊瀏覽器的 `localStorage` 會沿用舊名單，只有新訪客或清快取才會看到新名單），且修改後必跑 `npm run test:unit`。
 - **影分身對等與防破綻不變量（Shadow-Clone Parity）**：`solo.clone` 啟用時，本尊（`#fighter-p2`）與所有可見分身（`CLONE_GHOST_IDS`）在靜態與動態皆不得有「本尊限定」辨識破綻：
   - 透過 `slotFx` 洗牌指派互不重複的純 GPU `clone-fx-0..4`（含實心與半透輪替，維持零 CSS `filter`/`box-shadow`）與 Canvas 地面特效，且本尊與分身立繪須傳入一致的 `visualMutId`。

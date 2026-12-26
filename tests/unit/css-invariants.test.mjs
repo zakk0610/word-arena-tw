@@ -802,4 +802,109 @@ test('Hero title typography stays crisp across Shonen and Cyber themes without f
   assert.match(cyberDayHero[1], /text-shadow\s*:\s*none/, 'Cyber daylight .hero-title must set text-shadow: none');
 });
 
+function hasActiveCssProp(body, propName) {
+  const re = new RegExp(`(?:^|[;\\s])${propName}\\s*:\\s*([^;]+)`, 'gi');
+  for (const m of body.matchAll(re)) {
+    const val = m[1].trim().replace(/\s*!important\s*$/i, '').toLowerCase();
+    if (val && val !== 'none') return true;
+  }
+  return false;
+}
+
+test('Perf guardrail: Home stays 0 Layouts/s (no SVG <g> transform animations, no emblem drop-shadow, no backdrop-filter on animated chips)', () => {
+  const base = stripComments(readCss('base.css'));
+
+  const emblemRule = base.match(/\.home-emblem-svg\s*\{([^}]+)\}/);
+  assert.ok(emblemRule, 'base.css must define .home-emblem-svg');
+  assert.equal(hasActiveCssProp(emblemRule[1], 'filter'), false, '.home-emblem-svg must NOT apply CSS filter (causes 60 Layouts/s raster cost)');
+
+  for (const cls of ['home-ring-outer', 'home-ring-inner', 'home-crest-float']) {
+    const ruleRe = new RegExp(`\\.${cls}[^{]*\\{([^}]+)\\}`, 'g');
+    for (const m of base.matchAll(ruleRe)) {
+      assert.equal(
+        hasActiveCssProp(m[1], 'animation'),
+        false,
+        `base.css: .${cls} (inner SVG <g>) must NOT run CSS transform animations (forces 60 Layouts/s in Blink)`
+      );
+    }
+  }
+
+  const chipRule = base.match(/\.home-word-chip\s*\{([^}]+)\}/);
+  assert.ok(chipRule, 'base.css must define .home-word-chip');
+  assert.equal(hasActiveCssProp(chipRule[1], 'backdrop-filter'), false, 'Animated .home-word-chip must NOT use backdrop-filter');
+});
+
+test('Perf guardrail: Setup & Battle avoid per-frame filter rasterization, spinning conic-gradient, and animated particle box-shadows', () => {
+  const base = stripComments(readCss('base.css'));
+  const cyber = stripComments(readCss('theme-cyber.css'));
+  const arena = stripComments(readCss('battle-arena.css'));
+  const ui = stripComments(readCss('battle-ui.css'));
+
+  // No animated filter on Boss ki-aura
+  const bossKi = arena.match(/\.fighter-wrap\.boss-aura\s+\.hero-manga-svg\s+\.ki-aura\s*\{([^}]+)\}/);
+  assert.ok(bossKi, 'battle-arena.css must define boss-aura ki-aura rule');
+  assert.equal(hasActiveCssProp(bossKi[1], 'filter'), false, 'Animated boss ki-aura must NOT apply CSS filter');
+
+  // No spinning conic-gradient on .hero-live-bg and no filter on animated .hero-live-art
+  const liveBg = base.match(/\.hero-live-bg\s*\{([^}]+)\}/);
+  assert.ok(liveBg, 'base.css must define .hero-live-bg');
+  assert.equal(hasActiveCssProp(liveBg[1], 'animation'), false, '.hero-live-bg must NOT spin continuously');
+
+  for (const [name, css] of [['base.css', base], ['theme-cyber.css', cyber]]) {
+    const artRe = /([^{}@]*\.hero-live-art(?:\s+\.hero-manga-svg)?[^{}@]*)\{([^}]+)\}/g;
+    for (const m of css.matchAll(artRe)) {
+      assert.equal(
+        hasActiveCssProp(m[2], 'filter'),
+        false,
+        `${name}: animated "${m[1].trim()}" must NOT use CSS filter (triggers per-frame offscreen raster)`
+      );
+    }
+  }
+
+  // No filter on .hero-option tiles (prevents 24+ offscreen filter layers on Setup)
+  const optRe = /([^{}@]*\.hero-option(?:\b|[.:])[^@{}]*)?\{([^}]+)\}/g;
+  for (const m of cyber.matchAll(optRe)) {
+    const sel = (m[1] || '').trim();
+    if (!/\.hero-option\b/.test(sel)) continue;
+    assert.equal(
+      hasActiveCssProp(m[2], 'filter'),
+      false,
+      `theme-cyber.css: "${sel}" must use opacity/border instead of CSS filter`
+    );
+  }
+
+  // No box-shadow on animated .hero-live-sparks particles
+  const sparks = base.match(/\.hero-live-sparks\s+i\s*\{([^}]+)\}/);
+  assert.ok(sparks, 'base.css must define .hero-live-sparks i');
+  assert.equal(hasActiveCssProp(sparks[1], 'box-shadow'), false, 'Animated .hero-live-sparks particles must NOT paint box-shadow');
+
+  // Battle HUD containment invariants: timer text & tracks must isolate layout/style/paint
+  const timerTxt = ui.match(/#timer-text-p1\s*,\s*#timer-text-p2\s*\{([^}]+)\}/);
+  assert.ok(timerTxt, 'battle-ui.css must define #timer-text-p1, #timer-text-p2');
+  assert.match(timerTxt[1], /contain\s*:\s*strict/, '#timer-text-p1/p2 must keep contain: strict');
+
+  const timerTrack = ui.match(/\.timer-track\s*\{([^}]+)\}/);
+  assert.ok(timerTrack, 'battle-ui.css must define .timer-track');
+  assert.match(timerTrack[1], /contain\s*:\s*layout\s+style\s+paint/, '.timer-track must isolate layout/style/paint');
+
+  const atbTrack = arena.match(/\.enemy-atb-track\s*\{([^}]+)\}/);
+  assert.ok(atbTrack, 'battle-arena.css must define .enemy-atb-track');
+  assert.match(atbTrack[1], /contain\s*:\s*layout\s+style\s+paint/, '.enemy-atb-track must isolate layout/style/paint');
+});
+
+test('Perf guardrail: zero forced offsetWidth reflows in Home/Setup, quantized HUD scaleX, and 30fps idle VFX throttle', () => {
+  const uiHome = fs.readFileSync(path.join(ROOT, 'js/ui-home.js'), 'utf8');
+  const uiSetup = fs.readFileSync(path.join(ROOT, 'js/ui-setup.js'), 'utf8');
+  const battleHud = fs.readFileSync(path.join(ROOT, 'js/battle-hud.js'), 'utf8');
+  const vfx = fs.readFileSync(path.join(ROOT, 'js/vfx.js'), 'utf8');
+
+  assert.equal(/\.offsetWidth\b/.test(uiHome), false, 'js/ui-home.js must NOT trigger synchronous forced reflow via offsetWidth');
+  assert.equal(/\.offsetWidth\b/.test(uiSetup), false, 'js/ui-setup.js must NOT trigger synchronous forced reflow via offsetWidth');
+  assert.match(uiSetup, /updateHeroGridSelectionInPlace/, 'js/ui-setup.js must reuse hero-option cards in place on selection clicks');
+  assert.match(battleHud, /_lastTimerScale/, 'js/battle-hud.js must cache quantized timer bar scaleX');
+  assert.match(battleHud, /_lastAtbScale/, 'js/battle-hud.js must cache quantized ATB bar scaleX');
+  assert.match(vfx, /idleDrawAccumMs/, 'js/vfx.js must throttle ambient-only idle canvas redraws to ~30fps');
+});
+
+
 
