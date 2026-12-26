@@ -168,6 +168,7 @@ function createMockElement(tag = 'div', id = '') {
     get innerHTML() { return this._innerHTML; },
     set innerHTML(val) {
       this._innerHTML = String(val ?? '');
+      this.textContent = this._innerHTML.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '');
       this.children.forEach(c => { c.parentElement = null; });
       this.children = [];
       // Parse rendered <button ...> nodes (e.g. .blessing-choice-btn) so real onclick handlers bind & fire
@@ -719,7 +720,8 @@ test('1-HP shield clutch during active 1520ms Super freeze never shortens freeze
     assert.equal(p2.shield, false);
     assert.equal(p2._invulnDuringSuperCast, true);
     assert.equal(battle.superFreezeUntil, origUntil, '280ms clutch must NOT shorten active 1520ms Super freeze');
-    assert.equal(el('quiz-freeze-pill').textContent, '⚡ 炎龍衝鋒演出中！', 'Shorter clutch must NOT overwrite Super freeze pill');
+    assert.equal(el('quiz-freeze-pill').textContent.trim(), '炎龍衝鋒演出中！', 'Shorter clutch must NOT overwrite Super freeze pill');
+    assert.match(el('quiz-freeze-pill').innerHTML, /data-ico="bolt"/, 'Super freeze pill must render custom bolt SVG icon');
 
     // Another normal hit during invuln is still blocked
     applyDamage(p2, 200, false, 1);
@@ -857,12 +859,12 @@ test('blessing selection emits concise, zero-wordiness toast copy on initial and
   seen.set('ult_1st',   runPick({ targetId: 'ult_up', preUlt: 0 }));
   seen.set('ult_2nd',   runPick({ targetId: 'ult_up', preUlt: 0.25 }));
 
-  assert.equal(seen.get('full_heal'), '❤️ 血量全滿！');
-  assert.equal(seen.get('hint_cap'),  '💡 每層提示 ×3！');
-  assert.equal(seen.get('atk_1st'),   '⚔️ 整場一般攻擊 +15%！');
-  assert.equal(seen.get('atk_2nd'),   '⚔️ 整場一般攻擊累計 +30%！');
-  assert.equal(seen.get('ult_1st'),   '⚡ 整場必殺技 +25%！');
-  assert.equal(seen.get('ult_2nd'),   '⚡ 整場必殺技累計 +50%！');
+  assert.equal(seen.get('full_heal').trim(), '血量全滿！');
+  assert.equal(seen.get('hint_cap').trim(),  '每層提示 ×3！');
+  assert.equal(seen.get('atk_1st').trim(),   '整場一般攻擊 +15%！');
+  assert.equal(seen.get('atk_2nd').trim(),   '整場一般攻擊累計 +30%！');
+  assert.equal(seen.get('ult_1st').trim(),   '整場必殺技 +25%！');
+  assert.equal(seen.get('ult_2nd').trim(),   '整場必殺技累計 +50%！');
   for (const [key, msg] of seen) {
     assert.equal(/本輪|立即回復|上限|傷害|可疊加/.test(msg), false, `${key} toast regressed to wordy copy: ${msg}`);
   }
@@ -885,8 +887,10 @@ test('losing an Endless Wrong Drill preserves playMode="endless", full drillRema
 
     // Result panel must show ALL 4 unreached drillRemaining words, endless rematch label, and untouched soloRecord
     assert.equal(el('btn-solo-drill-wrong').classList.contains('hidden'), false);
-    assert.equal(el('btn-solo-drill-wrong').textContent, '⚔️ 重練錯題（4 題）');
-    assert.equal(el('btn-rematch').textContent, '♾️ 再闖一次');
+    assert.equal(el('btn-solo-drill-wrong').textContent.trim(), '重練錯題（4 題）');
+    assert.match(el('btn-solo-drill-wrong').innerHTML, /data-ico="swords"/);
+    assert.equal(el('btn-rematch').textContent.trim(), '再闖一次');
+    assert.match(el('btn-rematch').innerHTML, /data-ico="infinity"/);
     assert.equal(ctx.state.soloRecord.wordsReviewed, prevSoloWords, 'Endless drill must not increment soloRecord.wordsReviewed');
 
     // Chaining startSoloWrongDrill() must keep playMode === 'endless' and carry all 4 remaining words
@@ -923,7 +927,8 @@ test('finishEndlessEarly() with 0 answers shows "本局尚未作答", hides coun
     assert.equal(el('arena-stage').classList.contains('shonen-awakened'), false);
     assert.equal(el('fighter-p1').classList.contains('hurt'), false);
     assert.equal(el('fighter-p2').classList.contains('hurt'), false);
-    assert.equal(el('res-headline').textContent, '🏁 無限闖關結算！抵達第 1 層');
+    assert.equal(el('res-headline').textContent.trim(), '無限闖關結算！抵達第 1 層');
+    assert.match(el('res-headline').innerHTML, /data-ico="flag"/);
     assert.match(el('res-grid').innerHTML, /本局尚未作答/);
     assert.doesNotMatch(el('res-grid').innerHTML, /本局全對/);
 
@@ -1046,7 +1051,8 @@ test('Hidden Dragon Boss: Solo Stage 3 dragon gets zakk-giant, dragon HUD label,
     assert.equal(p2.stats.zakkBuff, false, 'Hidden Dragon Boss must NEVER receive +500 player zakkBuff');
     assert.ok(p2.stats.def < 100, 'Hidden Dragon Boss must remain killable with normal defense');
     assert.equal(el('fighter-p2').classList.contains('zakk-giant'), true, 'Hidden Dragon Boss must receive .zakk-giant sizing');
-    assert.equal(el('hud-p2-name').textContent, '🐉 魔王 · 機甲龍王');
+    assert.equal(el('hud-p2-name').textContent.trim(), '魔王 · 機甲龍王');
+    assert.match(el('hud-p2-name').innerHTML, /data-ico="dragon"/);
 
     // Losing to Shonen hidden dragon must NOT collide into "機甲龍王 · 機神" or speak as "機神："
     finishBattle(2);
@@ -2056,7 +2062,7 @@ test('heal_mirror specialty: Heal Super grants enemy 2x Mirror Barrier (capped a
       assert.equal(triggerSuperMove(1, 'heal'), true);
       advance(800);
       assert.equal(battle.solo.mirrorBarrierHp, expectedGain, `Heal Super must grant enemy exactly 2x healAmt (${expectedGain}) Mirror Barrier`);
-      assert.ok(el('hp-text-p2').textContent.includes(`🪞${expectedGain}`), 'P2 HP HUD text must show active Mirror Barrier readout');
+      assert.ok(el('hp-text-p2').innerHTML.includes('data-ico="mirror"') && el('hp-text-p2').textContent.includes(String(expectedGain)), 'P2 HP HUD text must show active Mirror Barrier readout');
       advance(700); // finish heal super freeze
 
       // 3) Attack Super while Mirror Barrier > 0 reflects half of P1 current HP and keeps Mirror Barrier intact
@@ -2117,7 +2123,7 @@ test('heal_mirror specialty: Heal Super grants enemy 2x Mirror Barrier (capped a
       advance(400);
       assert.equal(battle.solo.mirrorBarrierHp, 0, 'Shattering hit must reduce Mirror Barrier to 0');
       assert.ok(p2.hp < p2HpBeforeBreak, 'Overflow damage after shattering Mirror Barrier must hit P2 HP');
-      assert.equal(el('hp-text-p2').textContent.includes('🪞'), false, 'Shattered Mirror Barrier must clear HUD readout');
+      assert.equal(el('hp-text-p2').textContent.includes('·'), false, 'Shattered Mirror Barrier must clear HUD readout');
 
       // 5b) Regression: 20ms fast-[Q] after answering against tiny residual Mirror Barrier must NOT ghost-reflect once in-flight normal hit shatters barrier
       battle.solo.mirrorBarrierHp = 40;

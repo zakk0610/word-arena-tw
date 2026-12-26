@@ -349,12 +349,14 @@ await scenario('listening quiz modes: listen (聽音選中) and listen2en (聽�
   const listenState = await page.evaluate(() => ({
     badge: document.getElementById('hud-mode-badge')?.textContent?.trim(),
     prompt: document.getElementById('prompt-p1')?.textContent?.trim(),
+    hasHeadphonesIco: !!document.querySelector('#prompt-p1 .ui-ico[data-ico="headphones"] svg'),
     speakVisible: !document.getElementById('speak-p1')?.classList.contains('hidden'),
     opts: [...document.querySelectorAll('#options-p1 .opt-btn span:last-child')].map(el => el.textContent.trim())
   }));
   if (
     !listenState.badge?.includes('聽音→中')
-    || listenState.prompt !== '🎧 聽發音選中文'
+    || listenState.prompt !== '聽發音選中文'
+    || !listenState.hasHeadphonesIco
     || !listenState.speakVisible
     || listenState.opts.length !== 4
     || !listenState.opts.every(t => /[\u4e00-\u9fff]/.test(t))
@@ -368,19 +370,21 @@ await scenario('listening quiz modes: listen (聽音選中) and listen2en (聽�
   await page.click('#btn-quit-battle');
   await page.waitForSelector('#view-setup:not(.hidden)', { timeout: 5000 });
 
-  // 2) Test 聽音選英 (listen2en): HUD badge 聽音→英, prompt 🎧 聽發音選英文, English options
+  // 2) Test 聽音選英 (listen2en): HUD badge 聽音→英, prompt 聽發音選英文 + headphones SVG, English options
   await page.click('#setup-qtype .pill[data-val="listen2en"]');
   await page.click('#btn-launch-battle');
   await waitForBattle(page);
   const listenEnState = await page.evaluate(() => ({
     badge: document.getElementById('hud-mode-badge')?.textContent?.trim(),
     prompt: document.getElementById('prompt-p1')?.textContent?.trim(),
+    hasHeadphonesIco: !!document.querySelector('#prompt-p1 .ui-ico[data-ico="headphones"] svg'),
     speakVisible: !document.getElementById('speak-p1')?.classList.contains('hidden'),
     opts: [...document.querySelectorAll('#options-p1 .opt-btn span:last-child')].map(el => el.textContent.trim())
   }));
   if (
     !listenEnState.badge?.includes('聽音→英')
-    || listenEnState.prompt !== '🎧 聽發音選英文'
+    || listenEnState.prompt !== '聽發音選英文'
+    || !listenEnState.hasHeadphonesIco
     || !listenEnState.speakVisible
     || listenEnState.opts.length !== 4
     || !listenEnState.opts.every(t => /^[A-Za-z][A-Za-z\s'-]*$/.test(t))
@@ -401,11 +405,13 @@ await scenario('listening quiz modes: listen (聽音選中) and listen2en (聽�
   await waitForBattle(page);
   const picListenEnState = await page.evaluate(() => ({
     prompt: document.getElementById('prompt-p1')?.textContent?.trim(),
+    hasHeadphonesIco: !!document.querySelector('#prompt-p1 .ui-ico[data-ico="headphones"] svg'),
     emojiOptCount: document.querySelectorAll('#options-p1 .opt-btn.opt-emoji').length,
     opts: [...document.querySelectorAll('#options-p1 .opt-btn span:last-child')].map(el => el.textContent.trim())
   }));
   if (
-    picListenEnState.prompt !== '🎧 聽發音選英文'
+    picListenEnState.prompt !== '聽發音選英文'
+    || !picListenEnState.hasHeadphonesIco
     || picListenEnState.emojiOptCount !== 0
     || picListenEnState.opts.length !== 4
     || !picListenEnState.opts.every(t => /^[A-Za-z][A-Za-z\s'-]*$/.test(t))
@@ -535,7 +541,7 @@ await scenario('Setup, Settings & Artbook facing: 1P faces right, 2P faces left 
   await page.click('#view-teacher [data-tab="heroes"]');
   await sleep(150);
   const teacherErr = await page.evaluate(() => {
-    const svgs = [...document.querySelectorAll('#hero-edit-grid svg')];
+    const svgs = [...document.querySelectorAll('#hero-edit-grid svg.hero-manga-svg')];
     if (svgs.length !== 6) return `expected 6 hero svgs in settings, found ${svgs.length}`;
     const bad = svgs.filter((el) => {
       const t = getComputedStyle(el).transform;

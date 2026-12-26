@@ -18,6 +18,7 @@ const outPath = process.argv[2] ? path.resolve(process.argv[2]) : DEFAULT_OUT;
 
 // Load order for all modular JS files
 const MODULE_ORDER = [
+  './ui-icons.js',
   './heroes.js',
   './wordbanks.js',
   './distractors.js',

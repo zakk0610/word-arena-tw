@@ -5,6 +5,7 @@ import { getStageTheme, getStageSceneSvg } from './stages.js';
 import { ctx, AI_TIERS, SOLO_STAGES, buildWeakWordbank, isZakkName, saveState, getHeroStats, getSelectedWb, filterWordbanks, sanitizeEndlessStartFloor } from './state.js';
 import { unlockAudio, SFX, BGM } from './audio.js';
 import { $, escapeHtml, showToast, syncPillGroup } from './ui-core.js';
+import { renderUiIcon, iconizeHtml, setUiText } from './ui-icons.js';
 
 /* ================= SETUP VIEW ================= */
 export function renderSetupView() {
@@ -25,7 +26,7 @@ export function renderSetupView() {
   if (splitBtn) {
     splitBtn.classList.toggle('hidden', isSinglePlayer);
     splitBtn.classList.toggle('btn-split-active', isSplit);
-    splitBtn.textContent = isSplit ? '👨‍👩‍👧‍👦 左右分開：開' : '👨‍👩‍👧‍👦 左右分開選題';
+    setUiText(splitBtn, isSplit ? '👨‍👩‍👧‍👦 左右分開：開' : '👨‍👩‍👧‍👦 左右分開選題');
     splitBtn.onclick = () => {
       state.policy.splitWb = !state.policy.splitWb;
       ctx.editingSplitSide = 1;
@@ -52,12 +53,12 @@ export function renderSetupView() {
     const tab2 = $('btn-split-tab-p2');
     if (tab1) {
       tab1.classList.toggle('active', ctx.editingSplitSide !== 2);
-      tab1.textContent = `🔥 1P：${fmtWbShort(wb1)}`;
+      setUiText(tab1, `🔥 1P：${fmtWbShort(wb1)}`);
       tab1.onclick = () => { ctx.editingSplitSide = 1; SFX.uiPop(); renderSetupView(); };
     }
     if (tab2) {
       tab2.classList.toggle('active', ctx.editingSplitSide === 2);
-      tab2.textContent = `❄️ 2P：${fmtWbShort(wb2)}`;
+      setUiText(tab2, `❄️ 2P：${fmtWbShort(wb2)}`);
       tab2.onclick = () => { ctx.editingSplitSide = 2; SFX.uiPop(); renderSetupView(); };
     }
   }
@@ -79,7 +80,7 @@ export function renderSetupView() {
     const extraNote = extras.length ? ` ＋ ${extras.join('／')}` : '';
     return `已選 ${m.count} 個題庫 · 共 ${m.words.length} 字${extraNote}`;
   };
-  $('setup-wb-summary').textContent = fmtSummary(merged);
+  setUiText($('setup-wb-summary'), fmtSummary(merged));
 
   const hasCustom = allWbs.some(wb => !wb.builtin);
   const tagList = hasCustom ? [...WORDBANK_TAGS, '自訂'] : WORDBANK_TAGS;
@@ -105,7 +106,7 @@ export function renderSetupView() {
   const visibleWbs = filterWordbanks(ctx.setupGradeFilter);
   const allVisibleSelected = visibleWbs.length > 0 && visibleWbs.every(wb => activeIds.includes(wb.id));
   const selectAllBtn = $('btn-wb-select-all');
-  selectAllBtn.textContent = allVisibleSelected ? '☐ 取消全選' : '☑️ 全選';
+  setUiText(selectAllBtn, allVisibleSelected ? '☐ 取消全選' : '☑️ 全選');
 
   selectAllBtn.onclick = () => {
     if (!visibleWbs.length) return;
@@ -143,8 +144,8 @@ export function renderSetupView() {
         <div style="display:flex; align-items:center; gap:10px; min-width:0;">
           <span class="wb-check">${isSel ? '✓' : ''}</span>
           <div style="min-width:0;">
-            <span class="wb-name">${escapeHtml(wb.name)}</span>
-            <span class="wb-meta">${escapeHtml(metaText)}</span>
+            <span class="wb-name">${iconizeHtml(wb.name)}</span>
+            <span class="wb-meta">${iconizeHtml(metaText, { size: 'sm' })}</span>
           </div>
         </div>
         ${badge ? `<span class="badge">${escapeHtml(badge)}</span>` : ''}
@@ -259,7 +260,7 @@ export function renderSetupView() {
   $('input-p2-name').value = isAiMode ? `${aiTier.label}級 AI` : state.p2Name;
   $('input-p2-name').placeholder = namePh;
   $('input-p2-name').disabled = isAiMode;
-  $('p2-card-label').textContent = isEndlessMode
+  setUiText($('p2-card-label'), isEndlessMode
     ? '♾️ 無限闖關情報'
     : (isSoloMode
         ? '🗺️ 闖關路線'
@@ -267,7 +268,7 @@ export function renderSetupView() {
             ? (state.policy.aiLevel === 'hard'
                 ? '👹 AI 對手（魔王級）'
                 : `🤖 AI 對手（${aiTier.label}級）`)
-            : '❄️ 2P（右側）'));
+            : '❄️ 2P（右側）')));
 
   // Update P2 Setup card: Solo 3-stage / Endless preview vs AI/2P picker
   const p2Card = $('p2-player-card');
@@ -286,7 +287,7 @@ export function renderSetupView() {
     if (soloRouteEl) {
       const rec = state.endlessRecord || { bestFloor: 0, totalFloors: 0, bestRunWords: 0 };
       const recLine = (rec.bestFloor > 0 || rec.totalFloors > 0)
-        ? `<div class="solo-record-pill">🏆 最高第 ${rec.bestFloor} 層 · 累計突破 ${rec.totalFloors} 層</div>`
+        ? `<div class="solo-record-pill">${renderUiIcon('trophy')} 最高第 ${rec.bestFloor} 層 · 累計突破 ${rec.totalFloors} 層</div>`
         : '';
       const isCyber = artStyle === 'style2';
       const mutWord = isCyber ? '黑化異變' : '魔化異變';
@@ -304,7 +305,7 @@ export function renderSetupView() {
             <div class="solo-stage-row${tier.boss ? ' is-boss' : ''}">
               <div class="solo-stage-thumb">${getStageSceneSvg(tier.theme, artStyle)}</div>
               <div class="solo-stage-info">
-                <strong>${tier.heading}</strong>
+                <strong>${iconizeHtml(tier.heading)}</strong>
                 <span>${tier.desc}</span>
               </div>
             </div>
@@ -320,7 +321,7 @@ export function renderSetupView() {
       const hpScale = (state.policy.maxHp || 2000) / 2000;
       const rec = state.soloRecord || { clears: 0, bestStage: 0, wordsReviewed: 0 };
       const recLine = (rec.clears > 0 || rec.wordsReviewed > 0)
-        ? `<div class="solo-record-pill">🏆 通關 ${rec.clears} 次 · 累計練習 ${rec.wordsReviewed} 題</div>`
+        ? `<div class="solo-record-pill">${renderUiIcon('trophy')} 通關 ${rec.clears} 次 · 累計練習 ${rec.wordsReviewed} 題</div>`
         : '';
       soloRouteEl.innerHTML = `
         <p class="solo-route-intro">答對出招、答錯看記憶卡再繼續，三關不重複出題！</p>
@@ -339,7 +340,7 @@ export function renderSetupView() {
               <div class="solo-stage-row${st.boss ? ' is-boss' : ''}">
                 <div class="solo-stage-thumb">${getStageSceneSvg(st.theme, artStyle)}</div>
                 <div class="solo-stage-info">
-                  <strong>${heading}</strong>
+                  <strong>${iconizeHtml(heading)}</strong>
                   <span>${desc}</span>
                 </div>
               </div>
@@ -360,7 +361,7 @@ export function renderSetupView() {
       previewEl.innerHTML = `
         <div class="ai-stage-preview-bg">${getStageSceneSvg(themeKey, artStyle)}</div>
         <div class="ai-stage-preview-info">
-          <strong>${cfg.title}</strong>
+          <strong>${iconizeHtml(cfg.title)}</strong>
           <span>${cfg.desc}</span>
         </div>
       `;
@@ -404,7 +405,7 @@ export function renderRosterQuick(elId, side) {
     const b = document.createElement('button');
     const isZakk = isZakkName(name);
     b.className = 'roster-chip' + (isZakk ? ' zakk-chip' : '') + (current === name ? ' active' : '');
-    b.textContent = isZakk ? `👑 ${name}` : name;
+    b.innerHTML = isZakk ? `${renderUiIcon('crown', { size: 'sm' })} ${escapeHtml(name)}` : escapeHtml(name);
     b.addEventListener('click', () => {
       const wasZakk = isZakkName(side === 1 ? state.p1Name : state.p2Name);
       if (side === 1) { state.p1Name = name; $('input-p1-name').value = name; }
@@ -525,11 +526,11 @@ export function renderHeroStatsCard(side, opts = {}) {
   const animate = !!opts.animate;
 
   const bars = [
-    { label: '❤️ 血量', val: `${matchHp}${isZakk ? ' (+500)' : ''}`, pct: Math.min(100, (st.hp / 2600) * 100), color: isZakk ? '#facc15' : '#ef4444' },
-    { label: '⚔️ 攻擊', val: `${st.atk}%`, pct: Math.min(100, (st.atk / 140) * 100), color: isZakk ? '#facc15' : '#f97316' },
-    { label: '🛡️ 防禦', val: `減傷 ${st.def}%`, pct: Math.min(100, (st.def / 30) * 100), color: isZakk ? '#facc15' : '#38bdf8' },
-    { label: '💚 補血', val: `+${st.mag} 血`, pct: Math.min(100, (st.mag / 520) * 100), color: isZakk ? '#facc15' : '#22c55e' },
-    { label: '⚡ 必殺', val: `${st.ult} 傷`, pct: Math.min(100, (st.ult / 460) * 100), color: isZakk ? '#facc15' : '#eab308' }
+    { label: `${renderUiIcon('heart')} 血量`, val: `${matchHp}${isZakk ? ' (+500)' : ''}`, pct: Math.min(100, (st.hp / 2600) * 100), color: isZakk ? '#facc15' : '#ef4444' },
+    { label: `${renderUiIcon('swords')} 攻擊`, val: `${st.atk}%`, pct: Math.min(100, (st.atk / 140) * 100), color: isZakk ? '#facc15' : '#f97316' },
+    { label: `${renderUiIcon('shield')} 防禦`, val: `減傷 ${st.def}%`, pct: Math.min(100, (st.def / 30) * 100), color: isZakk ? '#facc15' : '#38bdf8' },
+    { label: `${renderUiIcon('heal')} 補血`, val: `+${st.mag} 血`, pct: Math.min(100, (st.mag / 520) * 100), color: isZakk ? '#facc15' : '#22c55e' },
+    { label: `${renderUiIcon('bolt')} 必殺`, val: `${st.ult} 傷`, pct: Math.min(100, (st.ult / 460) * 100), color: isZakk ? '#facc15' : '#eab308' }
   ];
 
   const displayHero = isZakk ? getHero('zakk_mecha', artStyle) : hero;
@@ -537,7 +538,7 @@ export function renderHeroStatsCard(side, opts = {}) {
   const zakkBannerHtml = isZakk ? `
     <div class="zakk-banner">
       <div class="zakk-banner-copy">
-        <div>👑 <strong>隱藏彩蛋解鎖：機神降臨！</strong></div>
+        <div>${renderUiIcon('crown')} <strong>隱藏彩蛋解鎖：機神降臨！</strong></div>
         <div>血量 / 攻擊 / 防禦 / 補血 / 必殺 全能力各 <strong>+500</strong>！</div>
       </div>
     </div>
@@ -552,10 +553,10 @@ export function renderHeroStatsCard(side, opts = {}) {
     const minSec = ((tier.min * effSpeed) / 1000).toFixed(1);
     const maxSec = ((tier.max * effSpeed) / 1000).toFixed(1);
     const rec = (state.aiRecord && state.aiRecord[lvl]) || { w: 0, l: 0 };
-    const recStr = (rec.w + rec.l) > 0 ? ` ｜ 🏆 戰績 <strong>${rec.w} 勝 ${rec.l} 負</strong>` : '';
+    const recStr = (rec.w + rec.l) > 0 ? ` ｜ ${renderUiIcon('trophy', { size: 'sm' })} 戰績 <strong>${rec.w} 勝 ${rec.l} 負</strong>` : '';
     aiNoteHtml = `
       <div style="margin-top:9px; padding:7px 10px; border-radius:8px; background:rgba(14,165,233,0.14); border:1px solid rgba(14,165,233,0.35); font-size:12px; line-height:1.45; color:var(--text-sub);">
-        <strong style="color:var(--p2);">🤖 ${tier.label}級 AI</strong>：反應 <strong>${minSec}～${maxSec} 秒</strong> · 命中 ${Math.round(tier.acc * 100)}%${recStr}
+        <strong style="color:var(--p2);">${renderUiIcon('robot', { size: 'sm' })} ${tier.label}級 AI</strong>：反應 <strong>${minSec}～${maxSec} 秒</strong> · 命中 ${Math.round(tier.acc * 100)}%${recStr}
       </div>
     `;
   }

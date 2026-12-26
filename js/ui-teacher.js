@@ -12,6 +12,7 @@ import {
 import { ctx, saveState, getHeroStats, filterWordbanks } from './state.js';
 import { SFX, speakWord } from './audio.js';
 import { $, escapeHtml, showToast, showView } from './ui-core.js';
+import { renderUiIcon, iconizeHtml, setUiText } from './ui-icons.js';
 
 
 export function renderHeroBalanceTab() {
@@ -33,19 +34,19 @@ export function renderHeroBalanceTab() {
         </div>
       </div>
       <div class="hero-edit-inputs">
-        <label>❤️ 血量
+        <label><span>${renderUiIcon('heart')} 血量</span>
           <input type="number" min="500" max="5000" step="50" data-hero="${h.id}" data-stat="hp" value="${st.hp}" />
         </label>
-        <label>⚔️ 攻擊%
+        <label><span>${renderUiIcon('swords')} 攻擊%</span>
           <input type="number" min="50" max="200" step="5" data-hero="${h.id}" data-stat="atk" value="${st.atk}" />
         </label>
-        <label>🛡️ 防禦%
+        <label><span>${renderUiIcon('shield')} 防禦%</span>
           <input type="number" min="0" max="50" step="1" data-hero="${h.id}" data-stat="def" value="${st.def}" />
         </label>
-        <label>💚 補血
+        <label><span>${renderUiIcon('heal')} 補血</span>
           <input type="number" min="100" max="1000" step="10" data-hero="${h.id}" data-stat="mag" value="${st.mag}" />
         </label>
-        <label>⚡ 必殺
+        <label><span>${renderUiIcon('bolt')} 必殺</span>
           <input type="number" min="100" max="1000" step="10" data-hero="${h.id}" data-stat="ult" value="${st.ult}" />
         </label>
       </div>
@@ -125,8 +126,8 @@ export function renderTeacherWordbanks() {
     const metaText = formatWordbankMeta(wb, { showBadge: !!badge, activeFilter: ctx.teacherGradeFilter });
     btn.innerHTML = `
       <div>
-        <span class="wb-name">${escapeHtml(wb.name)}</span>
-        <span class="wb-meta">${escapeHtml(metaText)}</span>
+        <span class="wb-name">${iconizeHtml(wb.name)}</span>
+        <span class="wb-meta">${iconizeHtml(metaText, { size: 'sm' })}</span>
       </div>
       ${badge ? `<span class="badge">${escapeHtml(badge)}</span>` : ''}
     `;
@@ -162,15 +163,15 @@ export function renderEditorPreview() {
   const wb = ctx.state.wordbanks.find(w => w.id === ctx.editingWbId);
   const isDynamic = wb?.kind === 'math' || wb?.kind === 'clock';
   const parsed = parseWordLines($('ed-wb-raw').value);
-  $('ed-parse-count').textContent = formatEditorCount(wb, parsed);
+  setUiText($('ed-parse-count'), formatEditorCount(wb, parsed));
   const list = $('ed-preview-list');
   list.innerHTML = '';
   parsed.slice(0, 40).forEach(w => {
     const row = document.createElement('div');
     row.className = 'preview-item';
     row.innerHTML = `
-      <span>${w.star ? '⭐ ' : ''}<strong>${escapeHtml(w.en)}</strong> · ${escapeHtml(w.zh)}</span>
-      ${isDynamic ? '' : '<button class="icon-btn" style="padding:4px 8px; font-size:12px;" title="試聽發音" aria-label="試聽發音">🔊</button>'}
+      <span>${w.star ? `${renderUiIcon('star', { size: 'sm' })} ` : ''}<strong>${escapeHtml(w.en)}</strong> · ${escapeHtml(w.zh)}</span>
+      ${isDynamic ? '' : `<button class="icon-btn" style="padding:4px 8px; font-size:12px;" title="試聽發音" aria-label="試聽發音">${renderUiIcon('sound')}</button>`}
     `;
     const btn = row.querySelector('button');
     if (btn) btn.addEventListener('click', () => speakWord(w.en));

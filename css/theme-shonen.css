@@ -1160,3 +1160,24 @@ body.style-cyber .res-nearmiss-banner {
     display: none !important;
   }
 }
+
+/* ==================== SHONEN UI ICONS: BOLD MANGA INK & SUNLIT CEL ==================== */
+body.style-shonen .ui-ico {
+  --ico-ink: #1c1410;
+  --ico-sw: 1.85;
+  --ico-cap: round;
+  --ico-join: round;
+  --ico-hi: rgba(255, 253, 245, 0.94);
+}
+body.style-shonen .ui-ico.ico-tone-fire    { --ico-c1: #f97316; --ico-c2: #fde047; }
+body.style-shonen .ui-ico.ico-tone-gold    { --ico-c1: #fbbf24; --ico-c2: #d97706; }
+body.style-shonen .ui-ico.ico-tone-volt    { --ico-c1: #facc15; --ico-c2: #ea580c; }
+body.style-shonen .ui-ico.ico-tone-frost   { --ico-c1: #0ea5e9; --ico-c2: #0369a1; }
+body.style-shonen .ui-ico.ico-tone-cyan    { --ico-c1: #0284c7; --ico-c2: #38bdf8; }
+body.style-shonen .ui-ico.ico-tone-heal    { --ico-c1: #22c55e; --ico-c2: #15803d; }
+body.style-shonen .ui-ico.ico-tone-emerald { --ico-c1: #16a34a; --ico-c2: #4ade80; }
+body.style-shonen .ui-ico.ico-tone-crimson { --ico-c1: #ef4444; --ico-c2: #b91c1c; }
+body.style-shonen .ui-ico.ico-tone-purple  { --ico-c1: #9333ea; --ico-c2: #c084fc; }
+body.style-shonen .ui-ico.ico-tone-steel   { --ico-c1: #94a3b8; --ico-c2: #475569; }
+body.style-shonen .ui-ico.ico-tone-boss    { --ico-c1: #dc2626; --ico-c2: #fbbf24; }
+

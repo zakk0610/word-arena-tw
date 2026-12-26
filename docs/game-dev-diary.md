@@ -266,3 +266,10 @@
 - 以 `4x CPU` 手機尺寸（`390×844`）再量一場 AI 對戰：對戰中維持 `60 FPS`（p95 `16.8ms`），但開戰約 1 秒後仍有一個 `130～160ms` 長任務，來源是 `js/audio.js` 延後建立的房間 IR 與 BGM／SFX 兩個 `ConvolverNode` 擠在同一個計時器任務。
 - 改為 `60ms` 先建 BGM 回音、`120ms` 再建音效回音，長任務降至約 `25ms`；`tests/unit/audio.test.mjs` 補「分階段建立」斷言，`_flushRoomInitForTest` 改為依序跑完整條流程。
 
+### 全站 74 枚雙風格客製向量 UI 圖示系統（`js/ui-icons.js`）
+
+- **告別跨系統落差的扁平 Emoji**：過去頂部工具列、首頁／設定頁徽章、英雄五維屬性條、對戰 HUD 控制鈕、必殺／補血鈕與結算稱號皆仰賴作業系統預設 Emoji，不僅在不同系統外觀參差，也與兩套原創畫風格格不入。現新建 `js/ui-icons.js`，以 24×24 網格手繪 74 枚含主色層（`.ico-fill`）、輔色陰影層（`.ico-sub`）、高光反光（`.ico-hi`）與描邊層（`.ico-ink`）的多層向量 SVG 圖示。
+- **CSS 變數即時雙風格切換、零額外效能成本**：所有圖示透過 `css/base.css`、`css/theme-shonen.css` 與 `css/theme-cyber.css` 綁定語意色盤：熱血王道呈現厚黑圓角墨線與暖陽雙色漫畫質感，賽博漫畫自動切換為銳利切角描邊與高飽和霓虹色系，並校準白晝高對比投影模式；嚴守零 CSS `filter`／`drop-shadow`／`backdrop-filter`、零 SVG `<g>` 動畫與 `pointer-events: none` 觸控穿透不變量。
+- **靜態水合＋動態統一串接＋單檔打包相容**：啟動時由 `hydrateUiIcons()` 一次性升級 `index.html` 靜態介面圖示，動態介面與 Toast 透過 `setUiText()`／`iconizeHtml()`／`renderUiIcon()`（含防外部覆寫快取與 HTML 跳脫）渲染，刻意保留看圖題單字本體圖示（`🐱`／`🐶` 等）與學生名單原字；同步登錄 `scripts/bundle-singlefile.mjs`，並於 `tests/unit/ui-icons.test.mjs` 與 `tests/unit/css-invariants.test.mjs` 鎖定圖示完整性、XSS 防護與效能不變量。
+
+

@@ -48,6 +48,7 @@ import {
 import { SFX, BGM } from './audio.js';
 import { getFighterAnchor, vfxParticles, spawnSuperTierUpVfx, spawnFloatText, startVfxLoop, isVfxRunning, updateCloneSlotAnchors } from './vfx.js';
 import { $, escapeHtml, shuffle, showToast } from './ui.js';
+import { renderUiIcon, iconizeHtml, setUiText } from './ui-icons.js';
 import { scheduleBattleTimer, cancelTimerEntry, resetAttackAnims, clearGameplayTimers, restartAnimClass, flushPendingSaveState } from './battle-timers.js';
 import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt, syncPlayerTimerDom, revealClozeBlank, clearMistVeil } from './battle-questions.js';
 import { getComboMeta, getSuperReq, handleAnswer, triggerSuperMove, onWrongOrTimeout, clearTapRushState, triggerEndlessAtbStrike } from './battle-combat.js';
@@ -211,7 +212,7 @@ export function syncSoloSuperButtons(battle = ctx.battle) {
 
   if (atkBtn) {
     const atkTxt = `⚡ ${tierMeta.prefix}${baseSuperName} ${boostedUlt}傷 [Q]`;
-    if (atkBtn.textContent !== atkTxt) atkBtn.textContent = atkTxt;
+    setUiText(atkBtn, atkTxt);
     const isOverloadReady = archetype === 'super_only'
       && (battle.solo.mirrorShieldHp || 0) <= 0
       && (battle.solo.superOverload || 0) >= calcEndlessOverloadReq(ultBonus);
@@ -219,7 +220,7 @@ export function syncSoloSuperButtons(battle = ctx.battle) {
   }
   if (healBtn) {
     const healTxt = `💚 補血 +${boostedHeal} [W/E]`;
-    if (healBtn.textContent !== healTxt) healBtn.textContent = healTxt;
+    setUiText(healBtn, healTxt);
   }
 }
 
@@ -315,7 +316,8 @@ export function updateAllHud() {
       : 0;
     const hpTxt = mirrorBar > 0 ? `${pl.hp} / ${pl.maxHp} · 🪞${mirrorBar}` : `${pl.hp} / ${pl.maxHp}`;
     if (hpTextEl && cache.hpTxt !== hpTxt) {
-      hpTextEl.textContent = hpTxt;
+      if (mirrorBar > 0) setUiText(hpTextEl, hpTxt, { size: 'sm' });
+      else hpTextEl.textContent = hpTxt;
       cache.hpTxt = hpTxt;
     }
 
@@ -462,16 +464,16 @@ export function advanceTurnAndSync(battle, finishedSide) {
     const p1 = battle.players[1];
     const p2 = battle.players[2];
     if (p1 && $('btn-super-atk-p1')) {
-      $('btn-super-atk-p1').textContent = `⚡ ${p1.hero.superName} ${Math.round(p1.stats.ult * p1.dmgMult * dmgMult)}傷 [Q]`;
+      setUiText($('btn-super-atk-p1'), `⚡ ${p1.hero.superName} ${Math.round(p1.stats.ult * p1.dmgMult * dmgMult)}傷 [Q]`);
     }
     if (p2 && $('btn-super-atk-p2')) {
-      $('btn-super-atk-p2').textContent = `⚡ ${p2.hero.superName} ${Math.round(p2.stats.ult * p2.dmgMult * dmgMult)}傷 [P]`;
+      setUiText($('btn-super-atk-p2'), `⚡ ${p2.hero.superName} ${Math.round(p2.stats.ult * p2.dmgMult * dmgMult)}傷 [P]`);
     }
 
     const tag = nextStage >= 2 ? '🔥 極限驟死' : '⚡ 加速對決';
     const badgeEl = $('hud-mode-badge');
     if (badgeEl && battle.modeBadgeBase) {
-      badgeEl.textContent = `${battle.modeBadgeBase} · ${tag}`;
+      setUiText(badgeEl, `${battle.modeBadgeBase} · ${tag}`);
     }
 
     const effBase = getEffectiveTimeLimit(battle.baseTimeLimit, 0, nextStage, false);
@@ -1007,9 +1009,9 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   updateP2StagePlate(h2, artStyle);
 
   if ($('hud-p2-name')) {
-    $('hud-p2-name').textContent = mut
+    setUiText($('hud-p2-name'), mut
       ? `${isDragon ? '🐉' : mut.icon} ${prefix}・${enemyShort}`
-      : `🟢 ${enemyShort}`;
+      : `🟢 ${enemyShort}`);
   }
 
   const subjLbl = getSoloSubjectLabel(curBattle.wb);
@@ -1055,7 +1057,7 @@ function showEndlessBlessingOverlay(battle, clearedFloor, nextFloorCfg) {
   let pickedList;
   if (isTenFloorMilestone) {
     pickedList = [...ENDLESS_MILESTONE_BLESSINGS];
-    if (titleEl) titleEl.textContent = `🌟 第 ${clearedFloor} 層魔王突破！選擇覺醒能力`;
+    if (titleEl) setUiText(titleEl, `🌟 第 ${clearedFloor} 層魔王突破！選擇覺醒能力`);
   } else {
     const nearFullHp = p1.hp >= Math.round(p1.maxHp * 0.90);
     const pool = ENDLESS_BLESSINGS.filter(b => {
@@ -1064,11 +1066,11 @@ function showEndlessBlessingOverlay(battle, clearedFloor, nextFloorCfg) {
       return true;
     });
     pickedList = shuffle([...pool]).slice(0, 2);
-    if (titleEl) titleEl.textContent = `🏆 第 ${clearedFloor} 層魔王突破！選一項強化`;
+    if (titleEl) setUiText(titleEl, `🏆 第 ${clearedFloor} 層魔王突破！選一項強化`);
   }
   choicesEl.innerHTML = pickedList.map(b => `
     <button type="button" class="blessing-choice-btn${isTenFloorMilestone ? ' milestone-awaken' : ''}" data-blessing="${b.id}">
-      <span class="blessing-icon">${b.icon}</span>
+      <span class="blessing-icon">${renderUiIcon(b.icon, { size: 'lg' })}</span>
       <strong class="blessing-name">${escapeHtml(b.title)}</strong>
       <span class="blessing-desc">${escapeHtml(b.desc)}</span>
     </button>
@@ -1137,7 +1139,7 @@ function showEndlessBlessingOverlay(battle, clearedFloor, nextFloorCfg) {
             <div class="countdown-ribbon"></div>
             <div class="countdown-ring"></div>
             <div class="countdown-word" data-text="第 ${nextFloorCfg.floor} 層">第 ${nextFloorCfg.floor} 層</div>
-            <div class="countdown-sub">迎接對手 · ${escapeHtml(enemyName)}${escapeHtml(traitHint)}</div>
+            <div class="countdown-sub">${iconizeHtml(`迎接對手 · ${enemyName}${traitHint}`)}</div>
           </div>
         `;
         cdOv.classList.remove('hidden');
@@ -1268,13 +1270,13 @@ export function advanceSoloStage() {
       const headline = isBossClear ? `第 ${clearedFloor} 層魔王突破！` : `第 ${clearedFloor} 層突破！`;
       const subline = isBossClear
         ? `${healNote}準備選擇強化！`
-        : `${healNote}前往第 ${nextFloorCfg.floor} 層 · ${escapeHtml(enemyName)}${escapeHtml(traitHint)}`;
+        : `${healNote}前往第 ${nextFloorCfg.floor} 層 · ${enemyName}${traitHint}`;
       ov.innerHTML = `
         <div class="countdown-stage phase-go">
           <div class="countdown-ribbon"></div>
           <div class="countdown-ring"></div>
           <div class="countdown-word" data-text="${escapeHtml(headline)}">${escapeHtml(headline)}</div>
-          <div class="countdown-sub">${subline}</div>
+          <div class="countdown-sub">${iconizeHtml(subline)}</div>
         </div>
       `;
       ov.classList.remove('hidden');
@@ -1330,7 +1332,7 @@ export function advanceSoloStage() {
         <div class="countdown-ribbon"></div>
         <div class="countdown-ring"></div>
         <div class="countdown-word" data-text="${curCfg.label}突破！">${curCfg.label}突破！</div>
-        <div class="countdown-sub">${healNote}前往${nextDest}</div>
+        <div class="countdown-sub">${iconizeHtml(`${healNote}前往${nextDest}`)}</div>
       </div>
     `;
     ov.classList.remove('hidden');
@@ -1390,9 +1392,9 @@ export function advanceSoloStage() {
     updateP2StagePlate(h2, artStyle);
 
     if ($('hud-p2-name')) {
-      $('hud-p2-name').textContent = nextCfg.boss
+      setUiText($('hud-p2-name'), nextCfg.boss
         ? (isDragon ? `🐉 魔王 · ${dragonLabel}` : `👹 魔王 · ${h2.short}`)
-        : `${nextCfg.stage === 2 ? '🟡' : '🟢'} ${h2.short}`;
+        : `${nextCfg.stage === 2 ? '🟡' : '🟢'} ${h2.short}`);
     }
 
     const subjLbl = getSoloSubjectLabel(curBattle.wb);
@@ -1464,7 +1466,7 @@ function showKoBanner(copy, winP, loseP, winQuote) {
   const koSub = $('ko-banner-sub');
   const koQuote = $('ko-banner-quote');
   const winSpeaker = (winP.hero?.id === 'zakk_mecha' && winP.name?.includes('機甲龍王')) ? '機甲龍王' : winP.hero.short;
-  if (koSub) koSub.textContent = copy.koSub(formatFighterName(winP), loseP.name);
+  if (koSub) setUiText(koSub, copy.koSub(formatFighterName(winP), loseP.name));
   if (koQuote) koQuote.textContent = `${winSpeaker}：${winQuote}`;
   $('ko-banner')?.classList.remove('hidden');
 }
@@ -1580,11 +1582,12 @@ function renderWrongChips(pl, maxCount = 8) {
     if (!pl.correct && !pl.wrong) {
       return '<span style="color:var(--text-muted); font-size:13px; font-weight:700;">本局尚未作答</span>';
     }
-    return '<span style="color:var(--ok); font-size:13px; font-weight:700;">🌟 本局全對・零失誤！</span>';
+    return `<span style="color:var(--ok); font-size:13px; font-weight:700;">${renderUiIcon('sparkStar', { size: 'sm' })} 本局全對・零失誤！</span>`;
   }
   return sortedWrong.slice(0, maxCount).map(w => {
     const fixedCls = w.fixed ? ' fixed' : '';
-    const prefix = w.fixed ? '✓ 已學會 🔊 ' : '● 🔊 ';
+    const spIco = renderUiIcon('sound', { size: 'sm' });
+    const prefix = w.fixed ? `✓ 已學會 ${spIco} ` : `● ${spIco} `;
     if (w.isClock) {
       const tipAttr = w.fixed
         ? `原本看錯時間，後來在錯題再考答對學會了！點擊唸出時間`
@@ -1618,17 +1621,17 @@ function renderResultBox(pl, opp, isWin, records) {
   const loseQuote = HERO_LOSE_QUOTES[pl.hero.id] || HERO_LOSE_QUOTES.blaze;
   const nearMissText = !isWin ? computeNearMissHighlight(pl, opp) : '';
   const nearMissHtml = nearMissText
-    ? `<div class="res-nearmiss-banner">${escapeHtml(nearMissText)}</div>`
+    ? `<div class="res-nearmiss-banner">${iconizeHtml(nearMissText)}</div>`
     : '';
   // Winner quote already appears prominently in #ko-banner-quote above the dock; show encouraging quote only for runner-up
   const quoteHtml = isWin
     ? ''
-    : `<div class="res-quote lose-quote">🔥 ${escapeHtml(loseQuote)}</div>`;
+    : `<div class="res-quote lose-quote">${renderUiIcon('fire', { size: 'sm' })} ${escapeHtml(loseQuote)}</div>`;
   const recordHtml = records.length
-    ? `<div class="res-record-ribbon res-tip-target" data-tip="🎉 個人紀錄：本局表現超越自己之前的最佳成績！" title="超越自己之前的最佳成績">🎉 突破個人紀錄：${records.join(' · ')}</div>`
+    ? `<div class="res-record-ribbon res-tip-target" data-tip="🎉 個人紀錄：本局表現超越自己之前的最佳成績！" title="超越自己之前的最佳成績">${renderUiIcon('party', { size: 'sm' })} 突破個人紀錄：${iconizeHtml(records.join(' · '), { size: 'sm' })}</div>`
     : '';
   const subMedalHtml = subMedals.length
-    ? `<div class="res-sub-medals">${subMedals.map(m => `<button type="button" class="res-sub-medal res-tip-target" data-tip="${escapeHtml(m.text)}：${escapeHtml(m.tip)}" title="${escapeHtml(m.tip)}">${escapeHtml(m.text)}</button>`).join('')}</div>`
+    ? `<div class="res-sub-medals">${subMedals.map(m => `<button type="button" class="res-sub-medal res-tip-target" data-tip="${escapeHtml(m.text)}：${escapeHtml(m.tip)}" title="${escapeHtml(m.tip)}">${iconizeHtml(m.text, { size: 'sm' })}</button>`).join('')}</div>`
     : '';
   const fastStr = Number.isFinite(pl.fastestMs) && pl.fastestMs < 60000
     ? `${(pl.fastestMs / 1000).toFixed(2)} 秒`
@@ -1638,17 +1641,17 @@ function renderResultBox(pl, opp, isWin, records) {
   return `
         <div class="result-box ${isWin ? 'winner' : ''}">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-            <span style="font-size:16px; font-weight:900;">${isWin ? '👑 ' : '💫 '}${titleLabel}</span>
-            <button type="button" class="res-medal ${mainMedal.cls} res-tip-target" data-tip="${mainMedal.icon} ${escapeHtml(mainMedal.label)}：${escapeHtml(mainMedal.tip)}" title="${escapeHtml(mainMedal.tip)}">${mainMedal.icon} ${mainMedal.label} <span class="tip-dot">ⓘ</span></button>
+            <span style="font-size:16px; font-weight:900;">${renderUiIcon(isWin ? 'crown' : 'dizzy')} ${titleLabel}</span>
+            <button type="button" class="res-medal ${mainMedal.cls} res-tip-target" data-tip="${mainMedal.icon} ${escapeHtml(mainMedal.label)}：${escapeHtml(mainMedal.tip)}" title="${escapeHtml(mainMedal.tip)}">${renderUiIcon(mainMedal.icon)} ${mainMedal.label} <span class="tip-dot">ⓘ</span></button>
           </div>
           ${nearMissHtml}
           ${recordHtml}
           ${quoteHtml}
           ${subMedalHtml}
           <div class="stat-line res-tip-target" data-tip="❤️ 剩餘血量：對戰結束時剩餘的血量與最大血量上限。" title="對戰結束時剩餘的血量與最大血量上限"><span class="stat-lbl">剩餘血量 <span class="tip-dot">ⓘ</span></span><strong>${pl.hp} / ${pl.maxHp}</strong></div>
-          <div class="stat-line res-tip-target" data-tip="⚡ 答對題數 / 最快答題：本局答對的題目總數，以及單題最快答對秒數。" title="本局答對總題數與最快單題作答秒數"><span class="stat-lbl">答對題數 / 最快答題 <span class="tip-dot">ⓘ</span></span><strong>${pl.correct} 題 · ⚡ ${fastStr}</strong></div>
+          <div class="stat-line res-tip-target" data-tip="⚡ 答對題數 / 最快答題：本局答對的題目總數，以及單題最快答對秒數。" title="本局答對總題數與最快單題作答秒數"><span class="stat-lbl">答對題數 / 最快答題 <span class="tip-dot">ⓘ</span></span><strong>${pl.correct} 題 · ${renderUiIcon('bolt', { size: 'sm' })} ${fastStr}</strong></div>
           <div class="stat-line res-tip-target" data-tip="🔥 最高連擊稱號：本局連續答對不斷線的最高次數（依連擊數分為 6 階稱號，連擊越高傷害與特效越強）。" title="本局連續答對不斷線的最高次數"><span class="stat-lbl">最高連擊稱號 <span class="tip-dot">ⓘ</span></span>${comboBadge}</div>
-          <div style="margin-top:8px; font-size:12.5px; font-weight:800; color:var(--text-muted);">📝 本局錯題（點擊可聽發音）：</div>
+          <div style="margin-top:8px; font-size:12.5px; font-weight:800; color:var(--text-muted);">${renderUiIcon('notes', { size: 'sm' })} 本局錯題（點擊可聽發音）：</div>
           <div class="wrong-chip-list">${wrongHtml}</div>
         </div>
       `;
@@ -1670,19 +1673,19 @@ function renderSoloResultBox(battle, winnerSide, records, opts = {}) {
     ? `<span class="res-combo-badge tier-${bestMeta.tier}">${bestMeta.stars} ${bestMeta.shortTitle} ×${pl.maxCombo}</span>`
     : '<span>無連擊（×0）</span>';
   const loseQuote = HERO_LOSE_QUOTES[pl.hero.id] || HERO_LOSE_QUOTES.blaze;
-  const quoteHtml = (isWin || earlyCashOut) ? '' : `<div class="res-quote lose-quote">🔥 ${escapeHtml(loseQuote)}</div>`;
+  const quoteHtml = (isWin || earlyCashOut) ? '' : `<div class="res-quote lose-quote">${renderUiIcon('fire', { size: 'sm' })} ${escapeHtml(loseQuote)}</div>`;
   const endlessBestHtml = endlessNewBest
-    ? `<div class="res-record-ribbon">🎉 刷新最高紀錄：第 ${clearedFloors} 層！</div>`
+    ? `<div class="res-record-ribbon">${renderUiIcon('party', { size: 'sm' })} 刷新最高紀錄：第 ${clearedFloors} 層！</div>`
     : '';
   const recordHtml = records.length
-    ? `<div class="res-record-ribbon">🎉 突破個人紀錄：${records.join(' · ')}</div>`
+    ? `<div class="res-record-ribbon">${renderUiIcon('party', { size: 'sm' })} 突破個人紀錄：${iconizeHtml(records.join(' · '), { size: 'sm' })}</div>`
     : '';
   const subMedalHtml = subMedals.length
-    ? `<div class="res-sub-medals">${subMedals.map(m => `<button type="button" class="res-sub-medal">${escapeHtml(m.text)}</button>`).join('')}</div>`
+    ? `<div class="res-sub-medals">${subMedals.map(m => `<button type="button" class="res-sub-medal">${iconizeHtml(m.text, { size: 'sm' })}</button>`).join('')}</div>`
     : '';
   const progressLabel = solo.isDrill
-    ? '⚔️ 特訓進度'
-    : (solo.isEndless ? '♾️ 闖關進度' : '🗺️ 闖關進度');
+    ? `${renderUiIcon('swords', { size: 'sm' })} 特訓進度`
+    : (solo.isEndless ? `${renderUiIcon('infinity', { size: 'sm' })} 闖關進度` : `${renderUiIcon('map', { size: 'sm' })} 闖關進度`);
   let stageText;
   if (solo.isDrill) {
     stageText = isWin ? `${solo.drillTotal} / ${solo.drillTotal} 題全清` : `剩餘 ${solo.drillRemaining.length} / ${solo.drillTotal} 題`;
@@ -1712,8 +1715,8 @@ function renderSoloResultBox(battle, winnerSide, records, opts = {}) {
   return `
         <div class="result-box solo-result-box ${isWin ? 'winner' : ''}">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-            <span style="font-size:17px; font-weight:900;">${isWin ? '👑 ' : '💫 '}${titleLabel}</span>
-            <span class="res-medal ${mainMedal.cls}">${mainMedal.icon} ${mainMedal.label}</span>
+            <span style="font-size:17px; font-weight:900;">${renderUiIcon(isWin ? 'crown' : 'dizzy')} ${titleLabel}</span>
+            <span class="res-medal ${mainMedal.cls}">${renderUiIcon(mainMedal.icon)} ${mainMedal.label}</span>
           </div>
           ${endlessBestHtml}
           ${recordHtml}
@@ -1721,10 +1724,10 @@ function renderSoloResultBox(battle, winnerSide, records, opts = {}) {
           ${subMedalHtml}
           <div class="solo-res-stats">
             <div class="stat-line"><span class="stat-lbl">${progressLabel}</span><strong>${stageText}</strong></div>
-            <div class="stat-line"><span class="stat-lbl">📘 ${practiceLabel}</span><strong>${practiceVal}</strong></div>
-            <div class="stat-line"><span class="stat-lbl">🔥 最高連擊稱號</span>${comboBadge}</div>
+            <div class="stat-line"><span class="stat-lbl">${renderUiIcon('book', { size: 'sm' })} ${practiceLabel}</span><strong>${practiceVal}</strong></div>
+            <div class="stat-line"><span class="stat-lbl">${renderUiIcon('fire', { size: 'sm' })} 最高連擊稱號</span>${comboBadge}</div>
           </div>
-          <div style="margin-top:8px; font-size:12.5px; font-weight:800; color:var(--text-muted);">📝 本局錯題（點擊可聽發音）：</div>
+          <div style="margin-top:8px; font-size:12.5px; font-weight:800; color:var(--text-muted);">${renderUiIcon('notes', { size: 'sm' })} 本局錯題（點擊可聽發音）：</div>
           <div class="wrong-chip-list">${wrongHtml}</div>
         </div>
       `;
@@ -1750,15 +1753,15 @@ function renderResultPanel(battle, winnerSide, copy, aiRecText, newRecords, opts
     const showRetry = !isEndless && winnerSide === 2 && !battle.solo.isDrill && battle.solo.stageIdx > 0;
     if (headline) {
       if (battle.solo.isDrill) {
-        headline.textContent = winnerSide === 1 ? '🌟 錯題特訓全清！' : '💪 錯題特訓差一點，再試一次！';
+        setUiText(headline, winnerSide === 1 ? '🌟 錯題特訓全清！' : '💪 錯題特訓差一點，再試一次！');
       } else if (isEndless) {
-        headline.textContent = earlyCashOut
+        setUiText(headline, earlyCashOut
           ? `🏁 無限闖關結算！抵達第 ${battle.solo.floor} 層`
-          : `♾️ 無限闖關止步於第 ${battle.solo.floor} 層`;
+          : `♾️ 無限闖關止步於第 ${battle.solo.floor} 層`);
       } else if (winnerSide === 1) {
-        headline.textContent = '🏆 3 關全破！';
+        setUiText(headline, '🏆 3 關全破！');
       } else {
-        headline.textContent = `💪 第 ${battle.solo.stageIdx + 1} 關差一點，再試一次！`;
+        setUiText(headline, `💪 第 ${battle.solo.stageIdx + 1} 關差一點，再試一次！`);
       }
     }
     if (retryBtn) {
@@ -1767,13 +1770,13 @@ function renderResultPanel(battle, winnerSide, copy, aiRecText, newRecords, opts
     if (drillBtn) {
       const showDrill = unfixed.length > 0;
       drillBtn.classList.toggle('hidden', !showDrill);
-      if (showDrill) drillBtn.textContent = `⚔️ 重練錯題（${unfixed.length} 題）`;
+      if (showDrill) setUiText(drillBtn, `⚔️ 重練錯題（${unfixed.length} 題）`);
     }
     if (rematchBtn) {
       const isEndlessOrigin = isEndless || ctx.state.policy.playMode === 'endless';
-      rematchBtn.textContent = isEndlessOrigin
+      setUiText(rematchBtn, isEndlessOrigin
         ? '♾️ 再闖一次'
-        : (showRetry ? '🗺️ 從頭闖關' : '🗺️ 再闖一次');
+        : (showRetry ? '🗺️ 從頭闖關' : '🗺️ 再闖一次'));
     }
     if (grid) {
       grid.classList.add('solo-result-grid');
@@ -1784,8 +1787,8 @@ function renderResultPanel(battle, winnerSide, copy, aiRecText, newRecords, opts
 
   if (retryBtn) retryBtn.classList.add('hidden');
   if (drillBtn) drillBtn.classList.add('hidden');
-  if (rematchBtn) rematchBtn.textContent = '🔥 再戰一局！';
-  if (headline) headline.textContent = copy.resHeadline(formatFighterName(battle.players[winnerSide]), aiRecText);
+  if (rematchBtn) setUiText(rematchBtn, '🔥 再戰一局！');
+  if (headline) setUiText(headline, copy.resHeadline(formatFighterName(battle.players[winnerSide]), aiRecText));
 
   if (grid) {
     grid.classList.remove('solo-result-grid');

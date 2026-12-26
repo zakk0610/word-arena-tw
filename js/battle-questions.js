@@ -5,6 +5,7 @@ import { ctx, getEffectiveTimeLimit, isAudioQuestion, isListenQType } from './st
 import { SFX, speakWord, speakZh } from './audio.js';
 import { spawnFloatText } from './vfx.js';
 import { $, escapeHtml, shuffle } from './ui.js';
+import { setUiText } from './ui-icons.js';
 import { scheduleBattleTimer, cancelTimerEntry } from './battle-timers.js';
 
 /* ================= SHUFFLE BAG & QUESTIONS ================= */
@@ -201,13 +202,13 @@ export function syncSoloQuizHeader() {
       const stageCfg = battle.solo.isEndless ? battle.solo.currentFloorCfg : battle.solo.lineup[battle.solo.stageIdx];
       const isCyber = battle.artStyle === 'style2';
       if (stageCfg?.boss) {
-        bossPill.textContent = stageCfg.isHiddenDragon
+        setUiText(bossPill, stageCfg.isHiddenDragon
           ? (isCyber ? '⚡ 機神蓄力 · 答對斷招！' : '⚡ 龍王蓄力 · 答對斷招！')
-          : '⚡ 魔王蓄力 · 答對斷招！';
+          : '⚡ 魔王蓄力 · 答對斷招！');
       } else {
         const mut = stageCfg?.mutation;
         const prefix = mut ? (isCyber ? mut.prefix2 : mut.prefix1) : (isCyber ? '超載' : '雷煞');
-        bossPill.textContent = `⚡ ${prefix}蓄力 · 答對斷招！`;
+        setUiText(bossPill, `⚡ ${prefix}蓄力 · 答對斷招！`);
       }
     }
   }
@@ -251,7 +252,7 @@ export function syncSoloQuizHeader() {
         && !q.hintUsed
         && Array.isArray(q.choices)
         && q.choices.length >= 4;
-      hintBtn.textContent = `💡 提示 ×${battle.solo.hintsLeft}`;
+      setUiText(hintBtn, `💡 提示 ×${battle.solo.hintsLeft}`);
       hintBtn.disabled = !canUse;
     }
   }
@@ -259,7 +260,7 @@ export function syncSoloQuizHeader() {
     if (battle.solo.isDrill) {
       $('qlabel-p1').textContent = '';
     } else if (battle.solo.seenWords && battle.solo.seenWords.size > 0) {
-      $('qlabel-p1').textContent = `📘 已練 ${battle.solo.seenWords.size} 題`;
+      setUiText($('qlabel-p1'), `📘 已練 ${battle.solo.seenWords.size} 題`);
     } else {
       $('qlabel-p1').textContent = '';
     }
@@ -512,14 +513,15 @@ export function renderQuestion(side) {
       if (String(q.word.en || '').length >= 14) pEl.classList.add('prompt-cloze-long');
       spEl?.classList.remove('hidden');
     } else if (q.dir === 'listen2en') {
-      pEl.textContent = '🎧 聽發音選英文';
+      setUiText(pEl, '🎧 聽發音選英文');
       spEl?.classList.remove('hidden');
     } else if (q.isPicture && q.dir === 'zh2en') {
       pEl.textContent = q.word.icon;
       pEl.classList.add('prompt-emoji');
       spEl?.classList.add('hidden');
     } else if (q.isPicture) {
-      pEl.textContent = q.dir === 'listen' ? '🎧 聽發音選圖片' : q.word.en;
+      if (q.dir === 'listen') setUiText(pEl, '🎧 聽發音選圖片');
+      else pEl.textContent = q.word.en;
       spEl?.classList.remove('hidden');
     } else if (q.dir === 'en2zh') {
       pEl.textContent = q.word.en;
@@ -528,7 +530,7 @@ export function renderQuestion(side) {
       pEl.textContent = q.word.zh;
       spEl?.classList.add('hidden');
     } else {
-      pEl.textContent = '🎧 聽發音選中文';
+      setUiText(pEl, '🎧 聽發音選中文');
       spEl?.classList.remove('hidden');
     }
   }

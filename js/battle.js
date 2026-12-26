@@ -5,6 +5,7 @@ import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, CLONE_GHOST_IDS, CLONE_GHOST_
 import { unlockAudio, SFX, BGM, cancelSpeech } from './audio.js';
 import { clearVfx, resizeVfxCanvas, startVfxLoop, vfxEffects, vfxParticles } from './vfx.js';
 import { $, escapeHtml, shuffle, showToast, showView } from './ui.js';
+import { iconizeHtml, setUiText } from './ui-icons.js';
 import {
   SHAKE_CLASSES,
   atkActiveUntil,
@@ -469,38 +470,38 @@ function renderBattleLabels(setup) {
   const { p, isSolo, isEndless, isDrill, activeStage, soloStartIdx, soloLineup, aiTier, stageTheme, themeCfg, artStyle, h1, h2, s1, s2, rawName1, rawName2, name2 } = setup;
   const isP2Dragon = h2.id === 'zakk_mecha';
   const dragonLabel = artStyle === 'style2' ? '機神' : '機甲龍王';
-  $('hud-p1-name').textContent = rawName1
+  setUiText($('hud-p1-name'), rawName1
     ? `${s1.zakkBuff ? '👑 ' : ''}${rawName1} · ${h1.short}`
-    : h1.short;
+    : h1.short);
   if (isEndless) {
     const mut = activeStage?.mutation;
     if (mut) {
       const prefix = artStyle === 'style2' ? mut.prefix2 : mut.prefix1;
-      $('hud-p2-name').textContent = isP2Dragon
+      setUiText($('hud-p2-name'), isP2Dragon
         ? `🐉 ${prefix}・${dragonLabel}`
-        : `${mut.icon} ${prefix}・${h2.short}`;
+        : `${mut.icon} ${prefix}・${h2.short}`);
     } else {
-      $('hud-p2-name').textContent = `🟢 ${h2.short}`;
+      setUiText($('hud-p2-name'), `🟢 ${h2.short}`);
     }
   } else if (isSolo) {
-    $('hud-p2-name').textContent = isDrill
+    setUiText($('hud-p2-name'), isDrill
       ? `⚔️ ${h2.short}`
       : (activeStage?.boss
           ? (isP2Dragon ? `🐉 魔王 · ${dragonLabel}` : `👹 魔王 · ${h2.short}`)
-          : `${activeStage?.stage === 2 ? '🟡' : '🟢'} ${h2.short}`);
+          : `${activeStage?.stage === 2 ? '🟡' : '🟢'} ${h2.short}`));
   } else {
-    $('hud-p2-name').textContent = stageTheme === 'ai-hard'
+    setUiText($('hud-p2-name'), stageTheme === 'ai-hard'
       ? `👹 魔王 AI · ${h2.short}`
       : (p.playMode === 'ai'
           ? `${name2} · ${h2.short}`
-          : (rawName2 ? `${s2.zakkBuff ? '👑 ' : ''}${rawName2} · ${h2.short}` : h2.short));
+          : (rawName2 ? `${s2.zakkBuff ? '👑 ' : ''}${rawName2} · ${h2.short}` : h2.short)));
   }
-  $('qlabel-p1').textContent = isSolo
+  setUiText($('qlabel-p1'), isSolo
     ? ''
-    : (rawName1 ? `1P · ${s1.zakkBuff ? '👑 ' : ''}${rawName1}` : '🔥 1P');
-  $('qlabel-p2').textContent = p.playMode === 'ai'
+    : (rawName1 ? `1P · ${s1.zakkBuff ? '👑 ' : ''}${rawName1}` : '🔥 1P'));
+  setUiText($('qlabel-p2'), p.playMode === 'ai'
     ? (stageTheme === 'ai-hard' ? '👹 魔王 AI' : `🤖 ${aiTier.label}級 AI`)
-    : (rawName2 ? `2P · ${s2.zakkBuff ? '👑 ' : ''}${rawName2}` : '❄️ 2P');
+    : (rawName2 ? `2P · ${s2.zakkBuff ? '👑 ' : ''}${rawName2}` : '❄️ 2P'));
 
   const ult1 = Math.round(s1.ult * p.p1DmgMult);
   const ult2 = Math.round(s2.ult * p.p2DmgMult);
@@ -513,7 +514,7 @@ function renderBattleLabels(setup) {
   superBindings.forEach(([id, side, mode, text]) => {
     const btn = $(id);
     if (!btn) return;
-    btn.textContent = text;
+    setUiText(btn, text);
     btn.classList.remove('overload-ready');
     btn.dataset.side = String(side);
     btn.dataset.mode = mode;
@@ -532,8 +533,8 @@ function renderBattleLabels(setup) {
             : `第 ${soloStartIdx + 1}/${soloLineup.length} 關 · ${subjLbl}`)
         : `${themeCfg.badge} · ${subjLbl}`);
   if (ctx.battle) ctx.battle.modeBadgeBase = modeBadgeBase;
-  $('hud-mode-badge').textContent = modeBadgeBase;
-  $('battle-footer-hint').textContent = isEndless
+  setUiText($('hud-mode-badge'), modeBadgeBase);
+  setUiText($('battle-footer-hint'), isEndless
     ? '無限闖關：A/S/D/F 或 1-4 答題 ｜ 滿能量 Q/空白 必殺 · W/E 補血 ｜ H 提示'
     : (isSolo
         ? '單人闖關：A/S/D/F 或 1-4 答題 ｜ 滿能量 Q/空白 必殺 · W/E 補血 ｜ H 提示'
@@ -541,7 +542,7 @@ function renderBattleLabels(setup) {
             ? '輪流作答：輪到亮起的一方作答！集滿能量可選「⚡必殺技」或「💚補血」'
             : (p.playMode === 'ai'
                 ? '單人挑戰 AI：A/S/D/F 或 1/2/3/4 答題 ｜ 滿能量 Q/空白鍵 必殺，W/E 補血'
-                : '雙人對戰 ｜ 1P：A/S/D/F，滿能量 Q 必殺 / W/E 補血 ｜ 2P：J/K/L/;，滿能量 P 必殺 / [ 鍵補血')));
+                : '雙人對戰 ｜ 1P：A/S/D/F，滿能量 Q 必殺 / W/E 補血 ｜ 2P：J/K/L/;，滿能量 P 必殺 / [ 鍵補血'))));
 
   // Sync initial timer text immediately before READY countdown so unlimited solo never flashes "10.0s"
   [1, 2].forEach(side => {
@@ -807,7 +808,7 @@ export function runCountdown() {
       <div class="countdown-ribbon"></div>
       <div class="countdown-ring"></div>
       <div class="countdown-word" data-text="READY">READY</div>
-      <div class="countdown-sub">${copy.readySub}</div>
+      <div class="countdown-sub">${iconizeHtml(copy.readySub)}</div>
     </div>
   `;
   SFX.ready();
@@ -820,7 +821,7 @@ export function runCountdown() {
         <div class="countdown-ribbon"></div>
         <div class="countdown-ring"></div>
         <div class="countdown-word" data-text="GO!!">GO!!</div>
-        <div class="countdown-sub">${copy.goSub}</div>
+        <div class="countdown-sub">${iconizeHtml(copy.goSub)}</div>
       </div>
     `;
     SFX.go();

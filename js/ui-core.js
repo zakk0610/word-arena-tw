@@ -2,6 +2,7 @@
 import { STYLE_COPY } from './stages.js';
 import { ctx } from './state.js';
 import { BGM } from './audio.js';
+import { setUiText } from './ui-icons.js';
 import { renderHomeShowcase } from './ui-home.js';
 import { renderSetupView } from './ui-setup.js';
 import { renderTeacherView } from './ui-teacher.js';
@@ -31,7 +32,7 @@ let toastTimer = null;
 export function showToast(msg) {
   const el = $('toast');
   if (!el) return;
-  el.textContent = msg;
+  setUiText(el, msg);
   el.classList.remove('hidden');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
@@ -85,22 +86,22 @@ export function applyThemeAndSoundUI() {
   document.body.classList.toggle('daylight', !!policy.daylight);
   document.body.classList.toggle('style-shonen', artStyle === 'style1');
   document.body.classList.toggle('style-cyber', artStyle === 'style2');
-  $('btn-theme-toggle').textContent = policy.daylight ? '🎨 切暗夜' : '🎨 切白晝';
-  $('btn-battle-theme').textContent = policy.daylight ? '🌙' : '☀️';
-  $('btn-bgm-toggle').textContent = policy.bgmOn ? '🎵 音樂開' : '🎵 音樂關';
-  $('btn-battle-bgm').textContent = policy.bgmOn ? '🎵' : '🔕';
-  $('btn-sound-toggle').textContent = policy.soundOn ? '🔊 音效開' : '🔇 音效關';
-  $('btn-battle-sound').textContent = policy.soundOn ? '🔊' : '🔇';
+  setUiText($('btn-theme-toggle'), policy.daylight ? '🎨 切暗夜' : '🎨 切白晝');
+  setUiText($('btn-battle-theme'), policy.daylight ? '🌙' : '☀️');
+  setUiText($('btn-bgm-toggle'), policy.bgmOn ? '🎵 音樂開' : '🔕 音樂關');
+  setUiText($('btn-battle-bgm'), policy.bgmOn ? '🎵' : '🔕');
+  setUiText($('btn-sound-toggle'), policy.soundOn ? '🔊 音效開' : '🔇 音效關');
+  setUiText($('btn-battle-sound'), policy.soundOn ? '🔊' : '🔇');
 
   const styleBtn = $('btn-style-toggle');
   if (styleBtn) {
-    styleBtn.textContent = copy.shortBtn;
+    setUiText(styleBtn, copy.shortBtn);
     styleBtn.classList.toggle('btn-style-cyber-on', artStyle === 'style2');
     styleBtn.classList.toggle('btn-style-shonen-on', artStyle === 'style1');
   }
 
   // Apply style-specific narrative copy across brand, home, and setup
-  const setTxt = (id, val) => { const n = $(id); if (n) n.textContent = val; };
+  const setTxt = (id, val) => { const n = $(id); if (n) setUiText(n, val); };
   setTxt('brand-badge', copy.brandBadge);
   setTxt('brand-title', copy.brandTitle);
   setTxt('brand-sub', copy.brandSub);

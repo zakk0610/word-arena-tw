@@ -1273,4 +1273,50 @@ body.style-cyber .result-dock {
   box-shadow: 0 -4px 0 #ff2a85, 0 -18px 40px rgba(0, 0, 0, 0.72);
 }
 
+/* ==================== CYBER UI ICONS: SHARP NEON GEOMETRY ==================== */
+body.style-cyber .ui-ico {
+  --ico-ink: #070c18;
+  --ico-sw: 1.55;
+  --ico-cap: square;
+  --ico-join: miter;
+  --ico-hi: #ffffff;
+  --ico-slash: #ff2a85;
+}
+body.style-cyber .ui-ico.ico-tone-fire    { --ico-c1: #ff5a1f; --ico-c2: #ffe600; --ico-gem: #00f0ff; }
+body.style-cyber .ui-ico.ico-tone-gold    { --ico-c1: #ffe600; --ico-c2: #ff8a00; --ico-gem: #ff2a85; }
+body.style-cyber .ui-ico.ico-tone-volt    { --ico-c1: #00f0ff; --ico-c2: #ffe600; --ico-gem: #ff2a85; }
+body.style-cyber .ui-ico.ico-tone-frost   { --ico-c1: #00f0ff; --ico-c2: #3b82f6; --ico-gem: #ffffff; }
+body.style-cyber .ui-ico.ico-tone-cyan    { --ico-c1: #00f0ff; --ico-c2: #0284c7; --ico-gem: #ff2a85; }
+body.style-cyber .ui-ico.ico-tone-heal    { --ico-c1: #00ff9d; --ico-c2: #059669; --ico-gem: #ffffff; }
+body.style-cyber .ui-ico.ico-tone-emerald { --ico-c1: #00ff9d; --ico-c2: #00c4ff; --ico-gem: #ffe600; }
+body.style-cyber .ui-ico.ico-tone-crimson { --ico-c1: #ff2a85; --ico-c2: #be123c; --ico-gem: #ffe600; }
+body.style-cyber .ui-ico.ico-tone-purple  { --ico-c1: #c026d3; --ico-c2: #00f0ff; --ico-gem: #ffe600; }
+body.style-cyber .ui-ico.ico-tone-steel   { --ico-c1: #94a3b8; --ico-c2: #00f0ff; --ico-gem: #ff2a85; }
+body.style-cyber .ui-ico.ico-tone-boss    { --ico-c1: #ff2a85; --ico-c2: #ffe600; --ico-gem: #00f0ff; }
+
+/* Cyber Daylight high-contrast ink calibration */
+body.style-cyber.daylight .ui-ico {
+  --ico-ink: #090d16;
+  --ico-sw: 1.75;
+}
+body.style-cyber.daylight .ui-ico.ico-tone-cyan,
+body.style-cyber.daylight .ui-ico.ico-tone-frost {
+  --ico-c1: #0284c7;
+  --ico-c2: #00b8d9;
+}
+body.style-cyber.daylight .ui-ico.ico-tone-volt {
+  --ico-c1: #0284c7;
+  --ico-c2: #f59e0b;
+}
+body.style-cyber.daylight .ui-ico.ico-tone-heal,
+body.style-cyber.daylight .ui-ico.ico-tone-emerald {
+  --ico-c1: #059669;
+  --ico-c2: #10b981;
+}
+body.style-cyber.daylight .ui-ico.ico-tone-steel {
+  --ico-c1: #475569;
+  --ico-c2: #0284c7;
+}
+
+
 

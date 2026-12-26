@@ -915,5 +915,28 @@ test('Perf guardrail: zero forced offsetWidth reflows in Home/Setup, quantized H
   assert.match(vfx, /idleDrawAccumMs/, 'js/vfx.js must throttle ambient-only idle canvas redraws to ~30fps');
 });
 
+test('Dual-style custom SVG UI icons (.ui-ico): pointer-events none, Shonen/Cyber/Daylight tokens, zero filters or animations', () => {
+  const base = stripComments(readCss('base.css'));
+  const shonen = stripComments(readCss('theme-shonen.css'));
+  const cyber = stripComments(readCss('theme-cyber.css'));
+
+  const baseRule = base.match(/\.ui-ico\s*\{([^}]+)\}/);
+  assert.ok(baseRule, 'base.css must define .ui-ico');
+  assert.match(baseRule[1], /pointer-events\s*:\s*none/, '.ui-ico must disable pointer-events so touch/click targets never miss buttons');
+  assert.match(shonen, /body\.style-shonen\s+\.ui-ico\s*\{/, 'theme-shonen.css must define Shonen ink & cel icon tokens');
+  assert.match(cyber, /body\.style-cyber\s+\.ui-ico\s*\{/, 'theme-cyber.css must define Cyber geometric neon icon tokens');
+  assert.match(cyber, /body\.style-cyber\.daylight\s+\.ui-ico\s*\{/, 'theme-cyber.css must calibrate daylight high-contrast tokens');
+
+  for (const [file, css] of [['base.css', base], ['theme-shonen.css', shonen], ['theme-cyber.css', cyber]]) {
+    const blocks = css.match(/[^{}]*\.ui-ico[^{]*\{[^}]*\}/g) || [];
+    assert.ok(blocks.length > 0, `${file} must contain .ui-ico rules`);
+    for (const blk of blocks) {
+      assert.equal(/\b(?:backdrop-)?filter\s*:/i.test(blk), false, `${file}: .ui-ico rule must never use filter/backdrop-filter`);
+      assert.equal(/\banimation\s*:/i.test(blk), false, `${file}: .ui-ico rule must never run CSS animations`);
+    }
+  }
+});
+
+
 
 

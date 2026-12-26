@@ -1262,3 +1262,138 @@ body.daylight .zakk-banner {
   transform: scale(1.06);
 }
 
+/* ==================== DUAL-STYLE CUSTOM SVG UI ICONS ==================== */
+.ui-ico {
+  --ico-ink: #1b1410;
+  --ico-hi: rgba(255, 255, 255, 0.92);
+  --ico-sw: 1.75;
+  --ico-cap: round;
+  --ico-join: round;
+  --ico-c1: #38bdf8;
+  --ico-c2: #0284c7;
+  --ico-gem: #ef4444;
+  --ico-slash: #ef4444;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: -0.22em;
+  flex-shrink: 0;
+  pointer-events: none;
+  line-height: 1;
+}
+
+.ui-ico svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ui-ico .ico-fill { fill: var(--ico-c1); }
+.ui-ico .ico-sub { fill: var(--ico-c2); }
+.ui-ico .ico-hi { fill: var(--ico-hi); }
+.ui-ico .ico-hi-stroke { fill: none; }
+.ui-ico .ico-gem {
+  fill: var(--ico-gem);
+  stroke: var(--ico-ink);
+  stroke-width: 1.25;
+}
+.ui-ico .ico-ink {
+  stroke: var(--ico-ink);
+  stroke-width: var(--ico-sw);
+  stroke-linecap: var(--ico-cap);
+  stroke-linejoin: var(--ico-join);
+}
+.ui-ico .ico-stroke-accent {
+  fill: none;
+  stroke: var(--ico-c1);
+  stroke-width: 2.25;
+  stroke-linecap: var(--ico-cap);
+  stroke-linejoin: var(--ico-join);
+}
+.ui-ico .ico-stroke-thin {
+  fill: none;
+  stroke: var(--ico-c2);
+  stroke-width: 1.7;
+  stroke-linecap: var(--ico-cap);
+  stroke-linejoin: var(--ico-join);
+}
+.ui-ico .ico-wave {
+  fill: none;
+  stroke: var(--ico-c1);
+  stroke-width: 2.1;
+  stroke-linecap: round;
+}
+.ui-ico .ico-slash {
+  fill: none;
+  stroke: var(--ico-slash);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+/* Semantic duo-tone palettes (default dark / Shonen base) */
+.ui-ico.ico-tone-fire    { --ico-c1: #ff6b2b; --ico-c2: #fbbf24; --ico-gem: #fef08a; }
+.ui-ico.ico-tone-gold    { --ico-c1: #fbbf24; --ico-c2: #d97706; --ico-gem: #ef4444; }
+.ui-ico.ico-tone-volt    { --ico-c1: #facc15; --ico-c2: #f97316; --ico-gem: #fef08a; }
+.ui-ico.ico-tone-frost   { --ico-c1: #38bdf8; --ico-c2: #0284c7; --ico-gem: #e0f2fe; }
+.ui-ico.ico-tone-cyan    { --ico-c1: #22d3ee; --ico-c2: #0284c7; --ico-gem: #fde047; }
+.ui-ico.ico-tone-heal    { --ico-c1: #22c55e; --ico-c2: #15803d; --ico-gem: #bbf7d0; }
+.ui-ico.ico-tone-emerald { --ico-c1: #10b981; --ico-c2: #047857; --ico-gem: #fbbf24; }
+.ui-ico.ico-tone-crimson { --ico-c1: #ef4444; --ico-c2: #b91c1c; --ico-gem: #fde047; }
+.ui-ico.ico-tone-purple  { --ico-c1: #a855f7; --ico-c2: #6d28d9; --ico-gem: #38bdf8; }
+.ui-ico.ico-tone-steel   { --ico-c1: #cbd5e1; --ico-c2: #64748b; --ico-gem: #38bdf8; }
+.ui-ico.ico-tone-boss    { --ico-c1: #dc2626; --ico-c2: #f59e0b; --ico-gem: #fef08a; }
+
+/* Size utilities & context optical alignment */
+.ui-ico.ui-ico-sm { width: 1.05em; height: 1.05em; }
+.ui-ico.ui-ico-lg { width: 1.45em; height: 1.45em; vertical-align: -0.28em; }
+.ui-ico.ui-ico-xl { width: 2.1em; height: 2.1em; vertical-align: middle; }
+
+.mini-ctrl .ui-ico,
+.speak-btn .ui-ico {
+  width: 1.24em;
+  height: 1.24em;
+  vertical-align: middle;
+}
+
+.blessing-icon .ui-ico {
+  width: 1.55em;
+  height: 1.55em;
+  vertical-align: middle;
+}
+
+.home-word-chip .ui-ico {
+  width: 1.22em;
+  height: 1.22em;
+  vertical-align: middle;
+}
+
+.res-medal .ui-ico,
+.res-sub-medal .ui-ico {
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.18em;
+}
+
+/* Daylight high-contrast calibration */
+body.daylight .ui-ico {
+  --ico-ink: #18120e;
+  --ico-hi: rgba(255, 255, 255, 0.95);
+}
+body.daylight .ui-ico.ico-tone-steel {
+  --ico-c1: #64748b;
+  --ico-c2: #334155;
+}
+body.daylight .ui-ico.ico-tone-volt {
+  --ico-c1: #f59e0b;
+  --ico-c2: #ea580c;
+}
+body.daylight .ui-ico.ico-tone-cyan {
+  --ico-c1: #0284c7;
+  --ico-c2: #0369a1;
+}
+
+

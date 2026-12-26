@@ -12,6 +12,7 @@ import {
 } from './state.js';
 import { unlockAudio, SFX, BGM, speakWord, speakZh } from './audio.js';
 import { resizeVfxCanvas } from './vfx.js';
+import { hydrateUiIcons } from './ui-icons.js';
 import {
   $,
   showToast,
@@ -764,6 +765,7 @@ function wireEvents() {
 }
 
 export function init() {
+  hydrateUiIcons(document.body);
   wireEvents();
   applyThemeAndSoundUI();
   renderHomeShowcase();

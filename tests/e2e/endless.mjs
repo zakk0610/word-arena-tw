@@ -138,9 +138,11 @@ try {
       const endlessPill = document.querySelector('#setup-solomode .pill[data-val="endless"]');
       return {
         pillText: endlessPill?.textContent?.trim() || '',
+        pillHasIco: !!endlessPill?.querySelector('.ui-ico[data-ico="infinity"] svg'),
         pillActive: !!endlessPill?.classList.contains('active'),
         policyBadge: document.getElementById('policy-summary-badge')?.textContent?.trim() || '',
         p2Label: document.getElementById('p2-card-label')?.textContent?.trim() || '',
+        p2LabelHasIco: !!document.querySelector('#p2-card-label .ui-ico[data-ico="infinity"] svg'),
         previewVisible: !document.getElementById('solo-route-preview')?.classList.contains('hidden'),
         previewRows: document.querySelectorAll('#solo-route-preview .solo-stage-row').length,
         recordText: document.querySelector('#solo-route-preview .solo-record-pill')?.textContent?.trim() || '',
@@ -150,13 +152,13 @@ try {
       };
     });
 
-    if (!check.pillText.includes('♾️ 無限闖關') || !check.pillActive) {
+    if (!check.pillText.includes('無限闖關') || !check.pillHasIco || !check.pillActive) {
       throw new Error(`endless pill not active/labelled properly: ${JSON.stringify(check)}`);
     }
     if (!check.policyBadge.includes('單人 · 無限闖關')) {
       throw new Error(`unexpected policy badge: "${check.policyBadge}"`);
     }
-    if (!check.p2Label.includes('♾️ 無限闖關情報') || !check.previewVisible || check.previewRows !== 3) {
+    if (!check.p2Label.includes('無限闖關情報') || !check.p2LabelHasIco || !check.previewVisible || check.previewRows !== 3) {
       throw new Error(`unexpected #solo-route-preview state: ${JSON.stringify(check)}`);
     }
     if (!check.recordText.includes('最高第 7 層') || !check.recordText.includes('14 層')) {
@@ -472,14 +474,15 @@ try {
     const drillEnd = await page.evaluate(() => ({
       headline: document.getElementById('res-headline')?.textContent?.trim() || '',
       rematchText: document.getElementById('btn-rematch')?.textContent?.trim() || '',
+      rematchHasIco: !!document.querySelector('#btn-rematch .ui-ico[data-ico="infinity"] svg'),
       superHidden: !!document.getElementById('super-dock-p1')?.classList.contains('hidden'),
       savedState: JSON.parse(localStorage.getItem('word_arena_tw_state_v1') || '{}')
     }));
     if (!drillEnd.headline.includes('錯題特訓全清') || !drillEnd.superHidden) {
       throw new Error(`unexpected drill finish after endless: ${JSON.stringify({ headline: drillEnd.headline, superHidden: drillEnd.superHidden })}`);
     }
-    if (!drillEnd.rematchText.includes('♾️ 再闖一次')) {
-      throw new Error(`expected Endless-origin drill rematch label "♾️ 再闖一次", got "${drillEnd.rematchText}"`);
+    if (!drillEnd.rematchText.includes('再闖一次') || !drillEnd.rematchHasIco) {
+      throw new Error(`expected Endless-origin drill rematch label "再闖一次" with infinity icon, got "${drillEnd.rematchText}"`);
     }
     if ((drillEnd.savedState.soloRecord?.wordsReviewed || 0) !== 0) {
       throw new Error(`Endless-origin drill polluted 3-stage soloRecord.wordsReviewed: ${JSON.stringify(drillEnd.savedState.soloRecord)}`);

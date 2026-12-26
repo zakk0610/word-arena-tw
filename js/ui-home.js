@@ -2,6 +2,7 @@
 import { $ } from './ui-core.js';
 import { ctx } from './state.js';
 import { SFX, speakWord } from './audio.js';
+import { renderUiIcon } from './ui-icons.js';
 
 /* ================= HOME SHOWCASE (ANIME ARENA EMBLEM + CYBER-MANGA STREET EMBLEM) ================= */
 export function renderHomeShowcase() {
@@ -169,15 +170,15 @@ export function renderHomeShowcase() {
 
       ${floatWords.map(w => `
         <button type="button" class="home-word-chip ${w.pos} tone-${w.tone}" data-word="${w.en}" title="點擊聽發音：${w.en}">
-          <span class="hwc-en">${w.icon} ${w.en}</span>
+          <span class="hwc-en">${renderUiIcon(w.icon)} ${w.en}</span>
           <span class="hwc-zh">${w.zh}</span>
         </button>
       `).join('')}
 
       <div class="home-emblem-caption">
-        <span>📘 內建 <strong>${totalWords.toLocaleString()}</strong> 字</span>
+        <span>${renderUiIcon('book')} 內建 <strong>${totalWords.toLocaleString()}</strong> 字</span>
         <span>·</span>
-        <span>🔊 點單字聽發音</span>
+        <span>${renderUiIcon('sound')} 點單字聽發音</span>
       </div>
     </div>
   `;

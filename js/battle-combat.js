@@ -49,6 +49,7 @@ import {
   spawnFloatText
 } from './vfx.js';
 import { $, escapeHtml } from './ui.js';
+import { renderUiIcon, iconizeHtml, setUiText } from './ui-icons.js';
 import {
   ATK_ANIM_CLASSES,
   SHAKE_CLASSES,
@@ -389,7 +390,7 @@ function resolveCorrectAnswer(side, pl, opp, q, now, isAiSide, btnEl, onImpactDo
     if (idx >= 0) solo.drillRemaining.splice(idx, 1);
     const rem = solo.drillRemaining.length;
     const badgeEl = $('hud-mode-badge');
-    if (badgeEl) badgeEl.textContent = rem > 0 ? `⚔️ 錯題特訓 · 剩 ${rem} 題` : '⚔️ 錯題特訓 · 全清！';
+    if (badgeEl) setUiText(badgeEl, rem > 0 ? `⚔️ 錯題特訓 · 剩 ${rem} 題` : '⚔️ 錯題特訓 · 全清！');
     if (rem === 0) {
       dmg = opp.hp + 500;
     } else {
@@ -693,10 +694,10 @@ function renderSoloMemoryCard(memEl, word, wrongReview, q = null) {
 
   const canSpeak = !word.isMath || !!word.speechZh;
   memEl.innerHTML = `
-    <div class="memory-card-tag">${memTag}</div>
+    <div class="memory-card-tag">${iconizeHtml(memTag)}</div>
     ${pairHtml}
     <div class="memory-card-actions">
-      ${canSpeak ? '<button type="button" class="icon-btn memory-speak-btn" id="btn-mem-speak">🔊 重聽</button>' : ''}
+      ${canSpeak ? `<button type="button" class="icon-btn memory-speak-btn" id="btn-mem-speak">${renderUiIcon('sound')} 重聽</button>` : ''}
       <button type="button" class="btn-primary memory-next-btn" id="btn-mem-next">下一題 → [Enter]</button>
     </div>
   `;
@@ -854,9 +855,9 @@ export function onWrongOrTimeout(pl, opp, word, q = null) {
         ? `📖 記住${noun}！2 題後再考`
         : '📖 正確答案';
       memEl.innerHTML = word.isClock
-        ? `<div class="memory-card-tag">${memTag}</div>
+        ? `<div class="memory-card-tag">${iconizeHtml(memTag)}</div>
            <div class="memory-card-pair memory-clock-pair">${renderClockSvg(word.hour, word.minute)}<span>＝</span><strong>${escapeHtml(word.timeStr)}</strong></div>`
-        : `<div class="memory-card-tag">${memTag}</div>
+        : `<div class="memory-card-tag">${iconizeHtml(memTag)}</div>
            <div class="memory-card-pair"><strong>${formatMemoryWordEn(word, q)}</strong> ＝ <span>${escapeHtml(word.zh)}</span></div>`;
       memEl.classList.remove('hidden');
     }
@@ -900,7 +901,7 @@ export function beginSuperFreeze(battle, durationMs, labelText) {
   $('quiz-deck')?.classList.add('super-frozen');
   const pill = $('quiz-freeze-pill');
   if (pill && (!alreadyFrozen || targetUntil >= prevUntil)) {
-    pill.textContent = labelText || '⚡ 必殺演出中 · 計時暫停';
+    setUiText(pill, labelText || '⚡ 必殺演出中 · 計時暫停');
     pill.classList.remove('hidden');
   }
   // Never let a shorter micro-freeze (e.g. 280ms shield clutch) cut short an active 1520ms Super Cut-In
@@ -1077,7 +1078,7 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
     if (banner) {
       banner.className = `cutin-banner heal${side === 2 ? ' from-p2' : ''}`;
       if (enEl) enEl.textContent = isHealCrit ? 'MIRACLE HEAL' : 'SUPER HEAL';
-      if (titleEl) titleEl.textContent = isHealCrit ? '✨ 奇蹟大補血！' : '💚 全力補血！';
+      if (titleEl) setUiText(titleEl, isHealCrit ? '✨ 奇蹟大補血！' : '💚 全力補血！');
       if (subEl) {
         subEl.textContent = isHealCrit
           ? `1.5 倍暴擊 · 補血 +${actualHeal > 0 ? actualHeal : healAmt} 血`
@@ -1175,7 +1176,7 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
   if (banner) {
     banner.className = `cutin-banner p${side}`;
     if (enEl) enEl.textContent = isFullOverload && !hitMirrorShield ? 'OVERLOAD EXECUTION' : (pl.hero.superEn || 'ULTIMATE STRIKE');
-    if (titleEl) titleEl.textContent = isFullOverload && !hitMirrorShield ? '⚡ 覺醒斬殺！' : `⚡ ${displaySuperName}！`;
+    if (titleEl) setUiText(titleEl, isFullOverload && !hitMirrorShield ? '⚡ 覺醒斬殺！' : `⚡ ${displaySuperName}！`);
     if (subEl) {
       subEl.textContent = isFullOverload && !hitMirrorShield
         ? '破盾貫穿 · 一擊必殺！'
