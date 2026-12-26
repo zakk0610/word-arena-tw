@@ -3,7 +3,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ctx, DEFAULT_POLICY } from '../../js/state.js';
-import { SHONEN_SPRITE_ASSETS, CYBER_SPRITE_ASSETS, getHeroes, renderHeroPortraitSvg } from '../../js/heroes.js';
+import {
+  SHONEN_SPRITE_ASSETS,
+  CYBER_SPRITE_ASSETS,
+  HEROES,
+  CYBER_HERO_META,
+  HERO_WIN_QUOTES,
+  HERO_WIN_QUOTES_CYBER,
+  HERO_LOSE_QUOTES,
+  getHeroes,
+  renderHeroPortraitSvg
+} from '../../js/heroes.js';
 import { renderHeroGrid } from '../../js/ui-setup.js';
 
 function createMockElement(tag = 'div', id = '') {
@@ -150,3 +160,36 @@ test('setup UI: portrait viewBoxes stay M/F horizontally aligned so 1P/2P mirror
     }
   }
 });
+
+test('heroes copy: super names and battle quotes avoid mainland phrasing (代碼/視頻/屏幕/默認) and repetitive em-dashes', () => {
+  const BANNED_MAINLAND_RE = /代碼|視頻|屏幕|默認|落地|質量|信息|軟件|硬件|網絡|無縫/;
+  const texts = [];
+  for (const h of HEROES) {
+    texts.push([`HEROES.${h.id}.name`, h.name]);
+    texts.push([`HEROES.${h.id}.superName`, h.superName]);
+    if (h.superSub) texts.push([`HEROES.${h.id}.superSub`, h.superSub]);
+  }
+  for (const [id, meta] of Object.entries(CYBER_HERO_META)) {
+    texts.push([`CYBER_HERO_META.${id}.name`, meta.name]);
+    texts.push([`CYBER_HERO_META.${id}.superName`, meta.superName]);
+    if (meta.superSub) texts.push([`CYBER_HERO_META.${id}.superSub`, meta.superSub]);
+  }
+  for (const [groupName, dict] of [
+    ['HERO_WIN_QUOTES', HERO_WIN_QUOTES],
+    ['HERO_WIN_QUOTES_CYBER', HERO_WIN_QUOTES_CYBER]
+  ]) {
+    for (const [id, quotes] of Object.entries(dict)) {
+      quotes.forEach((q, idx) => texts.push([`${groupName}.${id}[${idx}]`, q]));
+    }
+  }
+  for (const [id, q] of Object.entries(HERO_LOSE_QUOTES)) {
+    texts.push([`HERO_LOSE_QUOTES.${id}`, q]);
+  }
+
+  assert.equal(CYBER_HERO_META.nova.superName, '星隕指令轟炸');
+  for (const [label, text] of texts) {
+    assert.equal(BANNED_MAINLAND_RE.test(text), false, `${label} must not contain mainland phrasing: ${text}`);
+    assert.equal(/——/.test(text), false, `${label} must not use repetitive em-dash in short battle quotes/names: ${text}`);
+  }
+});
+

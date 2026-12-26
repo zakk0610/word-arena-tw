@@ -135,17 +135,17 @@ After pushing, verify CI reaches `success` (`gh run watch <id> --exit-status`).
 ## 2026-12-13｜Token 消耗排查與 Presubmit／Hook 輕量化
 
 - **根因盤點**：在單一超長對話中累計召喚 17 個獨立 Subagent 與 73 次背景任務（log 總計 918 KB），主要浪費來自三處：① Gate 3 強制每筆 commit 更新開發日記、Gate 2 又將開發日記與 `js/wordbanks.js` 列入 `professional-copy-reader`，導致 100% 的 commit 都被迫啟動滿血唯讀審核員整檔重讀；② `js/state.js` 任何布林旗標改動都觸發完整 Chrome CDP 效能實測（`web-perf-expert`）；③ `.githooks/pre-push` 印出 45 KB 完整 TAP 報告與 `gh run watch` 數百行刷新洗版。
-- **落地修正**：
+- **實際修正**：
   - [scripts/presubmit-gate.mjs](../scripts/presubmit-gate.mjs)：將 `professional-copy-reader` 收斂至面向使用者的公開文案與 UI 模組（移除內部開發日記與已有單元測試把關的 `js/wordbanks.js`），將 `web-perf-expert` 收斂至渲染／計時／打包熱路徑（移除 `js/state.js`），並於 `tests/unit/presubmit-gate.test.mjs` 補齊回歸鎖定。
   - [package.json](../package.json) & [.githooks/pre-push](../.githooks/pre-push)：新增 `npm run test:unit:dot`（Node 內建 `dot` reporter，正常輸出由 45 KB 降至 <1 KB、失敗仍完整印出錯誤）並切換至 `pre-push` hook。
-  - [AGENTS.md](../AGENTS.md) & [word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)：確立**依工作性質分級選用 Subagent 模型**——規則核對／檢索型（`professional-copy-reader`、`research`）固定用 `flash`，而跨 CSS 權重／排版流／Canvas 緩衝區與狀態機時序診斷型（`web-perf-expert`、`game-studio-subagents`、`art-specialist`）維持 `inherit` 高階模型（實戰證明高階模型能抓出 `390×844` `flex-shrink` 真身縮窄 23%、`49/48` 特效溢位與跨幀錨點快取失效等深層 Bug）；改由「送審前主代理先自檢上限與窄螢幕座標＋Prompt 聚焦 `git diff` 單輪過關」消除多輪返工耗損，並規範 `gh run watch` 導向暫存檔避免洗版。
+  - [AGENTS.md](../AGENTS.md) & [word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)：確立**依工作性質分級選用 Subagent 模型**：規則核對／檢索型（`professional-copy-reader`、`research`）固定用 `flash`，而跨 CSS 權重／排版流／Canvas 緩衝區與狀態機時序診斷型（`web-perf-expert`、`game-studio-subagents`、`art-specialist`）維持 `inherit` 高階模型（實戰證明高階模型能抓出 `390×844` `flex-shrink` 真身縮窄 23%、`49/48` 特效溢位與跨幀錨點快取失效等深層 Bug）；改由「送審前主代理先自檢上限與窄螢幕座標＋Prompt 聚焦 `git diff` 單輪過關」消除多輪返工耗損，並規範 `gh run watch` 導向暫存檔避免洗版。
 
 ---
 
 ## 2026-12-23｜對話收尾主動提醒 `/learn` 與知識沉澱規範
 
 - **背景**：遠端對話彼此隔離且 `/learn` 僅能由使用者手動觸發，無法從單一對話批次對其他歷史討論執行 `/learn`。
-- **落地修正**：於 [AGENTS.md](../AGENTS.md)（§5）與 [word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)（§1）新增「對話收尾主動提醒 `/learn`」規則——凡本輪對話出現使用者糾正、非明顯踩坑或可重用新流程，代理程式須於收尾前主動摘要 1～3 條可寫入 `AGENTS.md`／`docs/skills/` 的提案並提醒執行 `/learn`，確保未來所有新討論都能持續沉澱經驗並透過 repo 推送同步。
+- **實際修正**：於 [AGENTS.md](../AGENTS.md)（§5）與 [word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)（§1）新增「對話收尾主動提醒 `/learn`」規則：凡本輪對話出現使用者糾正、非明顯踩坑或可重用新流程，代理程式須於收尾前主動摘要 1～3 條可寫入 `AGENTS.md`／`docs/skills/` 的提案並提醒執行 `/learn`，確保未來所有新討論都能持續沉澱經驗並透過 repo 推送同步。
 
 ### 從實戰審閱與雲端 VM 踩雷沉澱 Skill 規範（`/learn`）
 
@@ -158,12 +158,12 @@ After pushing, verify CI reaches `success` (`gh run watch <id> --exit-status`).
 
 ### 切片讀檔、單次腳本收斂、效能餘裕與測試防抖規範沉澱（`/learn`）
 
-- **根因盤點**：在開發英文聽音相近音混淆引擎時，因未於釐清「英文聽音 vs 注音」前先控制讀檔粒度，開頭一次載入多份 600～960 行大檔，並將演算法微調拆成多輪試跑，造成累積 Context 重複計費；此外在平行測試與 CI 實戰中抓到三項工程邊界：① 單檔微基準測試 `0.47ms` 在 `node --test` 多檔平行競爭 CPU 時可抖動至 `0.62ms > 0.6ms`；② `handleAnswer()` 內未固定 `Math.random()` 的 10% 隨機暴擊會造成傷害倍率測試約 9% 偶發失敗；③ 對尚未推送的 commit 直接局部 `git commit --amend` 會因 `commit-msg` hook 僅看 `git diff --cached` 而漏計已在 `HEAD` 內的測試與日記。
-- **落地修正**：於 [AGENTS.md](../AGENTS.md) 新增常駐 `## 6. Token 節流與單輪收斂`，並於 [word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)（同步全域 Skill 與 [docs/skills/README.md](./skills/README.md)）補齊「先 `rg -n` 釐清再 `StartLine`/`EndLine` 切片讀檔」、「單次腳本一次驗完正確性＋多輪多樣性＋`≤ 70%` 效能上限餘裕」、「傷害／機率單元測試強制固定 `Math.random`」及「未推送 commit 補檔改用 `git reset --soft HEAD~1`」四項守則。
+- **根因盤點**：在開發英文聽音相近音混淆引擎時，因未於釐清「英文聽音 vs 注音」前先控制讀檔粒度，開頭一次載入多份 600～960 行大檔，並將演算法微調拆成多輪試跑，造成累積 Context 重複計費。同期間在平行測試與 CI 實戰也抓到三項工程邊界：① 單檔微基準測試 `0.47ms` 在 `node --test` 多檔平行競爭 CPU 時可抖動至 `0.62ms > 0.6ms`；② `handleAnswer()` 內未固定 `Math.random()` 的 10% 隨機暴擊會造成傷害倍率測試約 9% 偶發失敗；③ 對尚未推送的 commit 直接局部 `git commit --amend` 會因 `commit-msg` hook 僅看 `git diff --cached` 而漏計已在 `HEAD` 內的測試與日記。
+- **實際修正**：於 [AGENTS.md](../AGENTS.md) 新增常駐 `## 6. Token 節流與單輪收斂`，並於 [word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)（同步全域 Skill 與 [docs/skills/README.md](./skills/README.md)）補齊「先 `rg -n` 釐清再 `StartLine`/`EndLine` 切片讀檔」、「單次腳本一次驗完正確性＋多輪多樣性＋`≤ 70%` 效能上限餘裕」、「傷害／機率單元測試強制固定 `Math.random`」及「未推送 commit 補檔改用 `git reset --soft HEAD~1`」四項守則。
 
 ### 無盡爬塔跳層起手與敵方 ATB 實戰規則沉澱（`/learn`）
 
-- **[word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)（同步更新專案檔與全域 Skill）**：將本次專員審核與實機量測抓出的三類高價值缺陷沉澱為 §3 工程不變量——① **HUD Flex-End 子項寬度不變量**（`.hud-side.p2` 為 `align-items: flex-end`，子條須明定 `width: 100%` 防 `flex: 1` 軌道坍縮為 `2px`）；② **延遲命中計時器雙重競態防護**（中斷路徑主動取消＋回呼守門防答錯雙連擊與特寫誤傷）；③ **高層起手狀態對齊與公平計分**（`createBattleState()` 對齊 `enterEndlessFloor()`，並以 `runClearedCount` 獨立計數防跳層灌水）。
+- **[word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)（同步更新專案檔與全域 Skill）**：將本次專員審核與實機量測抓出的三類高價值缺陷沉澱為 §3 工程不變量：① **HUD Flex-End 子項寬度不變量**（`.hud-side.p2` 為 `align-items: flex-end`，子條須明定 `width: 100%` 防 `flex: 1` 軌道坍縮為 `2px`）；② **延遲命中計時器雙重競態防護**（中斷路徑主動取消＋回呼守門防答錯雙連擊與特寫誤傷）；③ **高層起手狀態對齊與公平計分**（`createBattleState()` 對齊 `enterEndlessFloor()`，並以 `runClearedCount` 獨立計數防跳層灌水）。
 - **`tw-kids-game-ux-guardrails`（跨專案全域 Skill）**：依使用者實戰回饋（「孩子幾乎都會答對覺得太簡單」），補上「高答對率玩家的主動壓迫軸（防全對就無敵）」設計準則，規範兒童教育對戰遊戲提供跳層起手與主動時間／反應壓迫（並於記憶卡檢討期間自動凍結）。
 ### 敵人精靈圖省圖原則與對話內看圖簽核流程（`/learn`）
 

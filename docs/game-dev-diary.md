@@ -99,7 +99,7 @@
 
 ### 題庫擴編、單人闖關與聽音選英（`2c94e71` ～ `ab46e1a`）
 - **題庫與分類標籤（`2c94e71` ～ `95708ce`）**：新增 *American Family and Friends 4* 第 2 版 U1–15（5 組 249 字）、`耐吉`（38 字）與 `1–10 純加法`，並導入 `全部`／`小學`／`進階英文`／`幼稚園`／`自訂` 分類篩選標籤。
-- **玩家主導三關卡單人闖關（`92adb44`、`77c6001`）**：原本僅有雙人 PK 與限時搶答 AI，對剛學新單字或低年級學生壓力偏大，因此新增 **🗺️ 單人闖關模式**——預設不限時、答錯停留互動記憶卡（可重聽後主動按下一題）、三關卡進階（含第 3 關魔王蓄力破招與每關 2 次二選一提示）、戰敗可「再戰本關」保留進度、結算可一鍵「重練錯題」打專屬收尾特訓關；同步補上專屬單元與 Playwright E2E 測試，並依盲測試玩與文案審閱回饋修正操作與文案細節（`77c6001`）。
+- **玩家主導三關卡單人闖關（`92adb44`、`77c6001`）**：原本僅有雙人 PK 與限時搶答 AI，對剛學新單字或低年級學生壓力偏大，因此新增 **🗺️ 單人闖關模式**：預設不限時、答錯停留互動記憶卡（可重聽後主動按下一題）、三關卡進階（含第 3 關魔王蓄力破招與每關 2 次二選一提示）、戰敗可「再戰本關」保留進度、結算可一鍵「重練錯題」打專屬收尾特訓關；同步補上專屬單元與 Playwright E2E 測試，並依盲測試玩與文案審閱回饋修正操作與文案細節（`77c6001`）。
 - **聽音選英（`ab46e1a`）**：將「聽音辨識」正名為「**聽音選中**」，並新增「**聽音選英（`listen2en`）**」（聽英語發音從 4 個英文選項選出對應字形），補齊 E2E 驗證。
 
 ### 平行對話 1 行改動打紅 CI 與三道防呆機制（`ae791a6` ～ `2b49d1e`）
@@ -157,10 +157,10 @@
 - **第 20 層高連擊卡頓根治（Playwright + CDP 實測驗證）**：以 Headless Chrome 連續實打 F1→F20 排除記憶體／DOM／Event Listener 洩漏，定位高連擊持久戰與換層的四大渲染瓶頸並修正：① 僅於實際必殺時啟用 `.arena-stage.super-active`（取消一般攻擊高連擊重複疊畫全舞台圓錐遮罩）；② `js/vfx.js` 將 `MAX_VFX_CANVAS_W` 下修至 `960`、`MAX_VFX_PARTICLES` 下修至 `120`、`speedLines` 34→2 批次描邊、`screenFlash` 去除每幀 `createRadialGradient` 並保留給必殺；③ 換層 `.countdown-word` 改用輕量 `text-shadow` 取代 54px 雙重 `drop-shadow`；④ 移除 `.arena-scene` filter 轉場與 7 種 `.mut-*` SVG 尾端 `drop-shadow`（保留色調濾鏡與背景鬥氣），並於 `css-invariants.test.mjs` 鎖定所有效能不變量。
 
 ### 無限闖關高層再進化（絕招無效半血反噬 × 每 15 層絕招覺醒 × 第 20 層起魔王動態機制切換）
-- **絕招無效統一半血反噬與能量歸零**：移除原先誤按必殺退還 `req - 1` 能量的保護，改以 `calcSuperNullRecoilDmg(curHp)` 與 `applySuperNullRecoil()` 統一處理暗蝕魔王無效必殺與鏡盾未破硬轟必殺——發射後能量歸零（不可緊接著改選補血），並將必殺光束反折造成現有血量一半的反噬傷害（至少保留 1 滴血、不消耗 1 血護盾、亦不額外觸發魔王反擊）。
+- **絕招無效統一半血反噬與能量歸零**：移除原先誤按必殺退還 `req - 1` 能量的保護，改以 `calcSuperNullRecoilDmg(curHp)` 與 `applySuperNullRecoil()` 統一處理暗蝕魔王無效必殺與鏡盾未破硬轟必殺：發射後能量歸零（不可緊接著改選補血），並將必殺光束反折造成現有血量一半的反噬傷害（至少保留 1 滴血、不消耗 1 血護盾、亦不額外觸發魔王反擊）。
 - **每 15 層絕招階段覺醒升級（第 15／30／45 層）**：於 `js/state.js` 實作 `getEndlessSuperTier()` 與 `getEndlessSuperTierMeta()`（依序解鎖 `真・`／`極・`／`神・` 稱號，每階攻擊必殺 `+30%`、純補血 `+15%`，且與 `blessings.ultBonus` 嚴格隔離避免灌高補血逆傷或壓低超載門檻），並於 `js/vfx.js` 分層堆疊熾金外環、交叉斬擊、稜彩天降光柱與黃金螺旋光束，進場升級時同步施放覺醒光柱。
-- **第 20 層起魔王動態機制切換**：保持 `floorCfg` 不可變，於執行期透過 `solo.bossPhase`、`getEffectiveBossArchetype()` 與 `stepBossMechanicRotation()` 每 `max(4, superReq + 1)` 題自安全白名單（`reverse_heal`、`mirror_stance`、`evade_stance`、`berserk_charge`——嚴格排除 `super_only` 與 `blood_pact`（燃命血契）以防回滿死局）切換一次機制且絕不連抽同型態；搭配零 `shadowBlur` 的 Canvas 階段光環與切換震波，維持全程零劇透實戰探索。
-- **第 6 層起 8 種無限闖關普通關特殊敵人特性（零新圖檔 × 純視覺辨識）**：透過 `ENDLESS_SPECIALTIES` 與 `generateEndlessFloor()` 於非魔王層隨機配置（每層至多 1 種、近 2 層不重複），涵蓋：① **燃命血契（`blood_pact`）**——依進關血量與敵防／玩家攻擊力動態計算 `X = max(6, ceil(hitsToKill * 1.15) + 2)`，一般攻擊扣固定 `ceil(entryHp / X)` 且強制留 1 滴血不致死（不耗 1 血護盾、斬殺當擊與必殺免扣，Canvas 繪製血玉鎖鏈）；② **幻影反彈（`evade_reflect`）**——25% 偽隨機 PRD 閃避一般攻擊（最多連閃 2 次、保留連擊與 +1 能量、速答／黃金／破招必中）＋ 15% 必殺溫和反彈（單次上限 `min(50% 必殺傷, 18% 最大血量)`、留 1 滴血）；③ **連擊破甲（`combo_armor`）**——3 片旋轉金盾，有甲減傷 70%、全碎進入 1.6× 增傷、答錯復原；④ **不死核心（`undying_core`）**——65% 血量，一般攻擊擊倒觸發一次 55% 重生，必殺斬殺直接碎核跳過；⑤ **噬能磁場（`energy_siphon`）**——進關預充 1 格（加大高對比深紫底框 3 格能量條，滿 2 格脈衝預警），每 2 次一般答對自動蓄 1 格、滿能量連囤第 2 題或答錯立即吸走 1 格能量並蓄 1 格，集滿 3 格發動 1.15× 噬能衝擊（施放必殺可打散 1 格）；⑥ **疾風共鳴（`wind_resonance`）**——2.5 秒內快答 2.0× 傷害、慢答 0.6×；⑦ **輕霧考驗（`mist_veil`，第 12 層起）**——出題 4 秒後選項覆蓋純透明度薄霧（零 `backdrop-filter`），點擊重聽或提示立即吹散；⑧ **禁療鏡壁（`heal_mirror`，第 7 層起）**——敵人周身環繞 4 顆翠青雙色深框稜鏡碎片（零劇透純視覺辨識），若玩家施放補血技（`triggerSuperMove(1, 'heal')`），敵人將立刻獲得 `2× 補血量`（含 1.5× 暴擊補血、可疊加，上限 `3× maxHp`）的常駐鏡盾值（`mirrorBarrierHp`，統一顯示於敵方血條），期間一般攻擊無視敵防優先削盾並於擊碎後將溢出傷害依敵防貫穿本體，而攻擊必殺則會遭鏡盾反彈半血反噬（不扣鏡盾值），錯題再考與過關自動補血不受影響。
+- **第 20 層起魔王動態機制切換**：保持 `floorCfg` 不可變，於執行期透過 `solo.bossPhase`、`getEffectiveBossArchetype()` 與 `stepBossMechanicRotation()` 每 `max(4, superReq + 1)` 題自安全白名單（`reverse_heal`、`mirror_stance`、`evade_stance`、`berserk_charge`，嚴格排除 `super_only` 與 `blood_pact`（燃命血契）以防回滿死局）切換一次機制且絕不連抽同型態；搭配零 `shadowBlur` 的 Canvas 階段光環與切換震波，維持全程零劇透實戰探索。
+- **第 6 層起 8 種無限闖關普通關特殊敵人特性（零新圖檔 × 純視覺辨識）**：透過 `ENDLESS_SPECIALTIES` 與 `generateEndlessFloor()` 於非魔王層隨機配置（每層至多 1 種、近 2 層不重複），涵蓋：① **燃命血契（`blood_pact`）**：依進關血量與敵防／玩家攻擊力動態計算 `X = max(6, ceil(hitsToKill * 1.15) + 2)`，一般攻擊扣固定 `ceil(entryHp / X)` 且強制留 1 滴血不致死（不耗 1 血護盾、斬殺當擊與必殺免扣，Canvas 繪製血玉鎖鏈）；② **幻影反彈（`evade_reflect`）**：25% 偽隨機 PRD 閃避一般攻擊（最多連閃 2 次、保留連擊與 +1 能量、速答／黃金／破招必中）＋ 15% 必殺溫和反彈（單次上限 `min(50% 必殺傷, 18% 最大血量)`、留 1 滴血）；③ **連擊破甲（`combo_armor`）**：3 片旋轉金盾，有甲減傷 70%、全碎進入 1.6× 增傷、答錯復原；④ **不死核心（`undying_core`）**：65% 血量，一般攻擊擊倒觸發一次 55% 重生，必殺斬殺直接碎核跳過；⑤ **噬能磁場（`energy_siphon`）**：進關預充 1 格（加大高對比深紫底框 3 格能量條，滿 2 格脈衝預警），每 2 次一般答對自動蓄 1 格、滿能量連囤第 2 題或答錯立即吸走 1 格能量並蓄 1 格，集滿 3 格發動 1.15× 噬能衝擊（施放必殺可打散 1 格）；⑥ **疾風共鳴（`wind_resonance`）**：2.5 秒內快答 2.0× 傷害、慢答 0.6×；⑦ **輕霧考驗（`mist_veil`，第 12 層起）**：出題 4 秒後選項覆蓋純透明度薄霧（零 `backdrop-filter`），點擊重聽或提示立即吹散；⑧ **禁療鏡壁（`heal_mirror`，第 7 層起）**：敵人周身環繞 4 顆翠青雙色深框稜鏡碎片（零劇透純視覺辨識），若玩家施放補血技（`triggerSuperMove(1, 'heal')`），敵人將立刻獲得 `2× 補血量`（含 1.5× 暴擊補血、可疊加，上限 `3× maxHp`）的常駐鏡盾值（`mirrorBarrierHp`，統一顯示於敵方血條），期間一般攻擊無視敵防優先削盾並於擊碎後將溢出傷害依敵防貫穿本體，而攻擊必殺則會遭鏡盾反彈半血反噬（不扣鏡盾值），錯題再考與過關自動補血不受影響。
 - **第 6 層起 15% 影分身對決（單實體零濾鏡架構）**：透過 `ENDLESS_CLONE_CHANCE = 0.15`、`initCloneState()`、`toggleCloneTarget()` 與 `reshuffleCloneSlots()` 於非魔王層觸發（與特殊敵人特性及 `phantom` 首擊格擋互斥，避免機制疊加過載）。維持單一 `players[2]` 狀態，僅在場上加掛無濾鏡 `#fighter-p2-ghost`（純 GPU `opacity` 閃爍＋無腳底光環作為公平破綻，且本尊與分身皆不套 `.mut-*` 濾鏡），並於 Canvas 繪製零 `shadowBlur` 金色瞄準十字與懸浮箭頭；支援點擊角色、`🎯 換目標` 按鈕與 `Tab`／`←`／`→` 鍵切換鎖定。答對命中分身保留連擊與 `+1` 能量並煙霧破影（露出本尊 2 次必中空檔），識破直擊本尊享 `1.25×` 暴擊，攻擊必殺可直接掃空分身直擊本尊。
 - **全盤 Retina（1920×1080@2x）整合效能健檢與防回歸鎖定**：以 Headless Chrome＋CDP 對 F1→F30 雙風格、高連擊魔王戰、Tier 3 絕招覺醒、7 種特性與影分身執行 2×2 消融實測，根除四大合成器與特效熱點：① 移除賽博漫畫戰鬥立繪常駐雙層 `drop-shadow`、`.fighter-aura` `mix-blend-mode`／`blur` 與雙風格 `.awakened`／`.invuln`／`.super-ready`／`.super-attacking`／`.hurt` 逐幀高斯濾鏡與圓錐遮罩（改以零濾鏡徑向光暈與 GPU `transform`／`opacity`）；② 將 6 階與重擊震動由全舞台 `#arena-stage`（含 `scale`／`rotate` 16MB 畫面外緩衝重繪）收斂至 `.fighters-layer` 純整數 `translate3d` 並加入 150ms 連打節流；③ `js/vfx.js` 調整 `MAX_VFX_PARTICLES = 84`、`MAX_VFX_EFFECTS = 48`、森弓必殺箭雨 22→16 避免 Tier 3 提早擠出特效，並移除常駐光稜鏡盾每幀 `createLinearGradient`；④ 將 `syncCloneDom()` 錨點量測移至 `requestAnimationFrame`、以 `restartAnimClass()` 取代 `battle.js` `offsetWidth` 強制重排、並快取 `ensureSpritesHydrated()` 避免殘血重複掃描 DOM；所有效能不變量已於 `tests/unit/css-invariants.test.mjs` 鎖定防回歸。
 
@@ -232,7 +232,7 @@
 
 ---
 
-## 2026-12-25｜Web Audio 混音總線、動態配樂與戰鬥音效全面升級
+## 2026-12-25｜Web Audio 混音總線、動態配樂與戰鬥音效升級
 
 - **防破音混音總線與自然短空間（零回音）**：於 `js/audio.js` 串入總線 `DynamicsCompressorNode`（消除必殺多軌疊加於 iPad 小喇叭削波破音），所有發聲補上 3–4ms 淡入防起音喀嗒聲；並以 0.28 秒平滑暗調短空間 `ConvolverNode` 取代長延遲回音（BGM 空間支線正確接回 `bgmGain` 內以套用音量、TTS 壓低與濾波，短促戰鬥／UI 音效與鼓組維持純乾聲零拖尾），同時相容缺少進階節點的環境優雅降級。
 - **6 首動態 BGM 升級（128 步 A/B 段＋走音修復＋動態加層）**：將 6 首純合成配樂從 64 步擴充為 128 步（8 小節 A/B 段和聲變奏與第 8 小節鼓點過門），修復 `2B`（E 小調）主旋律缺升記號改為正確 `Fs5 (739.99 Hz)`；Kick 補 12ms 瞬態、Snare 補鼓體共鳴、賽博曲目（`2A/2B/2C`）加入 Kick 觸發的 Sidechain 抽吸感，並新增高連擊（`combo >= 5`）動態立體聲加層；TTS 語音避讓改監聽 `SpeechSynthesisUtterance.onend`/`onerror` 即時還原音量（附 2.4 秒保底）。
@@ -244,4 +244,5 @@
 
 - **解除全站 `* { user-select: none }` 限制**：原本為防止雙人觸控對戰誤觸長按選字，誤將 `user-select: none` 寫在 `css/base.css` 的萬用選擇器 `*` 上，導致首頁、設定頁、詞庫列表與結算說明文字皆無法反白複製；現改為僅限定於 `#view-battle` 與 `button`，兼顧實戰觸控防誤觸與其餘頁面正常選取複製。
 - **消除首頁主標題（`.hero-title`）重影與糊邊**：移除熱血王道於亮底上的偏移亮黃陰影（`2px 2px 0 #fef08a`），並一併移除賽博漫畫於繁體中文上的合成斜體（`font-style: italic`）與紅青錯位重影（`3px 3px 0 #ff2a85, -2px -1px 0 ...`），改以 `font-weight: 800; font-synthesis: none;`（避免微軟正黑體／蘋方體因缺乏 900 字重被瀏覽器合成假粗體糊邊）與適當字距／行高呈現銳利筆畫，並於 `tests/unit/css-invariants.test.mjs` 補齊回歸斷言。
+- **全站對外文字去 AI 味與台灣用語盤點（`speak-human-tw`）**：清查全專案 16 份對外介面與文件，修正賽博漫畫角色星 NOVA 殘留中國用語「代碼」（`星隕代碼轟炸`／勝利台詞改為「星隕指令」），並收斂 `js/heroes.js`、教案企劃書、雙版本數位設定集與開發日記共 34 處重複破折號、中國用語「落地」與廣宣套話。
 
