@@ -251,6 +251,17 @@ test('mixing bus: defers ConvolverNode init out of sync unlock path and routes B
   });
 });
 
+test('mixing bus: ConvolverNode setups are staged across separate tasks to avoid a single Long Task', async () => {
+  await withFakeAudio({}, async ({ nodes }) => {
+    ensureAudio();
+    assert.equal(nodes.convolvers.length, 0);
+    await new Promise(r => setTimeout(r, 90));
+    assert.equal(nodes.convolvers.length, 1, 'only BGM room convolver is built in the first deferred task');
+    await new Promise(r => setTimeout(r, 160));
+    assert.equal(nodes.convolvers.length, 2, 'SFX room convolver follows in a later task');
+  });
+});
+
 test('graceful fallback: works when browser AudioContext omits compressor/convolver/panner', () => {
   withFakeAudio({ withCompressor: false, withConvolver: false, withPanner: false }, ({ nodes }) => {
     ensureAudio();

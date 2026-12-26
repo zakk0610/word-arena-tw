@@ -261,5 +261,8 @@
 - **對戰 `4x CPU` 主執行緒減負 19～23 個百分點（無限 15 層 `82.3%–84.6% → 62.0%–65.8%`，回滿 `60.0 FPS`）**：`js/vfx.js` 於無主動攻勢（無光束／彈道／浮動數字）時以 `idleDrawAccumMs >= 32` 將待機 Canvas 重繪降頻至 ~30fps（出招即刻切回 60Hz/120Hz，維持跨更新率等速）；`js/battle-hud.js` 將倒數條／ATB 條／連點條 `scaleX()` 量化為 `0.5%` 步進快取，並於 `css/battle-ui.css` 與 `css/battle-arena.css` 為 `.timer-track`／`.enemy-atb-track` 補上 `contain: layout style paint`、拔除 Boss 動畫節點 `.ki-aura` 的 `filter`。
 - **對戰設定頁減壓與選角零掉幀（`53.5 FPS / 100.0ms → 60.3 FPS / 16.8ms` 零掉幀）**：`js/ui-setup.js` 改以 `gridKey` 原地切換 `.selected-p1/.selected-p2`（不再每點一次英雄就整組重建 6 張 WebP 卡片）、拔除兩處 `void offsetWidth` 同步回流；`css/theme-cyber.css` 與 `css/base.css` 移除 30 個可見 CSS `filter`、旋轉 `conic-gradient` 與粒子 `box-shadow`；`js/app.js` 與 `js/ui-core.js` 改為首頁隱藏時僅標記 `_homeShowcaseDirty` 延後繪製，賽博對戰設定頁 `4x CPU` 待機主執行緒由 `52.8% → 35.8%`、切換畫風最大幀由 `116.6ms → 50.0ms`。
 
+### 對戰開局殘餘長任務再縮減（音效房間回音分階段建立）
 
+- 以 `4x CPU` 手機尺寸（`390×844`）再量一場 AI 對戰：對戰中維持 `60 FPS`（p95 `16.8ms`），但開戰約 1 秒後仍有一個 `130～160ms` 長任務，來源是 `js/audio.js` 延後建立的房間 IR 與 BGM／SFX 兩個 `ConvolverNode` 擠在同一個計時器任務。
+- 改為 `60ms` 先建 BGM 回音、`120ms` 再建音效回音，長任務降至約 `25ms`；`tests/unit/audio.test.mjs` 補「分階段建立」斷言，`_flushRoomInitForTest` 改為依序跑完整條流程。
 

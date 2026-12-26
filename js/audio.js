@@ -147,31 +147,47 @@ export function ensureAudio() {
     clearTimeout(roomInitTimer);
     roomInitTimer = null;
     if (typeof targetCtx.createConvolver === 'function') {
-      pendingRoomInit = () => {
+      // Split IR + two ConvolverNode setups across separate timer tasks so no single main-thread task
+      // exceeds ~one third of the former combined cost (kills the ~160ms Long Task right after battle start).
+      const initSfxRoom = () => {
         pendingRoomInit = null;
         roomInitTimer = null;
-        if (audioCtx !== targetCtx || !targetBgmGain || !targetSink) return;
+        if (audioCtx !== targetCtx || !targetSink || !roomIR) return;
         try {
-          const ir = createShortRoomIR(targetCtx, 0.28);
-
-          const bgmConv = targetCtx.createConvolver();
-          bgmConv.buffer = ir;
-          bgmRoomSend = targetCtx.createGain();
-          bgmRoomSend.gain.value = BGM_ROOM_GAIN;
-          bgmRoomSend.connect(bgmConv);
-          bgmConv.connect(targetBgmGain);
-
           const sfxConv = targetCtx.createConvolver();
-          sfxConv.buffer = ir;
+          sfxConv.buffer = roomIR;
           sfxRoomSend = targetCtx.createGain();
           sfxRoomSend.gain.value = SFX_ROOM_GAIN;
           sfxRoomSend.connect(sfxConv);
           sfxConv.connect(targetSink);
         } catch (e) {
-          bgmRoomSend = null;
           sfxRoomSend = null;
         }
+        roomIR = null;
       };
+      let roomIR = null;
+      const initBgmRoom = () => {
+        pendingRoomInit = null;
+        roomInitTimer = null;
+        if (audioCtx !== targetCtx || !targetBgmGain || !targetSink) return;
+        try {
+          roomIR = createShortRoomIR(targetCtx, 0.28);
+          const bgmConv = targetCtx.createConvolver();
+          bgmConv.buffer = roomIR;
+          bgmRoomSend = targetCtx.createGain();
+          bgmRoomSend.gain.value = BGM_ROOM_GAIN;
+          bgmRoomSend.connect(bgmConv);
+          bgmConv.connect(targetBgmGain);
+        } catch (e) {
+          bgmRoomSend = null;
+          return;
+        }
+        pendingRoomInit = initSfxRoom;
+        roomInitTimer = setTimeout(() => {
+          if (pendingRoomInit) pendingRoomInit();
+        }, 120);
+      };
+      pendingRoomInit = initBgmRoom;
       roomInitTimer = setTimeout(() => {
         if (pendingRoomInit) pendingRoomInit();
       }, 60);
@@ -196,7 +212,12 @@ export function ensureAudio() {
 export function _flushRoomInitForTest() {
   clearTimeout(roomInitTimer);
   roomInitTimer = null;
-  if (pendingRoomInit) pendingRoomInit();
+  // Drain the staged init chain (BGM room first, then SFX room)
+  for (let i = 0; i < 3 && pendingRoomInit; i++) {
+    clearTimeout(roomInitTimer);
+    roomInitTimer = null;
+    pendingRoomInit();
+  }
 }
 
 export function _resetAudioForTest() {
