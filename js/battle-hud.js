@@ -1523,12 +1523,12 @@ export function computeMatchMedals(pl, isWinner) {
     else mainMedal = { icon: '🏆', label: '答題制霸勇者', cls: 'gold', tip: '憑穩定作答實力贏得本局勝利！' };
   } else {
     // 敗者保底高光稱號（保護自尊，肯定本局亮點！）
-    if (pl.shieldClutched || pl.awakened) mainMedal = { icon: '🛡️', label: '鋼鐵不屈鬥士', cls: 'orange', tip: '殘血覺醒或護盾保命撐到最後一刻，展現永不放棄的精神！' };
+    if (pl.shieldClutched || pl.awakened) mainMedal = { icon: '🛡️', label: '鋼鐵不屈鬥士', cls: 'orange', tip: '殘血覺醒或靠護盾撐到最後一刻，硬是沒倒下！' };
     else if (pl.revengeHits >= 1) mainMedal = { icon: '⚔️', label: '錯題再考達人', cls: 'purple', tip: '本局成功把先前答錯的題目重新答對！' };
     else if (pl.speedCrits >= 2) mainMedal = { icon: '⚡', label: '疾風閃電快手', cls: 'cyan', tip: '本局達成 2 次以上極速閃電作答！' };
     else if (pl.goldenHits >= 1) mainMedal = { icon: '🌟', label: '黃金加倍獵手', cls: 'gold', tip: '本局成功拿下高傷害黃金加倍題！' };
     else if (pl.maxCombo >= 3) mainMedal = { icon: '🔥', label: '連擊挑戰者', cls: 'orange', tip: '本局達成連續答對 3 題以上的精彩連擊！' };
-    else mainMedal = { icon: '💪', label: '熱血挑戰戰士', cls: 'cyan', tip: '勇敢完成整場對決，每次練習都在變強！' };
+    else mainMedal = { icon: '💪', label: '熱血挑戰戰士', cls: 'cyan', tip: '打完整場對決不放棄，記住本局錯題下次就能反超！' };
   }
   const subMedals = [];
   if (pl.speedCrits > 0) subMedals.push({ text: `⚡ 閃電暴擊 ×${pl.speedCrits}`, tip: '快速答對的次數，每次傷害提升 1.25 倍。' });
@@ -1601,7 +1601,7 @@ function renderResultBox(pl, opp, isWin, records) {
   const bestMeta = pl.maxCombo >= 1 ? getComboMeta(pl.maxCombo) : null;
   const comboBadge = bestMeta
     ? `<span class="res-combo-badge tier-${bestMeta.tier}">${bestMeta.stars} ${bestMeta.shortTitle} ×${pl.maxCombo}</span>`
-    : '<span>無連擊 (×0)</span>';
+    : '<span>無連擊（×0）</span>';
   const loseQuote = HERO_LOSE_QUOTES[pl.hero.id] || HERO_LOSE_QUOTES.blaze;
   const nearMissText = !isWin ? computeNearMissHighlight(pl, opp) : '';
   const nearMissHtml = nearMissText
@@ -1612,7 +1612,7 @@ function renderResultBox(pl, opp, isWin, records) {
     ? ''
     : `<div class="res-quote lose-quote">🔥 ${escapeHtml(loseQuote)}</div>`;
   const recordHtml = records.length
-    ? `<div class="res-record-ribbon res-tip-target" data-tip="🎉 個人紀錄：與自己過去的歷史成績相比，本局創下全新個人新高！" title="與過去歷史成績相比創下個人新高">🎉 突破個人紀錄：${records.join(' · ')}</div>`
+    ? `<div class="res-record-ribbon res-tip-target" data-tip="🎉 個人紀錄：本局表現超越自己之前的最佳成績！" title="超越自己之前的最佳成績">🎉 突破個人紀錄：${records.join(' · ')}</div>`
     : '';
   const subMedalHtml = subMedals.length
     ? `<div class="res-sub-medals">${subMedals.map(m => `<button type="button" class="res-sub-medal res-tip-target" data-tip="${escapeHtml(m.text)}：${escapeHtml(m.tip)}" title="${escapeHtml(m.tip)}">${escapeHtml(m.text)}</button>`).join('')}</div>`
@@ -1655,7 +1655,7 @@ function renderSoloResultBox(battle, winnerSide, records, opts = {}) {
   const bestMeta = pl.maxCombo >= 1 ? getComboMeta(pl.maxCombo) : null;
   const comboBadge = bestMeta
     ? `<span class="res-combo-badge tier-${bestMeta.tier}">${bestMeta.stars} ${bestMeta.shortTitle} ×${pl.maxCombo}</span>`
-    : '<span>無連擊 (×0)</span>';
+    : '<span>無連擊（×0）</span>';
   const loseQuote = HERO_LOSE_QUOTES[pl.hero.id] || HERO_LOSE_QUOTES.blaze;
   const quoteHtml = (isWin || earlyCashOut) ? '' : `<div class="res-quote lose-quote">🔥 ${escapeHtml(loseQuote)}</div>`;
   const endlessBestHtml = endlessNewBest

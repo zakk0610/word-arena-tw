@@ -58,7 +58,7 @@ export function exportCsvReport() {
       rows.push([name, num(s.games), num(s.wins), num(s.correct), num(s.wrong), acc, num(s.maxCombo)]);
     });
   rows.push([]);
-  rows.push(['常見錯字 (英文)', '中文解釋', '累計答錯次數']);
+  rows.push(['常見錯字（英文）', '中文解釋', '累計答錯次數']);
   Object.entries(state.weakWords)
     .filter(([, info]) => info && typeof info === 'object')
     .sort((a, b) => num(b[1].count) - num(a[1].count))

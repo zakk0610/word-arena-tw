@@ -202,7 +202,7 @@ function applyRevengeReward(pl, q, side) {
   spawnFloatText(
     side,
     healed > 0
-      ? (revHealCrit ? `✨ 再考暴擊 +${healed}血!` : `⚔️ +2能 +${healed}血`)
+      ? (revHealCrit ? `✨ 再考暴擊 +${healed}血！` : `⚔️ +2能 +${healed}血`)
       : '⚔️ 再考 +2能！',
     revHealCrit ? '#fde047' : '#4ade80',
     -28
@@ -1106,8 +1106,8 @@ export function triggerSuperMove(side, mode = 'attack', opts = {}) {
       spawnFloatText(
         side,
         isHealCrit
-          ? (actualHeal > 0 ? `✨ 暴擊 +${actualHeal}血!` : '✨ 奇蹟滿血!')
-          : (actualHeal > 0 ? `💚 +${actualHeal}血!` : '💚 滿血回復!'),
+          ? (actualHeal > 0 ? `✨ 暴擊 +${actualHeal}血！` : '✨ 奇蹟滿血！')
+          : (actualHeal > 0 ? `💚 +${actualHeal}血！` : '💚 滿血回復！'),
         isHealCrit ? '#fde047' : '#4ade80'
       );
       if (isPurify && !battle.ended && !solo?.stageAdvancing && opp.hp > 0) {
