@@ -169,3 +169,11 @@ After pushing, verify CI reaches `success` (`gh run watch <id> --exit-status`).
 
 - **實戰教訓沉澱**：在設計 Style 1 魔王（獄炎修羅）與單人／無限小怪時，驗證出「4 層紙娃娃貼圖拼裝」會造成動作死板與貼紙接縫（「好醜喔」），而**非魔王小怪僅畫單張站姿（沿用 CSS 震動／淡出與頭像回退）**反而能以更少圖量（6 張取代 11 張）產出高質感原創敵人，再搭配 7 種異變光環變化出 40+ 種強敵；同時確立火焰／光效須加粗墨線防 `#00FF00` 去背溢色，且產圖後須先在對話內讓使用者看圖確認，不依賴遠端檔案連結簽核。
 - **Skill 同步**：於 [word-arena-shonen-style](./skills/word-arena-shonen-style/SKILL.md)（§3）與 [Skills 備份索引](./skills/README.md) 補齊上述四項鐵律。
+
+---
+
+## 2026-12-26｜頁面選字隔離、繁中大標清晰度與 `speak-human-tw` 盤點沉澱（`/learn`）
+
+- **CSS／UX 工程不變量沉澱**：回應實測發現全域 `* { user-select: none }` 封死全站文字複製、以及 `.hero-title` 亮底偏移黃影／賽博合成斜體／缺 `900` 字重假粗體導致繁中大標糊邊，於 [word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)（§3）與跨專案全域 Skill `tw-kids-game-ux-guardrails` 新增「頁面選字範圍與觸控隔離」與「繁中大標題銳利度（`font-synthesis: none`、禁用合成斜體與硬偏移陰影）」兩項常駐紅線。
+- **去 AI 味與台灣用語雙軌盤點**：於 [word-arena-copy-guidelines](./skills/word-arena-copy-guidelines/SKILL.md)（§3、§5）補入 `speak-human-tw` 兩輪清單盤點流程（互補 `professional-copy-reader` 抓出殘留中國用語「代碼／落地」、廣宣空詞與密集破折號），並同步更新 [Skills 備份索引](./skills/README.md) 與三個對應全域個人 Skill。
+

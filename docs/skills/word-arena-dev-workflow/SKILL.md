@@ -60,6 +60,8 @@ description: Word Arena TW solo-dev Git workflow, push-approval gate, mandatory 
 - **HUD Flex-End 子項寬度不變量**：`.hud-side.p1`／`.hud-side.p2` 採垂直 Flex（P2 為 `align-items: flex-end`），任何新增於血條下方的子條／狀態列皆須明定 `width: 100%`（或 `align-self: stretch`），並於送審前自檢 `390×844` 與 `1280×900` 是否與 `.hp-shell` 同寬，避免 `flex: 1; min-width: 0` 軌道坍縮為 `2px`。
 - **延遲命中計時器雙重競態防護**：凡透過 `scheduleBattleTimer(..., impactDelay, { key })` 排程的敵方攻擊／反擊／突襲，皆須實作雙重保護：(1) 於 `onWrongOrTimeout`、`triggerSuperMove`、`advanceSoloStage`、`cleanupBattleResources` 主動取消待決計時器；(2) 於命中回呼內檢查 `ended`、`superFreeze`、`tapRush?.active`、`stageAdvancing`、`awaitingContinue`、`awaitingBlessing` 與攻擊方 `hp <= 0`。
 - **高層起手狀態對齊與公平計分**：新增跳層或中段起手入口時，`createBattleState()` 須與 `enterEndlessFloor()` 完整對齊高層特性初始化（如 `blood_pact`、`mirrorShieldHp`、`bossCharged`、`superTier`、`atb`），且累計層數統計須區分「最高突破層數（`clearedFloors`）」與「本局實質通關數（`runClearedCount`）」，嚴禁將跳過樓層灌水計入累計紀錄。
+- **頁面選字範圍與觸控隔離不變量**：嚴禁於 `css/base.css` 的萬用選擇器 `*` 設定 `user-select: none`（會封死首頁、設定頁、詞庫與結算複習的複製功能）；僅於 `#view-battle` 與 `button` 套用 `user-select: none`／`-webkit-touch-callout: none`，並由 `tests/unit/css-invariants.test.mjs` 鎖定。
+- **繁中大標題銳利度不變量**：`.hero-title` 等大號繁體中文標題須設 `font-synthesis: none`（避免微軟正黑體／蘋方體缺 `900` 字重被瀏覽器合成假粗體糊邊），且禁止於亮底加淺色硬偏移 `text-shadow`、雙向色差偏移陰影或合成 `font-style: italic`，並於 `tests/unit/css-invariants.test.mjs` 鎖定防回歸。
 
 ## 4. Token 節流紀律（減少 Context 膨脹與來回輪數）
 - **先問再讀、只讀切片**：遇到跨模組歧義（如「發音題」可能指英文聽音、注音或填空），先用一次 `rg -n` 確認候選位置即呼叫 `ask_question`，確認後僅以 `StartLine`／`EndLine` 讀取相關函式，禁止預讀整份數百行檔案。
