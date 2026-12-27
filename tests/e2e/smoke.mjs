@@ -430,11 +430,13 @@ await scenario('spelling cloze mode (拼字填空): normal bank, blank reveal, a
   }
 
   // 1) Normal wordbank (wb-star-3) under cloze
+  //    wb-star-3 contains two <3-letter words ("in", "on") that intentionally fall back to zh2en;
+  //    if randomly drawn first, advance past fallback words to reach a clozeable word deterministically.
   await page.click('#setup-qtype .pill[data-val="cloze"]');
   await page.click('#btn-launch-battle');
   await waitForBattle(page);
 
-  const clozeState = await page.evaluate(() => {
+  const readClozeState = () => page.evaluate(() => {
     const opts = [...document.querySelectorAll('#options-p1 .opt-btn.opt-cloze span:last-child')].map(el => el.textContent.trim());
     return {
       badge: document.getElementById('hud-mode-badge')?.textContent?.trim(),
@@ -442,9 +444,22 @@ await scenario('spelling cloze mode (拼字填空): normal bank, blank reveal, a
       zhHint: document.querySelector('#prompt-p1 .prompt-cloze-zh')?.textContent?.trim(),
       blankText: document.querySelector('#prompt-p1 .cloze-blank')?.textContent?.trim(),
       speakVisible: !document.getElementById('speak-p1')?.classList.contains('hidden'),
+      fallbackOptCount: document.querySelectorAll('#options-p1 .opt-btn').length,
       opts
     };
   });
+  let clozeState = await readClozeState();
+  for (let attempt = 0; attempt < 3 && !clozeState.hasClozePrompt && clozeState.fallbackOptCount === 4; attempt++) {
+    await page.keyboard.press('a');
+    await sleep(350);
+    if (await page.isVisible('#btn-mem-next')) {
+      await page.click('#btn-mem-next');
+      await sleep(250);
+    } else {
+      await sleep(750);
+    }
+    clozeState = await readClozeState();
+  }
   if (
     !clozeState.badge?.includes('拼字填空')
     || !clozeState.hasClozePrompt
