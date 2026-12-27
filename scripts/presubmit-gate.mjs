@@ -254,6 +254,94 @@ export function lintPerfContent(filePath, content) {
   return violations;
 }
 
+/* ==================== 1C. STATIC UI ICON & E2E SELECTOR LINT ==================== */
+
+const UI_ICON_JS_RE = /^js\/(?:ui-(?!icons\.js)[^/]+|battle[^/]*)\.js$/;
+const E2E_TEST_JS_RE = /^tests\/e2e\/[^/]+\.mjs$/;
+// UI emojis owned by js/ui-icons.js (deliberately excludes picture-wordbank animals/food & roster heart)
+const RAW_UI_EMOJI_RE = /(?:⚔️?|♾️?|🏆|👑|🌟|⭐|✨|🎵|🔕|🔊|🔇|🎨|🌙|⛶|⚙️?|🗺️?|📚|📘|📖|🎛️?|🦸|🏅|🎯|🎲|🔒|💾|📦|📂|📊|🗑️?|🔄|🏠|🔍|⏸️?|🏁|💡|💪|🪞|👹|🐉|🤖|😈|👻|🌌|🟢|🟡|🔴|🎧|📋|📝|🖐️?|⚖️?|☑️?|☐|👨‍👩‍👧‍👦|🎉|💫|🌆|🌧️?|🌿|⚠️?|✅|🚫|📄)/;
+
+export function isUiIconLintTarget(filePath) {
+  return filePath === 'js/ui-icons.js' || UI_ICON_JS_RE.test(filePath) || E2E_TEST_JS_RE.test(filePath);
+}
+
+export function lintUiIconContent(filePath, content) {
+  if (!isUiIconLintTarget(filePath) || typeof content !== 'string') return [];
+  const violations = [];
+  const rawLines = content.split(/\r?\n/);
+  const cleanedLines = stripJsCommentsKeepLines(content).split(/\r?\n/);
+
+  if (filePath === 'js/ui-icons.js') {
+    for (let i = 0; i < cleanedLines.length; i++) {
+      const line = cleanedLines[i];
+      if (/class="ico-hi"[^>]*\bstroke=/i.test(line)) {
+        violations.push({
+          file: filePath,
+          line: i + 1,
+          ruleId: 'ui-icon-hi-stroke',
+          message: '描邊型高光路徑禁止使用填色類 class="ico-hi"（開放曲線下方會誤填白斑），請改用 class="ico-hi-stroke"',
+          snippet: line.trim().slice(0, 100)
+        });
+      }
+      if (/'[^']*<g\b/i.test(line)) {
+        violations.push({
+          file: filePath,
+          line: i + 1,
+          ruleId: 'ui-icon-svg-group',
+          message: 'js/ui-icons.js 須維持扁平圖元，禁止使用 SVG <g> 群組',
+          snippet: line.trim().slice(0, 100)
+        });
+      }
+      if (/'[^']*(?:\bfilter\s*=|drop-shadow)/i.test(line)) {
+        violations.push({
+          file: filePath,
+          line: i + 1,
+          ruleId: 'ui-icon-svg-filter',
+          message: 'js/ui-icons.js 禁止內嵌 SVG filter 或 drop-shadow',
+          snippet: line.trim().slice(0, 100)
+        });
+      }
+    }
+    return violations;
+  }
+
+  if (UI_ICON_JS_RE.test(filePath)) {
+    for (let i = 0; i < cleanedLines.length; i++) {
+      if (/\/\/\s*ui-icon-ok\b/.test(rawLines[i] || '')) continue;
+      const line = cleanedLines[i];
+      const m = line.match(/\.textContent\s*=\s*(['"`])([^'"`]*)\1/);
+      if (m && RAW_UI_EMOJI_RE.test(m[2])) {
+        violations.push({
+          file: filePath,
+          line: i + 1,
+          ruleId: 'ui-icon-raw-textcontent',
+          message: '偵測到對 .textContent 直接寫入 UI Emoji（會退回原生 Emoji），請改用 setUiText(el, ...)；若刻意保留請加 // ui-icon-ok',
+          snippet: line.trim().slice(0, 100)
+        });
+      }
+    }
+    return violations;
+  }
+
+  if (E2E_TEST_JS_RE.test(filePath)) {
+    for (let i = 0; i < cleanedLines.length; i++) {
+      if (/\/\/\s*ui-icon-ok\b/.test(rawLines[i] || '')) continue;
+      const line = cleanedLines[i];
+      if (/#(?:hero-edit-grid|hero-grid-p[12])\s+svg(?!\.hero-manga-svg)\b/.test(line)) {
+        violations.push({
+          file: filePath,
+          line: i + 1,
+          ruleId: 'e2e-bare-hero-svg',
+          message: '含角色立繪與 .ui-ico 的容器禁止查詢裸 svg（會誤數內聯小圖示），請鎖定 svg.hero-manga-svg',
+          snippet: line.trim().slice(0, 100)
+        });
+      }
+    }
+  }
+
+  return violations;
+}
+
 /* ==================== 2. SKILL SPECIALIST SIGN-OFF ==================== */
 
 export const SPECIALIST_RULES = [
@@ -784,18 +872,21 @@ export function evaluatePresubmit({
   const normalizedFiles = [...new Set(files.map((f) => f.replace(/\\/g, '/')))];
   const fileSet = new Set(normalizedFiles);
 
-  // Gate 1: Static copy lint & Gate 1B: Static performance lint
+  // Gate 1: Static copy lint, Gate 1B: Static performance lint, Gate 1C: Static UI icon lint
   const copyViolations = [];
   const perfViolations = [];
+  const uiIconViolations = [];
   if (typeof readFileFn === 'function') {
     for (const file of normalizedFiles) {
       const checkCopy = isCopyLintTarget(file);
       const checkPerf = isPerfLintTarget(file);
-      if (!checkCopy && !checkPerf) continue;
+      const checkUiIcon = isUiIconLintTarget(file);
+      if (!checkCopy && !checkPerf && !checkUiIcon) continue;
       const content = readFileFn(file);
       if (content !== null && content !== undefined) {
         if (checkCopy) copyViolations.push(...lintCopyContent(file, content));
         if (checkPerf) perfViolations.push(...lintPerfContent(file, content));
+        if (checkUiIcon) uiIconViolations.push(...lintUiIconContent(file, content));
       }
     }
   }
@@ -916,6 +1007,7 @@ export function evaluatePresubmit({
   const ok =
     copyViolations.length === 0 &&
     perfViolations.length === 0 &&
+    uiIconViolations.length === 0 &&
     missingSignOffs.length === 0 &&
     missingDocs.length === 0 &&
     docStreakViolations.length === 0 &&
@@ -927,6 +1019,7 @@ export function evaluatePresubmit({
     files: normalizedFiles,
     copyViolations,
     perfViolations,
+    uiIconViolations,
     triggeredRoles,
     missingSignOffs,
     triggeredDocs,
@@ -1186,6 +1279,14 @@ function printReport(result, { checkOnly = false, testsOnly = false, docsOnly = 
     }
   }
 
+  if ((result.uiIconViolations || []).length > 0) {
+    console.error('\n❌ [Gate 1C: UI 圖示與立繪選擇器靜態快篩攔截] 偵測到向量圖示／選擇器反模式：');
+    for (const v of result.uiIconViolations) {
+      console.error(`  - ${v.file}:${v.line} [${v.ruleId}] ${v.message}`);
+      console.error(`    > ${v.snippet}`);
+    }
+  }
+
   if (result.docIntegrityIssues.length > 0) {
     console.error('\n❌ [Gate 4: 全專案文件一致性檢查失敗] 偵測到未同步文件或失效連結（請直接同步更新，勿反問使用者）：');
     for (const issue of result.docIntegrityIssues) {
@@ -1200,6 +1301,9 @@ function printReport(result, { checkOnly = false, testsOnly = false, docsOnly = 
     }
     if ((result.perfViolations || []).length === 0) {
       console.log('  ✅ Gate 1B 靜態效能紅線：通過');
+    }
+    if ((result.uiIconViolations || []).length === 0) {
+      console.log('  ✅ Gate 1C UI 圖示與選擇器快篩：通過');
     }
     if (result.triggeredRoles.length === 0) {
       console.log('  ✅ Gate 2 專員背書：本次改動未命中專員範圍');

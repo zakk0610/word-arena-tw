@@ -63,6 +63,7 @@
 
 ## 7. 零卡頓效能紅線（腳本＋自動化測試永久把關）
 - **Gate 1B 靜態效能快篩（`scripts/presubmit-gate.mjs`，`commit-msg`／`pre-push`／CI 即時攔截全站 `js/*.js` 與 `css/*.css`）**：禁止 `void *.offsetWidth` 等同步強制回流、Canvas `shadowBlur`、`backdrop-filter`、連續 `infinite` 動畫節點套用 `filter:`，以及旋轉 `conic-gradient`。
+- **Gate 1C UI 圖示與立繪選擇器快篩（`scripts/presubmit-gate.mjs`）**：自動攔截 `js/ui-icons.js` 中 `class="ico-hi"` 混用 `stroke=`（須改 `class="ico-hi-stroke"`）或 `<g>`／`filter`、`js/ui-*.js`／`js/battle*.js` 直接對 `.textContent` 寫入 UI Emoji（須改 `setUiText()`），以及 `tests/e2e/*.mjs` 對立繪容器查詢裸 `svg`（須鎖定 `svg.hero-manga-svg`）。
 - 嚴禁對 SVG 內部 `<g>` 套用 CSS `transform` 動畫、嚴禁在動畫節點或選角卡片群掛 CSS `filter`／`backdrop-filter`／粒子 `box-shadow` 或旋轉大面積 `conic-gradient`（由 `tests/unit/css-invariants.test.mjs` 自動攔截）。
 - 嚴禁在首次使用者手勢（`ensureAudio()`／`unlockAudio()`）同步建立 `ConvolverNode` 或脈衝響應（一律非同步延後，由 `tests/unit/audio.test.mjs` 鎖定）。
 - 嚴禁在 `js/ui-home.js`／`js/ui-setup.js` 使用 `void el.offsetWidth` 強制回流，或點選英雄時整組清空重建 WebP 卡片；對戰倒數條／ATB 條須維持 `contain` 隔離與 `0.5%` 量化快取，Canvas VFX 無主動攻勢時自動降頻至 ~30fps。

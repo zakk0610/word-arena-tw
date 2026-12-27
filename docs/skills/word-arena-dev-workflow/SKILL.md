@@ -35,6 +35,7 @@ description: Word Arena TW solo-dev Git workflow, push-approval gate, mandatory 
 3. **單元測試**：`npm run test:unit:dot`（或完整 TAP 輸出 `npm run test:unit`，含題庫／數學／時鐘、干擾項／拼字填空、`state.js` 遷移／`sanitizePolicy`、對戰行為回歸、CSS 不變量、零依賴純 JS WebP 像素對稱／Stand→DMG 接地連續性與對戰設定頁朝向測試 `sprites-facing.test.mjs` / `setup-facing.test.mjs`，以及 `presubmit-gate` 測試）
    - **傷害／機率測試必固定 `Math.random`**：凡測試 `handleAnswer()` 或戰鬥傷害倍率／扣血門檻，必須在測試區段固定 `Math.random`（並於 `finally` 還原），避免 10% 隨機暴擊／閃避造成 CI 偶發紅燈。
    - **效能門檻預留平行負載餘裕**：`node --test` 會多檔平行競爭 CPU，任何微基準測試（如 `< 0.6ms`/題）單獨試跑時須壓在上限的 **≤ 70%**（如 `≤ 0.42ms`），避免 `pre-push` 或 CI 平行執行時超標。
+   - **Mock DOM 同步與 `cloze` E2E 確定性**：單元測試 Mock DOM 的 `set innerHTML` 須同步更新 `textContent`（剝除 `<svg>` 與標籤）；對 `wb-star-3` 做 `cloze` E2E 時須允許推進跳過 `<3` 字母退回詞（`in`／`on`），避免 CI 隨機紅燈。
 4. **E2E 煙霧測試**：`CHROME_PATH=/usr/bin/google-chrome npm run test:e2e`（雲端 VM 下載 Chromium 會被擋，務必帶 `CHROME_PATH` 用系統 Chrome；CI 上由 `.github/workflows/ci.yml` 自動裝 Playwright Chromium）
 5. **單檔離線打包驗證**：只要改到 `index.html` 的 CSS `<link>` 或 `js/*.js` 的 `import`/`export`，必跑：
    ```bash
@@ -68,6 +69,7 @@ description: Word Arena TW solo-dev Git workflow, push-approval gate, mandatory 
 - **高層起手狀態對齊與公平計分**：新增跳層或中段起手入口時，`createBattleState()` 須與 `enterEndlessFloor()` 完整對齊高層特性初始化（如 `blood_pact`、`mirrorShieldHp`、`bossCharged`、`superTier`、`atb`），且累計層數統計須區分「最高突破層數（`clearedFloors`）」與「本局實質通關數（`runClearedCount`）」，嚴禁將跳過樓層灌水計入累計紀錄。
 - **頁面選字範圍與觸控隔離不變量**：嚴禁於 `css/base.css` 的萬用選擇器 `*` 設定 `user-select: none`（會封死首頁、設定頁、詞庫與結算複習的複製功能）；僅於 `#view-battle` 與 `button` 套用 `user-select: none`／`-webkit-touch-callout: none`，並由 `tests/unit/css-invariants.test.mjs` 鎖定。
 - **繁中大標題銳利度不變量**：`.hero-title` 等大號繁體中文標題須設 `font-synthesis: none`（避免微軟正黑體／蘋方體缺 `900` 字重被瀏覽器合成假粗體糊邊），且禁止於亮底加淺色硬偏移 `text-shadow`、雙向色差偏移陰影或合成 `font-style: italic`，並於 `tests/unit/css-invariants.test.mjs` 鎖定防回歸。
+- **雙風格客製向量 UI 圖示紅線（Gate 1C＋`tests/unit/ui-icons.test.mjs` 自動把關）**：動態含圖示 UI 文字一律走 `setUiText()`／`iconizeHtml()`／`renderUiIcon()`（保留看圖題單字本體與學生名單原字）；`js/ui-icons.js` 描邊高光走 `class="ico-hi-stroke"`（禁 `.ico-hi` 配 `stroke=`）、零 `<g>`／`filter`、`pointer-events: none`，且含立繪容器之 E2E 查詢須鎖定 `svg.hero-manga-svg`。
 
 ## 4. Token 節流紀律（減少 Context 膨脹與來回輪數）
 - **先問再讀、只讀切片**：遇到跨模組歧義（如「發音題」可能指英文聽音、注音或填空），先用一次 `rg -n` 確認候選位置即呼叫 `ask_question`，確認後僅以 `StartLine`／`EndLine` 讀取相關函式，禁止預讀整份數百行檔案。

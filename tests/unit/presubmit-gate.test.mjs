@@ -9,6 +9,8 @@ import {
   lintCopyContent,
   lintPerfContent,
   isPerfLintTarget,
+  lintUiIconContent,
+  isUiIconLintTarget,
   checkRepoDocIntegrity,
   parsePorcelainPaths,
   hasRoleSignOff,
@@ -653,6 +655,73 @@ test('Gate 1B (static perf lint): live repository js/*.js and css/*.css pass wit
     }
   }
 });
+
+test('Gate 1C (static UI icon & E2E selector lint): blocks ico-hi+stroke, <g>/filter in ui-icons, raw UI emoji textContent, and bare hero svg selectors', () => {
+  assert.equal(isUiIconLintTarget('js/ui-icons.js'), true);
+  assert.equal(isUiIconLintTarget('js/battle-hud.js'), true);
+  assert.equal(isUiIconLintTarget('js/ui-setup.js'), true);
+  assert.equal(isUiIconLintTarget('tests/e2e/smoke.mjs'), true);
+  assert.equal(isUiIconLintTarget('js/wordbanks.js'), false);
+  assert.equal(isUiIconLintTarget('js/vfx.js'), false);
+
+  const badIcons = [
+    "  '<path class=\"ico-hi\" d=\"M1 1l5 5\" stroke=\"var(--ico-hi)\"/>'",
+    "  '<path class=\"ico-hi-stroke\" d=\"M1 1l5 5\" stroke=\"var(--ico-hi)\"/>'",
+    "  '<g transform=\"scale(1)\"><circle cx=\"12\" cy=\"12\" r=\"5\"/></g>'",
+    "  '<circle filter=\"url(#glow)\" cx=\"12\" cy=\"12\" r=\"5\"/>'"
+  ].join('\n');
+  assert.deepEqual(
+    lintUiIconContent('js/ui-icons.js', badIcons).map((v) => v.ruleId),
+    ['ui-icon-hi-stroke', 'ui-icon-svg-group', 'ui-icon-svg-filter']
+  );
+
+  const badUiJs = [
+    "badgeEl.textContent = '⚔️ 錯題特訓 · 剩 2 題';",
+    "setUiText(badgeEl, '⚔️ 錯題特訓 · 剩 2 題');",
+    "el.textContent = '🐱 貓咪';",
+    "el.textContent = '🏆 保留原字'; // ui-icon-ok"
+  ].join('\n');
+  const uiViolations = lintUiIconContent('js/battle-combat.js', badUiJs);
+  assert.deepEqual(uiViolations.map((v) => v.ruleId), ['ui-icon-raw-textcontent']);
+  assert.deepEqual(uiViolations.map((v) => v.line), [1]);
+
+  const badE2e = [
+    "const svgs = [...document.querySelectorAll('#hero-edit-grid svg')];",
+    "const good = [...document.querySelectorAll('#hero-edit-grid svg.hero-manga-svg')];",
+    "const alsoBad = document.querySelectorAll('#hero-grid-p1 svg');"
+  ].join('\n');
+  assert.deepEqual(
+    lintUiIconContent('tests/e2e/smoke.mjs', badE2e).map((v) => [v.line, v.ruleId]),
+    [[1, 'e2e-bare-hero-svg'], [3, 'e2e-bare-hero-svg']]
+  );
+
+  const blocked = evaluatePresubmit({
+    files: ['js/battle-combat.js'],
+    commitMessage: 'fix(battle): badge\n\nSign-off: game-studio-subagents (PASS)\nDocs-Checked: proposal (test)\nDocs-Checked: dev-diary (test)\nTests-Checked: battle (test)',
+    readFileFn: () => "badgeEl.textContent = '⚔️ 錯題特訓';"
+  });
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.uiIconViolations.length, 1);
+  assert.equal(blocked.uiIconViolations[0].ruleId, 'ui-icon-raw-textcontent');
+});
+
+test('Gate 1C (static UI icon & E2E selector lint): live repository targets pass with zero violations', () => {
+  for (const dir of ['js', 'tests/e2e']) {
+    const absDir = path.join(REPO_ROOT, dir);
+    for (const name of fs.readdirSync(absDir)) {
+      const rel = `${dir}/${name}`;
+      if (!isUiIconLintTarget(rel)) continue;
+      const content = fs.readFileSync(path.join(absDir, name), 'utf8');
+      const violations = lintUiIconContent(rel, content);
+      assert.deepEqual(
+        violations,
+        [],
+        `Expected zero Gate 1C UI icon violations in ${rel}, got: ${JSON.stringify(violations)}`
+      );
+    }
+  }
+});
+
 
 
 

@@ -182,3 +182,9 @@ After pushing, verify CI reaches `success` (`gh run watch <id> --exit-status`).
 - **問題模式**：單靠口頭規範無法阻止後續調整美術或音效時再度引入效能退化（例如首頁 SVG `<g>` CSS 動畫觸發 60 Layouts/s、首次點擊同步建立 `ConvolverNode` 凍結 >120ms、選角卡片群掛載 30 個 CSS `filter`、或點選英雄整組重建 WebP）。
 - **永久防線**：將五項實測確認的反卡頓紅線同時寫入 [AGENTS.md](../AGENTS.md)（§7）、[word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)（§3）、[word-arena-audio-design](./skills/word-arena-audio-design/SKILL.md)（§1）與 [Skills 備份索引](./skills/README.md)，並在 `tests/unit/css-invariants.test.mjs` 與 `tests/unit/audio.test.mjs` 加入對應斷言（任何違規提交將被 `pre-push` 與 CI 自動擋下）。
 - **升級為全站腳本秒攔（Gate 1B）**：於 `scripts/presubmit-gate.mjs` 增設 `lintPerfContent()`（Gate 1B 靜態效能紅線），在 `commit-msg`、`pre-push` 與 CI 階段對所有 `js/*.js` 與 `css/*.css` 自動攔截 `void *.offsetWidth` 強制回流、Canvas `shadowBlur`、`backdrop-filter`、`infinite` 動畫掛 `filter` 與旋轉 `conic-gradient`（首次實掃即順手抓出並清掉 `css/battle-arena.css:400` 與 `css/battle-animations.css:275` 殘留的循環動畫濾鏡），並以 `tests/unit/presubmit-gate.test.mjs` 鎖定全站現存原始碼零違規。
+
+### 向量 UI 圖示規則腳本化（Gate 1C＋極簡 Skill 指標，`/learn`）
+
+- **腳本優先取代長篇 Skill**：針對全站 74 枚客製向量 SVG 圖示升級過程中抓出的三類實戰陷阱（開放描邊曲線誤掛填色類 `.ico-hi` 出現白斑、動態改寫 `.textContent` 漏用 `setUiText()` 退回原生 Emoji、以及 E2E 查詢 `#hero-edit-grid svg` 誤計入內聯小圖示），改於 `scripts/presubmit-gate.mjs` 增設 **Gate 1C（`lintUiIconContent()`）** 在 `commit-msg`／`pre-push`／CI 零 token 自動秒攔，並於 `tests/unit/presubmit-gate.test.mjs` 補齊正反例與全站現存碼零違規掃描。
+- **極簡 Skill 同步**：[AGENTS.md](../AGENTS.md)、[word-arena-dev-workflow](./skills/word-arena-dev-workflow/SKILL.md)（同步更新帳號全域 Skill）與 [docs/skills/README.md](./skills/README.md) 僅保留簡短指標與測試慣例（Mock DOM `innerHTML` 同步 `textContent`、`wb-star-3` 的 `cloze` E2E 跳過 `<3` 字母退回詞），避免規則檔無謂膨脹。
+
