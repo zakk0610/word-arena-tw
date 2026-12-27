@@ -1,5 +1,7 @@
 /* ================= WORDBANKS MODULE (★3～★6 + ★7 MOE 1,200 / 1,210 WORDS) ================= */
 /* ================= BUILT-IN TRADITIONAL CHINESE WORD BANKS (依臺北市雨農國小115學年度三～六年級版本：每星全冊合輯) ================= */
+import { NAIJI_WORDS } from './wordbank-naiji.js';
+
 export const DEFAULT_WORDBANKS = [
   // ─── ★3 青銅全集（小三・康軒 Wonder World 3 & 4 全冊合輯：46 字）───
   {
@@ -432,82 +434,14 @@ yellow|黃色;yes|是;yesterday|昨天;yet|尚未*;you|你；你們;young|年輕
 `)
   },
 
-  // ─── 👟 耐吉（60 字）───
+  // ─── 👟 耐吉（獨立存放於 js/wordbank-naiji.js）───
   {
     id: 'wb-naiji',
     name: '耐吉',
     grade: '美語',
     tag: '進階英文',
     builtin: true,
-    words: [
-      { en: 'jam', zh: '果醬', star: false },
-      { en: 'mash', zh: '壓碎', star: false },
-      { en: 'olive oil', zh: '橄欖油', star: false },
-      { en: 'flat', zh: '平坦的', star: false },
-      { en: 'bowl', zh: '碗', star: false },
-      { en: 'toast', zh: '吐司', star: false },
-      { en: 'different', zh: '不一樣', star: false },
-      { en: 'cornflakes', zh: '玉米片', star: false },
-      { en: 'early', zh: '比較早', star: false },
-      { en: 'feast', zh: '盛宴', star: true },
-      { en: 'sauce', zh: '醬', star: true },
-      { en: 'January', zh: '一月', star: false },
-      { en: 'February', zh: '二月', star: false },
-      { en: 'March', zh: '三月', star: false },
-      { en: 'April', zh: '四月', star: false },
-      { en: 'May', zh: '五月', star: false },
-      { en: 'June', zh: '六月', star: false },
-      { en: 'July', zh: '七月', star: false },
-      { en: 'August', zh: '八月', star: false },
-      { en: 'September', zh: '九月', star: false },
-      { en: 'October', zh: '十月', star: false },
-      { en: 'November', zh: '十一月', star: false },
-      { en: 'December', zh: '十二月', star: false },
-      { en: 'pilgrim', zh: '朝聖者；朝聖', star: true },
-      { en: 'native', zh: '原生的', star: false },
-      { en: 'important', zh: '重要', star: false },
-      { en: 'typing', zh: '打字', star: false },
-      { en: 'author', zh: '作家', star: false },
-      { en: 'arrive', zh: '到達', star: true },
-      { en: 'sausages', zh: '香腸', star: false },
-      { en: 'instead of', zh: '代替', star: true },
-      { en: 'delicious', zh: '美味的', star: true },
-      { en: 'appeared', zh: '出現', star: false },
-      { en: 'disappeared', zh: '消失', star: true },
-      { en: 'spoke', zh: '說', star: false },
-      { en: 'enormous', zh: '巨大的', star: true },
-      { en: 'a pile of', zh: '一堆', star: false },
-      { en: 'laugh', zh: '笑', star: true },
-      { en: 'thought', zh: '想法', star: false },
-      { en: 'expeditions', zh: '考察', star: true },
-      { en: 'record', zh: '記錄', star: false },
-      { en: 'location', zh: '地點', star: true },
-      { en: 'height', zh: '高度', star: false },
-      { en: 'top of', zh: '最高的', star: false },
-      { en: 'explorer', zh: '探險家', star: true },
-      { en: 'large', zh: '大的', star: false },
-      { en: 'include', zh: '包含', star: true },
-      { en: 'porter', zh: '搬運工', star: false },
-      { en: 'guide', zh: '領隊', star: false },
-      { en: 'part of', zh: '一部分', star: false },
-      { en: 'equipment', zh: '裝備', star: true },
-      { en: 'enough', zh: '足夠的', star: true },
-      { en: 'oxygen', zh: '氧氣', star: true },
-      { en: 'continue', zh: '繼續', star: true },
-      { en: 'climbers', zh: '登山者；爬山的', star: false },
-      { en: 'give up', zh: '放棄', star: false },
-      { en: 'summit', zh: '頂峰', star: true },
-      { en: 'tent', zh: '帳篷', star: false },
-      { en: 'melt', zh: '融化', star: true },
-      { en: 'solid', zh: '堅固的', star: true },
-      { en: 'axe', zh: '斧頭', star: true },
-      { en: 'themselves', zh: '他們自己', star: true },
-      { en: 'bury', zh: '埋葬', star: true },      
-      { en: 'breathe', zh: '呼吸', star: true },      
-      { en: 'since', zh: '自從', star: true },            
-      { en: 'near', zh: '靠近', star: false },
-      { en: 'slept', zh: '睡覺', star: false }
-    ]
+    words: NAIJI_WORDS
   },
 
   // ─── 📘 美語・American Family and Friends 4 (2nd Edition) 全冊 15 課（依 Review 1–5 拆成 5 組，課文延伸單字標記 ⭐）───

@@ -272,4 +272,11 @@
 - **CSS 變數即時雙風格切換、零額外效能成本**：所有圖示透過 `css/base.css`、`css/theme-shonen.css` 與 `css/theme-cyber.css` 綁定語意色盤：熱血王道呈現厚黑圓角墨線與暖陽雙色漫畫質感，賽博漫畫自動切換為銳利切角描邊與高飽和霓虹色系，並校準白晝高對比投影模式；嚴守零 CSS `filter`／`drop-shadow`／`backdrop-filter`、零 SVG `<g>` 動畫與 `pointer-events: none` 觸控穿透不變量。
 - **靜態水合＋動態統一串接＋單檔打包相容**：啟動時由 `hydrateUiIcons()` 一次性升級 `index.html` 靜態介面圖示，動態介面與 Toast 透過 `setUiText()`／`iconizeHtml()`／`renderUiIcon()`（含防外部覆寫快取與 HTML 跳脫）渲染，刻意保留看圖題單字本體圖示（`🐱`／`🐶` 等）與學生名單原字；同步登錄 `scripts/bundle-singlefile.mjs`，並於 `tests/unit/ui-icons.test.mjs` 與 `tests/unit/css-invariants.test.mjs` 鎖定圖示完整性、XSS 防護與效能不變量。
 
+---
+
+## 2026-12-27｜獨立「耐吉」題庫檔案並擴充至 80 字
+
+- **獨立題庫模組（`js/wordbank-naiji.js`）**：考量「耐吉」題庫（`wb-naiji`）會頻繁增刪單字與調整重點標記，將字表拆出至獨立檔案 `js/wordbank-naiji.js` 匯出 `NAIJI_WORDS`，由 `js/wordbanks.js` 匯入組合，並同步更新 `scripts/bundle-singlefile.mjs` 打包順序與 `scripts/presubmit-gate.mjs` 的 `wordbanks` 領域比對規則（支援 `js/wordbank-*.js`）。
+- **擴充 13 個電子郵件與邀約主題單字（67 → 80 字）**：新增 `message`（訊息）、`another`（另一個）、`other`（其他）、`sent`（傳送）、`send`（送）、`address`（地址）、`click`（按）、`subject`（標題）、`invitation`（邀請）、`bowling`（保齡球）、`forward`（向前）、`looking forward`（期待）、`afterwards`（後來），同步更新教案企劃書統計（2,063 筆英語條目／1,657 個不重複字）與 `tests/unit/wordbanks.test.mjs`、`tests/unit/presubmit-gate.test.mjs` 回歸測試。
+
 

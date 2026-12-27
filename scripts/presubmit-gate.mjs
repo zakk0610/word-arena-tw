@@ -318,7 +318,7 @@ export const DOC_COCHANGE_RULES = [
       /^js\/app\.js$/,
       /^js\/battle.*\.js$/,
       /^js\/ui-(home|setup|teacher)\.js$/,
-      /^js\/wordbanks\.js$/,
+      /^js\/wordbank(?:s|-[^.]+)\.js$/,
       /^js\/stages\.js$/,
       /^index\.html$/
     ],
@@ -581,7 +581,7 @@ export const UNIT_TEST_COCHANGE_RULES = [
   {
     scope: 'wordbanks',
     label: '題庫資料與共用文案格式化測試（wordbanks）',
-    triggerPatterns: [/^js\/wordbanks\.js$/],
+    triggerPatterns: [/^js\/wordbank(?:s|-[^.]+)\.js$/],
     testFilePatterns: [/^tests\/unit\/wordbanks\.test\.mjs$/],
     suggestion: 'tests/unit/wordbanks.test.mjs'
   },
@@ -605,7 +605,7 @@ export const UNIT_TEST_COCHANGE_RULES = [
     label: '畫面控制、英雄、音效與特效模組測試（ui-app）',
     triggerPatterns: [
       /^js\/(?:app|ui(?:-[^.]+)?|heroes|audio|vfx)\.js$/,
-      /^js\/(?!state\.js$|distractors\.js$|wordbanks\.js$|battle(?:-[^.]+)?\.js$|stages\.js$).+\.js$/
+      /^js\/(?!state\.js$|distractors\.js$|wordbank(?:s|-[^.]+)\.js$|battle(?:-[^.]+)?\.js$|stages\.js$).+\.js$/
     ],
     matchChangedModuleImport: true,
     fallbackTestPatterns: [UNIT_TEST_FILE_RE],

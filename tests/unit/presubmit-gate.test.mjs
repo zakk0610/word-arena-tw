@@ -131,10 +131,11 @@ test('Gate 2 (specialist routing): audio, perf, gameplay, art, and public copy f
 
 test('Gate 2 (token-saving scope): internal diaries, raw wordbanks data, and state.js do not trigger heavy subagents', () => {
   const res = evaluatePresubmit({
-    files: ['js/wordbanks.js', 'js/state.js', 'docs/game-dev-diary.md', 'docs/ai-agent-skill-dev-diary.md'],
+    files: ['js/wordbanks.js', 'js/wordbank-naiji.js', 'js/state.js', 'docs/game-dev-diary.md', 'docs/ai-agent-skill-dev-diary.md'],
     commitMessage: 'feat: add words and state flag'
   });
   assert.deepEqual(res.missingSignOffs.map((m) => m.role), []);
+  assert.deepEqual(res.missingTests.map((t) => t.scope), ['state', 'wordbanks']);
 });
 
 test('Gate 3 (co-change docs): feature JS requires BOTH proposal & README + dev-diary (or Docs-Checked)', () => {

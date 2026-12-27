@@ -18,6 +18,7 @@ import {
   ZHUYIN_SYMBOLS,
   generateClockQuestion
 } from '../../js/wordbanks.js';
+import { NAIJI_WORDS } from '../../js/wordbank-naiji.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -91,17 +92,21 @@ test('American Family and Friends 3 (2nd Ed) banks: 5 groups, US spelling, disti
   }
 });
 
-test('耐吉 built-in bank: 67 words, distinct zh, corrected spellings', () => {
+test('耐吉 built-in bank: 80 words in standalone module, distinct zh, corrected spellings', () => {
   const wb = DEFAULT_WORDBANKS.find(w => w.id === 'wb-naiji');
   assert.ok(wb, 'missing wb-naiji');
   assert.equal(wb.name, '耐吉');
   assert.equal(wb.builtin, true);
-  assert.equal(wb.words.length, 67);
-  assert.equal(new Set(wb.words.map(w => w.zh)).size, 67);
+  assert.equal(wb.words, NAIJI_WORDS);
+  assert.equal(wb.words.length, 80);
+  assert.equal(new Set(wb.words.map(w => w.zh)).size, 80);
+  assert.equal(new Set(wb.words.map(w => w.en.toLowerCase())).size, 80);
   for (const expected of [
     'sauce', 'January', 'February', 'pilgrim', 'arrive', 'instead of', 'disappeared', 'a pile of', 'laugh',
     'thought', 'expeditions', 'record', 'location', 'height', 'top of', 'explorer', 'porter',
-    'equipment', 'oxygen', 'climbers', 'give up', 'summit', 'tent', 'slept'
+    'equipment', 'oxygen', 'climbers', 'give up', 'summit', 'tent', 'slept',
+    'message', 'another', 'other', 'sent', 'send', 'address', 'click',
+    'subject', 'invitation', 'bowling', 'forward', 'looking forward', 'afterwards'
   ]) {
     assert.ok(wb.words.some(w => w.en === expected), `missing ${expected}`);
   }

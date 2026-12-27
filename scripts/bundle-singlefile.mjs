@@ -20,6 +20,7 @@ const outPath = process.argv[2] ? path.resolve(process.argv[2]) : DEFAULT_OUT;
 const MODULE_ORDER = [
   './ui-icons.js',
   './heroes.js',
+  './wordbank-naiji.js',
   './wordbanks.js',
   './distractors.js',
   './stages.js',
