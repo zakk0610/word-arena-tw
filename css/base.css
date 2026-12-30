@@ -26,6 +26,12 @@
   --btn-text: #f8fafc;
   --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.38);
   --radius: 14px;
+  --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+  --fs-panel: 15px;
+  --fs-body: 14.5px;
+  --fs-control: 13.5px;
+  --fs-meta: 12.5px;
+  --fs-tag: 12px;
 }
 
 body.daylight {
@@ -63,6 +69,7 @@ button {
 }
 
 input, textarea, select {
+  font-family: inherit;
   user-select: text;
   -webkit-user-select: text;
 }
@@ -74,7 +81,7 @@ html, body {
   min-height: 100%;
   background: var(--bg-deep);
   color: var(--text-main);
-  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
   overflow-x: hidden;
 }
 
@@ -521,7 +528,7 @@ body.daylight .home-emblem-caption strong { color: #b45309; }
 }
 
 .panel-title {
-  font-size: 15px;
+  font-size: var(--fs-panel);
   font-weight: 800;
   margin: 0 0 12px;
   color: var(--text-main);
@@ -569,14 +576,14 @@ body.daylight .home-emblem-caption strong { color: #b45309; }
   background: rgba(245, 158, 11, 0.14);
 }
 
-.wb-name { font-weight: 800; font-size: 15px; display: block; }
-.wb-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; display: block; }
+.wb-name { font-weight: 800; font-size: var(--fs-panel); display: block; }
+.wb-meta { font-size: var(--fs-meta); color: var(--text-muted); margin-top: 2px; display: block; }
 
 .badge {
   display: inline-block;
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--fs-tag);
   font-weight: 700;
   background: var(--bg-elevated);
   color: var(--text-sub);
@@ -598,7 +605,7 @@ body.daylight .badge.gold { color: #b45309; }
   border-radius: 10px;
   background: var(--bg-panel-2);
   border: 1.5px solid var(--border);
-  font-size: 13px;
+  font-size: var(--fs-control);
   font-weight: 700;
   color: var(--text-sub);
 }
@@ -618,13 +625,13 @@ body.daylight .badge.gold { color: #b45309; }
 
 .wb-tag-bar .pill {
   padding: 5px 11px;
-  font-size: 12.5px;
+  font-size: var(--fs-meta);
   border-radius: 999px;
 }
 
 .field-label {
   display: block;
-  font-size: 13px;
+  font-size: var(--fs-control);
   font-weight: 700;
   color: var(--text-muted);
   margin-bottom: 6px;
@@ -1157,7 +1164,7 @@ body.daylight .hero-live-stage {
   border-radius: 8px;
   background: var(--bg-panel-2);
   border: 1px solid var(--border);
-  font-size: 12px;
+  font-size: var(--fs-meta);
   font-weight: 700;
   transition: transform 0.12s ease, border-color 0.12s ease;
 }

@@ -1206,7 +1206,7 @@ body.style-shonen .clone-toggle-btn {
   background: rgba(250, 204, 21, 0.14);
   border: 1px solid rgba(250, 204, 21, 0.5);
   color: var(--gold-bright, #fde047);
-  font-size: 12.5px;
+  font-size: var(--fs-control);
   font-weight: 800;
 }
 
@@ -1263,12 +1263,12 @@ body.style-shonen .solo-record-pill {
 }
 
 .solo-stage-info strong {
-  font-size: 14px;
+  font-size: var(--fs-body);
   color: var(--text-main);
 }
 
 .solo-stage-info span {
-  font-size: 12px;
+  font-size: var(--fs-meta);
   color: var(--text-sub);
 }
 
@@ -1776,7 +1776,7 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 .blessing-status-strip {
   grid-column: 1 / -1;
   text-align: center;
-  font-size: 12.5px;
+  font-size: var(--fs-control);
   font-weight: 800;
   color: var(--text-sub);
   padding: 5px 10px;
@@ -1801,13 +1801,13 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
   gap: 6px;
   min-height: 44px;
   max-width: 100%;
-  padding: 8px 16px;
+  padding: 8px 18px;
   border-radius: 999px;
   border: 2px solid #f59e0b;
   background: linear-gradient(135deg, rgba(250, 204, 21, 0.22), rgba(249, 115, 22, 0.2));
   color: #fef08a;
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: var(--fs-body);
   font-weight: 900;
   cursor: pointer;
   white-space: nowrap;
@@ -1833,7 +1833,7 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 /* Setup 1P Dual-Track Level Strip */
 .p1-level-strip {
   margin-top: 8px;
-  padding: 8px 10px;
+  padding: 9px 11px;
   border-radius: 10px;
   border: 1.5px solid var(--border-strong);
   background: rgba(250, 204, 21, 0.08);
@@ -1851,7 +1851,7 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 }
 
 .p1-lv-badge {
-  font-size: 12.5px;
+  font-size: var(--fs-control);
   font-weight: 800;
   color: var(--text-main);
   min-width: 0;
@@ -1861,7 +1861,7 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 }
 
 .p1-lv-hero {
-  font-size: 12px;
+  font-size: var(--fs-control);
   font-weight: 900;
   color: #f59e0b;
   flex-shrink: 0;
@@ -1886,7 +1886,7 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 }
 
 .p1-lv-sub {
-  font-size: 11.5px;
+  font-size: var(--fs-meta);
   font-weight: 700;
   color: var(--text-muted);
 }
@@ -1948,7 +1948,7 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 }
 
 .endless-resume-text strong {
-  font-size: 13.5px;
+  font-size: var(--fs-panel);
   font-weight: 900;
   color: var(--text-main);
   overflow: hidden;
@@ -1957,7 +1957,7 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 }
 
 .endless-resume-text span {
-  font-size: 12px;
+  font-size: var(--fs-control);
   font-weight: 700;
   color: var(--text-sub);
 }
@@ -1971,20 +1971,20 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 
 .endless-resume-btn {
   min-height: 44px;
-  padding: 8px 14px;
-  font-size: 13px;
+  padding: 8px 15px;
+  font-size: var(--fs-body);
 }
 
 .endless-clear-cp-btn {
   min-height: 44px;
-  padding: 8px 10px;
-  font-size: 12px;
+  padding: 8px 11px;
+  font-size: var(--fs-control);
 }
 
 /* Setup Hall of Fame Panel */
 .hall-panel {
   margin: 8px 0 10px;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border-radius: 12px;
   border: 2px solid var(--border-strong);
   background: var(--bg-panel-2);
@@ -1996,30 +1996,30 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .hall-panel-head strong {
-  font-size: 14px;
+  font-size: var(--fs-panel);
   font-weight: 900;
   color: var(--text-main);
 }
 
 .hall-tabs {
   display: flex;
-  gap: 4px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .hall-tab-btn {
   min-height: 44px;
-  padding: 6px 12px;
+  padding: 6px 13px;
   border-radius: 999px;
   border: 1.5px solid var(--border);
   background: transparent;
   color: var(--text-sub);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-control);
   font-weight: 800;
   cursor: pointer;
   transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
@@ -2033,24 +2033,24 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 
 .hall-panel-body {
   display: grid;
-  gap: 5px;
+  gap: 6px;
 }
 
 .hall-empty-note {
-  padding: 12px 8px;
+  padding: 14px 10px;
   text-align: center;
-  font-size: 12.5px;
+  font-size: var(--fs-control);
   font-weight: 800;
   color: var(--text-muted);
 }
 
 .hall-row {
   display: grid;
-  grid-template-columns: 26px 28px minmax(0, 1fr) auto;
+  grid-template-columns: 28px 32px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: 9px;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 10px;
   background: rgba(148, 163, 184, 0.08);
   border: 1px solid transparent;
 }
@@ -2062,15 +2062,15 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 
 .hall-rank {
   text-align: center;
-  font-size: 14px;
+  font-size: var(--fs-panel);
   font-weight: 900;
   color: var(--text-sub);
 }
 
 .hall-avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -2089,13 +2089,13 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 .hall-name-wrap {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
   overflow: hidden;
 }
 
 .hall-name {
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 900;
   color: var(--text-main);
   min-width: 0;
@@ -2107,9 +2107,9 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 .hall-lv-tag,
 .hall-wb-tag,
 .hall-mini-tag {
-  font-size: 10.5px;
+  font-size: var(--fs-tag);
   font-weight: 800;
-  padding: 1px 6px;
+  padding: 2px 7px;
   border-radius: 999px;
   flex-shrink: 0;
   white-space: nowrap;
@@ -2131,7 +2131,7 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 }
 
 .hall-stat-val {
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 900;
   color: var(--text-main);
   font-variant-numeric: tabular-nums;
@@ -2141,15 +2141,15 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 .hall-hero-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: 7px;
 }
 
 .hall-hero-cell {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 8px;
-  border-radius: 9px;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 10px;
   background: rgba(148, 163, 184, 0.08);
   border: 1px solid var(--border);
   min-width: 0;
@@ -2162,11 +2162,12 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 
 .hall-hero-meta {
   display: grid;
+  gap: 1px;
   min-width: 0;
 }
 
 .hall-hero-meta strong {
-  font-size: 12px;
+  font-size: var(--fs-control);
   font-weight: 900;
   color: var(--text-main);
   overflow: hidden;
@@ -2175,7 +2176,7 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 }
 
 .hall-hero-meta span {
-  font-size: 11px;
+  font-size: var(--fs-meta);
   font-weight: 700;
   color: var(--text-muted);
   overflow: hidden;
@@ -2190,7 +2191,7 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 }
 
 .endless-compact-tiers .solo-stage-row {
-  padding: 6px 8px;
+  padding: 7px 8px;
   gap: 6px;
 }
 
@@ -2200,16 +2201,16 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 }
 
 .endless-compact-tiers .solo-stage-info strong {
-  font-size: 11.5px;
+  font-size: var(--fs-meta);
 }
 
 .endless-compact-tiers .solo-stage-info span {
-  font-size: 10.5px;
+  font-size: var(--fs-tag);
 }
 
 /* Result Modal: Arcade Name-Entry Plaque */
 .arcade-plaque {
-  padding: 10px 12px;
+  padding: 11px 13px;
   margin-bottom: 10px;
   border-radius: 12px;
   border: 2px solid #f59e0b;
@@ -2260,14 +2261,14 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 
 .plaque-title,
 .plaque-stamped-title {
-  font-size: 14.5px;
+  font-size: var(--fs-panel);
   font-weight: 900;
   color: var(--text-main);
 }
 
 .plaque-sub,
 .plaque-overtake {
-  font-size: 12px;
+  font-size: var(--fs-control);
   font-weight: 700;
   color: var(--text-sub);
   margin-top: 2px;
@@ -2297,7 +2298,7 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
   background: var(--bg-panel);
   color: var(--text-main);
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--fs-panel);
   font-weight: 800;
 }
 
@@ -2310,7 +2311,7 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
   border-radius: 10px;
   background: transparent;
   color: var(--text-sub);
-  font-size: 14px;
+  font-size: var(--fs-body);
   font-weight: 900;
   cursor: pointer;
   display: inline-flex;
@@ -2321,7 +2322,7 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 .plaque-save-btn {
   min-height: 44px;
   padding: 8px 16px;
-  font-size: 13.5px;
+  font-size: var(--fs-body);
   white-space: nowrap;
 }
 
@@ -2333,16 +2334,16 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 
 .plaque-name-chip {
   min-height: 44px;
-  padding: 6px 12px;
+  padding: 6px 13px;
   border-radius: 999px;
   border: 1.5px solid var(--border-strong);
   background: var(--bg-panel);
   color: var(--text-main);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-control);
   font-weight: 800;
   cursor: pointer;
-  max-width: 140px;
+  max-width: 150px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2356,7 +2357,7 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 /* Result Modal: Dual-Track XP Card */
 .res-xp-card {
   margin: 6px 0 8px;
-  padding: 9px 11px;
+  padding: 10px 12px;
   border-radius: 10px;
   border: 1.5px solid var(--border-strong);
   background: rgba(148, 163, 184, 0.08);
@@ -2370,7 +2371,7 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 }
 
 .res-levelup-banner {
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 900;
   color: #f59e0b;
 }
@@ -2385,25 +2386,25 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 }
 
 .res-xp-lv {
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 800;
   color: var(--text-main);
 }
 
 .res-xp-gain {
-  font-size: 12.5px;
+  font-size: var(--fs-control);
   font-weight: 900;
   color: #22c55e;
 }
 
 .res-xp-hint {
-  font-size: 12px;
+  font-size: var(--fs-control);
   font-weight: 800;
   color: var(--text-sub);
 }
 
 .res-xp-sub {
-  font-size: 11.5px;
+  font-size: var(--fs-meta);
   font-weight: 700;
   color: var(--text-muted);
 }
@@ -2426,14 +2427,14 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
   gap: 8px;
   flex-wrap: wrap;
   margin: 6px 0;
-  padding: 7px 10px;
+  padding: 8px 11px;
   border-radius: 10px;
   background: rgba(56, 189, 248, 0.1);
   border: 1.5px solid rgba(56, 189, 248, 0.35);
 }
 
 .res-hall-target {
-  font-size: 12.5px;
+  font-size: var(--fs-control);
   font-weight: 800;
   color: var(--text-main);
   min-width: 0;
@@ -2442,8 +2443,8 @@ body.style-cyber.daylight .blessing-choice-btn:hover {
 
 .res-hall-toggle-btn {
   min-height: 44px;
-  padding: 6px 12px;
-  font-size: 12.5px;
+  padding: 6px 13px;
+  font-size: var(--fs-control);
   flex-shrink: 0;
 }
 

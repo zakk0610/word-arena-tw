@@ -963,6 +963,41 @@ test('Phase 1 Endless Hall, Arcade Plaque, Resume Card & Level Strip CSS invaria
   assert.match(responsive, /\.plaque-save-btn\s*\{[^}]*width\s*:\s*100%/s, 'responsive.css must stretch plaque save button full-width on narrow mobile');
 });
 
+test('Site-wide typography unity & Hall of Fame scale parity: --font-sans on html/body/controls/SVG and --fs-* tokens matching Setup panel rules', () => {
+  const base = stripComments(readCss('base.css'));
+  const battleUi = stripComments(readCss('battle-ui.css'));
+  const uiHome = fs.readFileSync(path.join(ROOT, 'js/ui-home.js'), 'utf8');
+
+  // 1. Unified --font-sans & scale tokens in :root
+  assert.match(base, /--font-sans\s*:\s*"Noto Sans TC",\s*"PingFang TC",\s*"Microsoft JhengHei"/, 'base.css :root must define Taiwan CJK --font-sans stack');
+  assert.match(base, /--fs-panel\s*:\s*15px\s*;/, 'base.css :root must define --fs-panel: 15px');
+  assert.match(base, /--fs-body\s*:\s*14\.5px\s*;/, 'base.css :root must define --fs-body: 14.5px');
+  assert.match(base, /--fs-control\s*:\s*13\.5px\s*;/, 'base.css :root must define --fs-control: 13.5px');
+  assert.match(base, /--fs-meta\s*:\s*12\.5px\s*;/, 'base.css :root must define --fs-meta: 12.5px');
+  assert.match(base, /--fs-tag\s*:\s*12px\s*;/, 'base.css :root must define --fs-tag: 12px');
+
+  // 2. Global font-family inheritance across html/body, form controls, buttons, and Home SVG emblem
+  assert.match(base, /html,\s*body\s*\{[^}]*font-family\s*:\s*var\(--font-sans\)/s, 'html, body must apply var(--font-sans)');
+  assert.match(base, /input,\s*textarea,\s*select\s*\{[^}]*font-family\s*:\s*inherit/s, 'input, textarea, select must inherit --font-sans');
+  assert.match(base, /button\s*\{[^}]*font-family\s*:\s*inherit/s, 'button must inherit --font-sans');
+  assert.match(uiHome, /font-family="&quot;Noto Sans TC&quot;[^"]*"[^>]*>言靈<\/text>/, 'Home SVG emblem 言靈 must use unified Noto Sans TC font stack');
+  assert.match(uiHome, /font-family="&quot;Noto Sans TC&quot;[^"]*"[^>]*>WORD ARENA<\/text>/, 'Home SVG emblem WORD ARENA must use unified Noto Sans TC font stack');
+
+  // 3. Setup rules & Hall of Fame parity (headings == var(--fs-panel), body/stats == var(--fs-body), controls/tabs == var(--fs-control), zero <12px Phase 1 text)
+  assert.match(base, /\.panel-title\s*\{[^}]*font-size\s*:\s*var\(--fs-panel\)/s, '.panel-title must use var(--fs-panel)');
+  assert.match(base, /\.pill\s*\{[^}]*font-size\s*:\s*var\(--fs-control\)/s, '.pill must use var(--fs-control)');
+  assert.match(base, /\.field-label\s*\{[^}]*font-size\s*:\s*var\(--fs-control\)/s, '.field-label must use var(--fs-control)');
+  assert.match(battleUi, /\.hall-panel-head\s+strong\s*\{[^}]*font-size\s*:\s*var\(--fs-panel\)/s, 'Hall of Fame heading must match .panel-title via var(--fs-panel)');
+  assert.match(battleUi, /\.hall-tab-btn\s*\{[^}]*font-size\s*:\s*var\(--fs-control\)/s, 'Hall of Fame tabs must match Setup pills via var(--fs-control)');
+  assert.match(battleUi, /\.hall-name\s*\{[^}]*font-size\s*:\s*var\(--fs-body\)/s, 'Hall of Fame player names must use var(--fs-body)');
+  assert.match(battleUi, /\.hall-stat-val\s*\{[^}]*font-size\s*:\s*var\(--fs-body\)/s, 'Hall of Fame floor stats must use var(--fs-body)');
+  assert.match(battleUi, /\.home-throne-pill\s*\{[^}]*font-size\s*:\s*var\(--fs-body\)/s, 'Home throne pill must use var(--fs-body)');
+
+  const phase1Slice = battleUi.slice(battleUi.indexOf('.blessing-status-strip'));
+  const tinyPhase1Fonts = phase1Slice.match(/font-size\s*:\s*(?:[89]|10|11)(?:\.\d+)?px/g);
+  assert.equal(tinyPhase1Fonts, null, `Phase 1 Hall/Level/Plaque CSS must not contain tiny <12px font-size declarations, found: ${tinyPhase1Fonts}`);
+});
+
 
 
 
