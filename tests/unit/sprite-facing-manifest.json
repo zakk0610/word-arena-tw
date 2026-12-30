@@ -383,24 +383,6 @@
     "sha256": "5810a1798092932b",
     "pairSymmetry": "aligned"
   },
-  "assets/shonen/nova_cutin.webp": {
-    "facing": "right",
-    "sha256": "c0ffffe96d2402e1"
-  },
-  "assets/shonen/nova_cutin_f.webp": {
-    "facing": "right",
-    "sha256": "793951b367f36399"
-  },
-  "assets/shonen/nova_dmg_f.webp": {
-    "facing": "right",
-    "sha256": "68f2917076e65938",
-    "pairSymmetry": "aligned"
-  },
-  "assets/shonen/nova_dmg_m.webp": {
-    "facing": "right",
-    "sha256": "e0e089a3efa4a852",
-    "pairSymmetry": "aligned"
-  },
   "assets/shonen/mob_clockwork_gunner.webp": {
     "facing": "right",
     "sha256": "29c49b70daf6b161"
@@ -424,6 +406,254 @@
   "assets/shonen/mob_stone_golem.webp": {
     "facing": "right",
     "sha256": "838005176be69d8f"
+  },
+  "assets/shonen/mtw_enemy_artillery.webp": {
+    "facing": "right",
+    "sha256": "ed697c4b7fdfb382",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_enemy_bat.webp": {
+    "facing": "right",
+    "sha256": "53310bd68c267481",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_enemy_boss.webp": {
+    "facing": "right",
+    "sha256": "2dc37271f948435e",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_enemy_chochin.webp": {
+    "facing": "right",
+    "sha256": "8768c142f0fffad5",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_enemy_cube.webp": {
+    "facing": "right",
+    "sha256": "14c217d4b51d472a",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_enemy_gashadokuro.webp": {
+    "facing": "right",
+    "sha256": "c7a8a33644bc7f84",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_enemy_kamaitachi.webp": {
+    "facing": "right",
+    "sha256": "d92dea4d93c01374",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_enemy_kappa.webp": {
+    "facing": "right",
+    "sha256": "57e9698998a47fc1",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_enemy_karakasa.webp": {
+    "facing": "right",
+    "sha256": "35189f9f6223f234",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_enemy_kitsune.webp": {
+    "facing": "right",
+    "sha256": "6bb25c18a79588ae",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_enemy_menreiki.webp": {
+    "facing": "right",
+    "sha256": "b047e56eb2d442c7",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_enemy_oni.webp": {
+    "facing": "right",
+    "sha256": "4b4188c1ce15f43b",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_enemy_raijin.webp": {
+    "facing": "right",
+    "sha256": "5b09e7d2651f7d48",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_enemy_runner.webp": {
+    "facing": "right",
+    "sha256": "f98b26a585a4755e",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_enemy_tank.webp": {
+    "facing": "right",
+    "sha256": "0285148efebf7141",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_enemy_ufo.webp": {
+    "facing": "right",
+    "sha256": "4bf31addf23aa89c",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_enemy_wanyudo.webp": {
+    "facing": "right",
+    "sha256": "b7d6f8f50cbef941",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_enemy_yokai_gattai.webp": {
+    "facing": "right",
+    "sha256": "cf21c84695b12174",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_enemy_yukionna.webp": {
+    "facing": "right",
+    "sha256": "71a8713a39395085",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_ace.webp": {
+    "facing": "right",
+    "sha256": "ca59c9262e0876d5",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_ace_evo.webp": {
+    "facing": "right",
+    "sha256": "908e07119dbb9dda",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_beam.webp": {
+    "facing": "right",
+    "sha256": "5133b0f684843193",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_beam_evo.webp": {
+    "facing": "right",
+    "sha256": "97cc8879fdafcc76",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_beam_humanoid.webp": {
+    "facing": "right",
+    "sha256": "335e82839359d815",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_beam_humanoid_evo.webp": {
+    "facing": "right",
+    "sha256": "544e4b8db5e98768",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_combine_aegisblade.webp": {
+    "facing": "right",
+    "sha256": "b9cf03da63f3d9f9",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_combine_railcannon.webp": {
+    "facing": "right",
+    "sha256": "27cc24fbe150e92e",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_combine_skywing.webp": {
+    "facing": "right",
+    "sha256": "a1fe9f72c0c2c92d",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_falcon.webp": {
+    "facing": "right",
+    "sha256": "3e20abaec183c1ae",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_falcon_evo.webp": {
+    "facing": "right",
+    "sha256": "199b22d10b61216e",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_falcon_humanoid.webp": {
+    "facing": "right",
+    "sha256": "c50b47c21045e47f",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_falcon_humanoid_evo.webp": {
+    "facing": "right",
+    "sha256": "fb4c7219c2784b72",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_funnel.webp": {
+    "facing": "right",
+    "sha256": "1fc92a03983a3f1e",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_funnel_evo.webp": {
+    "facing": "right",
+    "sha256": "5e461b3c386003c9",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_funnel_humanoid.webp": {
+    "facing": "right",
+    "sha256": "c13bad2bfe9a70b2",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_funnel_humanoid_evo.webp": {
+    "facing": "right",
+    "sha256": "39e9e5b6ca0c6682",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_missile.webp": {
+    "facing": "right",
+    "sha256": "f2f03cba60f8e2ab",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_missile_evo.webp": {
+    "facing": "right",
+    "sha256": "d789c58e10cb37f9",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_missile_humanoid.webp": {
+    "facing": "right",
+    "sha256": "d2bf0d7ab86dccdb",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_missile_humanoid_evo.webp": {
+    "facing": "right",
+    "sha256": "0846fc6fd10e8ddc",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_saber.webp": {
+    "facing": "right",
+    "sha256": "01aefb948fa5f4d8",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_saber_evo.webp": {
+    "facing": "right",
+    "sha256": "c9f6e43aae134923",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_shield.webp": {
+    "facing": "right",
+    "sha256": "8dcac6766d5740d0",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_shield_evo.webp": {
+    "facing": "right",
+    "sha256": "a099c4e74eea861b",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_shield_humanoid.webp": {
+    "facing": "right",
+    "sha256": "5946c9d6bc6d76db",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/mtw_mecha_shield_humanoid_evo.webp": {
+    "facing": "right",
+    "sha256": "e97403e375301687",
+    "audited": "2026-12-30"
+  },
+  "assets/shonen/nova_cutin.webp": {
+    "facing": "right",
+    "sha256": "c0ffffe96d2402e1"
+  },
+  "assets/shonen/nova_cutin_f.webp": {
+    "facing": "right",
+    "sha256": "793951b367f36399"
+  },
+  "assets/shonen/nova_dmg_f.webp": {
+    "facing": "right",
+    "sha256": "68f2917076e65938",
+    "pairSymmetry": "aligned"
+  },
+  "assets/shonen/nova_dmg_m.webp": {
+    "facing": "right",
+    "sha256": "e0e089a3efa4a852",
+    "pairSymmetry": "aligned"
   },
   "assets/shonen/nova_f.webp": {
     "facing": "right",

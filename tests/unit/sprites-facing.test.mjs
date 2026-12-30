@@ -242,14 +242,15 @@ test('sprite facing: artbook.html and artbook-shonen.html use canonical right-fa
   }
 });
 
-test('sprite pixels: all 104 sprites match canonical WebP dimensions and alpha transparency specs', () => {
+test('sprite pixels: all Shonen & Cyber sprites match canonical WebP dimensions and alpha transparency specs', () => {
   for (const rel of listCharacterSprites()) {
     const info = readWebpInfo(fs.readFileSync(path.join(ROOT, rel)));
     const isCutin = rel.includes('cutin');
     const isKo = rel.includes('_ko');
+    const isMtwSquare = /^assets\/shonen\/mtw_.+\.webp$/.test(rel);
     const expected = isCutin
       ? (rel.startsWith('assets/shonen/') ? '768x432' : '960x540')
-      : (isKo ? '540x420' : '450x600');
+      : (isMtwSquare ? '256x256' : (isKo ? '540x420' : '450x600'));
     assert.equal(`${info.width}x${info.height}`, expected, `${rel} must be ${expected}`);
     if (!isCutin) {
       assert.equal(info.hasAlpha, true, `${rel} battle sprite must have an alpha channel`);

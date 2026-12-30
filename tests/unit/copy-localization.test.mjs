@@ -11,6 +11,7 @@ import {
   HERO_WIN_QUOTES_CYBER,
   HERO_LOSE_QUOTES,
   ONI_BOSS_HERO,
+  SHONEN_TOWER_BOSS_HEROES,
   SHONEN_MOB_HEROES
 } from '../../js/heroes.js';
 
@@ -21,7 +22,7 @@ const BANNED_CN_UI_TERMS = /(代碼|同屏|視頻|軟件|硬件|默認|反饋|�
 
 test('heroes.js: all hero names, super names, and battle quotes use Taiwan phrasing without CN terms', () => {
   const heroStrings = [];
-  for (const h of [...HEROES, ONI_BOSS_HERO, ...Object.values(SHONEN_MOB_HEROES)]) {
+  for (const h of [...HEROES, ONI_BOSS_HERO, ...Object.values(SHONEN_TOWER_BOSS_HEROES), ...Object.values(SHONEN_MOB_HEROES)]) {
     heroStrings.push(h.name, h.short, h.superName, h.superSub);
   }
   for (const meta of Object.values(CYBER_HERO_META)) {

@@ -1,5 +1,5 @@
 /* ================= BATTLE ENGINE MODULE (LIFECYCLE & FACADE) ================= */
-import { HEROES, getHero, resolveSoloEnemyHeroId, renderBattleHeroSvg, preloadHeroSprites, hydrateBattleSprites } from './heroes.js';
+import { HEROES, getHero, resolveSoloEnemyHeroId, pickShonenTowerEnemyId, renderBattleHeroSvg, preloadHeroSprites, hydrateBattleSprites } from './heroes.js';
 import { STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
 import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, CLONE_GHOST_IDS, CLONE_GHOST_SVG_IDS, ENDLESS_TAP_RUSH_DURATION_MS, ENDLESS_TAP_RUSH_FIXED_DMG, generateEndlessFloor, applyEndlessFloorStats, rollBossHiddenDragon, rollBossMirrorShield, getEndlessSuperTier, getEndlessMutation, getStudentProgression, getChampionShadowConfig, getEndlessCheckpoint, isEndlessStandardRun, initBossPhaseState, initCloneState, initEndlessAtbState, calcBloodPactX, calcBloodPactCost, sanitizeEndlessStartFloor, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
 import { unlockAudio, SFX, BGM, cancelSpeech } from './audio.js';
@@ -175,10 +175,13 @@ function resolveMatchSetup(state, soloOpts = null) {
       heroIds: HEROES.map(h => h.id)
     });
     const floor1 = applyChampionShadowToFloor(rawFloor1, state.endlessHall, rawName1);
+    if (!floor1.championShadow) {
+      floor1.towerEnemyId = pickShonenTowerEnemyId(floor1, { recentEnemyIds: [], recentBossIds: [] });
+    }
     const h2 = getHero(floor1.championShadow ? floor1.heroId : resolveSoloEnemyHeroId(floor1, artStyle), artStyle);
     const g2 = floor1.championShadow
       ? (floor1.championShadow.gender || h2.defaultGender || 'm')
-      : ((h2.id === 'oni_boss' || h2.isMob) ? 'm' : (floor1.gender || h2.defaultGender || 'f'));
+      : ((h2.isBoss || h2.isMob) ? 'm' : (floor1.gender || h2.defaultGender || 'f'));
     const s2 = applyEndlessFloorStats(getHeroStats(floor1.heroId, ''), floor1);
     const mut = floor1.mutation;
     const prefix = mut ? (artStyle === 'style2' ? mut.prefix2 : mut.prefix1) : '';
@@ -211,7 +214,7 @@ function resolveMatchSetup(state, soloOpts = null) {
     const startIdx = soloOpts?.retryFrom ? Math.min(soloLineup.length - 1, Math.max(0, soloOpts.retryFrom.stageIdx || 0)) : 0;
     const activeStage = soloLineup[startIdx];
     const h2 = getHero(isDrill ? activeStage.heroId : resolveSoloEnemyHeroId(activeStage, artStyle), artStyle);
-    const g2 = (h2.id === 'oni_boss' || h2.isMob) ? 'm' : (activeStage.gender || h2.defaultGender || 'f');
+    const g2 = (h2.isBoss || h2.isMob) ? 'm' : (activeStage.gender || h2.defaultGender || 'f');
     const s2 = getHeroStats(activeStage.heroId, '');
     const stageTheme = activeStage.theme;
     const bossDragonName = artStyle === 'style2' ? '機神' : '機甲龍王';
@@ -337,6 +340,8 @@ function createBattleState(setup, wb1, wb2, soloOpts = null) {
       lineup: [floor1],
       currentFloorCfg: floor1,
       recentHeroIds: cp?.recentHeroIds?.length ? [...cp.recentHeroIds, floor1.heroId].slice(-3) : [floor1.heroId],
+      recentTowerEnemyIds: (!floor1.boss && !floor1.championShadow && floor1.towerEnemyId) ? [floor1.towerEnemyId] : [],
+      recentTowerBossIds: (floor1.boss && !floor1.isHiddenDragon && !floor1.championShadow && floor1.towerEnemyId) ? [floor1.towerEnemyId] : [],
       recentMutations: cp?.recentMutations?.length
         ? [...cp.recentMutations, ...(floor1.mutationId && floor1.mutationId !== 'void' ? [floor1.mutationId] : [])].slice(-2)
         : (floor1.mutationId && floor1.mutationId !== 'void' ? [floor1.mutationId] : []),
@@ -508,7 +513,7 @@ function renderArena(setup) {
   f1El.className = 'fighter-wrap p1 hp-full' + (s1.zakkBuff ? ' zakk-giant zakk-aura' : '');
   const isBoss = isSolo ? !!activeStage?.boss : stageTheme === 'ai-hard';
   const mutCls = visualMutId ? ` mut-${visualMutId}` : '';
-  const isP2Giant = s2.zakkBuff || h2.id === 'zakk_mecha' || h2.id === 'oni_boss';
+  const isP2Giant = s2.zakkBuff || h2.id === 'zakk_mecha' || Boolean(h2.isBoss);
   f2El.className = 'fighter-wrap p2 hp-full' + (isBoss ? ' boss-aura' : '') + mutCls + (isP2Giant ? ' zakk-giant' : '') + (s2.zakkBuff ? ' zakk-aura' : '');
   syncCloneDom(ctx.battle);
 

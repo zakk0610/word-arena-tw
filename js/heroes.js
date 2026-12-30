@@ -1105,6 +1105,200 @@ export const SHONEN_MOB_HEROES = {
   }
 };
 
+// 跨作聯動：熱血王道無盡爬塔怪物與魔王池（來自 zakk0610/mecha-type-wars，全 46 隻朝右去背 256×256 WebP）
+// Tuple: [id, file, tier('boss'|1|2|3), name, title, element, color, sub, winQuote, loseQuote]
+const MTW_TOWER_ROSTER_SPECS = [
+  // === 輪替魔王（5 隻 + 既有 oni_boss = 6 大魔王）===
+  ['mtw_enemy_boss', 'mtw_enemy_boss.webp', 'boss', '黑曜機龍王', '煉獄翼龍王', '黑炎・龍翼砲', '#f97316', '#7c2d12',
+    '「吼喔喔！黑曜雙翼展開，這層高塔由本龍王鎮守！」', '「唔……竟然貫穿了黑曜裝甲！往更高層前進吧！」'],
+  ['mtw_enemy_yokai_gattai', 'mtw_enemy_yokai_gattai.webp', 'boss', '百鬼合體大將', '三妖合體武神', '巨鑽・雷鼓炮', '#eab308', '#7e22ce',
+    '「百鬼合體、氣勢無雙！接下我的超巨鑽突擊吧！」', '「轟隆……三妖合體居然被你拆解了，真有一套！」'],
+  ['mtw_mecha_combine_aegisblade', 'mtw_mecha_combine_aegisblade.webp', 'boss', '聖藍劍盾王', '光劍聖盾合體', '聖劍・蒼穹盾', '#38bdf8', '#1d4ed8',
+    '「劍盾合一、鐵壁無雙！想過這關先破我的聖盾！」', '「光劍收鋒……你的言靈之力值得這場勝利！」'],
+  ['mtw_mecha_combine_railcannon', 'mtw_mecha_combine_railcannon.webp', 'boss', '赤核霸砲神', '重裝軌道砲王', '赤核・超電磁砲', '#f97316', '#dc2626',
+    '「赤核出力全開！這門重裝軌道砲可不是擺設！」', '「砲管過熱……這股答題火力我服了！」'],
+  ['mtw_mecha_combine_skywing', 'mtw_mecha_combine_skywing.webp', 'boss', '輝星掠空王', '星翼雙槍霸主', '星翼・光束雙槍', '#c084fc', '#ec4899',
+    '「星翼展開、疾空制霸！跟得上我的光速連射嗎？」', '「雙翼折返……下一層的強敵正在等你呢！」'],
+
+  // === 第 1 階（F1+ 解鎖：6 機甲敵兵 + 6 初階百鬼 + 7 基礎機甲 = 19 隻，加既有 6 小怪共 25 隻）===
+  ['mtw_enemy_cube', 'mtw_enemy_cube.webp', 1, '暴走鐵犬', '裝甲獵犬', '鋼牙・突擊', '#94a3b8', '#ef4444',
+    '「汪嗚！裝甲獵犬出動，咬緊題目別鬆懈！」', '「嗚嗷……鋼甲被打鬆了，這局算你厲害！」'],
+  ['mtw_enemy_runner', 'mtw_enemy_runner.webp', 1, '狂風機豹', '疾走黑豹', '青電・高速爪', '#06b6d4', '#334155',
+    '「刷！黑豹的速度可不會等你慢慢想喔！」', '「嘶……居然比我的加速還快！」'],
+  ['mtw_enemy_tank', 'mtw_enemy_tank.webp', 1, '重甲鐵犀', '突擊裝甲犀', '鋼角・重裝衝撞', '#f97316', '#475569',
+    '「轟隆！這副厚重鐵甲可沒那麼容易撞破！」', '「咚……鐵犀防線被突破了，幹得好！」'],
+  ['mtw_enemy_ufo', 'mtw_enemy_ufo.webp', 1, '蜂翼偵察機', '空域毒蜂機', '翡翠翼・針刺彈', '#22c55e', '#7c3aed',
+    '「嗡嗡！空中鎖定完成，準備接招吧！」', '「嗡……翅膀轉不動了，換你晉級！」'],
+  ['mtw_enemy_bat', 'mtw_enemy_bat.webp', 1, '赤翼機蝠', '夜襲鋼蝠', '紅翼・音波衝擊', '#ef4444', '#475569',
+    '「吱吱！暗夜鋼蝠俯衝襲擊，小心囉！」', '「吱呀……被你的精準答題打下來了！」'],
+  ['mtw_enemy_artillery', 'mtw_enemy_artillery.webp', 1, '巨砲機蠍', '重砲鐵蠍', '尾砲・雙鉗夾擊', '#ca8a04', '#475569',
+    '「喀嚓！蠍尾巨砲鎖定目標，開火！」', '「喀滋……尾砲卡彈了，你過關啦！」'],
+  ['mtw_enemy_kappa', 'mtw_enemy_kappa.webp', 1, '鐵殼機河童', '鋼甲水妖', '龜甲・水壓拳', '#22c55e', '#0284c7',
+    '「呱哈哈！別把頭頂的水皿打翻囉！」', '「呱哇……頭頂沒水啦，算你贏！」'],
+  ['mtw_enemy_karakasa', 'mtw_enemy_karakasa.webp', 1, '獨眼機傘妖', '彈跳傘怪', '傘骨・彈跳突襲', '#ef4444', '#d97706',
+    '「蹦蹦！單腳跳得再高也別看漏題目喔！」', '「啪答……傘面收起來了，繼續往上爬吧！」'],
+  ['mtw_enemy_chochin', 'mtw_enemy_chochin.webp', 1, '提燈鬼火靈', '青焰燈籠妖', '青炎・鬼火噴射', '#f59e0b', '#38bdf8',
+    '「呼哈哈！這團青色鬼火照亮你的破綻囉！」', '「噗嘶……燈籠的火熄掉了！」'],
+  ['mtw_enemy_kamaitachi', 'mtw_enemy_kamaitachi.webp', 1, '疾風鐮鼬機', '雙鐮風獸', '雙鐮・旋風斬', '#14b8a6', '#84cc16',
+    '「咻！雙鐮旋風一閃而過，追得上嗎？」', '「嗚哇！旋風被你的連擊吹散啦！」'],
+  ['mtw_enemy_wanyudo', 'mtw_enemy_wanyudo.webp', 1, '炎輪鬼車機', '烈火鐵輪', '炎輪・高速碾壓', '#f97316', '#dc2626',
+    '「轟隆隆！烈火車輪滾起來誰都擋不住！」', '「吱嘎……車輪煞住啦，這關讓你過！」'],
+  ['mtw_enemy_yukionna', 'mtw_enemy_yukionna.webp', 1, '冰霜機雪女', '寒扇雪靈', '雪扇・冰風暴', '#38bdf8', '#6366f1',
+    '「呼呼～在冰扇吹雪裡也能冷靜答題嗎？」', '「呀啊……這股熱血把冰雪都融化了呢！」'],
+  ['mtw_mecha_shield', 'mtw_mecha_shield.webp', 1, '三角盾龍', '鐵衛獸機', '三犄・鐵壁防禦', '#0ea5e9', '#eab308',
+    '「吼！三角盾龍堅不可摧，放馬過來吧！」', '「唔喔……防線被漂亮的連擊攻破了！」'],
+  ['mtw_mecha_beam', 'mtw_mecha_beam.webp', 1, '翡翠迅猛龍', '光束龍機', '雙管・翡翠雷射', '#22c55e', '#15803d',
+    '「嘶吼！背上雙管光束砲已充能完畢！」', '「嘎……你的反應比雷射還快！」'],
+  ['mtw_mecha_falcon', 'mtw_mecha_falcon.webp', 1, '超音巨鷹', '疾空鷹機', '金翼・音速俯衝', '#eab308', '#38bdf8',
+    '「唳！從高空俯衝下來的速度接得住嗎？」', '「唳呀……制空權讓給你了！」'],
+  ['mtw_mecha_missile', 'mtw_mecha_missile.webp', 1, '暴龍重砲', '烈焰龍砲機', '飛彈倉・齊射', '#f97316', '#dc2626',
+    '「吼嗷！肩上飛彈倉全彈發射！」', '「轟……彈藥清空，這回合算你贏！」'],
+  ['mtw_mecha_saber', 'mtw_mecha_saber.webp', 1, '疾風光刃', '緋紅武士機', '光刃・居合一閃', '#ef4444', '#38bdf8',
+    '「一刀定勝負！看清我這記光刃居合了嗎？」', '「漂亮的一擊！下次再來切磋劍術！」'],
+  ['mtw_mecha_funnel', 'mtw_mecha_funnel.webp', 1, '星翼戰機', '浮游空戰機', '星光・高速機翼', '#a855f7', '#ec4899',
+    '「引擎點火！星翼戰機高速掠過！」', '「機翼受損，緊急返航！你真強！」'],
+  ['mtw_mecha_ace', 'mtw_mecha_ace.webp', 1, '銀河戰皇', '光翼聖騎機', '金翼・銀河重砲', '#facc15', '#6366f1',
+    '「以銀河戰皇之名，正面接下你的挑戰！」', '「精彩絕倫的攻勢，期待你的下一戰！」'],
+
+  // === 第 2 階（F11+ 解鎖：4 高階百鬼 + 7 進化機甲 + 5 人型機甲 = 16 隻）===
+  ['mtw_enemy_raijin', 'mtw_enemy_raijin.webp', 2, '雷鼓機童子', '雲雷太鼓神', '雷鼓・落雷轟擊', '#a855f7', '#facc15',
+    '「咚咚咚！敲響雷鼓，讓落雷考驗你的速度！」', '「劈啪……雷雲散開了，這層給你過！」'],
+  ['mtw_enemy_kitsune', 'mtw_enemy_kitsune.webp', 2, '九尾咒狐機', '粉焰妖狐', '九尾・狐火幻陣', '#ec4899', '#be185d',
+    '「嘻嘻～別被九尾狐火的幻術迷住眼囉！」', '「哎呀呀，竟然一眼看破所有狐火！」'],
+  ['mtw_enemy_oni', 'mtw_enemy_oni.webp', 2, '赤鬼鐵棒手', '剛力鐵鬼', '狼牙棒・剛力重擊', '#dc2626', '#facc15',
+    '「喝啊啊！嚐嚐本赤鬼這根鋼鐵狼牙棒！」', '「唔咕……力氣輸給你了，真夠熱血！」'],
+  ['mtw_enemy_gashadokuro', 'mtw_enemy_gashadokuro.webp', 2, '骸骨機武將', '青刃骨武士', '幽刃・武士斬', '#10b981', '#94a3b8',
+    '「喀啦喀啦……能擋下這把幽火太刀嗎？」', '「喀啦……骨甲散架了，武運昌隆！」'],
+  ['mtw_mecha_shield_evo', 'mtw_mecha_shield_evo.webp', 2, '金裝三角盾龍', '強化鐵衛獸', '金甲・鐵壁突擊', '#0284c7', '#facc15',
+    '「金甲裝配完成！更硬的盾牌就在眼前！」', '「居然連強化裝甲都劈開了，了不起！」'],
+  ['mtw_mecha_beam_evo', 'mtw_mecha_beam_evo.webp', 2, '翠雷迅猛龍', '雙管光束龍', '翠雷・超頻光束', '#16a34a', '#22d3ee',
+    '「雙管光束超頻啟動！準備好迎擊了嗎？」', '「系統冷卻中……你的速度更勝一籌！」'],
+  ['mtw_mecha_falcon_evo', 'mtw_mecha_falcon_evo.webp', 2, '閃翼超音鷹', '強化空戰鷹', '閃翼・破空衝刺', '#facc15', '#2563eb',
+    '「雙翼加速破音障！看我的閃電俯衝！」', '「好快的反擊，空戰之王換你當了！」'],
+  ['mtw_mecha_missile_evo', 'mtw_mecha_missile_evo.webp', 2, '爆炎暴龍砲', '強化重砲龍', '爆炎・連發彈幕', '#ea580c', '#facc15',
+    '「爆炎砲門全開！這波彈幕撐得住嗎？」', '「彈幕全被化解了，真是硬派實力！」'],
+  ['mtw_mecha_saber_evo', 'mtw_mecha_saber_evo.webp', 2, '雙刃疾風武士', '強化緋紅武士', '雙刀・烈空十字斬', '#dc2626', '#38bdf8',
+    '「雙刀出鞘！感受這記十字光刃的疾風！」', '「雙刃甘拜下風，你已達劍豪之境！」'],
+  ['mtw_mecha_funnel_evo', 'mtw_mecha_funnel_evo.webp', 2, '超星翼戰機', '強化浮游戰機', '超星・浮游齊射', '#c084fc', '#f472b6',
+    '「浮游羽翼全展開！全方位鎖定目標！」', '「浮游組件回收……這波交鋒太痛快了！」'],
+  ['mtw_mecha_ace_evo', 'mtw_mecha_ace_evo.webp', 2, '耀光銀河戰皇', '覺醒光翼戰皇', '耀光・終極星砲', '#f59e0b', '#38bdf8',
+    '「耀光雙翼全開！見識銀河戰皇的真本事！」', '「光翼收斂……你能一路攻到塔頂！」'],
+  ['mtw_mecha_shield_humanoid', 'mtw_mecha_shield_humanoid.webp', 2, '重盾騎士', '人型鐵衛', '光能盾・堅守突刺', '#0ea5e9', '#f59e0b',
+    '「人型模式展開！舉起光盾守護這道關卡！」', '「盾陣被突破了，你的實力獲得認可！」'],
+  ['mtw_mecha_beam_humanoid', 'mtw_mecha_beam_humanoid.webp', 2, '狙擊遊俠', '人型光束兵', '瞄準鏡・精準光束', '#22c55e', '#10b981',
+    '「準星鎖定完畢！零誤差射擊啟動！」', '「被搶先一步命中了，好精準的判斷！」'],
+  ['mtw_mecha_falcon_humanoid', 'mtw_mecha_falcon_humanoid.webp', 2, '音速飛將', '人型空戰士', '雙槍・噴射突襲', '#eab308', '#38bdf8',
+    '「噴射背包點火！音速飛將凌空參上！」', '「引擎熄火……你的手速比音速還快！」'],
+  ['mtw_mecha_missile_humanoid', 'mtw_mecha_missile_humanoid.webp', 2, '防爆砲手', '人型飛彈機', '肩砲・重裝齊射', '#f97316', '#ef4444',
+    '「防爆裝甲就位！火力覆蓋全場！」', '「裝甲過載了，這場硬仗是你贏了！」'],
+  ['mtw_mecha_funnel_humanoid', 'mtw_mecha_funnel_humanoid.webp', 2, '銀翼空騎', '人型浮游機', '銀翼・浮游光束', '#a855f7', '#38bdf8',
+    '「銀翼啟動！浮游武裝聽我號令！」', '「銀翼收合，前方還有更強的試煉喔！」'],
+
+  // === 第 3 階（F21+ 解鎖：1 深層百鬼 + 5 人型進化機甲 = 6 隻）===
+  ['mtw_enemy_menreiki', 'mtw_enemy_menreiki.webp', 3, '附身面靈機', '百面傀儡師', '假面・絲線操偶', '#9333ea', '#f43f5e',
+    '「咯咯咯……百張假面之中，你看得清真相嗎？」', '「面具碎裂了……真是毫不動搖的雙眼！」'],
+  ['mtw_mecha_shield_humanoid_evo', 'mtw_mecha_shield_humanoid_evo.webp', 3, '蒼穹重盾騎士', '強化人型鐵衛', '蒼穹・六角聖盾', '#0284c7', '#f59e0b',
+    '「蒼穹聖盾展開！這就是鐵壁騎士的極致！」', '「連蒼穹聖盾都被正面擊穿，佩服！」'],
+  ['mtw_mecha_beam_humanoid_evo', 'mtw_mecha_beam_humanoid_evo.webp', 3, '極光狙擊遊俠', '強化光束遊俠', '極光・長管狙擊砲', '#10b981', '#22d3ee',
+    '「極光長砲充能完成，百步穿楊一擊決勝！」', '「狙擊線被看穿了，真是頂尖強者！」'],
+  ['mtw_mecha_falcon_humanoid_evo', 'mtw_mecha_falcon_humanoid_evo.webp', 3, '雷隼音速飛將', '強化音速飛將', '雷翼・超音雙擊', '#facc15', '#38bdf8',
+    '「雷隼金翼展開！見識最速空戰的威力！」', '「雷翼停轉……這份專注力無人能敵！」'],
+  ['mtw_mecha_missile_humanoid_evo', 'mtw_mecha_missile_humanoid_evo.webp', 3, '烈焰重裝砲手', '強化飛彈重砲', '烈焰・雙肩巨砲', '#ea580c', '#dc2626',
+    '「雙肩重砲全彈待發！感受最熾熱的火力！」', '「全彈打空還是擋不住你，太猛了！」'],
+  ['mtw_mecha_funnel_humanoid_evo', 'mtw_mecha_funnel_humanoid_evo.webp', 3, '星輝銀翼空騎', '強化浮游空騎', '星輝・全領域浮游砲', '#c084fc', '#ec4899',
+    '「星輝浮游翼全解放！迎接高塔深層的洗禮！」', '「星輝散落……你已經具備征服高塔的實力！」']
+];
+
+export const SHONEN_TOWER_BOSS_HEROES = {
+  oni_boss: ONI_BOSS_HERO
+};
+
+const _mtwWinQuotes = {};
+const _mtwLoseQuotes = {};
+const _mtwSpriteAssets = {};
+const _towerTier1Ids = Object.keys(SHONEN_MOB_HEROES);
+const _towerTier2Ids = [];
+const _towerTier3Ids = [];
+
+const _mtwLowPortraitIds = new Set([
+  'mtw_enemy_artillery',
+  'mtw_enemy_runner',
+  'mtw_enemy_tank',
+  'mtw_enemy_bat',
+  'mtw_mecha_funnel',
+  'mtw_mecha_funnel_evo'
+]);
+
+for (const [id, file, tier, name, title, element, color, sub, winQuote, loseQuote] of MTW_TOWER_ROSTER_SPECS) {
+  const isBoss = tier === 'boss';
+  const entry = {
+    id,
+    name,
+    short: name,
+    title,
+    element,
+    color,
+    sub,
+    glow: `${color}73`,
+    defaultGender: 'm',
+    ...(isBoss ? { isBoss: true } : { isMob: true }),
+    svg: () => ZAKK_MECHA_HERO.svg('m')
+  };
+  if (isBoss) {
+    SHONEN_TOWER_BOSS_HEROES[id] = entry;
+  } else {
+    SHONEN_MOB_HEROES[id] = entry;
+    if (tier === 1) _towerTier1Ids.push(id);
+    else if (tier === 2) _towerTier2Ids.push(id);
+    else _towerTier3Ids.push(id);
+  }
+  _mtwWinQuotes[id] = [winQuote];
+  _mtwLoseQuotes[id] = loseQuote;
+  const pvb = _mtwLowPortraitIds.has(id) ? '20 46 140 98' : '20 18 140 98';
+  _mtwSpriteAssets[id] = {
+    m: `assets/shonen/${file}`,
+    f: `assets/shonen/${file}`,
+    square: true,
+    portraitVbM: pvb,
+    portraitVbF: pvb
+  };
+}
+
+export const SHONEN_TOWER_BOSS_IDS = Object.keys(SHONEN_TOWER_BOSS_HEROES);
+
+export const SHONEN_TOWER_MOB_TIERS = {
+  tier1: _towerTier1Ids,
+  tier2: _towerTier2Ids,
+  tier3: _towerTier3Ids
+};
+
+export function getShonenTowerMobPool(floor = 1) {
+  const f = Math.max(1, Math.floor(Number(floor) || 1));
+  if (f >= 21) return [...SHONEN_TOWER_MOB_TIERS.tier1, ...SHONEN_TOWER_MOB_TIERS.tier2, ...SHONEN_TOWER_MOB_TIERS.tier3];
+  if (f >= 11) return [...SHONEN_TOWER_MOB_TIERS.tier1, ...SHONEN_TOWER_MOB_TIERS.tier2];
+  return [...SHONEN_TOWER_MOB_TIERS.tier1];
+}
+
+export function pickShonenTowerEnemyId(floorCfg, opts = {}) {
+  if (!floorCfg) return SHONEN_TOWER_MOB_TIERS.tier1[0];
+  if (floorCfg.isHiddenDragon || floorCfg.heroId === 'zakk_mecha') return 'zakk_mecha';
+  const rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
+  const pickOne = (pool) => {
+    const raw = rng();
+    const safe = (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 && raw < 1) ? raw : 0;
+    return pool[Math.floor(safe * pool.length)] || pool[0];
+  };
+  if (floorCfg.boss) {
+    const recent = Array.isArray(opts.recentBossIds) ? opts.recentBossIds.slice(-3) : [];
+    const filtered = SHONEN_TOWER_BOSS_IDS.filter(id => !recent.includes(id));
+    return pickOne(filtered.length ? filtered : SHONEN_TOWER_BOSS_IDS);
+  }
+  const unlocked = getShonenTowerMobPool(floorCfg.floor || 1);
+  const recent = Array.isArray(opts.recentEnemyIds) ? opts.recentEnemyIds.slice(-12) : [];
+  const filtered = unlocked.filter(id => !recent.includes(id));
+  return pickOne(filtered.length ? filtered : unlocked);
+}
+
 export const SHONEN_MOB_MAP = {
   blaze: 'mob_imp_lancer',
   frost: 'mob_slime_knight',
@@ -1170,7 +1364,8 @@ export const HERO_WIN_QUOTES = {
   mob_phantom_mage: ['「呼呼～被提燈的紫火照到囉，再來一局吧！」'],
   mob_clockwork_gunner: ['「喀噠喀噠！發條上滿、火力全開！」'],
   mob_stone_golem: ['「穩如磐石，這道古碑防線可沒這麼好過！」'],
-  mob_imp_lancer: ['「嘻嘻！接住我的緋紅三叉戟了嗎？」']
+  mob_imp_lancer: ['「嘻嘻！接住我的緋紅三叉戟了嗎？」'],
+  ..._mtwWinQuotes
 };
 
 export const HERO_LOSE_QUOTES = {
@@ -1187,7 +1382,8 @@ export const HERO_LOSE_QUOTES = {
   mob_phantom_mage: '「噗哇～提燈的火苗被吹熄啦！」',
   mob_clockwork_gunner: '「喀噠……發條轉不動了，繼續向前挑戰吧！」',
   mob_stone_golem: '「轟隆……守衛認證通過，你可以繼續前進！」',
-  mob_imp_lancer: '「唔！好強的言靈，這關算你贏！」'
+  mob_imp_lancer: '「唔！好強的言靈，這關算你贏！」',
+  ..._mtwLoseQuotes
 };
 
 export const HERO_WIN_QUOTES_CYBER = {
@@ -1490,7 +1686,8 @@ export const SHONEN_SPRITE_ASSETS = {
   mob_phantom_mage:     { m: 'assets/shonen/mob_phantom_mage.webp',     f: 'assets/shonen/mob_phantom_mage.webp',     portraitVbM: '32 12 116 84', portraitVbF: '32 12 116 84' },
   mob_clockwork_gunner: { m: 'assets/shonen/mob_clockwork_gunner.webp', f: 'assets/shonen/mob_clockwork_gunner.webp', portraitVbM: '30 16 120 84', portraitVbF: '30 16 120 84' },
   mob_stone_golem:      { m: 'assets/shonen/mob_stone_golem.webp',      f: 'assets/shonen/mob_stone_golem.webp',      portraitVbM: '32 18 116 82', portraitVbF: '32 18 116 82' },
-  mob_imp_lancer:       { m: 'assets/shonen/mob_imp_lancer.webp',       f: 'assets/shonen/mob_imp_lancer.webp',       portraitVbM: '30 18 120 84', portraitVbF: '30 18 120 84' }
+  mob_imp_lancer:       { m: 'assets/shonen/mob_imp_lancer.webp',       f: 'assets/shonen/mob_imp_lancer.webp',       portraitVbM: '30 18 120 84', portraitVbF: '30 18 120 84' },
+  ..._mtwSpriteAssets
 };
 
 export function renderShonenHeroSvg(heroId, gender = 'm', opts = {}) {
@@ -1498,17 +1695,20 @@ export function renderShonenHeroSvg(heroId, gender = 'm', opts = {}) {
   const hiRes = SHONEN_SPRITE_ASSETS[heroId];
   const base = heroId === 'zakk_mecha'
     ? ZAKK_MECHA_HERO
-    : (heroId === 'oni_boss' ? ONI_BOSS_HERO : (SHONEN_MOB_HEROES[heroId] || HEROES.find(h => h.id === heroId) || HEROES[0]));
+    : (SHONEN_TOWER_BOSS_HEROES[heroId] || SHONEN_MOB_HEROES[heroId] || HEROES.find(h => h.id === heroId) || HEROES[0]);
   if (!hiRes) return base.svg(gender);
   const src = isF ? hiRes.f : hiRes.m;
   const includeStates = Boolean(opts && opts.includeStates);
   const dmgSrc = includeStates ? (isF ? hiRes.dmgF : hiRes.dmgM) : null;
   const koSrc = includeStates ? (isF ? hiRes.koF : hiRes.koM) : null;
   const cls = `hero-manga-svg shonen-hero-svg shonen-hires-svg${dmgSrc ? ' has-dmg-art' : ''}${koSrc ? ' has-ko-art' : ''}`;
+  const mainBox = hiRes.square
+    ? 'x="8" y="16" width="164" height="164"'
+    : 'x="22.5" y="0" width="135" height="180"';
   return `
   <svg viewBox="0 0 180 180" width="100%" height="100%" class="${cls}" aria-label="${base.short || heroId}">
-    <image class="sprite-main" href="${src}" x="22.5" y="0" width="135" height="180" preserveAspectRatio="xMidYMax meet"/>
-    ${dmgSrc ? `<image class="sprite-dmg" data-href="${dmgSrc}" x="22.5" y="0" width="135" height="180" preserveAspectRatio="xMidYMax meet"/>` : ''}
+    <image class="sprite-main" href="${src}" ${mainBox} preserveAspectRatio="xMidYMax meet"/>
+    ${dmgSrc ? `<image class="sprite-dmg" data-href="${dmgSrc}" ${mainBox} preserveAspectRatio="xMidYMax meet"/>` : ''}
     ${koSrc ? `<image class="sprite-ko" data-href="${koSrc}" x="2" y="42" width="176" height="138" preserveAspectRatio="xMidYMax meet"/>` : ''}
     <g class="face-normal"></g><g class="face-hurt"></g><g class="face-cast"></g>
   </svg>`;
@@ -2128,6 +2328,13 @@ export function resolveBossHeroId(stageCfg, artStyle = 'style1') {
 export function resolveSoloEnemyHeroId(stageCfg, artStyle = 'style1') {
   if (!stageCfg) return 'frost';
   if (artStyle === 'style1') {
+    if (stageCfg.isHiddenDragon || stageCfg.heroId === 'zakk_mecha') {
+      return 'zakk_mecha';
+    }
+    const tid = stageCfg.towerEnemyId;
+    if (tid && (SHONEN_TOWER_BOSS_HEROES[tid] || SHONEN_MOB_HEROES[tid])) {
+      return tid;
+    }
     if (stageCfg.boss && !stageCfg.isHiddenDragon && stageCfg.heroId !== 'zakk_mecha') {
       return 'oni_boss';
     }
@@ -2141,7 +2348,7 @@ export function resolveSoloEnemyHeroId(stageCfg, artStyle = 'style1') {
 export function getHero(id, artStyle = 'style1') {
   const base = id === 'zakk_mecha'
     ? ZAKK_MECHA_HERO
-    : (id === 'oni_boss' ? ONI_BOSS_HERO : (SHONEN_MOB_HEROES[id] || HEROES.find(h => h.id === id) || HEROES[0]));
+    : (SHONEN_TOWER_BOSS_HEROES[id] || SHONEN_MOB_HEROES[id] || HEROES.find(h => h.id === id) || HEROES[0]);
   if (artStyle === 'style2') {
     const meta = CYBER_HERO_META[base.id] || {};
     return {

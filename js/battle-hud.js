@@ -3,6 +3,7 @@ import {
   HEROES,
   getHero,
   resolveSoloEnemyHeroId,
+  pickShonenTowerEnemyId,
   renderBattleHeroSvg,
   renderHeroPortraitSvg,
   preloadHeroSprites,
@@ -994,6 +995,13 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   solo.currentFloorCfg = nextFloorCfg;
   solo.lineup = [nextFloorCfg];
   solo.recentHeroIds = [...(solo.recentHeroIds || []), nextFloorCfg.heroId].slice(-3);
+  if (nextFloorCfg.towerEnemyId) {
+    if (nextFloorCfg.boss && !nextFloorCfg.isHiddenDragon) {
+      solo.recentTowerBossIds = [...(solo.recentTowerBossIds || []), nextFloorCfg.towerEnemyId].slice(-3);
+    } else if (!nextFloorCfg.boss) {
+      solo.recentTowerEnemyIds = [...(solo.recentTowerEnemyIds || []), nextFloorCfg.towerEnemyId].slice(-12);
+    }
+  }
   if (mutId && mutId !== 'void') {
     solo.recentMutations = [...(solo.recentMutations || []), mutId].slice(-2);
   }
@@ -1048,7 +1056,7 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   p2.hero = h2;
   p2.gender = champShadow
     ? (champShadow.gender || h2.defaultGender || 'm')
-    : ((h2.id === 'oni_boss' || h2.isMob) ? 'm' : (nextFloorCfg.gender || h2.defaultGender || 'f'));
+    : ((h2.isBoss || h2.isMob) ? 'm' : (nextFloorCfg.gender || h2.defaultGender || 'f'));
   p2.stats = s2;
   p2.name = champShadow ? `👑 冠軍幻影・${champShadow.name}` : (mut ? `${prefix}・${enemyShort}` : enemyShort);
   p2.maxHp = nextFloorCfg.hp;
@@ -1077,7 +1085,7 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   const f2El = $('fighter-p2');
   if (f2El) {
     const mutCls = visualMutId ? ` mut-${visualMutId}` : '';
-    f2El.className = 'fighter-wrap p2 hp-full' + ((nextFloorCfg.boss || champShadow) ? ' boss-aura' : '') + mutCls + ((isDragon || h2.id === 'oni_boss') ? ' zakk-giant' : '');
+    f2El.className = 'fighter-wrap p2 hp-full' + ((nextFloorCfg.boss || champShadow) ? ' boss-aura' : '') + mutCls + ((isDragon || Boolean(h2.isBoss)) ? ' zakk-giant' : '');
     const svg2 = $('fighter-svg-p2');
     if (svg2) svg2.innerHTML = renderBattleHeroSvg(h2, p2.gender, visualMutId);
     f2El._spritesHydrated = false;
@@ -1398,6 +1406,12 @@ export function advanceSoloStage() {
       heroIds: HEROES.map(h => h.id)
     });
     const nextFloorCfg = decorateEndlessChampionShadow(rawNextFloorCfg, p1.rawName);
+    if (!nextFloorCfg.championShadow) {
+      nextFloorCfg.towerEnemyId = pickShonenTowerEnemyId(nextFloorCfg, {
+        recentEnemyIds: solo.recentTowerEnemyIds || [],
+        recentBossIds: solo.recentTowerBossIds || []
+      });
+    }
     const artStyle = battle.artStyle === 'style2' ? 'style2' : 'style1';
     const { enemyName, traitHint } = formatEndlessEnemyBannerInfo(nextFloorCfg, artStyle);
 
