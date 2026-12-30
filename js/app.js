@@ -8,7 +8,10 @@ import {
   sanitizePolicy,
   isZakkName,
   saveState,
-  sanitizeCustomWordbanks
+  sanitizeCustomWordbanks,
+  clearEndlessCheckpoint,
+  sanitizeEndlessHall,
+  sanitizeEndlessCheckpoints
 } from './state.js';
 import { unlockAudio, SFX, BGM, speakWord, speakZh } from './audio.js';
 import { resizeVfxCanvas } from './vfx.js';
@@ -23,6 +26,8 @@ import {
   showView,
   renderHomeShowcase,
   renderSetupView,
+  renderEndlessSetupPanel,
+  refreshP1ProgressAndEndlessPanel,
   renderRosterQuick,
   renderHeroStatsCard,
   renderHeroBalanceTab,
@@ -34,12 +39,16 @@ import {
 } from './ui.js';
 import {
   startBattle,
+  resumeEndlessFromCheckpoint,
   retrySoloCurrentStage,
   startSoloWrongDrill,
   useSoloHint,
   switchCloneTarget,
   continueFromSoloMemoryCard,
   finishEndlessEarly,
+  commitEndlessHallFromResult,
+  autoCommitPendingEndlessHall,
+  toggleResultMiniHall,
   handleAnswer,
   handleTapRushHit,
   triggerSuperMove,
@@ -310,6 +319,22 @@ function wireTopbarAndToggles() {
   $('btn-quick-ai').onclick = () => startBattle('solo');
   $('btn-open-teacher').onclick = openTeacherWithPinCheck;
   $('btn-teacher-done').onclick = () => showView('setup');
+  const homeShowcase = $('home-showcase');
+  if (homeShowcase) {
+    homeShowcase.addEventListener('click', (e) => {
+      const pill = e.target?.closest?.('#btn-home-endless-pill');
+      if (!pill) return;
+      unlockAudio();
+      SFX.uiPop();
+      ctx.state.policy.playMode = 'endless';
+      saveState();
+      if (pill.dataset.action === 'resume') {
+        if (!resumeEndlessFromCheckpoint()) showView('setup');
+      } else {
+        showView('setup');
+      }
+    });
+  }
 
   // Global tablet/iPad audio unlock on user gestures (also recovers from iOS interrupted state & starts armed lobby BGM)
   const onUserGestureUnlock = (e) => {
@@ -426,6 +451,7 @@ function wireSetupInputs() {
     scheduleNameSave();
     renderRosterQuick('roster-quick-p1', 1);
     renderHeroStatsCard(1);
+    refreshP1ProgressAndEndlessPanel();
     if (!wasZakk && isZakkName(state.p1Name)) SFX.zakkBuff();
   };
   $('input-p2-name').oninput = (e) => {
@@ -450,6 +476,32 @@ function wireSetupInputs() {
     renderSetupView();
   };
   $('btn-launch-battle').onclick = () => startBattle(false);
+
+  const soloRouteEl = $('solo-route-preview');
+  if (soloRouteEl) {
+    soloRouteEl.addEventListener('click', (e) => {
+      const tabBtn = e.target?.closest?.('.hall-tab-btn[data-hall-tab]');
+      if (tabBtn) {
+        ctx.setupHallTab = tabBtn.dataset.hallTab;
+        SFX.uiPop();
+        renderEndlessSetupPanel();
+        return;
+      }
+      if (e.target?.closest?.('#btn-resume-endless')) {
+        unlockAudio();
+        resumeEndlessFromCheckpoint();
+        return;
+      }
+      if (e.target?.closest?.('#btn-clear-endless-cp')) {
+        clearEndlessCheckpoint(ctx.state, ctx.state.p1Name);
+        ctx._homeShowcaseDirty = true;
+        saveState();
+        SFX.uiPop();
+        renderEndlessSetupPanel();
+        showToast('🗑️ 已清除續爬進度');
+      }
+    });
+  }
 }
 
 function wireBattleControls() {
@@ -518,14 +570,14 @@ function wireBattleControls() {
 }
 
 function wireResultModal() {
-  // Result modal buttons
-  $('btn-rematch').onclick = () => startBattle(false);
+  // Result modal buttons (auto-commit pending Endless Hall record so kids never lose high scores)
+  $('btn-rematch').onclick = () => { autoCommitPendingEndlessHall(); startBattle(false); };
   if ($('btn-solo-retry-stage')) $('btn-solo-retry-stage').onclick = () => retrySoloCurrentStage();
-  if ($('btn-solo-drill-wrong')) $('btn-solo-drill-wrong').onclick = () => startSoloWrongDrill();
-  $('btn-res-setup').onclick = () => { $('modal-result').classList.add('hidden'); showView('setup'); };
-  $('btn-res-home').onclick = () => { $('modal-result').classList.add('hidden'); showView('home'); };
+  if ($('btn-solo-drill-wrong')) $('btn-solo-drill-wrong').onclick = () => { autoCommitPendingEndlessHall(); startSoloWrongDrill(); };
+  $('btn-res-setup').onclick = () => { autoCommitPendingEndlessHall(); $('modal-result').classList.add('hidden'); showView('setup'); };
+  $('btn-res-home').onclick = () => { autoCommitPendingEndlessHall(); $('modal-result').classList.add('hidden'); showView('home'); };
 
-  // Result screen: Magnifying-glass glossary toggle + Desktop hover & iPad tap tooltips + Wrong word TTS
+  // Result screen: Magnifying-glass glossary toggle + Wrong word TTS + Arcade Plaque & Mini Hall
   const toggleResGlossary = () => {
     const g = $('res-glossary');
     if (!g) return;
@@ -538,12 +590,51 @@ function wireResultModal() {
   const resGrid = $('res-grid');
   if (resGrid) {
     resGrid.addEventListener('click', (e) => {
+      if (e.target?.closest?.('#btn-endless-hall-save')) {
+        unlockAudio();
+        const val = $('endless-hall-name-input')?.value || '';
+        commitEndlessHallFromResult(val);
+        return;
+      }
+      if (e.target?.closest?.('#btn-endless-hall-clear')) {
+        const inp = $('endless-hall-name-input');
+        if (inp) {
+          inp.value = '';
+          inp.focus();
+        }
+        resGrid.querySelectorAll('.plaque-name-chip').forEach(c => c.classList.remove('active'));
+        SFX.uiPop();
+        return;
+      }
+      const pickChip = e.target?.closest?.('.plaque-name-chip[data-pick-name]');
+      if (pickChip) {
+        const picked = pickChip.dataset.pickName || '';
+        const inp = $('endless-hall-name-input');
+        if (inp) inp.value = picked;
+        resGrid.querySelectorAll('.plaque-name-chip').forEach(c => {
+          c.classList.toggle('active', c.dataset.pickName === picked);
+        });
+        SFX.uiPop();
+        return;
+      }
+      if (e.target?.closest?.('#btn-res-hall-toggle')) {
+        SFX.uiPop();
+        toggleResultMiniHall();
+        return;
+      }
       const chip = e.target?.closest?.('.wrong-chip.speakable');
       if (chip && (chip.dataset.speechZh || chip.dataset.word)) {
         unlockAudio();
         SFX.uiPop();
         if (chip.dataset.speechZh) speakZh(chip.dataset.speechZh);
         else speakWord(chip.dataset.word);
+      }
+    });
+    resGrid.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target?.id === 'endless-hall-name-input') {
+        e.preventDefault();
+        unlockAudio();
+        commitEndlessHallFromResult(e.target.value);
       }
     });
   }
@@ -680,14 +771,16 @@ function wireBackupImportExport() {
   $('btn-export-bundle').onclick = () => {
     const { state } = ctx;
     const bundle = {
-      version: 2,
+      version: 3,
       exportedAt: new Date().toISOString(),
       wordbanks: state.wordbanks.filter(w => !w.builtin),
       policy: state.policy,
       heroStats: state.heroStats,
       roster: state.roster,
       studentStats: state.studentStats,
-      weakWords: state.weakWords
+      weakWords: state.weakWords,
+      endlessHall: state.endlessHall,
+      endlessCheckpoints: state.endlessCheckpoints
     };
     downloadFile('言靈決鬥場_題庫與設定備份.json', JSON.stringify(bundle, null, 2), 'application/json');
     showToast('📦 已匯出備份檔');
@@ -720,6 +813,9 @@ function wireBackupImportExport() {
         if (Array.isArray(data.roster)) state.roster = data.roster.map(s => String(s).trim()).filter(Boolean);
         if (data.studentStats && typeof data.studentStats === 'object') state.studentStats = data.studentStats;
         if (data.weakWords && typeof data.weakWords === 'object') state.weakWords = data.weakWords;
+        if (data.endlessHall && typeof data.endlessHall === 'object') state.endlessHall = sanitizeEndlessHall(data.endlessHall);
+        if (data.endlessCheckpoints && typeof data.endlessCheckpoints === 'object') state.endlessCheckpoints = sanitizeEndlessCheckpoints(data.endlessCheckpoints);
+        ctx._homeShowcaseDirty = true;
         saveState();
         applyThemeAndSoundUI();
         renderTeacherView();

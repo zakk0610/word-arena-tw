@@ -1,6 +1,12 @@
 /* ================= STATE, POLICY & STORAGE MODULE ================= */
 import { DEFAULT_HERO_STATS } from './heroes.js';
 import { DEFAULT_WORDBANKS, getWordbankTag } from './wordbanks.js';
+import {
+  createDefaultEndlessHall,
+  sanitizeEndlessHall,
+  sanitizeEndlessCheckpoints
+} from './endless-meta.js';
+export * from './endless-meta.js';
 
 export const DEFAULT_POLICY = {
   playMode: 'dual',      // dual | ai | turn | solo | endless
@@ -738,6 +744,8 @@ function createDefaultState() {
     aiRecord: { easy: { w: 0, l: 0 }, normal: { w: 0, l: 0 }, hard: { w: 0, l: 0 } },
     soloRecord: { clears: 0, bestStage: 0, wordsReviewed: 0 },
     endlessRecord: { bestFloor: 0, totalFloors: 0, bestRunWords: 0 },
+    endlessHall: createDefaultEndlessHall(),
+    endlessCheckpoints: {},
     p1Hero: 'blaze',
     p2Hero: 'frost',
     p1Gender: 'm',
@@ -1103,6 +1111,8 @@ export function loadState() {
         aiRecord: sanitizeAiRecord(parsed.aiRecord),
         soloRecord: sanitizeSoloRecord(parsed.soloRecord),
         endlessRecord: sanitizeEndlessRecord(parsed.endlessRecord),
+        endlessHall: sanitizeEndlessHall(parsed.endlessHall),
+        endlessCheckpoints: sanitizeEndlessCheckpoints(parsed.endlessCheckpoints),
         p1Hero: parsed.p1Hero || 'blaze',
         p2Hero: parsed.p2Hero || 'frost',
         p1Gender: parsed.p1Gender === 'f' ? 'f' : 'm',
@@ -1126,6 +1136,7 @@ export const ctx = {
   editingWbId: initialState.wordbanks[0].id,
   editingSplitSide: 1,
   setupGradeFilter: '全部',
+  setupHallTab: 'floors',
   teacherGradeFilter: '全部',
   battle: null,
   nextMatchId: 0

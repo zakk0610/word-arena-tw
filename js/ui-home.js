@@ -1,6 +1,6 @@
 /* ================= HOME SHOWCASE RENDERER ================= */
-import { $ } from './ui-core.js';
-import { ctx } from './state.js';
+import { $, escapeHtml } from './ui-core.js';
+import { ctx, getEndlessHallSnapshot, getEndlessCheckpoint } from './state.js';
 import { SFX, speakWord } from './audio.js';
 import { renderUiIcon } from './ui-icons.js';
 
@@ -164,6 +164,27 @@ export function renderHomeShowcase() {
         </g>
       </svg>`;
 
+  const hallSnap = getEndlessHallSnapshot(state.endlessHall);
+  const cp = getEndlessCheckpoint(state, state.p1Name);
+  const champ = hallSnap.todayChampion || hallSnap.champion;
+  let throneHtml = '';
+  if (cp) {
+    const cpLabel = cp.playerName ? `${escapeHtml(cp.playerName)} · ` : '';
+    throneHtml = `
+      <button type="button" class="home-throne-pill is-resume" id="btn-home-endless-pill" data-action="resume">
+        ${renderUiIcon('infinity', { size: 'sm' })} ${cpLabel}續爬第 ${cp.nextFloor} 層 →
+      </button>
+    `;
+  } else if (champ) {
+    const prefix = hallSnap.todayChampion ? '今日塔主' : '塔主';
+    const floorLbl = champ.jumpStart ? `破 ${champ.runClearedCount} 層` : `第 ${champ.reachedFloor} 層`;
+    throneHtml = `
+      <button type="button" class="home-throne-pill" id="btn-home-endless-pill" data-action="hall">
+        ${renderUiIcon('crown', { size: 'sm' })} ${prefix} ${escapeHtml(champ.name)} · ${floorLbl} →
+      </button>
+    `;
+  }
+
   el.innerHTML = `
     <div class="home-emblem-stage">
       ${svgMarkup}
@@ -181,6 +202,7 @@ export function renderHomeShowcase() {
         <span>${renderUiIcon('sound')} 點單字聽發音</span>
       </div>
     </div>
+    ${throneHtml}
   `;
 
   el.querySelectorAll('.home-word-chip').forEach(btn => {

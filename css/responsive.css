@@ -367,3 +367,35 @@ body.style-cyber .clock-digital-badge {
   letter-spacing: 1px;
 }
 
+@media (max-width: 560px) {
+  .blessing-cards-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .endless-compact-tiers {
+    grid-template-columns: 1fr;
+  }
+  .hall-hero-grid {
+    grid-template-columns: 1fr;
+  }
+  .hall-wb-tag {
+    display: none;
+  }
+  .endless-resume-actions {
+    width: 100%;
+  }
+  .endless-resume-btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .plaque-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .plaque-save-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+

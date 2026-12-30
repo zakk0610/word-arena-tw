@@ -24,6 +24,7 @@ const MODULE_ORDER = [
   './wordbanks.js',
   './distractors.js',
   './stages.js',
+  './endless-meta.js',
   './state.js',
   './audio.js',
   './vfx.js',

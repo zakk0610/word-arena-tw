@@ -937,6 +937,33 @@ test('Dual-style custom SVG UI icons (.ui-ico): pointer-events none, Shonen/Cybe
   }
 });
 
+test('Phase 1 Endless Hall, Arcade Plaque, Resume Card & Level Strip CSS invariants (zero filter/backdrop-filter, ellipsis, touch targets, 390px responsive)', () => {
+  const base = stripComments(readCss('base.css'));
+  const battleUi = stripComments(readCss('battle-ui.css'));
+  const responsive = stripComments(readCss('responsive.css'));
+
+  const phase1Start = battleUi.indexOf('.blessing-status-strip');
+  assert.ok(phase1Start > 0, 'battle-ui.css must define Phase 1 Endless Hall/Level/Resume styles');
+  const phase1Slice = battleUi.slice(phase1Start);
+
+  assert.match(base, /\.home-showcase\s*\{[^}]*flex-direction\s*:\s*column/s, '.home-showcase must stack vertically so throne pill never overlaps floating chips');
+  assert.equal(/\bbackdrop-filter\s*:/i.test(phase1Slice), false, 'Phase 1 CSS must never use backdrop-filter');
+  assert.equal(/\bfilter\s*:/i.test(phase1Slice), false, 'Phase 1 CSS must never use CSS filter on cards/badges');
+  assert.match(phase1Slice, /\.hall-name\s*\{[^}]*text-overflow\s*:\s*ellipsis/s, '.hall-name must truncate long names with ellipsis');
+  assert.match(phase1Slice, /\.home-throne-pill\s*\{[^}]*min-height\s*:\s*44px/s, '.home-throne-pill must keep >=44px touch target');
+  assert.match(phase1Slice, /\.hall-tab-btn\s*\{[^}]*min-height\s*:\s*44px/s, '.hall-tab-btn must keep >=44px touch target');
+  assert.match(phase1Slice, /\.plaque-clear-btn\s*\{[^}]*width\s*:\s*44px[^}]*height\s*:\s*44px/s, '.plaque-clear-btn must keep 44x44px touch target');
+  assert.match(phase1Slice, /\.plaque-name-chip\s*\{[^}]*min-height\s*:\s*44px/s, '.plaque-name-chip must keep >=44px touch target');
+  assert.match(phase1Slice, /\.res-hall-toggle-btn\s*\{[^}]*min-height\s*:\s*44px/s, '.res-hall-toggle-btn must keep >=44px touch target');
+  assert.match(phase1Slice, /\.plaque-save-btn\s*\{[^}]*min-height\s*:\s*44px/s, '.plaque-save-btn must keep >=44px touch target');
+  assert.match(phase1Slice, /\.endless-resume-btn\s*\{[^}]*min-height\s*:\s*44px/s, '.endless-resume-btn must keep >=44px touch target');
+  assert.match(phase1Slice, /body\.style-shonen\s+\.home-throne-pill/, 'Phase 1 must style Shonen theme');
+  assert.match(phase1Slice, /body\.style-cyber\s+\.home-throne-pill/, 'Phase 1 must style Cyber theme');
+  assert.match(responsive, /\.blessing-cards-row\s*\{\s*grid-template-columns\s*:\s*1fr/s, 'responsive.css must stack blessing cards on narrow mobile');
+  assert.match(responsive, /\.plaque-save-btn\s*\{[^}]*width\s*:\s*100%/s, 'responsive.css must stretch plaque save button full-width on narrow mobile');
+});
+
+
 
 
 

@@ -4,6 +4,7 @@ import {
   getHero,
   resolveSoloEnemyHeroId,
   renderBattleHeroSvg,
+  renderHeroPortraitSvg,
   preloadHeroSprites,
   HERO_WIN_QUOTES,
   HERO_WIN_QUOTES_CYBER,
@@ -15,10 +16,12 @@ import {
   ctx,
   AI_TIERS,
   QTYPE_LABELS,
+  WEAK_WB_ID,
   ENDLESS_BLESSINGS,
   ENDLESS_MILESTONE_BLESSINGS,
   getHeroEvolvedSuperName,
   getEffectiveEndlessAuraTier,
+  getEndlessMutation,
   generateEndlessFloor,
   applyEndlessFloorStats,
   calcEndlessOverloadReq,
@@ -37,13 +40,33 @@ import {
   toggleCloneTarget,
   saveState,
   getHeroStats,
+  buildWeakWordbank,
   getTurnOverdriveStage,
   getTurnOverdriveDmgMult,
   getEffectiveTimeLimit,
   isAudioQuestion,
   computeEndlessRunTally,
   initEndlessAtbState,
-  stepEndlessAtb
+  stepEndlessAtb,
+  getLocalDateKey,
+  normalizePlayerName,
+  isZakkNameMeta,
+  getPlayerLevelPerks,
+  getStudentProgression,
+  resolveWordbankXpWeight,
+  resolveWordbankShortLabel,
+  calcEndlessRunXp,
+  awardPlayerXp,
+  getDailyWbXpSpent,
+  calcEndlessScore,
+  isEndlessStandardRun,
+  getEndlessHallSnapshot,
+  evaluateEndlessHallQualification,
+  recordEndlessHallEntry,
+  getNextHallTarget,
+  getChampionShadowConfig,
+  saveEndlessCheckpoint,
+  clearEndlessCheckpoint
 } from './state.js';
 import { SFX, BGM } from './audio.js';
 import { getFighterAnchor, vfxParticles, spawnSuperTierUpVfx, spawnFloatText, startVfxLoop, isVfxRunning, updateCloneSlotAnchors } from './vfx.js';
@@ -864,7 +887,70 @@ function updateP2StagePlate(h2, artStyle) {
   }
 }
 
+function buildEndlessCheckpointPayload(battle, nextFloorNum, pendingBlessingFloor = 0) {
+  const p1 = battle?.players?.[1];
+  const solo = battle?.solo;
+  const { state } = ctx;
+  if (!p1 || !solo || !solo.isEndless || p1.stats?.zakkBuff || isZakkNameMeta(p1.rawName)) return null;
+  return {
+    playerName: p1.rawName || '',
+    heroId: p1.hero?.id || state.p1Hero || 'blaze',
+    gender: p1.gender === 'f' ? 'f' : 'm',
+    nextFloor: nextFloorNum,
+    startFloor: solo.startFloor || 1,
+    clearedFloors: solo.clearedFloors || 0,
+    runClearedCount: solo.runClearedCount || 0,
+    bossClears: solo.bossClears || 0,
+    champDefeated: !!solo.champDefeated,
+    pendingBlessingFloor: Math.max(0, Math.floor(Number(pendingBlessingFloor) || 0)),
+    overtakenNames: solo.overtakenNames ? Array.from(solo.overtakenNames).slice(0, 16) : [],
+    p1DmgMult: state.policy.p1DmgMult || 1,
+    wasNonStandard: !!solo.wasNonStandard,
+    hp: p1.hp,
+    maxHp: p1.maxHp,
+    shield: !!p1.shield,
+    blessings: { ...(solo.blessings || {}) },
+    recentHeroIds: [...(solo.recentHeroIds || [])],
+    recentMutations: [...(solo.recentMutations || [])],
+    recentSpecialties: [...(solo.recentSpecialties || [])],
+    correct: p1.correct || 0,
+    wrong: p1.wrong || 0,
+    maxCombo: p1.maxCombo || 0,
+    speedCrits: p1.speedCrits || 0,
+    goldenHits: p1.goldenHits || 0,
+    healCrits: p1.healCrits || 0,
+    revengeHits: p1.revengeHits || 0,
+    fastestMs: Number.isFinite(p1.fastestMs) ? p1.fastestMs : null,
+    wrongList: (p1.wrongList || []).slice(0, 20),
+    seenWords: solo.seenWords ? Array.from(solo.seenWords).slice(0, 80) : [],
+    wbIds: Array.isArray(state.selectedWbIds) ? [...state.selectedWbIds] : [],
+    qType: state.policy.qType || 'en2zh',
+    soloTimeLimit: state.policy.soloTimeLimit ?? 0,
+    maxHpPolicy: state.policy.maxHp || 2000
+  };
+}
+
+function decorateEndlessChampionShadow(floorCfg, playerName = '') {
+  if (!floorCfg || floorCfg.isHiddenDragon || floorCfg.heroId === 'zakk_mecha') return floorCfg;
+  const champ = getChampionShadowConfig(ctx.state.endlessHall, floorCfg.floor, playerName);
+  if (!champ) return floorCfg;
+  return {
+    ...floorCfg,
+    heroId: champ.heroId,
+    gender: champ.gender,
+    mutationId: 'golden',
+    mutation: getEndlessMutation('golden'),
+    championShadow: champ
+  };
+}
+
 function formatEndlessEnemyBannerInfo(floorCfg, artStyle) {
+  if (floorCfg?.championShadow) {
+    return {
+      enemyName: `👑 冠軍幻影・${floorCfg.championShadow.name}`,
+      traitHint: floorCfg.championShadow.isSelfShadow ? '（挑戰自己的王座）' : '（守門王座）'
+    };
+  }
   const h2 = getHero(resolveSoloEnemyHeroId(floorCfg, artStyle), artStyle);
   const mut = floorCfg.mutation;
   const isDragon = floorCfg.heroId === 'zakk_mecha' || !!floorCfg.isHiddenDragon;
@@ -890,7 +976,8 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   const solo = curBattle.solo;
   const artStyle = curBattle.artStyle === 'style2' ? 'style2' : 'style1';
   const themeCfg = getStageTheme(nextFloorCfg.theme, artStyle);
-  const h2 = getHero(resolveSoloEnemyHeroId(nextFloorCfg, artStyle), artStyle);
+  const champShadow = nextFloorCfg.championShadow || null;
+  const h2 = getHero(champShadow ? nextFloorCfg.heroId : resolveSoloEnemyHeroId(nextFloorCfg, artStyle), artStyle);
   const s2 = applyEndlessFloorStats(getHeroStats(nextFloorCfg.heroId, ''), nextFloorCfg);
   const p1 = curBattle.players[1];
   const p2 = curBattle.players[2];
@@ -959,9 +1046,11 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   curBattle._stageMetrics = null;
   curBattle._hudCache = null;
   p2.hero = h2;
-  p2.gender = (h2.id === 'oni_boss' || h2.isMob) ? 'm' : (nextFloorCfg.gender || h2.defaultGender || 'f');
+  p2.gender = champShadow
+    ? (champShadow.gender || h2.defaultGender || 'm')
+    : ((h2.id === 'oni_boss' || h2.isMob) ? 'm' : (nextFloorCfg.gender || h2.defaultGender || 'f'));
   p2.stats = s2;
-  p2.name = mut ? `${prefix}・${enemyShort}` : enemyShort;
+  p2.name = champShadow ? `👑 冠軍幻影・${champShadow.name}` : (mut ? `${prefix}・${enemyShort}` : enemyShort);
   p2.maxHp = nextFloorCfg.hp;
   p2.hp = nextFloorCfg.hp;
   p2.hpStage = 1;
@@ -988,7 +1077,7 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   const f2El = $('fighter-p2');
   if (f2El) {
     const mutCls = visualMutId ? ` mut-${visualMutId}` : '';
-    f2El.className = 'fighter-wrap p2 hp-full' + (nextFloorCfg.boss ? ' boss-aura' : '') + mutCls + ((isDragon || h2.id === 'oni_boss') ? ' zakk-giant' : '');
+    f2El.className = 'fighter-wrap p2 hp-full' + ((nextFloorCfg.boss || champShadow) ? ' boss-aura' : '') + mutCls + ((isDragon || h2.id === 'oni_boss') ? ' zakk-giant' : '');
     const svg2 = $('fighter-svg-p2');
     if (svg2) svg2.innerHTML = renderBattleHeroSvg(h2, p2.gender, visualMutId);
     f2El._spritesHydrated = false;
@@ -1009,9 +1098,13 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   updateP2StagePlate(h2, artStyle);
 
   if ($('hud-p2-name')) {
-    setUiText($('hud-p2-name'), mut
-      ? `${isDragon ? '🐉' : mut.icon} ${prefix}・${enemyShort}`
-      : `🟢 ${enemyShort}`);
+    if (champShadow) {
+      setUiText($('hud-p2-name'), `👑 冠軍幻影・${champShadow.name}`);
+    } else {
+      setUiText($('hud-p2-name'), mut
+        ? `${isDragon ? '🐉' : mut.icon} ${prefix}・${enemyShort}`
+        : `🟢 ${enemyShort}`);
+    }
   }
 
   const subjLbl = getSoloSubjectLabel(curBattle.wb);
@@ -1028,9 +1121,13 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   solo.stageAdvancing = false;
   curBattle.active = true;
   curBattle.lastTick = performance.now();
+  if (!curBattle.rafId) battleTick();
   syncCloneDom(curBattle);
   if (ctx.state.policy.bgmOn && !curBattle.paused) BGM.start();
-  if (isDragon) SFX.zakkBuff();
+  if (isDragon || champShadow) SFX.zakkBuff();
+  if (champShadow) {
+    spawnFloatText(2, '👑 王座守門！', '#fde047', -28);
+  }
   if (nextSuperTier > prevSuperTier) {
     spawnSuperTierUpVfx(1, nextSuperTier);
     spawnFloatText(1, '✨ 絕招覺醒！', '#fde047', -26);
@@ -1041,7 +1138,7 @@ function enterEndlessFloor(curBattle, nextFloorCfg) {
   syncSoloQuizHeader();
 }
 
-function showEndlessBlessingOverlay(battle, clearedFloor, nextFloorCfg) {
+export function showEndlessBlessingOverlay(battle, clearedFloor, nextFloorCfg) {
   const solo = battle.solo;
   const ov = $('endless-blessing-overlay');
   const titleEl = $('endless-blessing-title');
@@ -1054,6 +1151,7 @@ function showEndlessBlessingOverlay(battle, clearedFloor, nextFloorCfg) {
   solo.awaitingBlessing = true;
   const p1 = battle.players[1];
   const isTenFloorMilestone = clearedFloor > 0 && clearedFloor % 10 === 0;
+  const choiceCount = Math.max(2, solo.levelPerks?.blessingChoices || 2);
   let pickedList;
   if (isTenFloorMilestone) {
     pickedList = [...ENDLESS_MILESTONE_BLESSINGS];
@@ -1065,16 +1163,29 @@ function showEndlessBlessingOverlay(battle, clearedFloor, nextFloorCfg) {
       if (b.id === 'full_heal' && nearFullHp) return false;
       return true;
     });
-    pickedList = shuffle([...pool]).slice(0, 2);
+    pickedList = shuffle([...pool]).slice(0, Math.min(choiceCount, pool.length));
     if (titleEl) setUiText(titleEl, `🏆 第 ${clearedFloor} 層魔王突破！選一項強化`);
   }
-  choicesEl.innerHTML = pickedList.map(b => `
+  const atkPct = Math.round((solo.blessings?.atkBonus || 0) * 100);
+  const ultPct = Math.round((solo.blessings?.ultBonus || 0) * 100);
+  const maxHints = solo.blessings?.maxHints || 2;
+  const nextTarget = getNextHallTarget(ctx.state.endlessHall, clearedFloor, p1.rawName);
+  const statusBits = [];
+  if (atkPct > 0) statusBits.push(`⚔️ +${atkPct}%`);
+  if (ultPct > 0) statusBits.push(`⚡ +${ultPct}%`);
+  statusBits.push(`💡 ×${maxHints}`);
+  if (nextTarget && nextTarget.diff <= 4) {
+    statusBits.push(`🎯 差 ${nextTarget.diff} 層超越 ${nextTarget.name}`);
+  }
+  const statusLineHtml = `<div class="blessing-status-strip">${iconizeHtml(statusBits.join(' · '), { size: 'sm' })}</div>`;
+
+  choicesEl.innerHTML = statusLineHtml + `<div class="blessing-cards-row">${pickedList.map(b => `
     <button type="button" class="blessing-choice-btn${isTenFloorMilestone ? ' milestone-awaken' : ''}" data-blessing="${b.id}">
       <span class="blessing-icon">${renderUiIcon(b.icon, { size: 'lg' })}</span>
       <strong class="blessing-name">${escapeHtml(b.title)}</strong>
       <span class="blessing-desc">${escapeHtml(b.desc)}</span>
     </button>
-  `).join('');
+  `).join('')}</div>`;
 
   let resolved = false;
   choicesEl.querySelectorAll('.blessing-choice-btn').forEach(btn => {
@@ -1115,7 +1226,7 @@ function showEndlessBlessingOverlay(battle, clearedFloor, nextFloorCfg) {
         spawnFloatText(1, '🔥 鬥氣覺醒！', '#fde047', -28);
         SFX.zakkBuff();
         const totalAtkPct = Math.round(solo.blessings.atkBonus * 100);
-        showToast(`🔥 鬥氣覺醒 Lv.${solo.blessings.auraTier} · 一般攻擊累計 +${totalAtkPct}%！`);
+        showToast(`🔥 鬥氣覺醒 ${solo.blessings.auraTier} 階 · 一般攻擊累計 +${totalAtkPct}%！`);
       } else if (bid === 'aura_ult') {
         solo.blessings.ultBonus = +((solo.blessings.ultBonus || 0) + 0.35).toFixed(2);
         solo.blessings.auraTier = Math.min(3, (solo.blessings.auraTier || 0) + 1);
@@ -1125,8 +1236,12 @@ function showEndlessBlessingOverlay(battle, clearedFloor, nextFloorCfg) {
         spawnFloatText(1, '⚡ 絕招進化！', '#38bdf8', -28);
         SFX.zakkBuff();
         const totalUltPct = Math.round(solo.blessings.ultBonus * 100);
-        showToast(`⚡ 絕招進化 Lv.${solo.blessings.ultEvoTier} · 必殺技累計 +${totalUltPct}%！`);
+        showToast(`⚡ 絕招進化 ${solo.blessings.ultEvoTier} 階 · 必殺技累計 +${totalUltPct}%！`);
       }
+      // Refresh cross-day checkpoint with the newly picked blessing & updated HP
+      saveEndlessCheckpoint(ctx.state, p1.rawName, buildEndlessCheckpointPayload(battle, nextFloorCfg.floor));
+      saveState();
+
       SFX.goldenHit();
       updateAllHud();
 
@@ -1227,10 +1342,42 @@ export function advanceSoloStage() {
     solo.runClearedCount = (solo.runClearedCount || 0) + 1;
     const curCfg = solo.currentFloorCfg;
     const isBossClear = clearedFloor % 5 === 0;
+    if (isBossClear) solo.bossClears = (solo.bossClears || 0) + 1;
     const isGolden = curCfg?.mutationId === 'golden';
+    const beatChampShadow = !!curCfg?.championShadow;
+    if (beatChampShadow) solo.champDefeated = true;
 
     let healPct = isBossClear ? 0.30 : (clearedFloor <= 5 ? 0.25 : (clearedFloor <= 10 ? 0.20 : 0.15));
     if (isGolden) healPct += 0.25;
+    if (beatChampShadow) healPct += 0.15;
+    healPct += (solo.levelPerks?.extraHealPct || 0);
+
+    // Check if player just overtook a rival on the Hall of Fame
+    const selfClean = normalizePlayerName(p1.rawName);
+    const hallSnap = getEndlessHallSnapshot(ctx.state.endlessHall);
+    if (!solo.overtakenNames) solo.overtakenNames = new Set();
+    const newlyOvertaken = hallSnap.topFloors.filter(e =>
+      !e.jumpStart
+      && e.reachedFloor > 0
+      && e.reachedFloor < clearedFloor
+      && e.reachedFloor >= (solo.startFloor || 1)
+      && (!selfClean || e.name !== selfClean)
+      && !solo.overtakenNames.has(e.name)
+    );
+    let overtakenBanner = '';
+    if (newlyOvertaken.length) {
+      newlyOvertaken.forEach(e => solo.overtakenNames.add(e.name));
+      const topPassed = newlyOvertaken[0];
+      healPct += 0.10;
+      overtakenBanner = `👑 超越 ${topPassed.name}！ · `;
+      spawnFloatText(1, `👑 超越 ${topPassed.name}！`, '#fde047', -32);
+      SFX.goldenHit();
+    }
+    if (beatChampShadow) {
+      spawnFloatText(1, '👑 王座奪取！', '#fde047', -48);
+      SFX.zakkBuff();
+    }
+
     const healAmt = Math.round(p1.maxHp * healPct);
     const beforeHp = p1.hp;
     p1.hp = Math.min(p1.maxHp, p1.hp + healAmt);
@@ -1242,7 +1389,7 @@ export function advanceSoloStage() {
     solo.bossCharged = false;
 
     const hpScale = (ctx.state.policy.maxHp || 2000) / 2000;
-    const nextFloorCfg = generateEndlessFloor(clearedFloor + 1, {
+    const rawNextFloorCfg = generateEndlessFloor(clearedFloor + 1, {
       p1HeroId: p1.hero.id,
       hpScale,
       recentHeroIds: solo.recentHeroIds || [],
@@ -1250,8 +1397,16 @@ export function advanceSoloStage() {
       recentSpecialties: solo.recentSpecialties || [],
       heroIds: HEROES.map(h => h.id)
     });
+    const nextFloorCfg = decorateEndlessChampionShadow(rawNextFloorCfg, p1.rawName);
     const artStyle = battle.artStyle === 'style2' ? 'style2' : 'style1';
     const { enemyName, traitHint } = formatEndlessEnemyBannerInfo(nextFloorCfg, artStyle);
+
+    // Save cross-day checkpoint automatically after every cleared floor (retain pending Boss blessing if closed before pick)!
+    const cpPayload = buildEndlessCheckpointPayload(battle, nextFloorCfg.floor, isBossClear ? clearedFloor : 0);
+    if (cpPayload) {
+      saveEndlessCheckpoint(ctx.state, p1.rawName, cpPayload);
+      saveState();
+    }
 
     $('fighter-p2')?.classList.add('ko');
     $('fighter-p1')?.classList.add('winner-dance');
@@ -1265,12 +1420,18 @@ export function advanceSoloStage() {
     const healNote = actualHeal > 0
       ? (isGolden ? `👑 ${goldPrefix}補血 +${actualHeal} · ` : `💚 補血 +${actualHeal} · `)
       : '💚 滿血 · ';
+    const nextTarget = getNextHallTarget(ctx.state.endlessHall, clearedFloor, p1.rawName);
+    const targetHint = (nextTarget && nextTarget.diff <= 3)
+      ? ` · 🎯 差 ${nextTarget.diff} 層超越 ${nextTarget.name}`
+      : '';
     const ov = $('countdown-overlay');
     if (ov) {
-      const headline = isBossClear ? `第 ${clearedFloor} 層魔王突破！` : `第 ${clearedFloor} 層突破！`;
+      const headline = beatChampShadow
+        ? '👑 冠軍幻影擊破！'
+        : (isBossClear ? `第 ${clearedFloor} 層魔王突破！` : `第 ${clearedFloor} 層突破！`);
       const subline = isBossClear
-        ? `${healNote}準備選擇強化！`
-        : `${healNote}前往第 ${nextFloorCfg.floor} 層 · ${enemyName}${traitHint}`;
+        ? `${overtakenBanner}${healNote}準備選擇強化！${targetHint}`
+        : `${overtakenBanner}${healNote}前往第 ${nextFloorCfg.floor} 層 · ${enemyName}${traitHint}${targetHint}`;
       ov.innerHTML = `
         <div class="countdown-stage phase-go">
           <div class="countdown-ribbon"></div>
@@ -1444,6 +1605,8 @@ function recordSoloTally(battle, winnerSide) {
     state.endlessRecord.bestFloor = Math.max(prevBest, clearedFloors);
     state.endlessRecord.totalFloors = (state.endlessRecord.totalFloors || 0) + runClearedCount;
     state.endlessRecord.bestRunWords = Math.max(state.endlessRecord.bestRunWords || 0, reviewed);
+    clearEndlessCheckpoint(state, battle.players?.[1]?.rawName || '');
+    ctx._homeShowcaseDirty = true;
     saveState();
     return { endlessNewBest, clearedFloors, runClearedCount, startFloor };
   }
@@ -1657,15 +1820,422 @@ function renderResultBox(pl, opp, isWin, records) {
       `;
 }
 
+function getSelectedWordbankObjects(state) {
+  const ids = Array.isArray(state?.selectedWbIds) ? state.selectedWbIds : [];
+  const list = (state?.wordbanks || []).filter(w => ids.includes(w.id));
+  if (ids.includes(WEAK_WB_ID)) {
+    const weakWb = buildWeakWordbank(state.weakWords);
+    if (weakWb) list.unshift(weakWb);
+  }
+  return list;
+}
+
+function buildEndlessRunSummary(battle, finishOpts) {
+  const { state } = ctx;
+  const pl = battle.players[1];
+  const solo = battle.solo;
+  const dateKey = getLocalDateKey();
+  const rawName = normalizePlayerName(pl.rawName);
+  const selectedWbs = getSelectedWordbankObjects(state);
+  const wbTag = resolveWordbankShortLabel(selectedWbs);
+  const wbWeight = resolveWordbankXpWeight(selectedWbs);
+  const wbKey = [...(state.selectedWbIds || [])].sort().join(',') || 'default';
+  const startFloor = finishOpts.startFloor || solo.startFloor || 1;
+  const clearedFloors = finishOpts.clearedFloors || 0;
+  const runClearedCount = finishOpts.runClearedCount ?? clearedFloors;
+  const bossClears = solo.bossClears || 0;
+  const isZakk = !!pl.stats?.zakkBuff;
+  const isStandard = !solo.wasNonStandard && isEndlessStandardRun({
+    startFloor,
+    maxHp: state.policy.maxHp,
+    p1DmgMult: state.policy.p1DmgMult,
+    isZakk
+  });
+  const score = calcEndlessScore({
+    runClearedCount,
+    bossClears,
+    maxCombo: pl.maxCombo || 0,
+    correct: pl.correct || 0,
+    speedCrits: pl.speedCrits || 0,
+    champDefeated: !!solo.champDefeated
+  });
+
+  const dailySpent = rawName ? getDailyWbXpSpent(state.studentStats, rawName, wbKey, dateKey) : 0;
+  const xpPreview = calcEndlessRunXp({
+    correct: pl.correct || 0,
+    runClearedCount,
+    bossClears,
+    revengeHits: pl.revengeHits || 0,
+    wbTierWeight: wbWeight,
+    dailyWbXpBefore: dailySpent
+  });
+
+  let xpAward = null;
+  if (rawName && !isZakk) {
+    xpAward = awardPlayerXp(state, {
+      playerName: rawName,
+      heroId: pl.hero?.id || 'blaze',
+      xpResult: xpPreview,
+      wbKey,
+      clearedFloors,
+      isStandard,
+      dateKey
+    });
+    saveState();
+  }
+
+  const playerLevel = xpAward?.newLevel
+    || (rawName ? getStudentProgression(state.studentStats, rawName, pl.hero?.id).levelState.level : 1);
+
+  const hallCandidate = {
+    name: rawName,
+    heroId: pl.hero?.id || 'blaze',
+    gender: pl.gender === 'f' ? 'f' : 'm',
+    reachedFloor: clearedFloors,
+    runClearedCount,
+    startFloor,
+    score,
+    maxCombo: pl.maxCombo || 0,
+    correct: pl.correct || 0,
+    wbTag,
+    level: playerLevel,
+    isZakk,
+    wasNonStandard: !!solo.wasNonStandard,
+    maxHp: state.policy.maxHp,
+    p1DmgMult: state.policy.p1DmgMult
+  };
+  const hallQual = evaluateEndlessHallQualification(state.endlessHall, hallCandidate, dateKey);
+
+  return {
+    dateKey,
+    rawName,
+    wbTag,
+    wbWeight,
+    wbKey,
+    startFloor,
+    clearedFloors,
+    runClearedCount,
+    bossClears,
+    champDefeated: !!solo.champDefeated,
+    isZakk,
+    isStandard,
+    score,
+    xpPreview,
+    xpAward,
+    xpAwarded: !!xpAward,
+    hallCandidate,
+    hallQual,
+    hallCommitted: false,
+    committedResult: null,
+    showMiniHall: false
+  };
+}
+
+function renderHallRankBadge(rank) {
+  if (rank === 1) return '<span class="hall-rank rank-1">🥇</span>';
+  if (rank === 2) return '<span class="hall-rank rank-2">🥈</span>';
+  if (rank === 3) return '<span class="hall-rank rank-3">🥉</span>';
+  return `<span class="hall-rank rank-n">${rank}</span>`;
+}
+
+function renderEndlessHallMiniRows(entries, artStyle, highlightName = '') {
+  if (!entries.length) {
+    return `<div class="hall-empty-note">${renderUiIcon('crown', { size: 'sm' })} 王座空缺 · 等你留名！</div>`;
+  }
+  return entries.slice(0, 5).map((e, i) => {
+    const hero = getHero(e.heroId, artStyle);
+    const isMe = !!(highlightName && e.name === highlightName);
+    const jumpBadge = e.jumpStart ? `<span class="hall-mini-tag">空降</span>` : '';
+    const floorLbl = e.jumpStart ? `破 ${e.runClearedCount} 層` : `第 ${e.reachedFloor} 層`;
+    return `
+      <div class="hall-row${isMe ? ' is-highlight' : ''}">
+        ${renderHallRankBadge(i + 1)}
+        <span class="hall-avatar">${renderHeroPortraitSvg(hero, e.gender || 'm')}</span>
+        <span class="hall-name-wrap">
+          <strong class="hall-name">${escapeHtml(e.name)}</strong>
+          <span class="hall-lv-tag">${e.level || 1} 級</span>
+          ${jumpBadge}
+        </span>
+        <span class="hall-stat-val">${floorLbl}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderEndlessXpSection(summary, heroName) {
+  if (!summary) return '';
+  if (summary.xpAward) {
+    const a = summary.xpAward;
+    const lvSt = a.levelState;
+    const hSt = a.heroState;
+    const stars = '★'.repeat(hSt.tier) + '☆'.repeat(Math.max(0, 5 - hSt.tier));
+    const prevPerks = a.leveledUp ? getPlayerLevelPerks(a.prevLevel, a.prevHeroTier) : null;
+    const newlyUnlocked = prevPerks
+      ? a.perks.perkSummary.filter(p => !prevPerks.perkSummary.includes(p))
+      : [];
+    const unlockSuffix = newlyUnlocked.length ? `（解鎖：${escapeHtml(newlyUnlocked.join(' · '))}）` : '';
+    const levelUpBanner = a.leveledUp
+      ? `<div class="res-levelup-banner">${renderUiIcon('sparkStar', { size: 'sm' })} 升級！${a.prevLevel} 級 → ${a.newLevel} 級！${unlockSuffix}</div>`
+      : '';
+    const heroUpTag = a.heroTierUp
+      ? ` <span class="res-hero-up-tag">${renderUiIcon('fire', { size: 'sm' })} 熟練進階！</span>`
+      : '';
+    const xpDetail = lvSt.isMax ? '已達滿級' : `${lvSt.curXp} / ${lvSt.nextReq}`;
+    return `
+      <div class="res-xp-card${a.leveledUp ? ' is-levelup' : ''}">
+        ${levelUpBanner}
+        <div class="res-xp-top">
+          <span class="res-xp-lv">${renderUiIcon('trophy', { size: 'sm' })} <strong>${a.newLevel} 級</strong> · ${escapeHtml(a.name)}</span>
+          <span class="res-xp-gain">+${a.earnedXp} 經驗</span>
+        </div>
+        <div class="res-xp-bar-track"><div class="res-xp-bar-fill" style="width:${lvSt.pct}%;"></div></div>
+        <div class="res-xp-sub">
+          <span>經驗 ${xpDetail} · ${escapeHtml(a.perks.nextMilestoneText)}</span>
+          <span class="res-hero-mastery">${escapeHtml(heroName)} ${stars}${heroUpTag}</span>
+        </div>
+      </div>
+    `;
+  }
+  if (!summary.isZakk && summary.xpPreview?.earnedXp > 0) {
+    return `
+      <div class="res-xp-card is-pending">
+        <div class="res-xp-top">
+          <span class="res-xp-lv">${renderUiIcon('sparkStar', { size: 'sm' })} 本局可領 <strong>+${summary.xpPreview.earnedXp} 經驗</strong></span>
+          <span class="res-xp-hint">上方選名字就能升級！</span>
+        </div>
+      </div>
+    `;
+  }
+  return '';
+}
+
+function renderEndlessArcadePlaque(summary, battle, artStyle) {
+  if (!summary) return '';
+  const { state } = ctx;
+  const pl = battle.players[1];
+  const q = summary.hallQual;
+  const needNameForXp = !summary.xpAwarded && !summary.isZakk && (summary.xpPreview?.earnedXp || 0) > 0;
+  if (!q.qualifies && !needNameForXp) return '';
+
+  const hero = pl.hero;
+  const avatarHtml = `<span class="plaque-avatar">${renderHeroPortraitSvg(hero, pl.gender || 'm')}</span>`;
+
+  if (summary.hallCommitted && summary.committedResult) {
+    const cr = summary.committedResult;
+    const rankNum = cr.floorRank || cr.dailyRank || cr.comboRank || 1;
+    const tierCls = rankNum === 1 ? 'tier-gold' : (rankNum === 2 ? 'tier-silver' : 'tier-bronze');
+    const titleStr = cr.isNewChampion
+      ? `👑 新塔主留名成功！${escapeHtml(cr.entry.name)} · 第 ${cr.entry.reachedFloor} 層`
+      : (cr.floorRank > 0
+          ? `🏆 已刻上名人堂第 ${cr.floorRank} 名 · ${escapeHtml(cr.entry.name)}`
+          : (cr.comboRank > 0
+              ? `🔥 已刻上連擊榜第 ${cr.comboRank} 名 · ${escapeHtml(cr.entry.name)}`
+              : `✨ 已登錄成績與經驗 · ${escapeHtml(cr.entry.name)}`));
+    const overtakeStr = cr.beatenChampionName
+      ? `<div class="plaque-overtake">${renderUiIcon('bolt', { size: 'sm' })} 超越了 ${escapeHtml(cr.beatenChampionName)}，登上王座！</div>`
+      : '';
+    return `
+      <div class="arcade-plaque is-stamped ${tierCls}">
+        ${avatarHtml}
+        <div class="plaque-stamped-body">
+          <div class="plaque-stamped-title">${iconizeHtml(titleStr, { size: 'sm' })}</div>
+          ${overtakeStr}
+        </div>
+      </div>
+    `;
+  }
+
+  const rankNum = q.floorRank || q.dailyRank || q.comboRank || 0;
+  const tierCls = rankNum === 1 ? 'tier-gold' : (rankNum === 2 ? 'tier-silver' : (rankNum === 3 ? 'tier-bronze' : 'tier-base'));
+  let headline = '🏅 留名領取經驗！';
+  if (q.isZakk && q.qualifies) headline = `👑 機甲彩蛋榜第 ${q.floorRank} 名！`;
+  else if (q.isNewChampion) headline = `👑 新塔主誕生！第 ${summary.clearedFloors} 層`;
+  else if (q.floorRank > 0) headline = `🏆 進榜第 ${q.floorRank} 名！第 ${summary.clearedFloors} 層`;
+  else if (q.dailyRank > 0) headline = `🌟 今日塔榜第 ${q.dailyRank} 名！`;
+  else if (q.comboRank > 0) headline = `🔥 連擊榜第 ${q.comboRank} 名（×${pl.maxCombo}）！`;
+  else if (q.isNewHeroChamp) headline = `🦸 新${hero.short}館主！`;
+
+  const snap = getEndlessHallSnapshot(state.endlessHall, summary.dateKey);
+  const chipNames = [];
+  const seen = new Set();
+  const pushChip = (n) => {
+    const clean = normalizePlayerName(n);
+    if (!clean || seen.has(clean)) return;
+    seen.add(clean);
+    chipNames.push(clean);
+  };
+  if (summary.rawName) pushChip(summary.rawName);
+  snap.recentNames.forEach(pushChip);
+  if (state.policy.rosterEnabled && Array.isArray(state.roster)) {
+    state.roster.slice(0, 8).forEach(pushChip);
+  }
+  const chipsHtml = chipNames.length
+    ? `<div class="plaque-quick-chips">${chipNames.slice(0, 6).map(n => `<button type="button" class="plaque-name-chip${n === summary.rawName ? ' active' : ''}" data-pick-name="${escapeHtml(n)}">${escapeHtml(n)}</button>`).join('')}</div>`
+    : '';
+
+  return `
+    <div class="arcade-plaque ${tierCls}" id="endless-arcade-plaque">
+      <div class="plaque-top">
+        ${avatarHtml}
+        <div class="plaque-info">
+          <div class="plaque-title">${iconizeHtml(headline, { size: 'sm' })}</div>
+          <div class="plaque-sub">積分 ${summary.score.toLocaleString()} · 題庫：${escapeHtml(summary.wbTag)}${q.jumpStart ? ' · 空降開局' : ''}</div>
+        </div>
+      </div>
+      <div class="plaque-form">
+        <div class="plaque-input-wrap">
+          <input type="text" class="plaque-input" id="endless-hall-name-input" maxlength="10" enterkeyhint="done" value="${escapeHtml(summary.rawName)}" placeholder="輸入名字或點下方快選" aria-label="留名玩家姓名" />
+          <button type="button" class="plaque-clear-btn" id="btn-endless-hall-clear" title="清空名字">✕</button>
+        </div>
+        <button type="button" class="btn-primary plaque-save-btn" id="btn-endless-hall-save">${renderUiIcon('sparkStar', { size: 'sm' })} ${q.qualifies ? '刻上名號！' : '領取經驗！'}</button>
+      </div>
+      ${chipsHtml}
+    </div>
+  `;
+}
+
+function renderEndlessTargetAndMiniHall(summary, artStyle) {
+  if (!summary) return '';
+  const snap = getEndlessHallSnapshot(ctx.state.endlessHall, summary.dateKey);
+  const activeName = summary.committedResult?.entry?.name || summary.rawName || '';
+  const target = getNextHallTarget(ctx.state.endlessHall, summary.clearedFloors, activeName, summary.dateKey);
+  let targetLine;
+  if (target) {
+    targetLine = target.isSelf
+      ? `🎯 還差 ${target.diff} 層追平自己的第 ${target.reachedFloor} 層紀錄！`
+      : `🔥 還差 ${target.diff} 層超越 ${target.name}（第 ${target.reachedFloor} 層）！`;
+  } else if (snap.champion && activeName && snap.champion.name === activeName) {
+    targetLine = `👑 目前穩坐全場第 1 名（第 ${snap.champion.reachedFloor} 層）！`;
+  } else if (summary.clearedFloors > 0) {
+    targetLine = `🏆 已突破第 ${summary.clearedFloors} 層！`;
+  } else {
+    targetLine = snap.champion
+      ? `👑 現任塔主：${snap.champion.name}（第 ${snap.champion.reachedFloor} 層）`
+      : '👑 王座空缺，過第 1 層就能留名！';
+  }
+  const expanded = !!summary.showMiniHall;
+  return `
+    <div class="res-hall-bar">
+      <span class="res-hall-target">${iconizeHtml(targetLine, { size: 'sm' })}</span>
+      <button type="button" class="icon-btn res-hall-toggle-btn" id="btn-res-hall-toggle">${renderUiIcon('trophy', { size: 'sm' })} ${expanded ? '收合排行' : '看前 5 名'}</button>
+    </div>
+    <div class="res-mini-hall${expanded ? '' : ' hidden'}" id="res-mini-hall">
+      ${renderEndlessHallMiniRows(snap.topFloors, artStyle, activeName)}
+    </div>
+  `;
+}
+
+export function commitEndlessHallFromResult(chosenName, { silent = false } = {}) {
+  const battle = ctx.battle;
+  const summary = battle?._endlessSummary;
+  if (!battle || !summary || summary.hallCommitted) return null;
+  const { state } = ctx;
+  const pl = battle.players[1];
+  const cleanName = normalizePlayerName(chosenName);
+  if (!cleanName) {
+    if (!silent) showToast('✏️ 請輸入或點選下方名字！');
+    return null;
+  }
+
+  // Remember chosen player for next round (except zakk easter egg)
+  const isZakk = summary.isZakk || pl.stats?.zakkBuff || isZakkNameMeta(cleanName);
+  if (!isZakk) {
+    state.p1Name = cleanName;
+  }
+
+  // Award XP if player started anonymously and claimed via plaque
+  if (!summary.xpAwarded && !isZakk) {
+    const dailySpent = getDailyWbXpSpent(state.studentStats, cleanName, summary.wbKey, summary.dateKey);
+    const xpRes = calcEndlessRunXp({
+      correct: pl.correct || 0,
+      runClearedCount: summary.runClearedCount,
+      bossClears: summary.bossClears,
+      revengeHits: pl.revengeHits || 0,
+      wbTierWeight: summary.wbWeight,
+      dailyWbXpBefore: dailySpent
+    });
+    summary.xpAward = awardPlayerXp(state, {
+      playerName: cleanName,
+      heroId: pl.hero?.id || 'blaze',
+      xpResult: xpRes,
+      wbKey: summary.wbKey,
+      clearedFloors: summary.clearedFloors,
+      isStandard: summary.isStandard,
+      dateKey: summary.dateKey
+    });
+    summary.xpAwarded = !!summary.xpAward;
+  }
+
+  const latestLevel = summary.xpAward?.newLevel
+    || getStudentProgression(state.studentStats, cleanName, pl.hero?.id).levelState.level;
+  const entryResult = recordEndlessHallEntry(state, {
+    ...summary.hallCandidate,
+    name: cleanName,
+    isZakk,
+    level: latestLevel
+  }, summary.dateKey);
+
+  summary.rawName = cleanName;
+  summary.hallCommitted = true;
+  summary.committedResult = entryResult;
+  ctx._homeShowcaseDirty = true;
+  saveState();
+
+  if (!silent) {
+    SFX.goldenHit();
+    spawnVictoryConfetti(1, pl);
+    const grid = $('res-grid');
+    if (grid && battle._lastResultRenderArgs) {
+      const { winnerSide, records, opts } = battle._lastResultRenderArgs;
+      grid.innerHTML = renderSoloResultBox(battle, winnerSide, records, opts);
+    }
+    const toastMsg = entryResult?.isNewChampion
+      ? `👑 ${cleanName} 登上塔主王座！`
+      : (entryResult?.floorRank > 0
+          ? `🏆 已幫 ${cleanName} 留名第 ${entryResult.floorRank} 名！`
+          : `✨ 已登錄 ${cleanName} 的紀錄與經驗！`);
+    showToast(toastMsg);
+  }
+  return entryResult;
+}
+
+export function autoCommitPendingEndlessHall() {
+  const battle = ctx.battle;
+  const summary = battle?._endlessSummary;
+  if (!battle || !summary || summary.hallCommitted) return null;
+  if (!summary.hallQual?.qualifies) return null;
+  const inputVal = $('endless-hall-name-input')?.value || '';
+  const fallbackName = normalizePlayerName(inputVal) || summary.rawName || '';
+  if (!fallbackName) return null;
+  const res = commitEndlessHallFromResult(fallbackName, { silent: true });
+  if (res?.saved) {
+    showToast(`🏆 已自動幫 ${fallbackName} 留名！`);
+  }
+  return res;
+}
+
+export function toggleResultMiniHall() {
+  const battle = ctx.battle;
+  const summary = battle?._endlessSummary;
+  if (!summary) return;
+  summary.showMiniHall = !summary.showMiniHall;
+  const el = $('res-mini-hall');
+  const btn = $('btn-res-hall-toggle');
+  if (el) el.classList.toggle('hidden', !summary.showMiniHall);
+  if (btn) setUiText(btn, summary.showMiniHall ? '🏆 收合排行' : '🏆 看前 5 名');
+}
+
 function renderSoloResultBox(battle, winnerSide, records, opts = {}) {
   const pl = battle.players[1];
   const opp = battle.players[2];
   const solo = battle.solo;
+  const artStyle = battle.artStyle === 'style2' ? 'style2' : 'style1';
   const earlyCashOut = !!opts.earlyCashOut;
   const clearedFloors = opts.clearedFloors || 0;
   const runClearedCount = opts.runClearedCount ?? clearedFloors;
   const startFloor = opts.startFloor || solo.startFloor || 1;
   const endlessNewBest = !!opts.endlessNewBest;
+  const summary = solo.isEndless ? battle._endlessSummary : null;
   const isWin = solo.isEndless ? (earlyCashOut && runClearedCount > 0) : (winnerSide === 1);
   const { mainMedal, subMedals } = computeMatchMedals(pl, isWin);
   const bestMeta = pl.maxCombo >= 1 ? getComboMeta(pl.maxCombo) : null;
@@ -1677,8 +2247,12 @@ function renderSoloResultBox(battle, winnerSide, records, opts = {}) {
   const endlessBestHtml = endlessNewBest
     ? `<div class="res-record-ribbon">${renderUiIcon('party', { size: 'sm' })} 刷新最高紀錄：第 ${clearedFloors} 層！</div>`
     : '';
-  const recordHtml = records.length
-    ? `<div class="res-record-ribbon">${renderUiIcon('party', { size: 'sm' })} 突破個人紀錄：${iconizeHtml(records.join(' · '), { size: 'sm' })}</div>`
+  const mergedRecords = [...records];
+  if (summary?.xpAward?.personalBestFloorBroken && !endlessNewBest) {
+    mergedRecords.unshift(`🏆 個人爬塔新高：第 ${summary.xpAward.newBestFloor} 層`);
+  }
+  const recordHtml = mergedRecords.length
+    ? `<div class="res-record-ribbon">${renderUiIcon('party', { size: 'sm' })} 突破個人紀錄：${iconizeHtml(mergedRecords.join(' · '), { size: 'sm' })}</div>`
     : '';
   const subMedalHtml = subMedals.length
     ? `<div class="res-sub-medals">${subMedals.map(m => `<button type="button" class="res-sub-medal">${iconizeHtml(m.text, { size: 'sm' })}</button>`).join('')}</div>`
@@ -1711,19 +2285,30 @@ function renderSoloResultBox(battle, winnerSide, records, opts = {}) {
   const practiceLabel = hasDynamic ? '本局練習題數' : '本局複習單字';
   const practiceVal = hasDynamic ? `${seenCount} 題（答對 ${pl.correct} 題）` : `${seenCount} 字（答對 ${pl.correct} 題）`;
   const wrongHtml = renderWrongChips(pl, 16);
-  const titleLabel = pl.name === pl.hero.short ? pl.hero.short : `${escapeHtml(pl.name)} · ${pl.hero.short}`;
+  const displayPlayerName = summary?.rawName || pl.name;
+  const titleLabel = displayPlayerName === pl.hero.short ? pl.hero.short : `${escapeHtml(displayPlayerName)} · ${pl.hero.short}`;
+  const plaqueHtml = solo.isEndless ? renderEndlessArcadePlaque(summary, battle, artStyle) : '';
+  const xpHtml = solo.isEndless ? renderEndlessXpSection(summary, pl.hero.short) : '';
+  const targetHallHtml = solo.isEndless ? renderEndlessTargetAndMiniHall(summary, artStyle) : '';
+  const scoreStatHtml = solo.isEndless && summary
+    ? `<div class="stat-line"><span class="stat-lbl">${renderUiIcon('trophy', { size: 'sm' })} 本局積分</span><strong>${summary.score.toLocaleString()} 分${summary.champDefeated ? '（含奪冠加成）' : ''}</strong></div>`
+    : '';
   return `
         <div class="result-box solo-result-box ${isWin ? 'winner' : ''}">
+          ${plaqueHtml}
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-            <span style="font-size:17px; font-weight:900;">${renderUiIcon(isWin ? 'crown' : 'dizzy')} ${titleLabel}</span>
+            <span style="font-size:17px; font-weight:900;">${renderUiIcon(isWin || clearedFloors > 0 ? 'crown' : 'dizzy')} ${titleLabel}</span>
             <span class="res-medal ${mainMedal.cls}">${renderUiIcon(mainMedal.icon)} ${mainMedal.label}</span>
           </div>
+          ${xpHtml}
           ${endlessBestHtml}
           ${recordHtml}
+          ${targetHallHtml}
           ${quoteHtml}
           ${subMedalHtml}
           <div class="solo-res-stats">
             <div class="stat-line"><span class="stat-lbl">${progressLabel}</span><strong>${stageText}</strong></div>
+            ${scoreStatHtml}
             <div class="stat-line"><span class="stat-lbl">${renderUiIcon('book', { size: 'sm' })} ${practiceLabel}</span><strong>${practiceVal}</strong></div>
             <div class="stat-line"><span class="stat-lbl">${renderUiIcon('fire', { size: 'sm' })} 最高連擊稱號</span>${comboBadge}</div>
           </div>
@@ -1751,13 +2336,20 @@ function renderResultPanel(battle, winnerSide, copy, aiRecText, newRecords, opts
     const isEndless = !!battle.solo.isEndless;
     const earlyCashOut = !!opts.earlyCashOut;
     const showRetry = !isEndless && winnerSide === 2 && !battle.solo.isDrill && battle.solo.stageIdx > 0;
+    const summary = isEndless ? battle._endlessSummary : null;
     if (headline) {
       if (battle.solo.isDrill) {
         setUiText(headline, winnerSide === 1 ? '🌟 錯題特訓全清！' : '💪 錯題特訓差一點，再試一次！');
       } else if (isEndless) {
-        setUiText(headline, earlyCashOut
-          ? `🏁 無限闖關結算！抵達第 ${battle.solo.floor} 層`
-          : `♾️ 無限闖關止步於第 ${battle.solo.floor} 層`);
+        if (earlyCashOut) {
+          setUiText(headline, `🏁 無限闖關結算！抵達第 ${battle.solo.floor} 層`);
+        } else if (summary?.hallQual?.isNewChampion && (opts.clearedFloors || 0) > 0) {
+          setUiText(headline, `👑 新塔主誕生！突破第 ${opts.clearedFloors} 層`);
+        } else if ((opts.clearedFloors || 0) > 0) {
+          setUiText(headline, `🏆 第 ${opts.clearedFloors} 層達成！`);
+        } else {
+          setUiText(headline, `💪 第 ${battle.solo.floor} 層暖身完成！`);
+        }
       } else if (winnerSide === 1) {
         setUiText(headline, '🏆 3 關全破！');
       } else {
@@ -1778,6 +2370,7 @@ function renderResultPanel(battle, winnerSide, copy, aiRecText, newRecords, opts
         ? '♾️ 再闖一次'
         : (showRetry ? '🗺️ 從頭闖關' : '🗺️ 再闖一次'));
     }
+    battle._lastResultRenderArgs = { winnerSide, records: newRecords[1], opts };
     if (grid) {
       grid.classList.add('solo-result-grid');
       grid.innerHTML = renderSoloResultBox(battle, winnerSide, newRecords[1], opts);
@@ -1833,6 +2426,10 @@ export function finishBattle(winnerSide, opts = {}) {
     runClearedCount: soloTally?.runClearedCount || 0,
     startFloor: soloTally?.startFloor || 1
   };
+
+  if (battle.solo?.isEndless) {
+    battle._endlessSummary = buildEndlessRunSummary(battle, finishOpts);
+  }
 
   if (earlyCashOut) {
     if (finishOpts.clearedFloors > 0) {

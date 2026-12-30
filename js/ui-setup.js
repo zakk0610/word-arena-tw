@@ -2,7 +2,21 @@
 import { getHero, getHeroes, renderHeroPortraitSvg } from './heroes.js';
 import { WORDBANK_TAGS, formatWordbankBadge, formatWordbankMeta } from './wordbanks.js';
 import { getStageTheme, getStageSceneSvg } from './stages.js';
-import { ctx, AI_TIERS, SOLO_STAGES, buildWeakWordbank, isZakkName, saveState, getHeroStats, getSelectedWb, filterWordbanks, sanitizeEndlessStartFloor } from './state.js';
+import {
+  ctx,
+  AI_TIERS,
+  SOLO_STAGES,
+  buildWeakWordbank,
+  isZakkName,
+  saveState,
+  getHeroStats,
+  getSelectedWb,
+  filterWordbanks,
+  sanitizeEndlessStartFloor,
+  getStudentProgression,
+  getEndlessHallSnapshot,
+  getEndlessCheckpoint
+} from './state.js';
 import { unlockAudio, SFX, BGM } from './audio.js';
 import { $, escapeHtml, showToast, syncPillGroup } from './ui-core.js';
 import { renderUiIcon, iconizeHtml, setUiText } from './ui-icons.js';
@@ -284,36 +298,7 @@ export function renderSetupView() {
   if (isEndlessMode) {
     p2Card.classList.add('solo-route-card');
     if (previewEl) { previewEl.classList.add('hidden'); previewEl.innerHTML = ''; }
-    if (soloRouteEl) {
-      const rec = state.endlessRecord || { bestFloor: 0, totalFloors: 0, bestRunWords: 0 };
-      const recLine = (rec.bestFloor > 0 || rec.totalFloors > 0)
-        ? `<div class="solo-record-pill">${renderUiIcon('trophy')} 最高第 ${rec.bestFloor} 層 · 累計突破 ${rec.totalFloors} 層</div>`
-        : '';
-      const isCyber = artStyle === 'style2';
-      const mutWord = isCyber ? '黑化異變' : '魔化異變';
-      const bossWord = isCyber ? '深淵魔王' : '魔神降臨';
-      const endlessTiers = [
-        { theme: 'ai-easy', heading: '🟢 第 1–2 層 · 暖身起手', desc: '熟悉節奏與手感 · 過關自動補血', boss: false },
-        { theme: 'ai-normal', heading: `⚡ 第 3 層起 · ${mutWord}`, desc: '6 種異變形態隨機登場 · 越深越強', boss: false },
-        { theme: 'ai-hard', heading: `🌌 每 5 層 · ${bossWord}`, desc: '魔王蓄力重擊 · 擊破 2 選 1 強化', boss: true }
-      ];
-      soloRouteEl.innerHTML = `
-        <p class="solo-route-intro">答對出招、答錯看記憶卡再繼續，隨時可暫停結算最高層數！</p>
-        ${recLine}
-        <div class="solo-stage-list">
-          ${endlessTiers.map(tier => `
-            <div class="solo-stage-row${tier.boss ? ' is-boss' : ''}">
-              <div class="solo-stage-thumb">${getStageSceneSvg(tier.theme, artStyle)}</div>
-              <div class="solo-stage-info">
-                <strong>${iconizeHtml(tier.heading)}</strong>
-                <span>${tier.desc}</span>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      `;
-      soloRouteEl.classList.remove('hidden');
-    }
+    renderEndlessSetupPanel();
   } else if (isSoloMode) {
     p2Card.classList.add('solo-route-card');
     if (previewEl) { previewEl.classList.add('hidden'); previewEl.innerHTML = ''; }
@@ -386,8 +371,193 @@ export function renderSetupView() {
 
   renderRosterQuick('roster-quick-p1', 1);
   renderRosterQuick('roster-quick-p2', 2);
+  renderP1LevelStrip();
   renderHeroGrid('hero-grid-p1', 1);
   if (!isSoloLike) renderHeroGrid('hero-grid-p2', 2);
+}
+
+function renderSetupRankBadge(rank) {
+  if (rank === 1) return '<span class="hall-rank rank-1">🥇</span>';
+  if (rank === 2) return '<span class="hall-rank rank-2">🥈</span>';
+  if (rank === 3) return '<span class="hall-rank rank-3">🥉</span>';
+  return `<span class="hall-rank rank-n">${rank}</span>`;
+}
+
+export function renderP1LevelStrip() {
+  const el = $('p1-level-strip');
+  if (!el) return;
+  const { state } = ctx;
+  const name = String(state.p1Name || '').trim();
+  if (!name || isZakkName(name)) {
+    el.classList.add('hidden');
+    el.innerHTML = '';
+    return;
+  }
+  const artStyle = state.policy.artStyle === 'style2' ? 'style2' : 'style1';
+  const hero = getHero(state.p1Hero, artStyle);
+  const prog = getStudentProgression(state.studentStats, name, hero.id);
+  const lv = prog.levelState;
+  const ht = prog.heroState;
+  const stars = '★'.repeat(ht.tier) + '☆'.repeat(Math.max(0, 5 - ht.tier));
+  const bestText = prog.bestFloor > 0 ? ` · 個人最高第 ${prog.bestFloor} 層` : '';
+  const perkText = prog.perks.perkSummary.length
+    ? prog.perks.perkSummary.join(' · ')
+    : prog.perks.nextMilestoneText;
+  el.innerHTML = `
+    <div class="p1-lv-top">
+      <span class="p1-lv-badge">${renderUiIcon('trophy', { size: 'sm' })} <strong>${lv.level} 級</strong>${bestText}</span>
+      <span class="p1-lv-hero">${escapeHtml(hero.short)} ${stars}</span>
+    </div>
+    <div class="p1-lv-bar-track"><div class="p1-lv-bar-fill" style="width:${lv.pct}%;"></div></div>
+    <div class="p1-lv-sub">
+      <span>${lv.isMax ? '已達滿級' : `經驗 ${lv.curXp} / ${lv.nextReq}`}</span>
+      <span>${escapeHtml(perkText)}</span>
+    </div>
+  `;
+  el.classList.remove('hidden');
+}
+
+export function renderEndlessSetupPanel() {
+  const soloRouteEl = $('solo-route-preview');
+  if (!soloRouteEl) return;
+  const { state } = ctx;
+  const artStyle = state.policy.artStyle === 'style2' ? 'style2' : 'style1';
+  const rec = state.endlessRecord || { bestFloor: 0, totalFloors: 0, bestRunWords: 0 };
+  const recLine = (rec.bestFloor > 0 || rec.totalFloors > 0)
+    ? `<div class="solo-record-pill">${renderUiIcon('trophy')} 最高第 ${rec.bestFloor} 層 · 累計突破 ${rec.totalFloors} 層</div>`
+    : '';
+
+  const cp = getEndlessCheckpoint(state, state.p1Name);
+  let resumeHtml = '';
+  if (cp) {
+    const cpHero = getHero(cp.heroId, artStyle);
+    const cpOwner = cp.playerName ? `${escapeHtml(cp.playerName)} · ` : '';
+    resumeHtml = `
+      <div class="endless-resume-card" id="endless-resume-card">
+        <div class="endless-resume-info">
+          <span class="endless-resume-avatar">${renderHeroPortraitSvg(cpHero, cp.gender || 'm')}</span>
+          <div class="endless-resume-text">
+            <strong>${renderUiIcon('infinity', { size: 'sm' })} ${cpOwner}保留進度</strong>
+            <span>剩餘 ${cp.hp} / ${cp.maxHp} 血 · 已破 ${cp.runClearedCount} 層</span>
+          </div>
+        </div>
+        <div class="endless-resume-actions">
+          <button type="button" class="btn-primary endless-resume-btn" id="btn-resume-endless">▶ 繼續第 ${cp.nextFloor} 層</button>
+          <button type="button" class="icon-btn endless-clear-cp-btn" id="btn-clear-endless-cp" title="清除續爬存檔">清除</button>
+        </div>
+      </div>
+    `;
+  }
+
+  const hallSnap = getEndlessHallSnapshot(state.endlessHall);
+  const activeTab = ['floors', 'daily', 'combos', 'heroes'].includes(ctx.setupHallTab) ? ctx.setupHallTab : 'floors';
+  const curName = String(state.p1Name || '').trim();
+  const renderEntryRows = (entries, mode) => {
+    if (!entries.length) {
+      const emptyMsg = mode === 'daily'
+        ? '今日王座空缺 · 快來搶今天第 1 名！'
+        : (mode === 'combos' ? '連擊 5 次以上就能登上連擊榜！' : '王座空缺 · 突破第 1 層就能留名！');
+      return `<div class="hall-empty-note">${renderUiIcon('crown', { size: 'sm' })} ${emptyMsg}</div>`;
+    }
+    return entries.slice(0, 5).map((e, i) => {
+      const h = getHero(e.heroId, artStyle);
+      const isMe = !!(curName && e.name === curName);
+      const statVal = mode === 'combos'
+        ? `${renderUiIcon('fire', { size: 'sm' })} ×${e.maxCombo}`
+        : (e.jumpStart ? `破 ${e.runClearedCount} 層` : `第 ${e.reachedFloor} 層`);
+      const extraTag = e.jumpStart ? '<span class="hall-mini-tag">空降</span>' : `<span class="hall-wb-tag">${escapeHtml(e.wbTag || '小學')}</span>`;
+      return `
+        <div class="hall-row${isMe ? ' is-highlight' : ''}">
+          ${renderSetupRankBadge(i + 1)}
+          <span class="hall-avatar">${renderHeroPortraitSvg(h, e.gender || 'm')}</span>
+          <span class="hall-name-wrap">
+            <strong class="hall-name">${escapeHtml(e.name)}</strong>
+            <span class="hall-lv-tag">${e.level || 1} 級</span>
+            ${extraTag}
+          </span>
+          <span class="hall-stat-val">${statVal}</span>
+        </div>
+      `;
+    }).join('');
+  };
+
+  let hallBodyHtml = '';
+  if (activeTab === 'floors') {
+    hallBodyHtml = renderEntryRows(hallSnap.topFloors, 'floors');
+  } else if (activeTab === 'daily') {
+    hallBodyHtml = renderEntryRows(hallSnap.dailyEntries, 'daily');
+  } else if (activeTab === 'combos') {
+    hallBodyHtml = renderEntryRows(hallSnap.topCombos, 'combos');
+  } else {
+    const heroes = getHeroes(artStyle);
+    hallBodyHtml = `
+      <div class="hall-hero-grid">
+        ${heroes.map(h => {
+          const champ = hallSnap.heroChamps[h.id];
+          return `
+            <div class="hall-hero-cell${champ ? ' has-champ' : ''}">
+              <span class="hall-avatar">${renderHeroPortraitSvg(h, champ?.gender || h.defaultGender || 'm')}</span>
+              <div class="hall-hero-meta">
+                <strong>${escapeHtml(h.short)}</strong>
+                <span>${champ ? `${escapeHtml(champ.name)} · 第 ${champ.reachedFloor} 層` : '目前空缺'}</span>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  const hallTabs = [
+    { id: 'floors', label: '總榜' },
+    { id: 'daily', label: '今日' },
+    { id: 'combos', label: '連擊' },
+    { id: 'heroes', label: '館主' }
+  ];
+  const hallPanelHtml = `
+    <div class="hall-panel" id="setup-hall-panel">
+      <div class="hall-panel-head">
+        <strong>${renderUiIcon('trophy', { size: 'sm' })} 爬塔名人堂</strong>
+        <div class="hall-tabs">
+          ${hallTabs.map(t => `<button type="button" class="hall-tab-btn${t.id === activeTab ? ' active' : ''}" data-hall-tab="${t.id}">${t.label}</button>`).join('')}
+        </div>
+      </div>
+      <div class="hall-panel-body">${hallBodyHtml}</div>
+    </div>
+  `;
+
+  const isCyber = artStyle === 'style2';
+  const mutWord = isCyber ? '黑化異變' : '魔化異變';
+  const bossWord = isCyber ? '深淵魔王' : '魔神降臨';
+  const endlessTiers = [
+    { theme: 'ai-easy', heading: '🟢 暖身起手', desc: '第 1–2 層 · 過關補血', boss: false },
+    { theme: 'ai-normal', heading: `⚡ ${mutWord}`, desc: '第 3 層起 · 隨機異變', boss: false },
+    { theme: 'ai-hard', heading: `🌌 ${bossWord}`, desc: '每 5 層 · 擊破選強化', boss: true }
+  ];
+  soloRouteEl.innerHTML = `
+    ${resumeHtml}
+    ${recLine}
+    ${hallPanelHtml}
+    <div class="solo-stage-list endless-compact-tiers">
+      ${endlessTiers.map(tier => `
+        <div class="solo-stage-row${tier.boss ? ' is-boss' : ''}">
+          <div class="solo-stage-thumb">${getStageSceneSvg(tier.theme, artStyle)}</div>
+          <div class="solo-stage-info">
+            <strong>${iconizeHtml(tier.heading)}</strong>
+            <span>${tier.desc}</span>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  soloRouteEl.classList.remove('hidden');
+}
+
+export function refreshP1ProgressAndEndlessPanel() {
+  renderP1LevelStrip();
+  if (ctx.state.policy.playMode === 'endless') {
+    renderEndlessSetupPanel();
+  }
 }
 
 let _lastHoverTick = 0;
@@ -413,6 +583,7 @@ export function renderRosterQuick(elId, side) {
       saveState();
       renderRosterQuick(elId, side);
       renderHeroStatsCard(side, { animate: isZakk !== wasZakk });
+      if (side === 1) refreshP1ProgressAndEndlessPanel();
       if (isZakk) SFX.zakkBuff();
       else SFX.uiPop();
     });
@@ -505,6 +676,7 @@ export function renderHeroGrid(elId, side, opts = {}) {
       const playerName = side === 1 ? state.p1Name : (state.policy.playMode === 'ai' ? '' : state.p2Name);
       SFX.heroSelect(isZakkName(playerName) ? 'zakk_mecha' : h.id);
       renderHeroGrid(elId, side, { animate: true, justPicked: true });
+      if (side === 1) renderP1LevelStrip();
     });
     el.appendChild(btn);
   });

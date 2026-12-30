@@ -480,3 +480,39 @@ test('Endless ATB helpers: interval scaling, boss speed bonus, step trigger, and
   assert.equal(atb.strikes, 1);
 });
 
+test('loadState initializes and sanitizes endlessHall and endlessCheckpoints safely', () => {
+  const prevStorage = globalThis.localStorage;
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => { store.set(k, String(v)); },
+    removeItem: (k) => { store.delete(k); }
+  };
+  try {
+    store.set(STORAGE_KEY, JSON.stringify({
+      endlessHall: {
+        topFloors: [
+          { name: '  小明  ', heroId: 'invalid_hero', reachedFloor: 9, runClearedCount: 9, score: 9500, level: 99 },
+          { name: '', reachedFloor: 20 }
+        ],
+        recentNames: ['小明', 'zakk', '小明', '小美']
+      },
+      endlessCheckpoints: {
+        '小明': { nextFloor: 6, runClearedCount: 5, hp: 1400, maxHp: 2000, ts: Date.now() },
+        'bad': { nextFloor: 1, runClearedCount: 0, hp: 0 }
+      }
+    }));
+    const loaded = loadState();
+    assert.equal(loaded.endlessHall.topFloors.length, 1);
+    assert.equal(loaded.endlessHall.topFloors[0].name, '小明');
+    assert.equal(loaded.endlessHall.topFloors[0].heroId, 'blaze');
+    assert.equal(loaded.endlessHall.topFloors[0].level, 30);
+    assert.deepEqual(loaded.endlessHall.recentNames, ['小明', '小美']);
+    assert.equal(loaded.endlessCheckpoints['小明']?.nextFloor, 6);
+    assert.equal(loaded.endlessCheckpoints['bad'], undefined);
+  } finally {
+    globalThis.localStorage = prevStorage;
+  }
+});
+
+

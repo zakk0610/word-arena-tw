@@ -1,7 +1,7 @@
 /* ================= BATTLE ENGINE MODULE (LIFECYCLE & FACADE) ================= */
 import { HEROES, getHero, resolveSoloEnemyHeroId, renderBattleHeroSvg, preloadHeroSprites, hydrateBattleSprites } from './heroes.js';
 import { STYLE_COPY, getStageTheme, getStageSceneSvg } from './stages.js';
-import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, CLONE_GHOST_IDS, CLONE_GHOST_SVG_IDS, ENDLESS_TAP_RUSH_DURATION_MS, ENDLESS_TAP_RUSH_FIXED_DMG, generateEndlessFloor, applyEndlessFloorStats, rollBossHiddenDragon, rollBossMirrorShield, getEndlessSuperTier, initBossPhaseState, initCloneState, initEndlessAtbState, calcBloodPactX, calcBloodPactCost, sanitizeEndlessStartFloor, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
+import { ctx, AI_TIERS, SOLO_STAGES, QTYPE_LABELS, CLONE_GHOST_IDS, CLONE_GHOST_SVG_IDS, ENDLESS_TAP_RUSH_DURATION_MS, ENDLESS_TAP_RUSH_FIXED_DMG, generateEndlessFloor, applyEndlessFloorStats, rollBossHiddenDragon, rollBossMirrorShield, getEndlessSuperTier, getEndlessMutation, getStudentProgression, getChampionShadowConfig, getEndlessCheckpoint, isEndlessStandardRun, initBossPhaseState, initCloneState, initEndlessAtbState, calcBloodPactX, calcBloodPactCost, sanitizeEndlessStartFloor, saveState, getHeroStats, getSelectedWb, allocateMatchId } from './state.js';
 import { unlockAudio, SFX, BGM, cancelSpeech } from './audio.js';
 import { clearVfx, resizeVfxCanvas, startVfxLoop, vfxEffects, vfxParticles } from './vfx.js';
 import { $, escapeHtml, shuffle, showToast, showView } from './ui.js';
@@ -16,7 +16,7 @@ import {
   cleanupBattleResources
 } from './battle-timers.js';
 import { nextQuestion, syncSoloQuizHeader, speakQuestionPrompt } from './battle-questions.js';
-import { updateAllHud, updateTurnVisual, battleTick, scheduleAiMove, finishBattle, syncCloneDom } from './battle-hud.js';
+import { updateAllHud, updateTurnVisual, battleTick, scheduleAiMove, finishBattle, syncCloneDom, syncPlayerAuraDom, showEndlessBlessingOverlay } from './battle-hud.js';
 
 export * from './battle-timers.js';
 export * from './battle-questions.js';
@@ -132,6 +132,20 @@ export function buildSoloLineup(p1HeroId, hpScale, soloOpts) {
   });
 }
 
+export function applyChampionShadowToFloor(floorCfg, hall, playerName = '') {
+  if (!floorCfg || floorCfg.isHiddenDragon || floorCfg.heroId === 'zakk_mecha') return floorCfg;
+  const champ = getChampionShadowConfig(hall, floorCfg.floor, playerName);
+  if (!champ) return floorCfg;
+  return {
+    ...floorCfg,
+    heroId: champ.heroId,
+    gender: champ.gender,
+    mutationId: 'golden',
+    mutation: getEndlessMutation('golden'),
+    championShadow: champ
+  };
+}
+
 // Resolve heroes, genders, stats (incl. ZAKK mecha easter egg), names and stage theme for this match
 function resolveMatchSetup(state, soloOpts = null) {
   const p = state.policy;
@@ -140,8 +154,9 @@ function resolveMatchSetup(state, soloOpts = null) {
   const isEndless = p.playMode === 'endless' && !isDrill;
   const isSolo = p.playMode === 'solo' || p.playMode === 'endless';
   const hpScale = (p.maxHp || 2000) / 2000;
-  const baseH1 = getHero(state.p1Hero, artStyle);
-  const g1 = state.p1Gender || baseH1.defaultGender || 'm';
+  const cp = isEndless ? (soloOpts?.resumeCheckpoint || null) : null;
+  const baseH1 = getHero(cp?.heroId || state.p1Hero, artStyle);
+  const g1 = cp?.gender || state.p1Gender || baseH1.defaultGender || 'm';
   const aiTier = AI_TIERS[p.aiLevel] || AI_TIERS.normal;
   const rawName1 = (state.p1Name || '').trim();
   const rawName2 = (state.p2Name || '').trim();
@@ -150,20 +165,27 @@ function resolveMatchSetup(state, soloOpts = null) {
   const h1 = s1.zakkBuff ? mechaHero : baseH1;
 
   if (isEndless) {
-    const startFloor = sanitizeEndlessStartFloor(p.endlessStartFloor);
-    const floor1 = generateEndlessFloor(startFloor, {
+    const startFloor = cp ? Math.max(2, cp.nextFloor) : sanitizeEndlessStartFloor(p.endlessStartFloor);
+    const rawFloor1 = generateEndlessFloor(startFloor, {
       p1HeroId: baseH1.id,
       hpScale,
-      recentHeroIds: [],
-      recentMutations: [],
+      recentHeroIds: cp?.recentHeroIds || [],
+      recentMutations: cp?.recentMutations || [],
+      recentSpecialties: cp?.recentSpecialties || [],
       heroIds: HEROES.map(h => h.id)
     });
-    const h2 = getHero(resolveSoloEnemyHeroId(floor1, artStyle), artStyle);
-    const g2 = (h2.id === 'oni_boss' || h2.isMob) ? 'm' : (floor1.gender || h2.defaultGender || 'f');
+    const floor1 = applyChampionShadowToFloor(rawFloor1, state.endlessHall, rawName1);
+    const h2 = getHero(floor1.championShadow ? floor1.heroId : resolveSoloEnemyHeroId(floor1, artStyle), artStyle);
+    const g2 = floor1.championShadow
+      ? (floor1.championShadow.gender || h2.defaultGender || 'm')
+      : ((h2.id === 'oni_boss' || h2.isMob) ? 'm' : (floor1.gender || h2.defaultGender || 'f'));
     const s2 = applyEndlessFloorStats(getHeroStats(floor1.heroId, ''), floor1);
     const mut = floor1.mutation;
     const prefix = mut ? (artStyle === 'style2' ? mut.prefix2 : mut.prefix1) : '';
     const enemyShort = h2.id === 'zakk_mecha' ? (artStyle === 'style2' ? '機神' : '機甲龍王') : h2.short;
+    const enemyName = floor1.championShadow
+      ? `👑 冠軍幻影・${floor1.championShadow.name}`
+      : (mut ? `${prefix}・${enemyShort}` : enemyShort);
     return {
       p,
       isSolo: true,
@@ -180,7 +202,7 @@ function resolveMatchSetup(state, soloOpts = null) {
       rawName1,
       rawName2: '',
       name1: rawName1 || h1.short,
-      name2: mut ? `${prefix}・${enemyShort}` : enemyShort
+      name2: enemyName
     };
   }
 
@@ -247,39 +269,88 @@ function createBattleState(setup, wb1, wb2, soloOpts = null) {
   let solo = null;
   if (isEndless) {
     const floor1 = setup.activeStage;
-    const startFloor = floor1.floor || 1;
+    const cp = soloOpts?.resumeCheckpoint || null;
+    const prog = getStudentProgression(ctx.state.studentStats, rawName1, h1.id);
+    const perks = prog.perks;
+    const startFloor = cp ? cp.startFloor : (floor1.floor || 1);
+    const currentFloor = floor1.floor || 1;
+    const baseMaxHints = Math.min(4, 2 + perks.extraHints);
+    const blessings = cp
+      ? {
+          atkBonus: cp.blessings?.atkBonus || 0,
+          ultBonus: cp.blessings?.ultBonus || 0,
+          maxHints: Math.min(4, Math.max(baseMaxHints, cp.blessings?.maxHints || 2)),
+          auraTier: Math.min(3, Math.max(perks.baseAuraTier, cp.blessings?.auraTier || 0)),
+          ultEvoTier: Math.min(3, Math.max(perks.baseUltEvoTier, cp.blessings?.ultEvoTier || 0))
+        }
+      : {
+          atkBonus: 0,
+          ultBonus: 0,
+          maxHints: baseMaxHints,
+          auraTier: perks.baseAuraTier,
+          ultEvoTier: perks.baseUltEvoTier
+        };
+    if (cp) {
+      p1.hp = Math.max(1, Math.min(p1.maxHp, cp.hp));
+      p1.shield = !!cp.shield;
+      p1.correct = cp.correct || 0;
+      p1.wrong = cp.wrong || 0;
+      p1.maxCombo = cp.maxCombo || 0;
+      p1.speedCrits = cp.speedCrits || 0;
+      p1.goldenHits = cp.goldenHits || 0;
+      p1.healCrits = cp.healCrits || 0;
+      p1.revengeHits = cp.revengeHits || 0;
+      if (cp.fastestMs && Number.isFinite(cp.fastestMs)) p1.fastestMs = cp.fastestMs;
+      if (Array.isArray(cp.wrongList)) p1.wrongList = cp.wrongList.map(w => ({ ...w }));
+    }
     const bossPhase = initBossPhaseState(floor1, p.superReq);
     const mirrorShieldHp = (bossPhase.enabled && bossPhase.activePhase === 'mirror_stance')
       ? 1
       : (rollBossMirrorShield(floor1, false) ? 1 : 0);
     const isBloodPact = floor1.specialtyId === 'blood_pact';
     const bloodPactEntryHp = isBloodPact ? Math.max(1, p1.hp) : 0;
-    const bloodPactX = isBloodPact ? calcBloodPactX(floor1.hp, s2.def, p1.stats.atk, p1.dmgMult, 0) : 0;
+    const bloodPactX = isBloodPact ? calcBloodPactX(floor1.hp, s2.def, p1.stats.atk, p1.dmgMult, blessings.atkBonus || 0) : 0;
     const bloodPactCost = isBloodPact ? calcBloodPactCost(bloodPactEntryHp, bloodPactX) : 0;
     solo = {
       isEndless: true,
       startFloor,
-      floor: startFloor,
-      clearedFloors: 0,
-      runClearedCount: 0,
-      stageIdx: startFloor - 1,
+      floor: currentFloor,
+      clearedFloors: cp ? cp.clearedFloors : 0,
+      runClearedCount: cp ? cp.runClearedCount : 0,
+      bossClears: cp ? (cp.bossClears || 0) : 0,
+      champDefeated: cp ? !!cp.champDefeated : false,
+      resumedFromCheckpoint: !!cp,
+      wasNonStandard: !!(cp?.wasNonStandard || !isEndlessStandardRun({
+        startFloor,
+        maxHp: p.maxHp,
+        p1DmgMult: p.p1DmgMult,
+        isZakk: !!s1.zakkBuff
+      })),
+      pendingBlessingFloor: cp ? (cp.pendingBlessingFloor || 0) : 0,
+      overtakenNames: new Set(Array.isArray(cp?.overtakenNames) ? cp.overtakenNames : []),
+      levelPerks: perks,
+      stageIdx: currentFloor - 1,
       totalStages: Infinity,
       isDrill: false,
       drillTotal: 0,
       drillRemaining: [],
       lineup: [floor1],
       currentFloorCfg: floor1,
-      recentHeroIds: [floor1.heroId],
-      recentMutations: floor1.mutationId && floor1.mutationId !== 'void' ? [floor1.mutationId] : [],
-      recentSpecialties: floor1.specialtyId ? [floor1.specialtyId] : [],
-      blessings: { atkBonus: 0, ultBonus: 0, maxHints: 2, auraTier: 0, ultEvoTier: 0 },
+      recentHeroIds: cp?.recentHeroIds?.length ? [...cp.recentHeroIds, floor1.heroId].slice(-3) : [floor1.heroId],
+      recentMutations: cp?.recentMutations?.length
+        ? [...cp.recentMutations, ...(floor1.mutationId && floor1.mutationId !== 'void' ? [floor1.mutationId] : [])].slice(-2)
+        : (floor1.mutationId && floor1.mutationId !== 'void' ? [floor1.mutationId] : []),
+      recentSpecialties: cp?.recentSpecialties?.length
+        ? [...cp.recentSpecialties, ...(floor1.specialtyId ? [floor1.specialtyId] : [])].slice(-2)
+        : (floor1.specialtyId ? [floor1.specialtyId] : []),
+      blessings,
       awaitingBlessing: false,
       phantomShield: !!floor1.phantomShield,
       mirrorShieldHp,
       mirrorBarrierHp: 0,
       mirrorJustBroke: false,
       superOverload: 0,
-      superTier: getEndlessSuperTier(startFloor),
+      superTier: getEndlessSuperTier(currentFloor),
       bossPhase,
       specialtyId: floor1.specialtyId || null,
       bloodPactX,
@@ -295,13 +366,13 @@ function createBattleState(setup, wb1, wb2, soloOpts = null) {
       evadeAttempts: 0,
       evadeStreak: 0,
       voltHits: 0,
-      hintsLeft: 2,
+      hintsLeft: blessings.maxHints,
       bossHits: 0,
       bossCharged: !!(bossPhase.enabled && bossPhase.activePhase === 'berserk_charge'),
       atb: initEndlessAtbState(floor1),
       awaitingContinue: false,
       stageAdvancing: false,
-      seenWords: new Set()
+      seenWords: cp?.seenWords?.length ? new Set(cp.seenWords) : new Set()
     };
   } else if (isSolo) {
     const drillRemaining = isDrill ? soloOpts.drillWords.map(w => ({ ...w })) : [];
@@ -475,7 +546,9 @@ function renderBattleLabels(setup) {
     : h1.short);
   if (isEndless) {
     const mut = activeStage?.mutation;
-    if (mut) {
+    if (activeStage?.championShadow) {
+      setUiText($('hud-p2-name'), `👑 冠軍幻影・${activeStage.championShadow.name}`);
+    } else if (mut) {
       const prefix = artStyle === 'style2' ? mut.prefix2 : mut.prefix1;
       setUiText($('hud-p2-name'), isP2Dragon
         ? `🐉 ${prefix}・${dragonLabel}`
@@ -588,6 +661,7 @@ export function startBattle(modeOverride = false, soloOpts = null) {
   $('view-battle')?.classList.toggle('solo-battle', !!setup.isSolo);
   $('quiz-deck')?.classList.toggle('solo-mode', !!setup.isSolo);
   renderArena(setup);
+  syncPlayerAuraDom(ctx.battle);
   renderBattleLabels(setup);
 
   updateAllHud();
@@ -597,7 +671,37 @@ export function startBattle(modeOverride = false, soloOpts = null) {
   clearVfx();
   resizeVfxCanvas();
   startVfxLoop();
-  runCountdown();
+  if (ctx.battle?.solo?.isEndless && ctx.battle.solo.pendingBlessingFloor > 0) {
+    const pendingFloor = ctx.battle.solo.pendingBlessingFloor;
+    ctx.battle.solo.pendingBlessingFloor = 0;
+    showEndlessBlessingOverlay(ctx.battle, pendingFloor, ctx.battle.solo.currentFloorCfg);
+  } else {
+    runCountdown();
+  }
+}
+
+export function resumeEndlessFromCheckpoint() {
+  const { state } = ctx;
+  const cp = getEndlessCheckpoint(state, state.p1Name);
+  if (!cp) {
+    showToast('⚠️ 目前沒有可續爬的進度');
+    return false;
+  }
+  state.policy.playMode = 'endless';
+  state.p1Hero = cp.heroId;
+  state.p1Gender = cp.gender;
+  if (Array.isArray(cp.wbIds) && cp.wbIds.length) {
+    const validIds = cp.wbIds.filter(id => state.wordbanks.some(w => w.id === id));
+    if (validIds.length) state.selectedWbIds = validIds;
+  }
+  state.policy.qType = cp.qType || state.policy.qType;
+  state.policy.soloTimeLimit = cp.soloTimeLimit ?? state.policy.soloTimeLimit;
+  state.policy.maxHp = cp.maxHpPolicy || state.policy.maxHp;
+  state.policy.p1DmgMult = cp.p1DmgMult || 1;
+  saveState();
+  startBattle('endless', { resumeCheckpoint: cp });
+  showToast(`▶️ 接續第 ${cp.nextFloor} 層進度！`);
+  return true;
 }
 
 export function retrySoloCurrentStage() {
